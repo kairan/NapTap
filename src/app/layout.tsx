@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#171d2b",
+  themeColor: "#161226",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -31,8 +31,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="flex min-h-dvh flex-col">{children}</body>
+      <body className="flex min-h-dvh flex-col" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

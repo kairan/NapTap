@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { Settings } from "lucide-react";
+import { useRef, useState } from "react";
+import { ActionSheet } from "@/components/action-sheet";
+import { AppDock, type AppTab } from "@/components/app-dock";
 import { BabyDialog } from "@/components/baby-dialog";
 import { EditDialog } from "@/components/edit-dialog";
-import { FeedDialog } from "@/components/feed-dialog";
+import { HomeScreen } from "@/components/home-screen";
 import { LogPanel } from "@/components/log-panel";
-import { TodayPanel } from "@/components/today-panel";
+import { ReviewSheet } from "@/components/review-sheet";
+import { StatsScreen } from "@/components/stats-screen";
 import { TrackerProvider, useTracker } from "@/components/tracker";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,12 +20,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { entryDetail, entryTitle } from "@/lib/entries";
-import { displayName, formatAge, formatTime, partOfDay } from "@/lib/time";
-import type { Entry, SleepKind } from "@/lib/types";
+import type { Entry } from "@/lib/types";
 
 export function NapTapApp() {
   return (
@@ -35,80 +33,76 @@ export function NapTapApp() {
 }
 
 function NapTapShell() {
-  const { ready, recovered, now, baby, deleteEntry } = useTracker();
-  const [sleepChoice, setSleepChoice] = useState<SleepKind | "auto">("auto");
-  const [draftNote, setDraftNote] = useState("");
-  const [solidOpen, setSolidOpen] = useState(false);
+  const { ready, recovered, now, entries, deleteEntry } = useTracker();
+  const [tab, setTab] = useState<AppTab>("home");
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [reviewing, setReviewing] = useState<Entry | null>(null);
   const [editing, setEditing] = useState<Entry | null>(null);
   const [removing, setRemoving] = useState<Entry | null>(null);
   const [babyOpen, setBabyOpen] = useState(false);
+  const removeActionRef = useRef<HTMLButtonElement>(null);
   if (!ready) return <LoadingShell />;
 
   const nowDate = new Date(now);
-  const age = baby.birthDate ? formatAge(baby.birthDate, nowDate) : null;
-  const meta = [age, partOfDay(nowDate), formatTime(nowDate)].filter(Boolean).join(" · ");
-  const today = (
-    <TodayPanel
-      sleepChoice={sleepChoice}
-      onSleepChoice={setSleepChoice}
-      draftNote={draftNote}
-      onDraftNote={setDraftNote}
-      onSolid={() => setSolidOpen(true)}
-    />
-  );
-  const log = <LogPanel onEdit={setEditing} onRemove={setRemoving} />;
+
+  function openEntry(id: string) {
+    const found = entries.find((entry) => entry.id === id);
+    if (found) setReviewing(found);
+  }
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 lg:px-8 lg:py-10">
-      <header className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
-            NapTap
-          </p>
-          <h1 className="truncate text-2xl font-medium tracking-tight">{displayName(baby.name)}</h1>
-          <p className="text-sm text-muted-foreground">{meta}</p>
-        </div>
-        <Button type="button" variant="outline" size="xl" onClick={() => setBabyOpen(true)}>
-          <Settings data-icon="inline-start" />
-          Baby
-        </Button>
-      </header>
-
+    <main className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-1 flex-col">
       {recovered ? (
-        <Alert>
-          <AlertTitle>Couldn’t read the saved log</AlertTitle>
-          <AlertDescription>
-            It was cleared so NapTap can open. New sleep and feeds will be kept on this phone.
-          </AlertDescription>
-        </Alert>
+        <p className="px-5 pt-4 text-center text-xs text-muted-foreground">
+          The saved log couldn’t be read, so it was cleared on this phone.
+        </p>
       ) : null}
 
-      <div className="lg:hidden">
-        <Tabs defaultValue="today" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="today">Today</TabsTrigger>
-            <TabsTrigger value="log">Log</TabsTrigger>
-          </TabsList>
-          <TabsContent value="today" className="pt-2">
-            {today}
-          </TabsContent>
-          <TabsContent value="log" className="pt-2">
-            {log}
-          </TabsContent>
-        </Tabs>
-      </div>
+      {tab === "home" ? (
+        <HomeScreen onOpenBaby={() => setBabyOpen(true)} onSelectEntry={openEntry} />
+      ) : null}
+      {tab === "log" ? (
+        <LogPanel
+          onEdit={setReviewing}
+          onRemove={setRemoving}
+          onAdd={() => setSheetOpen(true)}
+        />
+      ) : null}
+      {tab === "stats" ? <StatsScreen /> : null}
 
-      <div className="hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
-        {today}
-        {log}
-      </div>
+      <AppDock
+        tab={tab}
+        onTab={setTab}
+        onAdd={() => setSheetOpen(true)}
+        onBaby={() => setBabyOpen(true)}
+      />
 
-      <p className="text-center text-sm text-muted-foreground">
-        Kept on this phone. No account, no cloud.
-      </p>
-
-      <FeedDialog open={solidOpen} onClose={() => setSolidOpen(false)} />
-      <EditDialog entry={editing} onClose={() => setEditing(null)} />
+      <ActionSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />
+      <ReviewSheet
+        entry={
+          reviewing
+            ? (entries.find((item) => item.id === reviewing.id) ?? reviewing)
+            : null
+        }
+        now={nowDate}
+        onClose={() => setReviewing(null)}
+        onEdit={(entry) => {
+          setReviewing(null);
+          setEditing(entry);
+        }}
+        onRemove={(entry) => {
+          setReviewing(null);
+          setRemoving(entry);
+        }}
+      />
+      <EditDialog
+        entry={editing}
+        onClose={() => setEditing(null)}
+        onRemove={(entry) => {
+          setEditing(null);
+          setRemoving(entry);
+        }}
+      />
       <BabyDialog open={babyOpen} onClose={() => setBabyOpen(false)} />
       <AlertDialog
         open={removing !== null}
@@ -116,7 +110,7 @@ function NapTapShell() {
           if (!open) setRemoving(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent initialFocus={removeActionRef}>
           <AlertDialogHeader>
             <AlertDialogTitle>Remove this from the log?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -128,12 +122,14 @@ function NapTapShell() {
           <AlertDialogFooter className="flex-col sm:flex-row">
             <AlertDialogCancel size="xl">Keep</AlertDialogCancel>
             <AlertDialogAction
+              ref={removeActionRef}
               variant="destructive"
               size="xl"
               onClick={() => {
                 if (!removing) return;
                 deleteEntry(removing.id);
                 if (editing?.id === removing.id) setEditing(null);
+                if (reviewing?.id === removing.id) setReviewing(null);
                 setRemoving(null);
               }}
             >
@@ -148,14 +144,9 @@ function NapTapShell() {
 
 function LoadingShell() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-6 lg:px-8">
-      <Skeleton className="h-16 w-48" />
-      <Skeleton className="h-72 w-full" />
-      <div className="grid grid-cols-3 gap-2">
-        <Skeleton className="h-20" />
-        <Skeleton className="h-20" />
-        <Skeleton className="h-20" />
-      </div>
+    <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-1 flex-col items-center justify-center gap-6 px-6">
+      <Skeleton className="size-64 rounded-full" />
+      <Skeleton className="h-12 w-48 rounded-full" />
     </main>
   );
 }

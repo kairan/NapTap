@@ -2,8 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { feedCountOnDay, lastFeedLabel, sleepMsOnDay } from "./entries";
 import { parseStore } from "./storage";
-import { inferSleepKind } from "./time";
+import { applyTimeOfDay, inferSleepKind } from "./time";
 import type { BottleEntry, BreastEntry, SleepEntry } from "./types";
+
+test("applyTimeOfDay keeps the same calendar day", () => {
+  const started = new Date(2026, 8, 24, 17, 29, 12).toISOString();
+  const next = applyTimeOfDay(started, "18:05");
+  assert.ok(next);
+  const date = new Date(next);
+  assert.equal(date.getHours(), 18);
+  assert.equal(date.getMinutes(), 5);
+  assert.equal(date.getDate(), 24);
+});
 
 test("inferSleepKind treats evening and early morning as night", () => {
   assert.equal(inferSleepKind(new Date(2026, 8, 24, 21, 0)), "night");

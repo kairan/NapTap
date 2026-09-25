@@ -35,9 +35,11 @@ import type { EditForm, Entry } from "@/lib/types";
 export function EditDialog({
   entry,
   onClose,
+  onRemove,
 }: {
   entry: Entry | null;
   onClose: () => void;
+  onRemove: (entry: Entry) => void;
 }) {
   return (
     <Dialog
@@ -48,7 +50,7 @@ export function EditDialog({
     >
       <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] overflow-y-auto sm:max-w-md">
         {entry ? (
-          <EditForm key={entry.id} entry={entry} onClose={onClose} />
+          <EditForm key={entry.id} entry={entry} onClose={onClose} onRemove={onRemove} />
         ) : (
           <DialogHeader>
             <DialogTitle>Edit entry</DialogTitle>
@@ -60,7 +62,15 @@ export function EditDialog({
   );
 }
 
-function EditForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+function EditForm({
+  entry,
+  onClose,
+  onRemove,
+}: {
+  entry: Entry;
+  onClose: () => void;
+  onRemove: (entry: Entry) => void;
+}) {
   const { entries, updateEntry } = useTracker();
   const [form, setForm] = useState<EditForm>(() => formFromEntry(entry));
   const [error, setError] = useState<string | null>(null);
@@ -236,11 +246,20 @@ function EditForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
           ) : null}
           {error ? <FieldError>{error}</FieldError> : null}
           <DialogFooter className="flex-col sm:flex-row">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xl"
+              className="w-full sm:mr-auto sm:w-auto"
+              onClick={() => onRemove(entry)}
+            >
+              Remove
+            </Button>
             <Button type="button" variant="outline" size="xl" className="w-full sm:w-auto" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" size="xl" className="w-full sm:w-auto">
-              Save changes
+              Save
             </Button>
           </DialogFooter>
         </form>
