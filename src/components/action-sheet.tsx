@@ -39,7 +39,6 @@ export function ActionSheet({
     startBottle,
     endBottle,
     addEntry,
-    updateEntry,
   } = useTracker();
   const nowDate = new Date(now);
   const asleep = activeSleep(entries);
@@ -53,6 +52,7 @@ export function ActionSheet({
     tone: EventTone;
     label: string;
     detail: string;
+    disabled?: boolean;
     onPress: () => void;
   }[] = [
     {
@@ -64,6 +64,7 @@ export function ActionSheet({
         : wake
           ? agoLabel(wake, nowDate)
           : "Already up",
+      disabled: !asleep,
       onPress: () => {
         if (asleep) endSleep(asleep.id);
       },
@@ -79,7 +80,8 @@ export function ActionSheet({
           return;
         }
         if (asleep?.sleepKind === "night") {
-          updateEntry({ ...asleep, sleepKind: "nap" });
+          endSleep(asleep.id);
+          startSleep("nap", "");
           return;
         }
         startSleep("nap", "");
@@ -95,7 +97,12 @@ export function ActionSheet({
           endSleep(asleep.id);
           return;
         }
-        if (!asleep) startSleep("night", "");
+        if (asleep?.sleepKind === "nap") {
+          endSleep(asleep.id);
+          startSleep("night", "");
+          return;
+        }
+        startSleep("night", "");
       },
     },
     {
@@ -168,7 +175,9 @@ export function ActionSheet({
                 type="button"
                 variant="ghost"
                 className="h-auto flex-col gap-2 px-1 py-2 text-center whitespace-normal"
+                disabled={action.disabled}
                 onClick={() => {
+                  if (action.disabled) return;
                   action.onPress();
                   onClose();
                 }}

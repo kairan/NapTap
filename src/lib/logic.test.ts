@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { feedCountOnDay, lastFeedLabel, sleepMsOnDay } from "./entries";
 import { parseStore } from "./storage";
-import { applyTimeOfDay, inferSleepKind } from "./time";
+import { applyTimeOfDay, applyTimeOfDayRelative, inferSleepKind } from "./time";
 import type { BottleEntry, BreastEntry, SleepEntry } from "./types";
 
 test("applyTimeOfDay keeps the same calendar day", () => {
@@ -13,6 +13,45 @@ test("applyTimeOfDay keeps the same calendar day", () => {
   assert.equal(date.getHours(), 18);
   assert.equal(date.getMinutes(), 5);
   assert.equal(date.getDate(), 24);
+});
+
+test("applyTimeOfDayRelative rolls end past midnight", () => {
+  const start = new Date(2026, 8, 24, 22, 0).toISOString();
+  const now = new Date(2026, 8, 24, 23, 30).toISOString();
+  const next = applyTimeOfDayRelative(now, "06:00", start, "end");
+  assert.ok(next);
+  const date = new Date(next);
+  assert.equal(date.getFullYear(), 2026);
+  assert.equal(date.getMonth(), 8);
+  assert.equal(date.getDate(), 25);
+  assert.equal(date.getHours(), 6);
+  assert.equal(date.getMinutes(), 0);
+});
+
+test("applyTimeOfDayRelative rolls start back across midnight", () => {
+  const end = new Date(2026, 8, 25, 6, 0).toISOString();
+  const startedAt = new Date(2026, 8, 25, 6, 0).toISOString();
+  const next = applyTimeOfDayRelative(startedAt, "22:00", end, "start");
+  assert.ok(next);
+  const date = new Date(next);
+  assert.equal(date.getFullYear(), 2026);
+  assert.equal(date.getMonth(), 8);
+  assert.equal(date.getDate(), 24);
+  assert.equal(date.getHours(), 22);
+  assert.equal(date.getMinutes(), 0);
+});
+
+test("applyTimeOfDayRelative keeps same-day end without extra roll", () => {
+  const start = new Date(2026, 8, 24, 14, 0).toISOString();
+  const endedAt = new Date(2026, 8, 24, 16, 0).toISOString();
+  const next = applyTimeOfDayRelative(endedAt, "15:30", start, "end");
+  assert.ok(next);
+  const date = new Date(next);
+  assert.equal(date.getFullYear(), 2026);
+  assert.equal(date.getMonth(), 8);
+  assert.equal(date.getDate(), 24);
+  assert.equal(date.getHours(), 15);
+  assert.equal(date.getMinutes(), 30);
 });
 
 test("inferSleepKind treats evening and early morning as night", () => {

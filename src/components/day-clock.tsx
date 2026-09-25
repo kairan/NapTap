@@ -144,6 +144,9 @@ export function DayClock({
 }
 
 function describeArc(startFraction: number, lengthFraction: number): string {
+  if (lengthFraction >= 1 - 1 / 86_400) {
+    return `${describeArc(startFraction, 0.5)} ${describeArc(startFraction + 0.5, 0.5)}`;
+  }
   const start = polarPoint(startFraction, RING);
   const end = polarPoint(startFraction + lengthFraction, RING);
   const largeArc = lengthFraction > 0.5 ? 1 : 0;

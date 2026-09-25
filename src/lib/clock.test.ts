@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   centerStatus,
+  clockMarkers,
   fractionFromNoon,
   nextNapAt,
   sleepArcsOnDay,
@@ -104,6 +105,20 @@ test("an open bottle shows a ticking clock", () => {
   const status = centerStatus([bottle], now, null);
   assert.equal(status.eyebrow, "Bottle");
   assert.equal(status.title, "0:45");
+});
+
+test("bed-plan is skipped while overnight sleep is still open", () => {
+  const sleep: SleepEntry = {
+    id: "s-overnight",
+    kind: "sleep",
+    startedAt: new Date(2026, 8, 23, 22, 0).toISOString(),
+    endedAt: null,
+    sleepKind: "night",
+    note: "",
+  };
+  const now = new Date(2026, 8, 24, 8, 0);
+  const markers = clockMarkers([sleep], now, now, null);
+  assert.ok(!markers.some((marker) => marker.kind === "bed-plan"));
 });
 
 test("an open breastfeed shows a ticking clock", () => {

@@ -147,6 +147,28 @@ export function applyTimeOfDay(originalIso: string, time: string): string | null
   return next.toISOString();
 }
 
+export function applyTimeOfDayRelative(
+  baseIso: string,
+  time: string,
+  boundIso: string,
+  role: "start" | "end",
+): string | null {
+  const applied = applyTimeOfDay(baseIso, time);
+  if (!applied) return null;
+  const result = new Date(applied);
+  const bound = new Date(boundIso);
+  if (Number.isNaN(result.getTime()) || Number.isNaN(bound.getTime())) return null;
+  if (role === "end" && result.getTime() < bound.getTime()) {
+    result.setDate(result.getDate() + 1);
+    return result.toISOString();
+  }
+  if (role === "start" && result.getTime() > bound.getTime()) {
+    result.setDate(result.getDate() - 1);
+    return result.toISOString();
+  }
+  return applied;
+}
+
 export function applyDatetime(originalIso: string, localValue: string): string | null {
   const next = fromDatetimeLocal(localValue);
   if (!next) return null;

@@ -1,5 +1,6 @@
+import { activeBreast, activeBottle, activeSleep } from "./entries";
 import { formatClock, formatCompactDuration, formatTime, isSameDay, startOfDay } from "./time";
-import type { BottleEntry, BreastEntry, Entry, SleepEntry, SleepKind } from "./types";
+import type { BreastEntry, Entry, SleepEntry, SleepKind } from "./types";
 
 export type ClockArc = {
   id: string;
@@ -114,7 +115,7 @@ export function nextNapAt(
   now: Date,
   birthDate: string | null,
 ): Date | null {
-  if (openSleep(entries)) return null;
+  if (activeSleep(entries)) return null;
   const wake = lastWakeAt(entries);
   if (!wake) return null;
   return new Date(wake.getTime() + wakeWindowMs(birthDate, now));
@@ -126,7 +127,9 @@ export function typicalBedtime(now: Date): Date {
 
 export function sleepArcsOnDay(entries: Entry[], day: Date, now: Date): ClockArc[] {
   const dayStart = startOfDay(day).getTime();
-  const dayEnd = dayStart + 86_400_000;
+  const dayEnd = startOfDay(
+    new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1),
+  ).getTime();
   const arcs: ClockArc[] = [];
   for (const entry of entries) {
     if (entry.kind !== "sleep") continue;
@@ -232,7 +235,7 @@ export function clockMarkers(
       entry.sleepKind === "night" &&
       isSameDay(new Date(entry.startedAt), day),
   );
-  if (!hasNight && bedtime.getTime() > now.getTime()) {
+  if (!hasNight && !activeSleep(entries) && bedtime.getTime() > now.getTime()) {
     if (!nearExisting(markers, bedtime)) {
       markers.push({
         id: "bed-plan",
@@ -253,7 +256,7 @@ export function centerStatus(
   now: Date,
   birthDate: string | null,
 ): CenterStatus {
-  const asleep = openSleep(entries);
+  const asleep = activeSleep(entries);
   if (asleep) {
     const start = new Date(asleep.startedAt);
     const elapsed = Math.max(0, now.getTime() - start.getTime());
@@ -266,7 +269,7 @@ export function centerStatus(
     };
   }
 
-  const breast = openBreast(entries);
+  const breast = activeBreast(entries);
   if (breast) {
     const start = new Date(breast.startedAt);
     const elapsed = Math.max(0, now.getTime() - start.getTime());
@@ -277,7 +280,7 @@ export function centerStatus(
     };
   }
 
-  const bottle = openBottle(entries);
+  const bottle = activeBottle(entries);
   if (bottle) {
     const start = new Date(bottle.startedAt);
     const elapsed = Math.max(0, now.getTime() - start.getTime());
@@ -320,30 +323,6 @@ export function centerStatus(
     title: "Tap +",
     subtitle: "Sleep and feeds land on the clock",
   };
-}
-
-function openSleep(entries: Entry[]): SleepEntry | null {
-  return latestOpen(entries, "sleep");
-}
-
-function openBreast(entries: Entry[]): BreastEntry | null {
-  return latestOpen(entries, "breast");
-}
-
-function openBottle(entries: Entry[]): BottleEntry | null {
-  return latestOpen(entries, "bottle");
-}
-
-function latestOpen<K extends "sleep" | "breast" | "bottle">(
-  entries: Entry[],
-  kind: K,
-): Extract<Entry, { kind: K; endedAt: string | null }> | null {
-  const open = entries.filter(
-    (entry): entry is Extract<Entry, { kind: K; endedAt: string | null }> =>
-      entry.kind === kind && entry.endedAt === null,
-  );
-  open.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
-  return open[0] ?? null;
 }
 
 function sideLabel(side: BreastEntry["side"]): string {

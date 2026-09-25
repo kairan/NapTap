@@ -35,7 +35,7 @@ export function StatsScreen() {
         <Stat tone="nap" label="Naps" value={String(naps)} />
         <Stat
           tone="wake"
-          label="Last feed"
+          label="Since last feed"
           value={lastFeedLabel(entries, nowDate)}
         />
       </div>

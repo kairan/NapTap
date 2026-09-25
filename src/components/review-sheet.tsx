@@ -16,7 +16,13 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { agoLabel } from "@/lib/clock";
 import { entryConflict, entryTitle, formatAmount } from "@/lib/entries";
-import { applyTimeOfDay, formatClock, formatDuration, toTimeValue } from "@/lib/time";
+import {
+  applyTimeOfDay,
+  applyTimeOfDayRelative,
+  formatClock,
+  formatDuration,
+  toTimeValue,
+} from "@/lib/time";
 import type { Entry } from "@/lib/types";
 
 export function ReviewSheet({
@@ -142,32 +148,32 @@ function ReviewBody({
             label="Started"
             value={toTimeValue(new Date(entry.startedAt))}
             onChange={(time) => {
-              const startedAt = applyTimeOfDay(entry.startedAt, time);
+              const startedAt = applyTimeOfDayRelative(
+                entry.startedAt,
+                time,
+                entry.endedAt ?? new Date().toISOString(),
+                "start",
+              );
               if (startedAt) save({ ...entry, startedAt });
             }}
           />
           <span className="font-heading text-4xl font-medium text-muted-foreground">–</span>
-          {entry.endedAt ? (
-            <TimeField
-              id={endId}
-              label="Ended"
-              value={toTimeValue(new Date(entry.endedAt))}
-              onChange={(time) => {
-                const endedAt = applyTimeOfDay(entry.endedAt ?? entry.startedAt, time);
-                if (endedAt) save({ ...entry, endedAt });
-              }}
-            />
-          ) : (
-            <TimeField
-              id={endId}
-              label="Ended"
-              value={toTimeValue(now)}
-              onChange={(time) => {
-                const endedAt = applyTimeOfDay(new Date().toISOString(), time);
-                if (endedAt) save({ ...entry, endedAt });
-              }}
-            />
-          )}
+          <TimeField
+            id={endId}
+            label="Ended"
+            value={entry.endedAt ? toTimeValue(new Date(entry.endedAt)) : ""}
+            onChange={(time) => {
+              const endedAt = entry.endedAt
+                ? applyTimeOfDayRelative(entry.endedAt, time, entry.startedAt, "end")
+                : applyTimeOfDayRelative(
+                    new Date().toISOString(),
+                    time,
+                    entry.startedAt,
+                    "end",
+                  );
+              if (endedAt) save({ ...entry, endedAt });
+            }}
+          />
         </FieldGroup>
       )}
 
