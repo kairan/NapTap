@@ -93,7 +93,8 @@ function LogRow({
 }) {
   const title = entryTitle(entry);
   const open =
-    (entry.kind === "sleep" || entry.kind === "breast") && entry.endedAt === null;
+    (entry.kind === "sleep" || entry.kind === "breast" || entry.kind === "bottle") &&
+    entry.endedAt === null;
   return (
     <Card size="sm">
       <CardHeader>

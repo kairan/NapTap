@@ -100,7 +100,7 @@ function EditForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
               Fix the time or the details. This only changes the log on this phone.
             </DialogDescription>
           </DialogHeader>
-          {entry.kind === "sleep" || entry.kind === "breast" ? (
+          {entry.kind === "sleep" || entry.kind === "breast" || entry.kind === "bottle" ? (
             <FieldGroup>
               {entry.kind === "sleep" ? (
                 <ChoiceGroup
@@ -112,7 +112,8 @@ function EditForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
                   ]}
                   onChange={(value) => patch({ sleepKind: asSleepKind(value) })}
                 />
-              ) : (
+              ) : null}
+              {entry.kind === "breast" ? (
                 <ChoiceGroup
                   label="Side"
                   value={form.side}
@@ -123,7 +124,44 @@ function EditForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
                   ]}
                   onChange={(value) => patch({ side: asSide(value) })}
                 />
-              )}
+              ) : null}
+              {entry.kind === "bottle" ? (
+                <>
+                  <Field>
+                    <FieldLabel htmlFor={typeId}>What was in it</FieldLabel>
+                    <Input
+                      id={typeId}
+                      value={form.feedType}
+                      maxLength={80}
+                      className="h-11"
+                      autoComplete="off"
+                      onChange={(event) => patch({ feedType: event.target.value })}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={amountId}>Amount</FieldLabel>
+                    <Input
+                      id={amountId}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={form.amount}
+                      className="h-11"
+                      onChange={(event) => patch({ amount: event.target.value })}
+                    />
+                    <FieldDescription>Leave blank if you didn’t measure.</FieldDescription>
+                  </Field>
+                  <ChoiceGroup
+                    label="Unit"
+                    value={form.unit}
+                    options={[
+                      { value: "ml", label: "ml" },
+                      { value: "oz", label: "oz" },
+                      { value: "other", label: "Other" },
+                    ]}
+                    onChange={(value) => patch({ unit: asUnit(value) })}
+                  />
+                </>
+              ) : null}
               <Field>
                 <FieldLabel htmlFor={startedId}>Started</FieldLabel>
                 <Input
@@ -148,12 +186,10 @@ function EditForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
               <NoteField id={noteId} value={form.note} onChange={(note) => patch({ note })} />
             </FieldGroup>
           ) : null}
-          {entry.kind === "bottle" || entry.kind === "solid" ? (
+          {entry.kind === "solid" ? (
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor={typeId}>
-                  {entry.kind === "bottle" ? "What was in it" : "What was it"}
-                </FieldLabel>
+                <FieldLabel htmlFor={typeId}>What was it</FieldLabel>
                 <Input
                   id={typeId}
                   value={form.feedType}
@@ -173,9 +209,7 @@ function EditForm({ entry, onClose }: { entry: Entry; onClose: () => void }) {
                   className="h-11"
                   onChange={(event) => patch({ amount: event.target.value })}
                 />
-                {entry.kind === "solid" ? (
-                  <FieldDescription>Leave blank if you didn’t measure.</FieldDescription>
-                ) : null}
+                <FieldDescription>Leave blank if you didn’t measure.</FieldDescription>
               </Field>
               <ChoiceGroup
                 label="Unit"

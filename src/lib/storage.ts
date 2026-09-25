@@ -126,16 +126,36 @@ function parseBreast(value: Record<string, unknown>): BreastEntry | null {
 }
 
 function parseBottle(value: Record<string, unknown>): BottleEntry | null {
-  if (!isId(value.id) || !isIso(value.at) || !isUnit(value.unit)) return null;
+  if (!isId(value.id) || !isUnit(value.unit)) return null;
   if (typeof value.feedType !== "string" || !value.feedType.trim()) return null;
-  if (!isPositiveAmount(value.amount)) return null;
+  const startedAt = isIso(value.startedAt)
+    ? value.startedAt
+    : isIso(value.at)
+      ? value.at
+      : null;
+  if (!startedAt) return null;
+  let endedAt: string | null;
+  if (isIso(value.startedAt)) {
+    if (value.endedAt === null || value.endedAt === undefined) endedAt = null;
+    else if (isIso(value.endedAt)) endedAt = value.endedAt;
+    else return null;
+  } else {
+    endedAt = startedAt;
+  }
+  if (endedAt && Date.parse(endedAt) < Date.parse(startedAt)) return null;
+  let amount: number | null = null;
+  if (value.amount !== null && value.amount !== undefined) {
+    if (!isPositiveAmount(value.amount)) return null;
+    amount = roundAmount(value.amount);
+  }
   return {
     id: value.id,
     kind: "bottle",
     feedType: value.feedType.trim().slice(0, 80),
-    amount: roundAmount(value.amount),
+    amount,
     unit: value.unit,
-    at: value.at,
+    startedAt,
+    endedAt,
     note: noteOf(value.note),
   };
 }

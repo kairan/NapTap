@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Moon } from "lucide-react";
 import { ChoiceGroup } from "@/components/choice-group";
 import { useTracker } from "@/components/tracker";
@@ -22,38 +22,46 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  activeBottle,
   activeBreast,
   activeSleep,
+  asSide,
   asSleepKind,
   awakeCopy,
   feedCountOnDay,
+  lastBottleMeta,
+  lastBreastSide,
   lastFeedLabel,
+  parseAmount,
   sinceCopy,
   sleepMsOnDay,
 } from "@/lib/entries";
 import { formatClock, formatDuration, inferSleepKind } from "@/lib/time";
-import type { SleepKind } from "@/lib/types";
+import type { BottleEntry, SleepKind } from "@/lib/types";
 
 export function TodayPanel({
   sleepChoice,
   onSleepChoice,
   draftNote,
   onDraftNote,
-  onFeed,
+  onSolid,
 }: {
   sleepChoice: SleepKind | "auto";
   onSleepChoice: (choice: SleepKind | "auto") => void;
   draftNote: string;
   onDraftNote: (note: string) => void;
-  onFeed: (kind: "breast" | "bottle" | "solid") => void;
+  onSolid: () => void;
 }) {
   const noteId = useId();
-  const { now, entries, startSleep, endSleep, updateEntry } = useTracker();
+  const { now, entries, startSleep, endSleep, startBreast, endBreast, startBottle, endBottle, updateEntry } =
+    useTracker();
   const nowDate = new Date(now);
   const asleep = activeSleep(entries);
   const feeding = activeBreast(entries);
+  const bottling = activeBottle(entries);
   const kind: SleepKind = asleep
     ? asleep.sleepKind
     : sleepChoice === "auto"
@@ -63,6 +71,7 @@ export function TodayPanel({
   const feedsToday = feedCountOnDay(entries, nowDate, nowDate);
   const elapsed = asleep ? Math.max(0, now - Date.parse(asleep.startedAt)) : 0;
   const feedElapsed = feeding ? Math.max(0, now - Date.parse(feeding.startedAt)) : 0;
+  const bottleElapsed = bottling ? Math.max(0, now - Date.parse(bottling.startedAt)) : 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -122,7 +131,7 @@ export function TodayPanel({
         <Stat label="Feeds today" value={String(feedsToday)} />
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <h2 className="text-sm font-medium">Log a feed</h2>
         <div className="grid grid-cols-3 gap-2">
           <Button
@@ -130,29 +139,55 @@ export function TodayPanel({
             size="xl"
             variant={feeding ? "default" : "secondary"}
             className="h-auto min-h-14 whitespace-normal px-2"
-            onClick={() => onFeed("breast")}
+            onClick={() => {
+              if (feeding) {
+                endBreast(feeding.id);
+                return;
+              }
+              startBreast(lastBreastSide(entries), "");
+            }}
           >
-            {feeding ? `Breast ${formatClock(feedElapsed)}` : "Breast"}
+            {feeding ? `End ${formatClock(feedElapsed)}` : "Breast"}
+          </Button>
+          <Button
+            type="button"
+            size="xl"
+            variant={bottling ? "default" : "secondary"}
+            className="h-auto min-h-14 whitespace-normal px-2"
+            onClick={() => {
+              if (bottling) {
+                endBottle(bottling.id);
+                return;
+              }
+              const last = lastBottleMeta(entries);
+              startBottle(last.feedType, last.unit, "");
+            }}
+          >
+            {bottling ? `End ${formatClock(bottleElapsed)}` : "Bottle"}
           </Button>
           <Button
             type="button"
             size="xl"
             variant="secondary"
             className="h-auto min-h-14 whitespace-normal px-2"
-            onClick={() => onFeed("bottle")}
-          >
-            Bottle
-          </Button>
-          <Button
-            type="button"
-            size="xl"
-            variant="secondary"
-            className="h-auto min-h-14 whitespace-normal px-2"
-            onClick={() => onFeed("solid")}
+            onClick={onSolid}
           >
             Solids
           </Button>
         </div>
+        {feeding ? (
+          <ChoiceGroup
+            label="Side"
+            value={feeding.side}
+            options={[
+              { value: "left", label: "Left" },
+              { value: "right", label: "Right" },
+              { value: "both", label: "Both" },
+            ]}
+            onChange={(value) => updateEntry({ ...feeding, side: asSide(value) })}
+          />
+        ) : null}
+        {bottling ? <BottleAmountFields key={bottling.id} entry={bottling} /> : null}
       </div>
 
       {entries.length === 0 ? (
@@ -220,6 +255,40 @@ function CardFooterSleep({
         {asleep ? "End sleep" : "Start sleep"}
       </Button>
     </CardFooter>
+  );
+}
+
+function BottleAmountFields({ entry }: { entry: BottleEntry }) {
+  const amountId = useId();
+  const { updateEntry } = useTracker();
+  const [amount, setAmount] = useState(entry.amount === null ? "" : String(entry.amount));
+  const unitLabel = entry.unit === "oz" ? "oz" : entry.unit === "ml" ? "ml" : "";
+
+  function onAmount(value: string) {
+    setAmount(value);
+    if (!value.trim()) {
+      updateEntry({ ...entry, amount: null });
+      return;
+    }
+    const parsed = parseAmount(value);
+    if (parsed === null) return;
+    updateEntry({ ...entry, amount: parsed });
+  }
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={amountId}>{unitLabel ? `Amount (${unitLabel})` : "Amount"}</FieldLabel>
+      <Input
+        id={amountId}
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder={entry.unit === "oz" ? "4" : "120"}
+        value={amount}
+        className="h-11"
+        onChange={(event) => onAmount(event.target.value)}
+      />
+      <FieldDescription>Optional. Add it now or later in the log.</FieldDescription>
+    </Field>
   );
 }
 

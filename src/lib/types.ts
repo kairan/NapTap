@@ -26,9 +26,10 @@ export type BottleEntry = {
   id: string;
   kind: "bottle";
   feedType: string;
-  amount: number;
+  amount: number | null;
   unit: AmountUnit;
-  at: string;
+  startedAt: string;
+  endedAt: string | null;
   note: string;
 };
 
