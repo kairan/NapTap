@@ -58,6 +58,14 @@ export function formatDuration(ms: number): string {
   return `${seconds}s`;
 }
 
+export function formatCompactDuration(ms: number): string {
+  const totalMinutes = Math.max(0, Math.round(ms / 60_000));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours > 0) return minutes > 0 ? `${hours}h${minutes}m` : `${hours}h`;
+  return `${minutes}m`;
+}
+
 export function formatDayLabel(day: Date, now: Date): string {
   if (isSameDay(day, now)) return "Today";
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
@@ -119,6 +127,46 @@ export function fromDatetimeLocal(value: string): Date | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
   return date;
+}
+
+export function toTimeValue(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function applyTimeOfDay(originalIso: string, time: string): string | null {
+  if (!/^\d{2}:\d{2}$/.test(time)) return null;
+  const original = new Date(originalIso);
+  if (Number.isNaN(original.getTime())) return null;
+  const [hours, minutes] = time.split(":").map(Number);
+  const next = new Date(original);
+  next.setHours(hours, minutes, 0, 0);
+  if (original.getHours() === hours && original.getMinutes() === minutes) {
+    return originalIso;
+  }
+  return next.toISOString();
+}
+
+export function applyTimeOfDayRelative(
+  baseIso: string,
+  time: string,
+  boundIso: string,
+  role: "start" | "end",
+): string | null {
+  const applied = applyTimeOfDay(baseIso, time);
+  if (!applied) return null;
+  const result = new Date(applied);
+  const bound = new Date(boundIso);
+  if (Number.isNaN(result.getTime()) || Number.isNaN(bound.getTime())) return null;
+  if (role === "end" && result.getTime() < bound.getTime()) {
+    result.setDate(result.getDate() + 1);
+    return result.toISOString();
+  }
+  if (role === "start" && result.getTime() > bound.getTime()) {
+    result.setDate(result.getDate() - 1);
+    return result.toISOString();
+  }
+  return applied;
 }
 
 export function applyDatetime(originalIso: string, localValue: string): string | null {
