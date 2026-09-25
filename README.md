@@ -1,6 +1,6 @@
 # NapTap
 
-NapTap is a baby sleep and feeding tracker for one child. Start and end sleep with one tap, log a breastfeed, bottle, or solid meal, and fix or remove anything in the log. Parents use it on a phone, often at night. There is no account and no cloud sync. The log stays in this browser’s local storage, so a refresh keeps it.
+NapTap is a baby sleep and feeding tracker for one child. Start and end sleep, breast, and bottle with one tap. Log a solid meal, and fix or remove anything in the log. Parents use it on a phone, often at night. There is no account and no cloud sync. The log stays in this browser’s local storage, so a refresh keeps it.
 
 ## Run locally
 

@@ -1,5 +1,6 @@
 import type {
   AmountUnit,
+  BottleEntry,
   BreastEntry,
   BreastSide,
   EditForm,
@@ -55,6 +56,28 @@ export function activeBreast(entries: Entry[]): BreastEntry | null {
   return open[0] ?? null;
 }
 
+export function activeBottle(entries: Entry[]): BottleEntry | null {
+  const open = entries.filter(
+    (entry): entry is BottleEntry => entry.kind === "bottle" && entry.endedAt === null,
+  );
+  open.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+  return open[0] ?? null;
+}
+
+export function lastBreastSide(entries: Entry[]): BreastSide {
+  for (const entry of entries) {
+    if (entry.kind === "breast") return entry.side;
+  }
+  return "left";
+}
+
+export function lastBottleMeta(entries: Entry[]): { feedType: string; unit: AmountUnit } {
+  for (const entry of entries) {
+    if (entry.kind === "bottle") return { feedType: entry.feedType, unit: entry.unit };
+  }
+  return { feedType: "Breast milk", unit: "ml" };
+}
+
 export function sleepMsOnDay(entries: Entry[], day: Date, now: Date): number {
   const dayStart = startOfDay(day).getTime();
   const dayEnd = dayStart + 86_400_000;
@@ -78,7 +101,12 @@ export function feedCountOnDay(entries: Entry[], day: Date, now: Date): number {
 }
 
 export function lastFeedLabel(entries: Entry[], now: Date): string {
-  if (entries.some((entry) => entry.kind === "breast" && entry.endedAt === null)) {
+  if (
+    entries.some(
+      (entry) =>
+        (entry.kind === "breast" || entry.kind === "bottle") && entry.endedAt === null,
+    )
+  ) {
     return "Now";
   }
   let latest: number | null = null;
@@ -123,7 +151,7 @@ export function entryTitle(entry: Entry): string {
 }
 
 export function entryDetail(entry: Entry, now: Date): string {
-  if (entry.kind === "sleep" || entry.kind === "breast") {
+  if (entry.kind === "sleep" || entry.kind === "breast" || entry.kind === "bottle") {
     const start = new Date(entry.startedAt);
     const startLabel = formatTime(start);
     if (!entry.endedAt) {
@@ -132,10 +160,18 @@ export function entryDetail(entry: Entry, now: Date): string {
     }
     const end = new Date(entry.endedAt);
     const elapsed = Math.max(0, end.getTime() - start.getTime());
+    if (entry.kind === "bottle") {
+      const amount = entry.amount === null ? null : formatAmount(entry.amount, entry.unit);
+      if (elapsed < 30_000) {
+        const when = formatTime(end);
+        return amount ? `${amount} · ${when}` : when;
+      }
+      const range = `${startLabel} – ${formatTime(end)} · ${formatDuration(elapsed)}`;
+      return amount ? `${amount} · ${range}` : range;
+    }
     return `${startLabel} – ${formatTime(end)} · ${formatDuration(elapsed)}`;
   }
   const when = formatTime(new Date(entry.at));
-  if (entry.kind === "bottle") return `${formatAmount(entry.amount, entry.unit)} · ${when}`;
   if (entry.amount === null) return when;
   return `${formatAmount(entry.amount, entry.unit)} · ${when}`;
 }
@@ -171,7 +207,7 @@ export function groupEntries(entries: Entry[], now: Date): DayGroup[] {
 }
 
 export function entryConflict(entries: Entry[], next: Entry, now = Date.now()): string | null {
-  if (next.kind === "sleep" || next.kind === "breast") {
+  if (next.kind === "sleep" || next.kind === "breast" || next.kind === "bottle") {
     const start = Date.parse(next.startedAt);
     if (Number.isNaN(start)) return "That start time doesn’t look right.";
     if (start > now + 60_000) return "The start time is in the future.";
@@ -185,19 +221,20 @@ export function entryConflict(entries: Entry[], next: Entry, now = Date.now()): 
         (entry) => entry.id !== next.id && entry.kind === next.kind && entry.endedAt === null,
       );
       if (otherOpen) {
-        return next.kind === "sleep"
-          ? "Another sleep is still open. End that one first."
-          : "Another breastfeed is still timing. End that one first.";
+        if (next.kind === "sleep") return "Another sleep is still open. End that one first.";
+        if (next.kind === "breast") return "Another breastfeed is still timing. End that one first.";
+        return "Another bottle is still timing. End that one first.";
       }
     }
   }
   if (next.kind === "bottle" || next.kind === "solid") {
     if (!next.feedType.trim()) return "Add what it was.";
+  }
+  if (next.kind === "solid") {
     const at = Date.parse(next.at);
     if (Number.isNaN(at)) return "That time doesn’t look right.";
     if (at > now + 60_000) return "That time is in the future.";
   }
-  if (next.kind === "bottle" && !(next.amount > 0)) return "Add an amount greater than zero.";
   return null;
 }
 
@@ -229,6 +266,16 @@ export function formFromEntry(entry: Entry): EditForm {
       endedLocal: entry.endedAt ? toDatetimeLocal(new Date(entry.endedAt)) : "",
     };
   }
+  if (entry.kind === "bottle") {
+    return {
+      ...blank,
+      feedType: entry.feedType,
+      amount: entry.amount === null ? "" : String(entry.amount),
+      unit: entry.unit,
+      startedLocal: toDatetimeLocal(new Date(entry.startedAt)),
+      endedLocal: entry.endedAt ? toDatetimeLocal(new Date(entry.endedAt)) : "",
+    };
+  }
   return {
     ...blank,
     feedType: entry.feedType,
@@ -243,7 +290,7 @@ export function buildEdited(
   form: EditForm,
 ): { next: Entry } | { error: string } {
   const note = cleanNote(form.note);
-  if (entry.kind === "sleep" || entry.kind === "breast") {
+  if (entry.kind === "sleep" || entry.kind === "breast" || entry.kind === "bottle") {
     const startedAt = applyDatetime(entry.startedAt, form.startedLocal);
     if (!startedAt) return { error: "Add a start time." };
     let endedAt: string | null = null;
@@ -259,21 +306,22 @@ export function buildEdited(
         next: { ...entry, sleepKind: form.sleepKind, startedAt, endedAt, note },
       };
     }
-    return { next: { ...entry, side: form.side, startedAt, endedAt, note } };
+    if (entry.kind === "breast") {
+      return { next: { ...entry, side: form.side, startedAt, endedAt, note } };
+    }
+    const feedType = form.feedType.trim().slice(0, 80);
+    if (!feedType) return { error: "Add what was in the bottle." };
+    let amount: number | null = null;
+    if (form.amount.trim()) {
+      amount = parseAmount(form.amount);
+      if (amount === null) return { error: "Use a number greater than zero, or leave the amount blank." };
+    }
+    return { next: { ...entry, feedType, amount, unit: form.unit, startedAt, endedAt, note } };
   }
   const feedType = form.feedType.trim().slice(0, 80);
-  if (!feedType) {
-    return {
-      error: entry.kind === "bottle" ? "Add what was in the bottle." : "Add what baby ate.",
-    };
-  }
+  if (!feedType) return { error: "Add what baby ate." };
   const when = applyDatetime(entry.at, form.whenLocal);
   if (!when) return { error: "Add the time this feed happened." };
-  if (entry.kind === "bottle") {
-    const amount = parseAmount(form.amount);
-    if (amount === null) return { error: "Add an amount greater than zero." };
-    return { next: { ...entry, feedType, amount, unit: form.unit, at: when, note } };
-  }
   let amount: number | null = null;
   if (form.amount.trim()) {
     amount = parseAmount(form.amount);
@@ -300,7 +348,9 @@ export function asUnit(value: string): AmountUnit {
 
 function feedFallsOnDay(entry: Entry, day: Date, now: Date): boolean {
   if (entry.kind === "sleep") return false;
-  if (entry.kind === "breast" && entry.endedAt === null) return isSameDay(day, now);
+  if ((entry.kind === "breast" || entry.kind === "bottle") && entry.endedAt === null) {
+    return isSameDay(day, now);
+  }
   const stamp = feedStamp(entry);
   if (stamp === null || Number.isNaN(stamp)) return false;
   return isSameDay(new Date(stamp), day);
@@ -308,7 +358,7 @@ function feedFallsOnDay(entry: Entry, day: Date, now: Date): boolean {
 
 function feedStamp(entry: Entry): number | null {
   if (entry.kind === "sleep") return null;
-  if (entry.kind === "breast") {
+  if (entry.kind === "breast" || entry.kind === "bottle") {
     if (!entry.endedAt) return null;
     return Date.parse(entry.endedAt);
   }
@@ -316,7 +366,9 @@ function feedStamp(entry: Entry): number | null {
 }
 
 function anchorMs(entry: Entry): number {
-  if (entry.kind === "sleep" || entry.kind === "breast") return Date.parse(entry.startedAt);
+  if (entry.kind === "sleep" || entry.kind === "breast" || entry.kind === "bottle") {
+    return Date.parse(entry.startedAt);
+  }
   return Date.parse(entry.at);
 }
 

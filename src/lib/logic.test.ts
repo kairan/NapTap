@@ -43,7 +43,8 @@ test("feed count uses the finish time and ignores sleep", () => {
     feedType: "Formula",
     amount: 4,
     unit: "oz",
-    at: new Date(2026, 8, 24, 8, 0).toISOString(),
+    startedAt: new Date(2026, 8, 24, 8, 0).toISOString(),
+    endedAt: new Date(2026, 8, 24, 8, 0).toISOString(),
     note: "",
   };
   const ongoing: BreastEntry = {
@@ -59,6 +60,49 @@ test("feed count uses the finish time and ignores sleep", () => {
   assert.equal(feedCountOnDay([breast, bottle, ongoing], today, now), 3);
   assert.equal(lastFeedLabel([breast, bottle, ongoing], now), "Now");
   assert.equal(feedCountOnDay([breast], new Date(2026, 8, 23, 12, 0), now), 0);
+});
+
+test("legacy bottles with at become finished timers", () => {
+  const at = new Date(2026, 8, 24, 8, 0).toISOString();
+  const store = parseStore({
+    version: 1,
+    entries: [
+      {
+        id: "o1",
+        kind: "bottle",
+        feedType: "Formula",
+        amount: 120,
+        unit: "ml",
+        at,
+        note: "",
+      },
+    ],
+  });
+  assert.equal(store?.entries.length, 1);
+  const bottle = store?.entries[0];
+  assert.equal(bottle?.kind, "bottle");
+  if (bottle?.kind !== "bottle") return;
+  assert.equal(bottle.startedAt, at);
+  assert.equal(bottle.endedAt, at);
+  assert.equal(bottle.amount, 120);
+});
+
+test("an open bottle counts as now and as a feed today", () => {
+  const bottle: BottleEntry = {
+    id: "o2",
+    kind: "bottle",
+    feedType: "Breast milk",
+    amount: null,
+    unit: "ml",
+    startedAt: new Date(2026, 8, 24, 9, 0).toISOString(),
+    endedAt: null,
+    note: "",
+  };
+  const now = new Date(2026, 8, 24, 9, 5);
+  const today = new Date(2026, 8, 24, 15, 0);
+  assert.equal(feedCountOnDay([bottle], today, now), 1);
+  assert.equal(lastFeedLabel([bottle], now), "Now");
+  assert.equal(feedCountOnDay([bottle], new Date(2026, 8, 23, 12, 0), now), 0);
 });
 
 test("corrupt and partial saves do not throw", () => {

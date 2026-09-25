@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { entryConflict, newId } from "@/lib/entries";
 import { emptyStore, loadStore, saveStore } from "@/lib/storage";
-import type { Baby, Entry, SleepKind, Store } from "@/lib/types";
+import type { AmountUnit, Baby, BreastSide, Entry, SleepKind, Store } from "@/lib/types";
 
 type Snapshot = {
   ready: boolean;
@@ -20,6 +20,10 @@ type Tracker = {
   updateBaby: (baby: Baby) => void;
   startSleep: (sleepKind: SleepKind, note: string) => void;
   endSleep: (id: string) => void;
+  startBreast: (side: BreastSide, note: string) => void;
+  endBreast: (id: string) => void;
+  startBottle: (feedType: string, unit: AmountUnit, note: string) => void;
+  endBottle: (id: string) => void;
   addEntry: (entry: Entry) => void;
   updateEntry: (entry: Entry) => void;
   deleteEntry: (id: string) => void;
@@ -107,6 +111,62 @@ export function TrackerProvider({ children }: { children: ReactNode }) {
           ...current,
           entries: current.entries.map((entry) =>
             entry.kind === "sleep" && entry.id === id && entry.endedAt === null
+              ? { ...entry, endedAt }
+              : entry,
+          ),
+        }));
+      },
+      startBreast: (side, note) => {
+        commit((current) => {
+          if (current.entries.some((item) => item.kind === "breast" && item.endedAt === null)) {
+            return current;
+          }
+          const entry: Entry = {
+            id: newId(),
+            kind: "breast",
+            side,
+            startedAt: new Date().toISOString(),
+            endedAt: null,
+            note: note.trim().slice(0, 500),
+          };
+          return { ...current, entries: [entry, ...current.entries] };
+        });
+      },
+      endBreast: (id) => {
+        const endedAt = new Date().toISOString();
+        commit((current) => ({
+          ...current,
+          entries: current.entries.map((entry) =>
+            entry.kind === "breast" && entry.id === id && entry.endedAt === null
+              ? { ...entry, endedAt }
+              : entry,
+          ),
+        }));
+      },
+      startBottle: (feedType, unit, note) => {
+        commit((current) => {
+          if (current.entries.some((item) => item.kind === "bottle" && item.endedAt === null)) {
+            return current;
+          }
+          const entry: Entry = {
+            id: newId(),
+            kind: "bottle",
+            feedType: feedType.trim().slice(0, 80) || "Breast milk",
+            amount: null,
+            unit,
+            startedAt: new Date().toISOString(),
+            endedAt: null,
+            note: note.trim().slice(0, 500),
+          };
+          return { ...current, entries: [entry, ...current.entries] };
+        });
+      },
+      endBottle: (id) => {
+        const endedAt = new Date().toISOString();
+        commit((current) => ({
+          ...current,
+          entries: current.entries.map((entry) =>
+            entry.kind === "bottle" && entry.id === id && entry.endedAt === null
               ? { ...entry, endedAt }
               : entry,
           ),

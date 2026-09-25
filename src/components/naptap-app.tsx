@@ -38,7 +38,7 @@ function NapTapShell() {
   const { ready, recovered, now, baby, deleteEntry } = useTracker();
   const [sleepChoice, setSleepChoice] = useState<SleepKind | "auto">("auto");
   const [draftNote, setDraftNote] = useState("");
-  const [feed, setFeed] = useState<"breast" | "bottle" | "solid" | null>(null);
+  const [solidOpen, setSolidOpen] = useState(false);
   const [editing, setEditing] = useState<Entry | null>(null);
   const [removing, setRemoving] = useState<Entry | null>(null);
   const [babyOpen, setBabyOpen] = useState(false);
@@ -53,7 +53,7 @@ function NapTapShell() {
       onSleepChoice={setSleepChoice}
       draftNote={draftNote}
       onDraftNote={setDraftNote}
-      onFeed={setFeed}
+      onSolid={() => setSolidOpen(true)}
     />
   );
   const log = <LogPanel onEdit={setEditing} onRemove={setRemoving} />;
@@ -107,7 +107,7 @@ function NapTapShell() {
         Kept on this phone. No account, no cloud.
       </p>
 
-      <FeedDialog kind={feed} onClose={() => setFeed(null)} />
+      <FeedDialog open={solidOpen} onClose={() => setSolidOpen(false)} />
       <EditDialog entry={editing} onClose={() => setEditing(null)} />
       <BabyDialog open={babyOpen} onClose={() => setBabyOpen(false)} />
       <AlertDialog
