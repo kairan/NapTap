@@ -44,6 +44,15 @@ export function HomeScreen({
   const markers = clockMarkers(entries, nowDate, nowDate, baby.birthDate);
   const age = baby.birthDate ? formatAge(baby.birthDate, nowDate) : null;
   const lastBottle = lastBottleMeta(entries);
+  const liveTone: EventTone = asleep
+    ? asleep.sleepKind === "night"
+      ? "bed"
+      : "nap"
+    : feeding
+      ? "breast"
+      : bottling
+        ? "bottle"
+        : "nap";
 
   const shortcuts: {
     id: string;
@@ -112,16 +121,19 @@ export function HomeScreen({
         <span className="size-9" aria-hidden="true" />
       </header>
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-8 px-4">
-        <DayClock
-          arcs={arcs}
-          markers={markers}
-          eyebrow={status.eyebrow}
-          title={status.title}
-          subtitle={status.subtitle}
-          live={Boolean(asleep || feeding || bottling)}
-          onSelect={onSelectEntry}
-        />
+      <div className="flex min-h-0 flex-1 flex-col px-2 pb-2">
+        <div className="@container flex min-h-0 flex-1 items-center justify-center">
+          <DayClock
+            arcs={arcs}
+            markers={markers}
+            eyebrow={status.eyebrow}
+            title={status.title}
+            subtitle={status.subtitle}
+            live={Boolean(asleep || feeding || bottling)}
+            liveTone={liveTone}
+            onSelect={onSelectEntry}
+          />
+        </div>
 
         {feeding ? (
           <div className="flex gap-2">
@@ -163,7 +175,7 @@ export function HomeScreen({
           </div>
         ) : null}
 
-        <div className="flex items-start justify-center gap-8">
+        <div className="flex shrink-0 items-start justify-center gap-8 pt-2">
           {shortcuts.map((item) => {
             const Icon = iconForTone(item.tone);
             return (

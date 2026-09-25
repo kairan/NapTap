@@ -1,6 +1,6 @@
 "use client";
 
-import { EventGlyph, toneForMarker } from "@/components/event-glyph";
+import { EventGlyph, type EventTone, toneForMarker } from "@/components/event-glyph";
 import { type ClockArc, type ClockMarker, polarPoint } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,7 @@ export function DayClock({
   title,
   subtitle,
   live = false,
+  liveTone = "nap",
   onSelect,
 }: {
   arcs: ClockArc[];
@@ -23,6 +24,7 @@ export function DayClock({
   title: string;
   subtitle: string;
   live?: boolean;
+  liveTone?: EventTone;
   onSelect?: (entryId: string) => void;
 }) {
   const now = markers.find((marker) => marker.kind === "now");
@@ -30,7 +32,7 @@ export function DayClock({
   const visible = markers.filter((marker) => marker.kind !== "now");
 
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[24rem]">
+    <div className="relative aspect-square w-[min(100cqw,100cqh)]">
       <svg viewBox="0 0 200 200" className="absolute inset-0 size-full">
         <circle
           cx={CX}
@@ -38,12 +40,14 @@ export function DayClock({
           r={RING}
           fill="none"
           pointerEvents="none"
-          className="stroke-[color-mix(in_oklch,var(--event-nap)_28%,transparent)]"
+          className="stroke-[color-mix(in_oklch,var(--foreground)_10%,transparent)]"
           strokeWidth="6"
         />
         {arcs.map((arc) => {
           const length = arc.open ? Math.max(arc.lengthFraction, 0.012) : arc.lengthFraction;
           const path = describeArc(arc.startFraction, length);
+          const arcColor =
+            arc.sleepKind === "night" ? "stroke-[var(--event-bed)]" : "stroke-[var(--event-nap)]";
           return (
             <g key={arc.id}>
               <path
@@ -52,7 +56,7 @@ export function DayClock({
                 strokeWidth="11"
                 strokeLinecap="round"
                 pointerEvents="none"
-                className={cn("stroke-[var(--event-nap)]", arc.open && "opacity-95")}
+                className={cn(arcColor, arc.open && "opacity-95")}
               />
               <path
                 d={path}
@@ -60,7 +64,9 @@ export function DayClock({
                 strokeWidth="28"
                 strokeLinecap="round"
                 className={cn(
-                  "stroke-[var(--event-nap)]/[0.01]",
+                  arc.sleepKind === "night"
+                    ? "stroke-[var(--event-bed)]/[0.01]"
+                    : "stroke-[var(--event-nap)]/[0.01]",
                   onSelect && "cursor-pointer",
                 )}
                 onClick={() => onSelect?.(arc.entryId)}
@@ -126,7 +132,7 @@ export function DayClock({
         <p
           className={cn(
             "font-heading text-5xl font-medium tracking-tight tabular-nums",
-            live && "text-primary",
+            live && liveToneClass(liveTone),
           )}
         >
           {title}
@@ -142,4 +148,13 @@ function describeArc(startFraction: number, lengthFraction: number): string {
   const end = polarPoint(startFraction + lengthFraction, RING);
   const largeArc = lengthFraction > 0.5 ? 1 : 0;
   return `M ${start.x} ${start.y} A ${RING} ${RING} 0 ${largeArc} 1 ${end.x} ${end.y}`;
+}
+
+function liveToneClass(tone: EventTone): string {
+  if (tone === "bed") return "text-[var(--event-bed)]";
+  if (tone === "wake") return "text-[var(--event-wake)]";
+  if (tone === "bottle") return "text-[var(--event-bottle)]";
+  if (tone === "breast") return "text-[var(--event-breast)]";
+  if (tone === "solid") return "text-[var(--event-solid)]";
+  return "text-[var(--event-nap)]";
 }

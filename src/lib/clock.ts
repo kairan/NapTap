@@ -186,7 +186,7 @@ export function clockMarkers(
         if (!Number.isNaN(end.getTime()) && isSameDay(end, day)) {
           markers.push({
             id: `${entry.id}-end`,
-            kind: "wake",
+            kind: entry.sleepKind === "night" ? "wake" : "nap",
             date: end,
             fraction: fractionFromNoon(end),
             label: formatTime(end),
