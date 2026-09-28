@@ -309,16 +309,16 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] A kind with no entries has a null circle label
-- [ ] Ago labels, the running `44seg (E)` / `44sec (L)` label, the date line, the age line, and the empty-birth line match the spec
-- [ ] The prediction copy has no clock time and no countdown
-- [ ] Today counts of 5, 6, and 1 omit diaper and health
-- [ ] Open sessions sort above completed rows, newer start first, including when sleep and breast are both open
-- [ ] A sleep starting at 14:41 has `sun: true`. A sleep starting at 20:00 does not
-- [ ] Timeline days are newest first, today is present even with no entries, a medicine filter hides other marks and empty days, and a pinned empty day stays
-- [ ] An open sleep bar extends to `now`. A sleep that crosses midnight is clipped per local day
-- [ ] `src/daybook/view.test.ts` has at least 16 tests passing
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] A kind with no entries has a null circle label
+- [x] Ago labels, the running `44seg (E)` / `44sec (L)` label, the date line, the age line, and the empty-birth line match the spec
+- [x] The prediction copy has no clock time and no countdown
+- [x] Today counts of 5, 6, and 1 omit diaper and health
+- [x] Open sessions sort above completed rows, newer start first, including when sleep and breast are both open
+- [x] A sleep starting at 14:41 has `sun: true`. A sleep starting at 20:00 does not
+- [x] Timeline days are newest first, today is present even with no entries, a medicine filter hides other marks and empty days, and a pinned empty day stays
+- [x] An open sleep bar extends to `now`. A sleep that crosses midnight is clipped per local day
+- [x] `src/daybook/view.test.ts` has at least 16 tests passing
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
