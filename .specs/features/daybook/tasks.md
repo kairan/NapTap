@@ -682,9 +682,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] `DaybookApp` renders the provider and the shell
-- [ ] The file does not import `@/components/tracker` or `@/lib/storage`
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] `DaybookApp` renders the provider and the shell
+- [x] The file does not import `@/components/tracker` or `@/lib/storage`
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: none
 **Gate**: quick
