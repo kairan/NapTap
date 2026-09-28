@@ -454,10 +454,10 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Save calls `saveBaby`
-- [ ] A future birth date leaves the stored date unchanged and the dialog shows that stored date
-- [ ] An empty name is allowed
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] Save calls `saveBaby`
+- [x] A future birth date leaves the stored date unchanged and the dialog shows that stored date
+- [x] An empty name is allowed
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: none
 **Gate**: quick
