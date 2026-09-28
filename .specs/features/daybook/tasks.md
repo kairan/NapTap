@@ -507,12 +507,12 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Medicine shows name, amount, unit, time, and notes, and no running timer
-- [ ] Diaper choices use the catalog labels
-- [ ] Health shows title, time, and notes
-- [ ] Invalid Guardar stays on the form
-- [ ] Trash and back leave no entry
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] Medicine shows name, amount, unit, time, and notes, and no running timer
+- [x] Diaper choices use the catalog labels
+- [x] Health shows title, time, and notes
+- [x] Invalid Guardar stays on the form
+- [x] Trash and back leave no entry
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: none
 **Gate**: quick
