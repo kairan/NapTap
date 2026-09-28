@@ -47,7 +47,10 @@ export type MessageKey =
   | "card.amount"
   | "medicine.title"
   | "diaper.title"
-  | "health.title";
+  | "health.title"
+  | "discard.title"
+  | "discard.discard"
+  | "discard.save";
 
 const PT: Record<MessageKey, string> = {
   "nav.home": "Início",
@@ -98,6 +101,9 @@ const PT: Record<MessageKey, string> = {
   "medicine.title": "Medicamentos",
   "diaper.title": "Fralda",
   "health.title": "Saúde",
+  "discard.title": "Alterações por guardar",
+  "discard.discard": "Descartar",
+  "discard.save": "Guardar",
 };
 
 const EN: Record<MessageKey, string> = {
@@ -149,6 +155,9 @@ const EN: Record<MessageKey, string> = {
   "medicine.title": "Medicine",
   "diaper.title": "Diaper",
   "health.title": "Health",
+  "discard.title": "Unsaved changes",
+  "discard.discard": "Discard",
+  "discard.save": "Save",
 };
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = {

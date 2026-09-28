@@ -8,6 +8,7 @@ import {
   AttachmentsRow,
   DetailCard,
   DetailRow,
+  DiscardConfirm,
   EditHeading,
   LoggerShell,
   NotesBlock,
@@ -16,6 +17,7 @@ import {
   TrashButton,
   rowIcons,
 } from "./edit-card";
+import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
 import { t } from "./i18n.ts";
 import { createInstant, deleteEntry, updateInstant } from "./log.ts";
 import type { DiaperCondition, DoseUnit } from "./types.ts";
@@ -74,11 +76,39 @@ export function InstantScreen({
     return toDatetimeLocal(new Date(now));
   });
   const [note, setNote] = useState(() => existing?.note ?? "");
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [initialAt] = useState(() => {
+    if (existing && (existing.kind === "medicine" || existing.kind === "diaper" || existing.kind === "health")) {
+      return toDatetimeLocal(new Date(existing.at));
+    }
+    return toDatetimeLocal(new Date(now));
+  });
+  const initialName = existing?.kind === "medicine" ? existing.name : "";
+  const initialAmount = existing?.kind === "medicine" ? String(existing.amount) : "";
+  const initialUnit: DoseUnit = existing?.kind === "medicine" ? existing.unit : "drops";
+  const initialTitle = existing?.kind === "health" ? existing.title : "";
+  const initialCondition = existing?.kind === "diaper" ? existing.condition : undefined;
+  const initialNote = existing?.note ?? "";
+  const dirty =
+    name !== initialName ||
+    amount !== initialAmount ||
+    unit !== initialUnit ||
+    title !== initialTitle ||
+    condition !== initialCondition ||
+    atLocal !== initialAt ||
+    note !== initialNote;
   const atDate = fromDatetimeLocal(atLocal);
   const subtitle = formatAgo(now - (atDate ? atDate.getTime() : now), locale);
 
-  function save(event: FormEvent) {
-    event.preventDefault();
+  function requestClose() {
+    if (dirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  }
+
+  function saveDraft(): boolean {
     const parsed = fromDatetimeLocal(atLocal);
     const at = parsed ? parsed.toISOString() : new Date(now).toISOString();
     const nowDate = new Date(now);
@@ -107,10 +137,22 @@ export function InstantScreen({
         note,
       };
     }
-    const saved = commit((state) =>
+    return commit((state) =>
       entryId ? updateInstant(state, entryId, draft, nowDate) : createInstant(state, draft, nowDate),
     );
-    if (!saved) return;
+  }
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!saveDraft()) return;
+    onClose();
+  }
+
+  function saveAndClose() {
+    if (!saveDraft()) {
+      setConfirmDiscard(false);
+      return;
+    }
     onClose();
   }
 
@@ -135,7 +177,7 @@ export function InstantScreen({
   const color = kind === "medicine" ? "#ff5a45" : kind === "diaper" ? "#5fd0ea" : "#f0a04a";
 
   return (
-    <LoggerShell onClose={onClose}>
+    <LoggerShell onClose={requestClose}>
       <form className="flex min-h-full flex-col" onSubmit={save}>
         <ActivityMark color={color} running={false}>
           {mark}
@@ -204,13 +246,19 @@ export function InstantScreen({
           <NotesBlock
             locale={locale}
             value={note}
-            counter={`${note.length}/3000`}
-            onChange={setNote}
+            counter={noteCounterLabel(note.length)}
+            onChange={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
           />
           <AttachmentsRow locale={locale} />
         </DetailCard>
         <SaveButton label={t(locale, "timer.save")} />
       </form>
+      <DiscardConfirm
+        locale={locale}
+        open={confirmDiscard}
+        onDiscard={onClose}
+        onSave={saveAndClose}
+      />
     </LoggerShell>
   );
 }

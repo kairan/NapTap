@@ -8,6 +8,7 @@ import {
   CribMark,
   DetailCard,
   DetailRow,
+  DiscardConfirm,
   EditHeading,
   GroupRow,
   LoggerShell,
@@ -52,6 +53,13 @@ function SleepRunningForm({
   const [endedAtLocal, setEndedAtLocal] = useState(() =>
     sleep.endedAt ? toDatetimeLocal(new Date(sleep.endedAt)) : "",
   );
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const initialStart = toDatetimeLocal(new Date(sleep.startedAt));
+  const initialEnd = sleep.endedAt ? toDatetimeLocal(new Date(sleep.endedAt)) : "";
+  const dirty =
+    note !== sleep.note ||
+    startedAtLocal !== initialStart ||
+    endedAtLocal !== initialEnd;
 
   const running = sleep.endedAt === null;
   const startIso = keepStoredInstant(startedAtLocal, sleep.startedAt);
@@ -63,6 +71,14 @@ function SleepRunningForm({
     ? t(locale, "timer.inProgressEllipsis")
     : `${t(locale, "card.ended")}: ${formatAgo(now - Date.parse(sleep.endedAt!), locale)}`;
 
+  function requestClose() {
+    if (dirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  }
+
   function stop() {
     commit((state) => stopSleep(state, sleep.id, nowDate));
   }
@@ -73,8 +89,7 @@ function SleepRunningForm({
     onClose();
   }
 
-  function save(event: FormEvent) {
-    event.preventDefault();
+  function saveDraft(): boolean {
     const startedAt = keepStoredInstant(startedAtLocal, sleep.startedAt);
     const saved = commit((state) =>
       saveTimed(
@@ -93,13 +108,27 @@ function SleepRunningForm({
     if (!saved) {
       setStartedAtLocal(toDatetimeLocal(new Date(sleep.startedAt)));
       if (sleep.endedAt) setEndedAtLocal(toDatetimeLocal(new Date(sleep.endedAt)));
+      return false;
+    }
+    return true;
+  }
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!saveDraft()) return;
+    onClose();
+  }
+
+  function saveAndClose() {
+    if (!saveDraft()) {
+      setConfirmDiscard(false);
       return;
     }
     onClose();
   }
 
   return (
-    <LoggerShell onClose={onClose}>
+    <LoggerShell onClose={requestClose}>
       <form className="flex min-h-full flex-col" onSubmit={save}>
         <ActivityMark color="#8fd15a" running={running}>
           <CribMark />
@@ -155,6 +184,12 @@ function SleepRunningForm({
         </DetailCard>
         <SaveButton label={t(locale, "timer.save")} />
       </form>
+      <DiscardConfirm
+        locale={locale}
+        open={confirmDiscard}
+        onDiscard={onClose}
+        onSave={saveAndClose}
+      />
     </LoggerShell>
   );
 }

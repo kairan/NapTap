@@ -113,3 +113,12 @@ test("breast side names match the completed-row spec", () => {
   assert.equal(t("pt", "breast.sideRight"), "Direito");
   assert.equal(t("en", "breast.sideRight"), "Right");
 });
+
+test("discard dialog copy matches Portuguese and English", () => {
+  assert.equal(t("pt", "discard.title"), "Alterações por guardar");
+  assert.equal(t("pt", "discard.discard"), "Descartar");
+  assert.equal(t("pt", "discard.save"), "Guardar");
+  assert.equal(t("en", "discard.title"), "Unsaved changes");
+  assert.equal(t("en", "discard.discard"), "Discard");
+  assert.equal(t("en", "discard.save"), "Save");
+});

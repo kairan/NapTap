@@ -56,6 +56,56 @@ export function LoggerShell({
   );
 }
 
+export function DiscardConfirm({
+  locale,
+  open,
+  onDiscard,
+  onSave,
+}: {
+  locale: Locale;
+  open: boolean;
+  onDiscard: () => void;
+  onSave: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-8"
+      role="presentation"
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="daybook-discard-title"
+        data-action="discard-confirm"
+        className="w-full max-w-[280px] rounded-2xl bg-[#2a2f38] p-5 text-center text-white shadow-xl"
+      >
+        <h2 id="daybook-discard-title" className="text-lg font-semibold">
+          {t(locale, "discard.title")}
+        </h2>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            data-action="discard-leave"
+            className="rounded-full border border-[#3b8fd4] px-3 py-2.5 text-sm font-medium text-white"
+            onClick={onDiscard}
+          >
+            {t(locale, "discard.discard")}
+          </button>
+          <button
+            type="button"
+            data-action="discard-save"
+            className="rounded-full bg-[#3b8fd4] px-3 py-2.5 text-sm font-medium text-white"
+            onClick={onSave}
+          >
+            {t(locale, "discard.save")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ActivityMark({
   color,
   running,

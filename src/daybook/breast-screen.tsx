@@ -10,6 +10,7 @@ import {
   DetailCard,
   DurationField,
   DetailRow,
+  DiscardConfirm,
   EditHeading,
   GroupRow,
   LoggerShell,
@@ -57,6 +58,7 @@ function BreastSessionForm({
   const [pauseEdit, setPauseEdit] = useState<{ key: string; ms: number } | null>(
     null,
   );
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const running = activeSide(breast);
   const totals = sideTotals(breast, nowDate);
   const lastSide = breast.runs[breast.runs.length - 1]?.side;
@@ -66,6 +68,19 @@ function BreastSessionForm({
   const runsKey = breast.runs.map((run) => run.endedAt ?? "open").join("|");
   const frozenPauseMs = pauseDurationMs(breast, nowDate);
   const pauseMs = pauseEdit?.key === runsKey ? pauseEdit.ms : frozenPauseMs;
+  const initialStart = toDatetimeLocal(new Date(breast.startedAt));
+  const dirty =
+    note !== breast.note ||
+    startedAtLocal !== initialStart ||
+    (pauseEdit?.key === runsKey && pauseEdit.ms !== frozenPauseMs);
+
+  function requestClose() {
+    if (dirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  }
 
   function onSide(side: Side) {
     if (running === side) {
@@ -81,8 +96,7 @@ function BreastSessionForm({
     onClose();
   }
 
-  function save(event: FormEvent) {
-    event.preventDefault();
+  function saveDraft(): boolean {
     const startedAt = keepStoredInstant(startedAtLocal, breast.startedAt);
     const saved = commit((state) =>
       saveTimed(
@@ -94,6 +108,20 @@ function BreastSessionForm({
     );
     if (!saved) {
       setStartedAtLocal(toDatetimeLocal(new Date(breast.startedAt)));
+      return false;
+    }
+    return true;
+  }
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!saveDraft()) return;
+    onClose();
+  }
+
+  function saveAndClose() {
+    if (!saveDraft()) {
+      setConfirmDiscard(false);
       return;
     }
     onClose();
@@ -107,7 +135,7 @@ function BreastSessionForm({
   }
 
   return (
-    <LoggerShell onClose={onClose}>
+    <LoggerShell onClose={requestClose}>
       <form className="flex min-h-full flex-col" onSubmit={save}>
         <ActivityMark color="#f062b0" running={running !== null}>
           <BreastMark />
@@ -188,6 +216,12 @@ function BreastSessionForm({
         </DetailCard>
         <SaveButton label={t(locale, "timer.save")} />
       </form>
+      <DiscardConfirm
+        locale={locale}
+        open={confirmDiscard}
+        onDiscard={onClose}
+        onSave={saveAndClose}
+      />
     </LoggerShell>
   );
 }

@@ -147,6 +147,79 @@ test("sleep back closes without committing and leaves the open sleep in the stor
   });
 });
 
+test("sleep back with edited notes asks to discard or save", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <SleepScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const notes = container.querySelector("textarea");
+  assert.ok(notes);
+  const propsKey = Object.keys(notes).find((key) => key.startsWith("__reactProps"));
+  assert.ok(propsKey);
+  const props = (
+    notes as Record<
+      string,
+      { onChange?: (event: { target: { value: string } }) => void }
+    >
+  )[propsKey];
+  await act(async () => {
+    props.onChange?.({ target: { value: "Teste" } });
+  });
+  await clickFirst(container, "header button");
+  assert.equal(closed, false);
+  assert.match(container.textContent ?? "", /Alterações por guardar/);
+  assert.match(container.textContent ?? "", /Descartar/);
+  assert.match(container.textContent ?? "", /Guardar/);
+  assert.equal(container.querySelector('[data-action="discard-cancel"]'), null);
+  await clickFirst(container, '[data-action="discard-save"]');
+  assert.equal(closed, true);
+  assert.equal(openSleep(harness.getStore())?.note, "Teste");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep discard leaves edits unsaved", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <SleepScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const notes = container.querySelector("textarea");
+  assert.ok(notes);
+  const propsKey = Object.keys(notes).find((key) => key.startsWith("__reactProps"));
+  assert.ok(propsKey);
+  const props = (
+    notes as Record<
+      string,
+      { onChange?: (event: { target: { value: string } }) => void }
+    >
+  )[propsKey];
+  await act(async () => {
+    props.onChange?.({ target: { value: "Teste" } });
+  });
+  await clickFirst(container, "header button");
+  await clickFirst(container, '[data-action="discard-leave"]');
+  assert.equal(closed, true);
+  assert.equal(openSleep(harness.getStore())?.note, "");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("sleep trash commits a delete recipe and closes", async () => {
   const start = new Date(2026, 8, 28, 10, 0, 0);
   const initial = startSleep(emptyState(), start);
