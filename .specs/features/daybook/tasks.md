@@ -708,12 +708,12 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] `/daybook` renders `DaybookApp`. `/` still renders `NapTapApp`
-- [ ] First visit is Portuguese. Conta switches to English and a reload keeps English
-- [ ] A sleep and a left-then-right feed can be started, stopped, and seen on the home and the timeline
-- [ ] Medicine "Vitamina D" at 2 drops, a diaper, and a health title appear on the home
-- [ ] The prediction card has no clock time. Inert controls do not change the entry count
-- [ ] Gate check passes: `npm run lint && npm run build`
+- [x] `/daybook` renders `DaybookApp`. `/` still renders `NapTapApp`
+- [x] First visit is Portuguese. Conta switches to English and a reload keeps English
+- [x] A sleep and a left-then-right feed can be started, stopped, and seen on the home and the timeline
+- [x] Medicine "Vitamina D" at 2 drops, a diaper, and a health title appear on the home
+- [x] The prediction card has no clock time. Inert controls do not change the entry count
+- [x] Gate check passes: `npm run lint && npm run build`
 
 **Tests**: none
 **Gate**: build
