@@ -851,13 +851,13 @@ Verifier FAIL follow-up (validation.md Fix 1–3).
 
 ### F2 — domain row and timeline outcomes
 
-- [ ] English completed breast circle ends with `(R)`
-- [ ] English open breast row value is `In progress`
-- [ ] Dirty diaper home row shows time and `Suja` / `Dirty`
-- [ ] Health `Consulta` home row shows title and time
-- [ ] Medicine filter hides sleep-only day; `"all"` restores sleep bar
-- [ ] Breast, diaper, and health marks on the same local day
-- [ ] Strip weekday `segunda` / `Monday` for Mon 28 Sep 2026
+- [x] English completed breast circle ends with `(R)`
+- [x] English open breast row value is `In progress`
+- [x] Dirty diaper home row shows time and `Suja` / `Dirty`
+- [x] Health `Consulta` home row shows title and time
+- [x] Medicine filter hides sleep-only day; `"all"` restores sleep bar
+- [x] Breast, diaper, and health marks on the same local day
+- [x] Strip weekday `segunda` / `Monday` for Mon 28 Sep 2026
 
 ### F3 — screen outcomes
 

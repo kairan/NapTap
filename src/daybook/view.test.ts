@@ -80,6 +80,8 @@ test("circleLabel ends with the completed breast side letter", () => {
   const now = new Date(2026, 8, 28, 12, 0, 0);
   const label = circleLabel(entriesFrom(state), "breast", now, "pt");
   assert.ok(label?.endsWith("(D)"));
+  const englishLabel = circleLabel(entriesFrom(state), "breast", now, "en");
+  assert.ok(englishLabel?.endsWith("(R)"));
 });
 
 test("dateLine matches the spec on Monday 28 Sep 2026", () => {
@@ -201,6 +203,8 @@ test("homeRows show an open breast row as in progress", () => {
   assert.equal(row.timeLabel, "10:15");
   assert.equal(row.valueLabel, "Em curso");
   assert.equal(row.open, true);
+  const englishRow = homeRows(state.entries, monday, "en")[0];
+  assert.equal(englishRow.valueLabel, "In progress");
 });
 
 test("homeRows show a completed right-only breast session", () => {
@@ -213,6 +217,43 @@ test("homeRows show a completed right-only breast session", () => {
   const row = homeRows(state.entries, end, "pt")[0];
   assert.equal(row.valueLabel, "Direito: 7min 10seg");
   assert.equal(homeRows(state.entries, end, "en")[0].valueLabel, "Right: 7min 10sec");
+});
+
+test("homeRows show a dirty diaper row from the spec", () => {
+  const at = new Date(2026, 8, 28, 9, 30, 0);
+  const savedAt = new Date(2026, 8, 28, 10, 0, 0);
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "diaper",
+      condition: "dirty",
+      at: at.toISOString(),
+      note: "",
+    },
+    savedAt,
+  );
+  const row = homeRows(state.entries, monday, "pt")[0];
+  assert.equal(row.timeLabel, "09:30");
+  assert.equal(row.valueLabel, "Suja");
+  assert.equal(homeRows(state.entries, monday, "en")[0].valueLabel, "Dirty");
+});
+
+test("homeRows show a health row titled Consulta", () => {
+  const at = new Date(2026, 8, 28, 11, 0, 0);
+  const savedAt = new Date(2026, 8, 28, 11, 5, 0);
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "health",
+      title: "Consulta",
+      at: at.toISOString(),
+      note: "",
+    },
+    savedAt,
+  );
+  const row = homeRows(state.entries, monday, "pt")[0];
+  assert.equal(row.timeLabel, "11:00");
+  assert.equal(row.nameLabel, "Consulta");
 });
 
 test("homeRows show a medicine row from the spec", () => {
@@ -272,12 +313,51 @@ test("timelineDays hide other marks under the medicine filter", () => {
     medicineAt,
   );
   state = startSleep(state, sleepStart);
-  const days = timelineDays(state.entries, monday, "medicine", null);
-  assert.equal(days.some((day) => day.key === "2026-09-26"), false);
+  const filtered = timelineDays(state.entries, monday, "medicine", null);
+  assert.equal(filtered.some((day) => day.key === "2026-09-26"), false);
   assert.equal(
-    days.find((day) => day.key === "2026-09-27")?.marks.every((mark) => mark.kind === "medicine"),
+    filtered.find((day) => day.key === "2026-09-27")?.marks.every((mark) => mark.kind === "medicine"),
     true,
   );
+  const restored = timelineDays(state.entries, monday, "all", null);
+  const sleepDay = restored.find((day) => day.key === "2026-09-26");
+  assert.equal(sleepDay?.bars.some((bar) => bar.kind === "sleep"), true);
+});
+
+test("timelineDays place breast diaper and health marks on the same local day", () => {
+  const breastStart = new Date(2026, 8, 28, 8, 0, 0);
+  const breastEnd = new Date(2026, 8, 28, 8, 20, 0);
+  const diaperAt = new Date(2026, 8, 28, 10, 0, 0);
+  const healthAt = new Date(2026, 8, 28, 14, 0, 0);
+  let state = startSide(emptyState(), "left", breastStart);
+  const breast = state.entries[0];
+  state = pauseBreast(state, breast.id, breastEnd);
+  state = saveTimed(state, breast.id, { note: "", startedAt: breast.startedAt }, breastEnd);
+  state = createInstant(
+    state,
+    { kind: "diaper", condition: "wet", at: diaperAt.toISOString(), note: "" },
+    diaperAt,
+  );
+  state = createInstant(
+    state,
+    { kind: "health", title: "Consulta", at: healthAt.toISOString(), note: "" },
+    healthAt,
+  );
+  const day = timelineDays(state.entries, monday, "all", null, "pt").find(
+    (strip) => strip.key === "2026-09-28",
+  );
+  assert.ok(day);
+  const kinds = day!.marks.map((mark) => mark.kind).sort();
+  assert.deepEqual(kinds, ["breast", "diaper", "health"]);
+  assert.equal(day!.marks.find((mark) => mark.kind === "breast")?.minute, 8 * 60);
+  assert.equal(day!.marks.find((mark) => mark.kind === "diaper")?.minute, 10 * 60);
+  assert.equal(day!.marks.find((mark) => mark.kind === "health")?.minute, 14 * 60);
+});
+
+test("timelineDays label Monday 28 Sep 2026 with the weekday", () => {
+  const day = timelineDays([], monday, "all", null, "pt")[0];
+  assert.equal(day.weekday, "segunda");
+  assert.equal(timelineDays([], monday, "all", null, "en")[0].weekday, "Monday");
 });
 
 test("timelineDays keep a pinned empty day", () => {
