@@ -154,11 +154,11 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Portuguese and English catalogs include nav labels, timer verbs, prediction title and body, diaper choices, recovered notice, and save-failed notice
-- [ ] Side letters are E/D in Portuguese and L/R in English
-- [ ] The prediction body contains no clock time
-- [ ] `src/daybook/i18n.test.ts` has at least 8 tests passing
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] Portuguese and English catalogs include nav labels, timer verbs, prediction title and body, diaper choices, recovered notice, and save-failed notice
+- [x] Side letters are E/D in Portuguese and L/R in English
+- [x] The prediction body contains no clock time
+- [x] `src/daybook/i18n.test.ts` has at least 8 tests passing
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: unit
 **Gate**: quick

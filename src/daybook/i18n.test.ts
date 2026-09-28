@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { sideLetter, t } from "./i18n.ts";
+
+test("navigation labels exist in Portuguese and English", () => {
+  assert.equal(t("pt", "nav.home"), "Início");
+  assert.equal(t("en", "nav.home"), "Home");
+  assert.equal(t("pt", "nav.statistics"), "Estatísticas");
+  assert.equal(t("en", "nav.statistics"), "Statistics");
+  assert.equal(t("pt", "nav.timeline"), "Linha de tempo");
+  assert.equal(t("en", "nav.timeline"), "Timeline");
+  assert.equal(t("pt", "nav.development"), "Desenvolvimento");
+  assert.equal(t("en", "nav.development"), "Development");
+  assert.equal(t("pt", "nav.account"), "Conta");
+  assert.equal(t("en", "nav.account"), "Account");
+});
+
+test("timer verbs exist in Portuguese and English", () => {
+  assert.equal(t("pt", "timer.start"), "Iniciar");
+  assert.equal(t("en", "timer.start"), "Start");
+  assert.equal(t("pt", "timer.stop"), "Parar");
+  assert.equal(t("en", "timer.stop"), "Stop");
+  assert.equal(t("pt", "timer.resume"), "Retomar");
+  assert.equal(t("en", "timer.resume"), "Resume");
+  assert.equal(t("pt", "timer.save"), "Guardar");
+  assert.equal(t("en", "timer.save"), "Save");
+  assert.equal(t("pt", "timer.inProgress"), "Em curso");
+  assert.equal(t("en", "timer.inProgress"), "In progress");
+  assert.equal(t("pt", "timer.inProgressEllipsis"), "Em curso...");
+  assert.equal(t("en", "timer.inProgressEllipsis"), "In progress...");
+});
+
+test("prediction copy matches the spec and has no clock time", () => {
+  assert.equal(t("pt", "prediction.title"), "Previsões de sono");
+  assert.equal(t("en", "prediction.title"), "Sleep predictions");
+  assert.equal(
+    t("pt", "prediction.body"),
+    "A hora da soneca segue a idade do bebé.",
+  );
+  assert.equal(t("en", "prediction.body"), "Nap time follows the baby's age.");
+  assert.doesNotMatch(t("pt", "prediction.body"), /\d{1,2}:\d{2}/);
+  assert.doesNotMatch(t("en", "prediction.body"), /\d{1,2}:\d{2}/);
+});
+
+test("diaper choices match the spec", () => {
+  assert.equal(t("pt", "diaper.wet"), "Molhada");
+  assert.equal(t("pt", "diaper.dirty"), "Suja");
+  assert.equal(t("pt", "diaper.both"), "Ambas");
+  assert.equal(t("en", "diaper.wet"), "Wet");
+  assert.equal(t("en", "diaper.dirty"), "Dirty");
+  assert.equal(t("en", "diaper.both"), "Both");
+});
+
+test("failure notices match the spec", () => {
+  assert.equal(
+    t("pt", "notice.recovered"),
+    "O registo guardado não pôde ser lido e foi limpo neste telemóvel.",
+  );
+  assert.equal(
+    t("en", "notice.recovered"),
+    "The saved log could not be read, so it was cleared on this phone.",
+  );
+  assert.equal(
+    t("pt", "notice.saveFailed"),
+    "Não foi possível guardar neste telemóvel.",
+  );
+  assert.equal(t("en", "notice.saveFailed"), "Could not save on this phone.");
+});
+
+test("side letters are E and D in Portuguese and L and R in English", () => {
+  assert.equal(sideLetter("left", "pt"), "E");
+  assert.equal(sideLetter("right", "pt"), "D");
+  assert.equal(sideLetter("left", "en"), "L");
+  assert.equal(sideLetter("right", "en"), "R");
+});
+
+test("age labels match the spec", () => {
+  assert.equal(t("pt", "age.label"), "Idade");
+  assert.equal(t("en", "age.label"), "Age");
+  assert.equal(t("pt", "age.weekAbbrev"), "Sem.");
+  assert.equal(t("en", "age.weekAbbrev"), "Wk.");
+  assert.equal(t("pt", "age.setBirthDate"), "Definir nascimento");
+  assert.equal(t("en", "age.setBirthDate"), "Set birth date");
+});
+
+test("logger titles and account language choices match the spec", () => {
+  assert.equal(t("pt", "sleep.title"), "A dormir");
+  assert.equal(t("en", "sleep.title"), "Sleep");
+  assert.equal(t("pt", "breast.title"), "Amamentação");
+  assert.equal(t("en", "breast.title"), "Breastfeeding");
+  assert.equal(t("pt", "breast.idleLeft"), "(E) Iniciar");
+  assert.equal(t("en", "breast.idleLeft"), "(L) Start");
+  assert.equal(t("pt", "breast.idleRight"), "(D) Iniciar");
+  assert.equal(t("en", "breast.idleRight"), "(R) Start");
+  assert.equal(t("pt", "timeline.title"), "Linha de tempo");
+  assert.equal(t("en", "timeline.title"), "Timeline");
+  assert.equal(t("pt", "locale.portuguese"), "Português");
+  assert.equal(t("en", "locale.portuguese"), "Português");
+  assert.equal(t("pt", "locale.english"), "English");
+  assert.equal(t("en", "locale.english"), "English");
+});
+
+test("medicine units match the spec", () => {
+  assert.equal(t("pt", "unit.drops"), "gotas");
+  assert.equal(t("en", "unit.drops"), "drops");
+  assert.equal(t("pt", "unit.ml"), "ml");
+  assert.equal(t("en", "unit.ml"), "ml");
+});
+
+test("breast side names match the completed-row spec", () => {
+  assert.equal(t("pt", "breast.sideLeft"), "Esquerdo");
+  assert.equal(t("en", "breast.sideLeft"), "Left");
+  assert.equal(t("pt", "breast.sideRight"), "Direito");
+  assert.equal(t("en", "breast.sideRight"), "Right");
+});
