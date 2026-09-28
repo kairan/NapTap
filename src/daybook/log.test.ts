@@ -3,17 +3,20 @@ import test from "node:test";
 import { emptyState } from "./storage.ts";
 import {
   activeSide,
+  createInstant,
   deleteEntry,
   openBreast,
   openSleep,
   pauseBreast,
+  saveBaby,
   saveTimed,
+  setLocale,
   sideTotals,
   startSide,
   startSleep,
   stopSleep,
 } from "./log.ts";
-import type { BreastEntry, SleepEntry } from "./types.ts";
+import type { BreastEntry, MedicineEntry, SleepEntry } from "./types.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
 
@@ -228,4 +231,167 @@ test("sideTotals reports seven minutes ten seconds on the right only", () => {
   const totals = sideTotals(entry, end);
   assert.equal(totals.right, 430_000);
   assert.equal(totals.left, 0);
+});
+
+const today = new Date(2026, 8, 28, 12, 0);
+
+test("createInstant saves Vitamina D at two drops and 13:53", () => {
+  const at = new Date(2026, 8, 28, 13, 53, 0);
+  const savedAt = new Date(2026, 8, 28, 14, 0, 0);
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 2,
+      unit: "drops",
+      at: at.toISOString(),
+      note: "",
+    },
+    savedAt,
+  );
+  assert.equal(state.entries.length, 1);
+  const entry = state.entries[0] as MedicineEntry;
+  assert.equal(entry.kind, "medicine");
+  assert.equal(entry.name, "Vitamina D");
+  assert.equal(entry.amount, 2);
+  assert.equal(entry.unit, "drops");
+  assert.equal(entry.at, at.toISOString());
+});
+
+test("createInstant rejects a blank medicine name", () => {
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "   ",
+      amount: 2,
+      unit: "drops",
+      at: today.toISOString(),
+      note: "",
+    },
+    today,
+  );
+  assert.equal(state.entries.length, 0);
+});
+
+test("createInstant rejects a medicine amount of zero", () => {
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 0,
+      unit: "drops",
+      at: today.toISOString(),
+      note: "",
+    },
+    today,
+  );
+  assert.equal(state.entries.length, 0);
+});
+
+test("createInstant rejects a negative medicine amount", () => {
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: -1,
+      unit: "drops",
+      at: today.toISOString(),
+      note: "",
+    },
+    today,
+  );
+  assert.equal(state.entries.length, 0);
+});
+
+test("createInstant rejects a medicine amount above ten thousand", () => {
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 10_001,
+      unit: "ml",
+      at: today.toISOString(),
+      note: "",
+    },
+    today,
+  );
+  assert.equal(state.entries.length, 0);
+});
+
+test("createInstant rejects a blank health title", () => {
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "health",
+      title: "  ",
+      at: today.toISOString(),
+      note: "",
+    },
+    today,
+  );
+  assert.equal(state.entries.length, 0);
+});
+
+test("createInstant rejects a diaper entry with no choice", () => {
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "diaper",
+      at: today.toISOString(),
+      note: "",
+    },
+    today,
+  );
+  assert.equal(state.entries.length, 0);
+});
+
+test("saveBaby keeps the previous birth date when the new date is in the future", () => {
+  const state = saveBaby(
+    {
+      ...emptyState(),
+      baby: { name: "Isaac", birthDate: "2026-04-22" },
+    },
+    { name: "Isaac", birthDate: "2026-12-01" },
+    today,
+  );
+  assert.equal(state.baby.birthDate, "2026-04-22");
+});
+
+test("saveBaby trims and cuts the name at eighty characters", () => {
+  const longName = `  ${"n".repeat(90)}  `;
+  const state = saveBaby(emptyState(), { name: longName, birthDate: null }, today);
+  assert.equal(state.baby.name.length, 80);
+  assert.equal(state.baby.name, "n".repeat(80));
+});
+
+test("createInstant trims and cuts a health title at eighty characters", () => {
+  const longTitle = `  ${"t".repeat(90)}  `;
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "health",
+      title: longTitle,
+      at: today.toISOString(),
+      note: "",
+    },
+    today,
+  );
+  const entry = state.entries[0] as { title: string };
+  assert.equal(entry.title.length, 80);
+  assert.equal(entry.title, "t".repeat(80));
+});
+
+test("setLocale stores English", () => {
+  const state = setLocale(emptyState(), "en");
+  assert.equal(state.locale, "en");
+});
+
+test("setLocale stores Portuguese", () => {
+  const state = setLocale({ ...emptyState(), locale: "en" }, "pt");
+  assert.equal(state.locale, "pt");
 });

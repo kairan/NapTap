@@ -1,6 +1,11 @@
+import { isBirthDate, startOfDay } from "../lib/time.ts";
 import type {
+  BabyProfile,
   BreastEntry,
   DaybookState,
+  DiaperCondition,
+  DoseUnit,
+  Locale,
   Side,
   SideRun,
   SleepEntry,
@@ -13,6 +18,46 @@ function newId(): string {
 function trimNote(note: string): string {
   return note.trim().slice(0, 3000);
 }
+
+function trimName(value: string): string {
+  return value.trim().slice(0, 80);
+}
+
+function roundAmount(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function isPositiveAmount(value: number): boolean {
+  return Number.isFinite(value) && value > 0 && value <= 10_000;
+}
+
+function instantAt(at: string, now: Date): string {
+  const parsed = Date.parse(at);
+  if (Number.isNaN(parsed) || parsed > now.getTime()) return now.toISOString();
+  return at;
+}
+
+export type InstantDraft =
+  | {
+      kind: "medicine";
+      name: string;
+      amount: number;
+      unit: DoseUnit;
+      at: string;
+      note: string;
+    }
+  | {
+      kind: "diaper";
+      condition?: DiaperCondition;
+      at: string;
+      note: string;
+    }
+  | {
+      kind: "health";
+      title: string;
+      at: string;
+      note: string;
+    };
 
 function isValidStart(
   startedAt: string,
@@ -186,4 +231,81 @@ export function deleteEntry(state: DaybookState, id: string): DaybookState {
     ...state,
     entries: state.entries.filter((entry) => entry.id !== id),
   };
+}
+
+export function createInstant(
+  state: DaybookState,
+  draft: InstantDraft,
+  now: Date,
+): DaybookState {
+  if (draft.kind === "medicine") {
+    if (!trimName(draft.name)) return state;
+    if (!isPositiveAmount(draft.amount)) return state;
+    return {
+      ...state,
+      entries: [
+        ...state.entries,
+        {
+          id: newId(),
+          kind: "medicine",
+          at: instantAt(draft.at, now),
+          name: trimName(draft.name),
+          amount: roundAmount(draft.amount),
+          unit: draft.unit,
+          note: trimNote(draft.note),
+        },
+      ],
+    };
+  }
+  if (draft.kind === "diaper") {
+    if (!draft.condition) return state;
+    return {
+      ...state,
+      entries: [
+        ...state.entries,
+        {
+          id: newId(),
+          kind: "diaper",
+          at: instantAt(draft.at, now),
+          condition: draft.condition,
+          note: trimNote(draft.note),
+        },
+      ],
+    };
+  }
+  if (!trimName(draft.title)) return state;
+  return {
+    ...state,
+    entries: [
+      ...state.entries,
+      {
+        id: newId(),
+        kind: "health",
+        at: instantAt(draft.at, now),
+        title: trimName(draft.title),
+        note: trimNote(draft.note),
+      },
+    ],
+  };
+}
+
+export function saveBaby(
+  state: DaybookState,
+  baby: BabyProfile,
+  today: Date,
+): DaybookState {
+  const name = trimName(baby.name);
+  let birthDate = state.baby.birthDate;
+  if (baby.birthDate && isBirthDate(baby.birthDate)) {
+    const [year, month, day] = baby.birthDate.split("-").map(Number);
+    const candidate = new Date(year, month - 1, day);
+    if (candidate.getTime() <= startOfDay(today).getTime()) {
+      birthDate = baby.birthDate;
+    }
+  }
+  return { ...state, baby: { name, birthDate } };
+}
+
+export function setLocale(state: DaybookState, locale: Locale): DaybookState {
+  return { ...state, locale };
 }

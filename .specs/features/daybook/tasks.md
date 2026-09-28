@@ -279,13 +279,13 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] "Vitamina D", amount 2, unit `drops`, at 13:53 creates one medicine entry
-- [ ] A blank medicine name, a blank health title, a missing diaper choice, and an amount of 0, negative, or above 10000 create nothing
-- [ ] A future birth date keeps the previous birth date
-- [ ] Name and titles trim and cut at 80 characters
-- [ ] `setLocale` stores `en` and `pt`
-- [ ] `src/daybook/log.test.ts` has at least 27 tests passing
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] "Vitamina D", amount 2, unit `drops`, at 13:53 creates one medicine entry
+- [x] A blank medicine name, a blank health title, a missing diaper choice, and an amount of 0, negative, or above 10000 create nothing
+- [x] A future birth date keeps the previous birth date
+- [x] Name and titles trim and cut at 80 characters
+- [x] `setLocale` stores `en` and `pt`
+- [x] `src/daybook/log.test.ts` has at least 27 tests passing
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
