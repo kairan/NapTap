@@ -20,7 +20,13 @@ import { fromDatetimeLocal } from "../lib/time.ts";
 import { babyInitial } from "./baby-initial.ts";
 import { t } from "./i18n.ts";
 import type { Locale } from "./types.ts";
-import { formatClock, formatDayStamp } from "./time.ts";
+import {
+  formatClock,
+  formatDayStamp,
+  formatDuration,
+  fromDurationInput,
+  toDurationInput,
+} from "./time.ts";
 import { useDaybook } from "./store.tsx";
 
 export function LoggerShell({
@@ -181,6 +187,38 @@ export function DetailRow({
         {children}
       </div>
     </div>
+  );
+}
+
+export function DurationField({
+  id,
+  valueMs,
+  locale,
+  onChange,
+}: {
+  id: string;
+  valueMs: number;
+  locale: Locale;
+  onChange: (ms: number) => void;
+}) {
+  return (
+    <label htmlFor={id} className="relative inline-flex cursor-pointer items-center">
+      <span className="underline decoration-white/80 underline-offset-4 tabular-nums">
+        {formatDuration(valueMs, locale)}
+      </span>
+      <input
+        id={id}
+        type="time"
+        step="1"
+        value={toDurationInput(valueMs)}
+        onChange={(event) => {
+          const next = fromDurationInput(event.target.value);
+          if (next === null) return;
+          onChange(next);
+        }}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      />
+    </label>
   );
 }
 

@@ -8,7 +8,13 @@ import { BreastScreen } from "@/daybook/breast-screen";
 import { DayStrip } from "@/daybook/day-strip";
 import { HomeScreen } from "@/daybook/home-screen";
 import { InstantScreen } from "@/daybook/instant-screen";
-import { openSleep, startSide, startSleep, stopSleep } from "@/daybook/log.ts";
+import {
+  openSleep,
+  pauseBreast,
+  startSide,
+  startSleep,
+  stopSleep,
+} from "@/daybook/log.ts";
 import { sampleState } from "@/daybook/sample.ts";
 import { emptyState } from "@/daybook/storage.ts";
 import { DaybookShell } from "@/daybook/shell";
@@ -179,6 +185,26 @@ test("breast running screen shows stop on the left and resume on the right", () 
     .map((match) => match[1].replace(/<[^>]+>/g, "").trim())
     .filter((label) => label === "(L) Stop" || label === "(R) Resume");
   assert.deepEqual(enButtons, ["(L) Stop", "(R) Resume"]);
+});
+
+test("paused breast pause is a duration input that does not grow with the clock", () => {
+  const start = new Date(2026, 8, 28, 11, 59, 16);
+  const paused = new Date(2026, 8, 28, 12, 0, 0);
+  let store = startSide(emptyState(), "left", start);
+  const breast = store.entries[0];
+  assert.equal(breast.kind, "breast");
+  store = pauseBreast(store, breast.id, paused);
+  const later = paused.getTime() + 10 * 60_000;
+  const html = renderWithApi(
+    <BreastScreen onClose={() => undefined} />,
+    fakeApi({ store, now: later }),
+  );
+  assert.match(html, />Pausa</);
+  assert.match(html, /id="breast-pause"/);
+  assert.match(html, /type="time"/);
+  assert.match(html, /value="00:00:00"/);
+  assert.match(html, />44seg</);
+  assert.doesNotMatch(html, />10min</);
 });
 
 test("running sleep screen shows live duration, start edit, and Em curso ellipsis", () => {

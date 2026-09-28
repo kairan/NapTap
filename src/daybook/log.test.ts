@@ -9,6 +9,7 @@ import {
   openSleep,
   continueSide,
   pauseBreast,
+  pauseDurationMs,
   saveBaby,
   saveTimed,
   setLocale,
@@ -270,6 +271,37 @@ test("saveTimed while both sides are paused sets endedAt to the latest run end",
   const completed = saved.entries[0] as BreastEntry;
   assert.equal(completed.endedAt, rightEnd.toISOString());
   assert.equal(completed.runs.every((run) => run.endedAt !== null), true);
+});
+
+test("pauseDurationMs stays at the gap after the last run when the clock moves", () => {
+  const leftStart = new Date(2026, 8, 28, 14, 0, 0);
+  const switched = new Date(2026, 8, 28, 14, 3, 0);
+  const rightEnd = new Date(2026, 8, 28, 14, 5, 0);
+  const later = new Date(2026, 8, 28, 14, 15, 0);
+  let state = startSide(emptyState(), "left", leftStart);
+  state = startSide(state, "right", switched);
+  const breast = breastEntry(state);
+  state = pauseBreast(state, breast.id, rightEnd);
+  const paused = breastEntry(state);
+  assert.equal(pauseDurationMs(paused, rightEnd), 0);
+  assert.equal(pauseDurationMs(paused, later), 0);
+});
+
+test("saveTimed pauseMs after the last run becomes the session end", () => {
+  const start = new Date(2026, 8, 28, 14, 0, 0);
+  const paused = new Date(2026, 8, 28, 14, 2, 0);
+  const now = new Date(2026, 8, 28, 14, 8, 0);
+  let state = startSide(emptyState(), "left", start);
+  const breast = breastEntry(state);
+  state = pauseBreast(state, breast.id, paused);
+  const saved = saveTimed(
+    state,
+    breast.id,
+    { note: "", startedAt: breast.startedAt, pauseMs: 2 * 60_000 },
+    now,
+  );
+  const completed = saved.entries[0] as BreastEntry;
+  assert.equal(completed.endedAt, new Date(2026, 8, 28, 14, 4, 0).toISOString());
 });
 
 test("sideTotals reports seven minutes ten seconds on the right only", () => {

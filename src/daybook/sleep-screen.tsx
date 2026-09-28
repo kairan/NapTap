@@ -169,11 +169,17 @@ export function SleepScreen({
   const { store, now, commit } = useDaybook();
   const locale = store.locale;
   const nowDate = new Date(now);
-  const sleep = entryId
+  const open = openSleep(store);
+  const [heldId, setHeldId] = useState<string | undefined>(entryId);
+  if (!entryId && open && heldId !== open.id) {
+    setHeldId(open.id);
+  }
+  const id = entryId ?? heldId ?? open?.id;
+  const sleep = id
     ? (store.entries.find(
-        (entry): entry is SleepEntry => entry.id === entryId && entry.kind === "sleep",
+        (entry): entry is SleepEntry => entry.id === id && entry.kind === "sleep",
       ) ?? null)
-    : openSleep(store);
+    : null;
 
   function start() {
     commit((state) => startSleep(state, nowDate));

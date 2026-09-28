@@ -151,6 +151,42 @@ function latestRunEnd(runs: SideRun[]): string | null {
   return latest;
 }
 
+function feedingMs(runs: SideRun[], now: Date): number {
+  let total = 0;
+  for (const run of runs) {
+    const startMs = Date.parse(run.startedAt);
+    const endMs = run.endedAt ? Date.parse(run.endedAt) : now.getTime();
+    total += Math.max(0, endMs - startMs);
+  }
+  return total;
+}
+
+export function pauseDurationMs(entry: BreastEntry, now: Date): number {
+  const start = Date.parse(entry.startedAt);
+  const latest = latestRunEnd(entry.runs);
+  const end = entry.endedAt
+    ? Date.parse(entry.endedAt)
+    : latest
+      ? Date.parse(latest)
+      : now.getTime();
+  return Math.max(0, end - start - feedingMs(entry.runs, now));
+}
+
+function breastSessionEnd(
+  startedAt: string,
+  runs: SideRun[],
+  pauseMs: number | undefined,
+  now: Date,
+): string | null {
+  const latest = latestRunEnd(runs);
+  if (!latest) return null;
+  if (pauseMs === undefined) return latest;
+  const proposed = Date.parse(startedAt) + feedingMs(runs, now) + pauseMs;
+  if (Number.isNaN(proposed)) return latest;
+  const endMs = Math.min(Math.max(proposed, Date.parse(latest)), now.getTime());
+  return new Date(endMs).toISOString();
+}
+
 function pauseOpenRun(runs: SideRun[], now: Date): SideRun[] {
   return runs.map((run) =>
     run.endedAt === null ? { ...run, endedAt: now.toISOString() } : run,
@@ -257,7 +293,7 @@ export function pauseBreast(
 export function saveTimed(
   state: DaybookState,
   id: string,
-  input: { note: string; startedAt: string; endedAt?: string },
+  input: { note: string; startedAt: string; endedAt?: string; pauseMs?: number },
   now: Date,
 ): DaybookState {
   return {
@@ -284,7 +320,7 @@ export function saveTimed(
         note,
         startedAt: nextStart,
         runs,
-        endedAt: openRun ? null : latestRunEnd(runs),
+        endedAt: openRun ? null : breastSessionEnd(nextStart, runs, input.pauseMs, now),
       };
     }),
   };

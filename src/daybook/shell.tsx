@@ -85,11 +85,6 @@ export function DaybookShell() {
   function openEntry(id: string) {
     const entry = store.entries.find((item) => item.id === id);
     if (!entry) return;
-    if (entry.kind === "sleep" || entry.kind === "breast") {
-      if (entry.endedAt !== null) return;
-    } else {
-      return;
-    }
     clearCloseTimer();
     setClosing(false);
     setEditId(id);

@@ -13,21 +13,23 @@ Object.assign(globalThis, {
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { act } from "react";
-import { type ReactNode } from "react";
+import { act, useRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BreastScreen } from "@/daybook/breast-screen";
 import { HomeScreen } from "@/daybook/home-screen";
 import { sampleState } from "@/daybook/sample.ts";
 import { InstantScreen } from "@/daybook/instant-screen";
 import {
+  activeSide,
   createInstant,
   openBreast,
   openSleep,
+  pauseBreast,
   startSide,
   startSleep,
   stopSleep,
 } from "@/daybook/log.ts";
+import { DaybookShell } from "@/daybook/shell";
 import { emptyState } from "@/daybook/storage.ts";
 import { SleepScreen } from "@/daybook/sleep-screen";
 import {
@@ -84,6 +86,30 @@ async function renderInteractive(
     );
   });
   return { container, root };
+}
+
+function ReactiveSleep({ initial }: { initial: DaybookState }) {
+  const storeRef = useRef(initial);
+  const [store, setStore] = useState(initial);
+  const api: DaybookApi = {
+    now: mondayMs,
+    ready: true,
+    recovered: false,
+    saveError: false,
+    store,
+    commit(recipe) {
+      const next = recipe(storeRef.current);
+      if (next === storeRef.current) return false;
+      storeRef.current = next;
+      setStore(next);
+      return true;
+    },
+  };
+  return (
+    <DaybookTestProvider value={api}>
+      <SleepScreen onClose={() => undefined} />
+    </DaybookTestProvider>
+  );
 }
 
 async function clickFirst(container: ParentNode, selector: string) {
@@ -351,7 +377,7 @@ test("home inline resume on the right calls onResumeBreast", async () => {
   });
 });
 
-test("completed home row does not open an editor", async () => {
+test("completed home row opens that entry", async () => {
   const started = new Date(2026, 8, 28, 17, 46, 0);
   const stopped = new Date(2026, 8, 28, 17, 46, 47);
   let store = startSleep(emptyState(), started);
@@ -372,16 +398,68 @@ test("completed home row does not open an editor", async () => {
     />,
     makeApi(store).api,
   );
-  const edit = container.querySelector('[data-action="edit-entry"]');
-  assert.equal(edit === null, true);
-  const row = [...container.querySelectorAll("li")].find((item) =>
-    (item.textContent ?? "").includes("17:46"),
-  );
-  assert.ok(row);
+  const row = container.querySelector('[data-action="edit-entry"]');
+  assert.equal(row === null, false);
   await act(async () => {
     (row as HTMLElement).click();
   });
-  assert.deepEqual(edited, []);
+  assert.deepEqual(edited, [sleep.id]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("tapping a completed sleep on home opens the sleep card", async () => {
+  const started = new Date(2026, 8, 28, 17, 46, 0);
+  const stopped = new Date(2026, 8, 28, 17, 46, 47);
+  let store = startSleep(emptyState(), started);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  store = stopSleep(store, sleep.id, stopped);
+  const { container, root } = await renderInteractive(
+    <DaybookShell />,
+    makeApi(store).api,
+  );
+  const row = container.querySelector('[data-action="edit-entry"]');
+  assert.equal(row === null, false);
+  await act(async () => {
+    (row as HTMLElement).click();
+  });
+  assert.match(container.textContent ?? "", /A dormir/);
+  assert.match(container.textContent ?? "", /Guardar/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("tapping Vitamina D on home opens the medicine card", async () => {
+  const at = new Date(2026, 8, 28, 13, 54, 0);
+  const store = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 2,
+      unit: "drops",
+      at: at.toISOString(),
+      note: "",
+    },
+    at,
+  );
+  const { container, root } = await renderInteractive(
+    <DaybookShell />,
+    makeApi(store).api,
+  );
+  const row = container.querySelector('[data-action="edit-entry"]');
+  assert.equal(row === null, false);
+  await act(async () => {
+    (row as HTMLElement).click();
+  });
+  assert.match(container.textContent ?? "", /Medicamentos/);
+  const name = [...container.querySelectorAll("input")].find(
+    (input) => input instanceof dom.window.HTMLInputElement && input.value === "Vitamina D",
+  );
+  assert.ok(name);
   await act(async () => {
     root.unmount();
   });
@@ -512,6 +590,41 @@ test("Guardar on a finished sleep keeps the end when the field is unchanged", as
   });
 });
 
+test("sleep Parar after Iniciar stays on the finished sleep editor", async () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(<ReactiveSleep initial={emptyState()} />);
+  });
+  const start = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Iniciar",
+  );
+  assert.ok(start);
+  await act(async () => {
+    (start as HTMLElement).click();
+  });
+  assert.match(container.textContent ?? "", /Em curso/);
+  const stop = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Parar",
+  );
+  assert.ok(stop);
+  await act(async () => {
+    (stop as HTMLElement).click();
+  });
+  assert.match(container.textContent ?? "", /Terminou/);
+  assert.match(container.textContent ?? "", /Guardar/);
+  assert.equal(
+    [...container.querySelectorAll("button")].some(
+      (button) => button.textContent?.trim() === "Iniciar",
+    ),
+    false,
+  );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("Guardar on an open sleep commits, closes, and keeps endedAt null", async () => {
   const start = new Date(2026, 8, 28, 10, 0, 0);
   const harness = makeApi(startSleep(emptyState(), start));
@@ -575,6 +688,81 @@ test("Guardar on a running breast keeps the start when the field is unchanged", 
     assert.equal(saved.endedAt, null);
     assert.equal(saved.runs[0]?.startedAt, start.toISOString());
   }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on a paused breast keeps a typed pause duration", async () => {
+  const start = new Date(2026, 8, 28, 11, 58, 0);
+  const paused = new Date(2026, 8, 28, 12, 0, 0);
+  let state = startSide(emptyState(), "left", start);
+  const breast = openBreast(state);
+  assert.ok(breast);
+  state = pauseBreast(state, breast.id, paused);
+  const harness = makeApi(state);
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <BreastScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    { ...harness.api, now: paused.getTime() + 5 * 60_000 },
+  );
+  const pause = container.querySelector("#breast-pause");
+  assert.ok(pause);
+  const propsKey = Object.keys(pause).find((key) => key.startsWith("__reactProps"));
+  assert.ok(propsKey);
+  const props = (
+    pause as Record<
+      string,
+      { onChange?: (event: { target: { value: string } }) => void }
+    >
+  )[propsKey];
+  await act(async () => {
+    props.onChange?.({ target: { value: "00:02:00" } });
+  });
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  const saved = harness.getStore().entries[0];
+  assert.equal(saved.kind, "breast");
+  if (saved.kind === "breast") {
+    assert.equal(
+      saved.endedAt,
+      new Date(2026, 8, 28, 12, 2, 0).toISOString(),
+    );
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("breast Parar on the running side pauses and the duration stops increasing", async () => {
+  const start = new Date(2026, 8, 28, 11, 59, 16);
+  const harness = makeApi(startSide(emptyState(), "left", start));
+  const { container, root } = await renderInteractive(
+    <BreastScreen onClose={() => undefined} />,
+    harness.api,
+  );
+  const stop = [...container.querySelectorAll("button")].find((button) =>
+    (button.textContent ?? "").includes("Parar"),
+  );
+  assert.ok(stop);
+  await act(async () => {
+    (stop as HTMLElement).click();
+  });
+  const breast = openBreast(harness.getStore());
+  assert.ok(breast);
+  assert.equal(activeSide(breast), null);
+  assert.equal(breast.endedAt, null);
+  assert.equal(breast.runs[0]?.endedAt, new Date(mondayMs).toISOString());
   await act(async () => {
     root.unmount();
   });

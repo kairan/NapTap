@@ -8,6 +8,7 @@ import {
   AttachmentsRow,
   BreastMark,
   DetailCard,
+  DurationField,
   DetailRow,
   EditHeading,
   GroupRow,
@@ -25,6 +26,8 @@ import {
   continueSide,
   deleteEntry,
   openBreast,
+  pauseBreast,
+  pauseDurationMs,
   saveTimed,
   sideTotals,
   startSide,
@@ -51,16 +54,24 @@ function BreastSessionForm({
   const [startedAtLocal, setStartedAtLocal] = useState(() =>
     toDatetimeLocal(new Date(breast.startedAt)),
   );
+  const [pauseEdit, setPauseEdit] = useState<{ key: string; ms: number } | null>(
+    null,
+  );
   const running = activeSide(breast);
   const totals = sideTotals(breast, nowDate);
   const lastSide = breast.runs[breast.runs.length - 1]?.side;
   const subtitle = running
     ? t(locale, "timer.inProgressEllipsis")
     : `${t(locale, "card.started")}: ${formatAgo(now - Date.parse(breast.startedAt), locale)}`;
-  const endMs = breast.endedAt ? Date.parse(breast.endedAt) : now;
-  const pauseMs = Math.max(0, endMs - Date.parse(breast.startedAt) - totals.left - totals.right);
+  const runsKey = breast.runs.map((run) => run.endedAt ?? "open").join("|");
+  const frozenPauseMs = pauseDurationMs(breast, nowDate);
+  const pauseMs = pauseEdit?.key === runsKey ? pauseEdit.ms : frozenPauseMs;
 
   function onSide(side: Side) {
+    if (running === side) {
+      commit((state) => pauseBreast(state, breast.id, nowDate));
+      return;
+    }
     commit((state) => continueSide(state, breast.id, side, nowDate));
   }
 
@@ -74,7 +85,12 @@ function BreastSessionForm({
     event.preventDefault();
     const startedAt = keepStoredInstant(startedAtLocal, breast.startedAt);
     const saved = commit((state) =>
-      saveTimed(state, breast.id, { note, startedAt }, nowDate),
+      saveTimed(
+        state,
+        breast.id,
+        running ? { note, startedAt } : { note, startedAt, pauseMs },
+        nowDate,
+      ),
     );
     if (!saved) {
       setStartedAtLocal(toDatetimeLocal(new Date(breast.startedAt)));
@@ -140,9 +156,12 @@ function BreastSessionForm({
           </DetailRow>
           {running ? null : (
             <DetailRow icon={rowIcons.pause} label={t(locale, "card.pause")}>
-              <span className="underline decoration-white/80 underline-offset-4">
-                {formatDuration(pauseMs, locale)}
-              </span>
+              <DurationField
+                id="breast-pause"
+                valueMs={pauseMs}
+                locale={locale}
+                onChange={(ms) => setPauseEdit({ key: runsKey, ms })}
+              />
             </DetailRow>
           )}
           <DetailRow icon={rowIcons.started} label={t(locale, "card.started")}>
