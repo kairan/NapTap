@@ -624,11 +624,11 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] The title comes from the catalog. There is no paywall and no syringe filter
-- [ ] The medicine filter and the X control call `timelineDays` with that filter
-- [ ] The date input sets `pinnedDay`
-- [ ] Download does not change the log
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] The title comes from the catalog. There is no paywall and no syringe filter
+- [x] The medicine filter and the X control call `timelineDays` with that filter
+- [x] The date input sets `pinnedDay`
+- [x] Download does not change the log
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: none
 **Gate**: quick
