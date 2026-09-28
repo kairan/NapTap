@@ -372,10 +372,10 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] `useDaybook` exposes `now`, `ready`, `recovered`, `saveError`, `store`, and `commit`
-- [ ] The server snapshot is empty and not recovered
-- [ ] A failed write does not change `store` and sets `saveError`
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] `useDaybook` exposes `now`, `ready`, `recovered`, `saveError`, `store`, and `commit`
+- [x] The server snapshot is empty and not recovered
+- [x] A failed write does not change `store` and sets `saveError`
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: none
 **Gate**: quick
