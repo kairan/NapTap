@@ -1,0 +1,247 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement, type ReactElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import DaybookPage from "@/app/daybook/page";
+import HomePage from "@/app/page";
+import { DaybookApp } from "@/daybook/app";
+import { AccountScreen } from "@/daybook/account-screen";
+import { babyInitial } from "@/daybook/baby-initial.ts";
+import { BreastScreen } from "@/daybook/breast-screen";
+import { HomeScreen } from "@/daybook/home-screen";
+import { noteCounterLabel } from "@/daybook/note-counter.ts";
+import { createInstant, startSleep } from "@/daybook/log.ts";
+import { emptyState } from "@/daybook/storage.ts";
+import { DaybookShell } from "@/daybook/shell";
+import { SleepScreen } from "@/daybook/sleep-screen";
+import {
+  DaybookTestProvider,
+  type DaybookApi,
+} from "@/daybook/store.tsx";
+import { TimelineScreen } from "@/daybook/timeline-screen";
+import { NapTapApp } from "@/components/naptap-app";
+import { t } from "@/daybook/i18n.ts";
+
+const mondayMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
+
+function childType(element: ReactElement): string {
+  const type = element.type as { name?: string; displayName?: string };
+  return type.name ?? type.displayName ?? "";
+}
+
+function fakeApi(overrides: Partial<DaybookApi> = {}): DaybookApi {
+  return {
+    now: mondayMs,
+    ready: true,
+    recovered: false,
+    saveError: false,
+    store: emptyState(),
+    commit: () => true,
+    ...overrides,
+  };
+}
+
+function renderWithApi(ui: ReactNode, api: DaybookApi): string {
+  return renderToStaticMarkup(
+    <DaybookTestProvider value={api}>{ui}</DaybookTestProvider>,
+  );
+}
+
+const homeHandlers = {
+  onOpen: () => undefined,
+  onPauseBreast: () => undefined,
+  onResumeBreast: () => undefined,
+  onAvatar: () => undefined,
+  onEditBirth: () => undefined,
+};
+
+test("noteCounterLabel shows 0/3000 and caps at 3000/3000", () => {
+  assert.equal(noteCounterLabel(0), "0/3000");
+  assert.equal(noteCounterLabel(3000), "3000/3000");
+  assert.equal(noteCounterLabel(5000), "3000/3000");
+});
+
+test("babyInitial returns I for Isaac and null for blank names", () => {
+  assert.equal(babyInitial("Isaac"), "I");
+  assert.equal(babyInitial(""), null);
+  assert.equal(babyInitial("   "), null);
+});
+
+test("/daybook page module renders DaybookApp", () => {
+  assert.equal(childType(DaybookPage()), "DaybookApp");
+  const html = renderToStaticMarkup(createElement(DaybookApp));
+  assert.match(html, /daybook/);
+});
+
+test("/ page module renders NapTapApp and not DaybookApp", () => {
+  assert.equal(childType(HomePage()), "NapTapApp");
+  assert.notEqual(childType(HomePage()), "DaybookApp");
+  const html = renderToStaticMarkup(createElement(NapTapApp));
+  assert.doesNotMatch(html, /data-app="daybook"/);
+});
+
+test("home in Portuguese shows the prediction card without a clock time", () => {
+  const html = renderWithApi(
+    <HomeScreen {...homeHandlers} />,
+    fakeApi(),
+  );
+  assert.match(html, /Previsões de sono/);
+  assert.match(html, /A hora da soneca segue a idade do bebé\./);
+  const card = html.match(
+    /<section class="rounded-xl border bg-card p-4">[\s\S]*?<\/section>/,
+  )?.[0];
+  assert.ok(card);
+  assert.doesNotMatch(card!, /\d{1,2}:\d{2}/);
+});
+
+test("home header shows Isaac, the initial I, search, and bell", () => {
+  const html = renderWithApi(
+    <HomeScreen {...homeHandlers} />,
+    fakeApi({
+      store: {
+        ...emptyState(),
+        baby: { name: "Isaac", birthDate: null },
+      },
+    }),
+  );
+  assert.match(html, /Isaac/);
+  assert.match(html, />I</);
+  assert.match(html, /aria-label="Search"/);
+  assert.match(html, /aria-label="Notifications"/);
+});
+
+test("home header omits a letter initial for an empty baby name", () => {
+  const html = renderWithApi(
+    <HomeScreen {...homeHandlers} />,
+    fakeApi({
+      store: {
+        ...emptyState(),
+        baby: { name: "   ", birthDate: null },
+      },
+    }),
+  );
+  assert.doesNotMatch(html, />I</);
+  assert.match(html, /lucide-user/);
+});
+
+test("account screen shows only Português and English choices", () => {
+  const html = renderWithApi(<AccountScreen />, fakeApi());
+  assert.match(html, />Português</);
+  assert.match(html, />English</);
+  assert.equal((html.match(/>Português</g) ?? []).length, 1);
+  assert.equal((html.match(/>English</g) ?? []).length, 1);
+  assert.equal((html.match(/<button/g) ?? []).length, 2);
+});
+
+test("sleep idle screen shows Portuguese and English copy", () => {
+  const pt = renderWithApi(<SleepScreen onClose={() => undefined} />, fakeApi());
+  assert.match(pt, /A dormir/);
+  assert.match(pt, />Iniciar</);
+  const en = renderWithApi(
+    <SleepScreen onClose={() => undefined} />,
+    fakeApi({ store: { ...emptyState(), locale: "en" } }),
+  );
+  assert.match(en, />Sleep</);
+  assert.match(en, />Start</);
+});
+
+test("running sleep screen shows Em curso ellipsis and a note counter", () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const store = startSleep(emptyState(), start);
+  const html = renderWithApi(
+    <SleepScreen onClose={() => undefined} />,
+    fakeApi({ store, now: mondayMs }),
+  );
+  assert.match(html, /Em curso\.\.\./);
+  assert.match(html, /\d+\/3000/);
+  assert.match(html, /data-inert="true"/);
+});
+
+test("breast idle screen shows Portuguese side start labels", () => {
+  const html = renderWithApi(
+    <BreastScreen onClose={() => undefined} />,
+    fakeApi(),
+  );
+  assert.match(html, />\(E\) Iniciar</);
+  assert.match(html, />\(D\) Iniciar</);
+});
+
+test("timeline screen shows title, date input, hour labels, and no upsell", () => {
+  const html = renderWithApi(
+    <TimelineScreen
+      filter="all"
+      onFilter={() => undefined}
+      pinnedDay={null}
+      onPickDay={() => undefined}
+    />,
+    fakeApi(),
+  );
+  assert.match(html, /Linha de tempo/);
+  assert.match(html, /<input type="date"/);
+  for (const hour of [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]) {
+    assert.match(html, new RegExp(`>${hour}<`));
+  }
+  assert.doesNotMatch(html, /Experimente grátis/i);
+  assert.doesNotMatch(html, /paywall/i);
+  assert.doesNotMatch(html, /syringe/i);
+});
+
+test("shell bottom nav shows the five Portuguese labels", () => {
+  const html = renderWithApi(<DaybookShell />, fakeApi());
+  assert.match(html, />Início</);
+  assert.match(html, />Estatísticas</);
+  assert.match(html, />Linha de tempo</);
+  assert.match(html, />Desenvolvimento</);
+  assert.match(html, />Conta</);
+});
+
+test("shell shows recovered and save-failed notices", () => {
+  const recovered = renderWithApi(
+    <DaybookShell />,
+    fakeApi({ recovered: true }),
+  );
+  assert.match(recovered, new RegExp(t("pt", "notice.recovered")));
+  const saveError = renderWithApi(
+    <DaybookShell />,
+    fakeApi({ saveError: true }),
+  );
+  assert.match(saveError, />Não foi possível guardar neste telemóvel\.</);
+});
+
+test("inert shell and home controls are marked without changing tabs", () => {
+  const shell = renderWithApi(<DaybookShell />, fakeApi());
+  assert.match(shell, /data-inert="true">Estatísticas</);
+  assert.match(shell, /data-inert="true">Desenvolvimento</);
+  const at = new Date(2026, 8, 28, 13, 53, 0);
+  const store = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 2,
+      unit: "drops",
+      at: at.toISOString(),
+      note: "",
+    },
+    at,
+  );
+  const home = renderWithApi(
+    <HomeScreen {...homeHandlers} />,
+    fakeApi({ store }),
+  );
+  assert.match(home, /aria-label="Search"[^>]*data-inert="true"/);
+  assert.match(home, /aria-label="Notifications"[^>]*data-inert="true"/);
+  assert.match(home, /data-inert="true"[^>]*>[\s\S]*lucide-message-circle/);
+  assert.match(home, /data-inert="true"[^>]*>[\s\S]*lucide-download/);
+});
+
+test("sleep screen marks group, attachments, and plus as inert", () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const store = startSleep(emptyState(), start);
+  const html = renderWithApi(
+    <SleepScreen onClose={() => undefined} />,
+    fakeApi({ store, now: mondayMs }),
+  );
+  assert.match(html, /Em curso/);
+  assert.equal((html.match(/data-inert="true"/g) ?? []).length, 3);
+});

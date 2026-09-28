@@ -2,7 +2,6 @@ import type { LucideIcon } from "lucide-react";
 import { Bed, Droplets, Heart, Pill, Thermometer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ActivityKind } from "./types.ts";
-import "./daybook.css";
 
 const GLYPH_ICON: Record<ActivityKind, LucideIcon> = {
   sleep: Bed,

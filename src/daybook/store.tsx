@@ -66,7 +66,19 @@ function publish(next: DaybookMemory) {
   for (const listener of listeners) listener();
 }
 
-const DaybookContext = createContext<DaybookApi | null>(null);
+export const DaybookContext = createContext<DaybookApi | null>(null);
+
+export function DaybookTestProvider({
+  value,
+  children,
+}: {
+  value: DaybookApi;
+  children: ReactNode;
+}) {
+  return (
+    <DaybookContext.Provider value={value}>{children}</DaybookContext.Provider>
+  );
+}
 
 export function DaybookProvider({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(

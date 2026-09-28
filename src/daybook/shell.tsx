@@ -12,7 +12,6 @@ import { SleepScreen } from "./sleep-screen";
 import { TimelineScreen } from "./timeline-screen";
 import type { ActivityKind } from "./types.ts";
 import { useDaybook } from "./store.tsx";
-import "./daybook.css";
 
 type Tab = "home" | "timeline" | "account";
 
@@ -115,6 +114,7 @@ export function DaybookShell() {
         <button
           type="button"
           className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] text-muted-foreground"
+          data-inert="true"
         >
           {t(locale, "nav.statistics")}
         </button>
@@ -130,6 +130,7 @@ export function DaybookShell() {
         <button
           type="button"
           className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] text-muted-foreground"
+          data-inert="true"
         >
           {t(locale, "nav.development")}
         </button>

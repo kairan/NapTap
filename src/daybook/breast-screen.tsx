@@ -21,6 +21,7 @@ import {
   startSide,
 } from "./log.ts";
 import type { BreastEntry, Locale, Side } from "./types.ts";
+import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
 import { useDaybook } from "./store.tsx";
 
 function BreastSessionForm({
@@ -106,9 +107,13 @@ function BreastSessionForm({
             {sideLabel("right")}
           </Button>
         </div>
-        <Textarea value={note} onChange={(event) => setNote(event.target.value)} />
+        <Textarea
+          value={note}
+          maxLength={NOTE_MAX_LENGTH}
+          onChange={(event) => setNote(event.target.value.slice(0, NOTE_MAX_LENGTH))}
+        />
         <p className="text-right text-xs text-muted-foreground">
-          {note.length}/3000
+          {noteCounterLabel(note.length)}
         </p>
         <Button type="submit">{t(locale, "timer.save")}</Button>
       </form>

@@ -51,7 +51,12 @@ export function TimelineScreen({
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-lg font-medium">{t(locale, "timeline.title")}</h1>
-          <button type="button" className="p-1 text-muted-foreground" aria-label="Download">
+          <button
+            type="button"
+            className="p-1 text-muted-foreground"
+            aria-label="Download"
+            data-inert="true"
+          >
             <Download className="size-5" aria-hidden="true" />
           </button>
         </div>

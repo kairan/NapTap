@@ -21,6 +21,7 @@ import {
   stopSleep,
 } from "./log.ts";
 import type { Locale, SleepEntry } from "./types.ts";
+import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
 import { formatDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 
@@ -77,13 +78,13 @@ function SleepRunningForm({
           <ArrowLeft />
         </Button>
         <div className="flex gap-1">
-          <Button type="button" variant="ghost" size="icon">
+          <Button type="button" variant="ghost" size="icon" data-inert="true">
             <Users />
           </Button>
-          <Button type="button" variant="ghost" size="icon">
+          <Button type="button" variant="ghost" size="icon" data-inert="true">
             <Paperclip />
           </Button>
-          <Button type="button" variant="ghost" size="icon">
+          <Button type="button" variant="ghost" size="icon" data-inert="true">
             <Plus />
           </Button>
           <Button type="button" variant="ghost" size="icon" onClick={trash}>
@@ -108,9 +109,13 @@ function SleepRunningForm({
             {t(locale, "timer.stop")}
           </Button>
         ) : null}
-        <Textarea value={note} onChange={(event) => setNote(event.target.value)} />
+        <Textarea
+          value={note}
+          maxLength={NOTE_MAX_LENGTH}
+          onChange={(event) => setNote(event.target.value.slice(0, NOTE_MAX_LENGTH))}
+        />
         <p className="text-right text-xs text-muted-foreground">
-          {note.length}/3000
+          {noteCounterLabel(note.length)}
         </p>
         <Button type="submit">{t(locale, "timer.save")}</Button>
       </form>

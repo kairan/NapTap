@@ -9,6 +9,7 @@ import {
   User,
 } from "lucide-react";
 import { dayKey, startOfDay } from "../lib/time.ts";
+import { babyInitial } from "./baby-initial.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
 import { t } from "./i18n.ts";
@@ -24,7 +25,6 @@ import {
   timelineDays,
 } from "./view.ts";
 import { useDaybook } from "./store.tsx";
-import "./daybook.css";
 
 const CIRCLE_KINDS: ActivityKind[] = [
   "sleep",
@@ -52,7 +52,7 @@ export function HomeScreen({
   const nowDate = new Date(now);
   const { baby, entries } = store;
   const trimmedName = baby.name.trim();
-  const initial = trimmedName ? trimmedName[0]!.toUpperCase() : null;
+  const initial = babyInitial(baby.name);
   const age = ageLine(baby, nowDate, locale);
   const emptyAge = age === t(locale, "age.setBirthDate");
   const prediction = predictionCopy(locale);
@@ -78,10 +78,10 @@ export function HomeScreen({
         <p className="min-w-0 flex-1 truncate font-medium">
           {trimmedName || "\u00a0"}
         </p>
-        <button type="button" className="p-1" aria-label="Search">
+        <button type="button" className="p-1" aria-label="Search" data-inert="true">
           <Search className="size-5" aria-hidden="true" />
         </button>
-        <button type="button" className="p-1" aria-label="Notifications">
+        <button type="button" className="p-1" aria-label="Notifications" data-inert="true">
           <Bell className="size-5" aria-hidden="true" />
         </button>
       </header>
@@ -205,10 +205,10 @@ export function HomeScreen({
                     </button>
                   </div>
                 ) : null}
-                <button type="button" className="p-1 text-muted-foreground">
+                <button type="button" className="p-1 text-muted-foreground" data-inert="true">
                   <MessageCircle className="size-4" aria-hidden="true" />
                 </button>
-                <button type="button" className="p-1 text-muted-foreground">
+                <button type="button" className="p-1 text-muted-foreground" data-inert="true">
                   <Download className="size-4" aria-hidden="true" />
                 </button>
               </li>

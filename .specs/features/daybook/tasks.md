@@ -861,16 +861,16 @@ Verifier FAIL follow-up (validation.md Fix 1–3).
 
 ### F3 — screen outcomes
 
-- [ ] Note counter `0/3000` and `3000/3000` with capped draft
-- [ ] Baby initial `I` for Isaac; no letter for empty name
-- [ ] `tsx` devDependency and `screens.test.tsx` gate
-- [ ] `/daybook` renders DaybookApp; `/` renders NapTapApp not DaybookApp
-- [ ] Home PT prediction card strings without clock time
-- [ ] Header Isaac + `I`; search and bell present; empty name has no initial
-- [ ] Account shows only Português and English
-- [ ] Sleep idle/running PT and EN strings; running note counter
-- [ ] Breast idle `(E)/(D) Iniciar`
-- [ ] Timeline title, date input, hour labels; no paywall/syringe
-- [ ] Shell bottom nav five PT labels
-- [ ] Recovered and saveError notices
-- [ ] Inert controls marked `data-inert="true"` without handlers
+- [x] Note counter `0/3000` and `3000/3000` with capped draft
+- [x] Baby initial `I` for Isaac; no letter for empty name
+- [x] `tsx` devDependency and `screens.test.tsx` gate
+- [x] `/daybook` renders DaybookApp; `/` renders NapTapApp not DaybookApp
+- [x] Home PT prediction card strings without clock time
+- [x] Header Isaac + `I`; search and bell present; empty name has no initial
+- [x] Account shows only Português and English
+- [x] Sleep idle/running PT and EN strings; running note counter
+- [x] Breast idle `(E)/(D) Iniciar`
+- [x] Timeline title, date input, hour labels; no paywall/syringe
+- [x] Shell bottom nav five PT labels
+- [x] Recovered and saveError notices
+- [x] Inert controls marked `data-inert="true"` without handlers
