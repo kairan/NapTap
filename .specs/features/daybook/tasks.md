@@ -214,15 +214,15 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Starting a sleep creates one open sleep at `now`
-- [ ] Starting again returns the same state
-- [ ] Stop sets `endedAt` to `now`
-- [ ] A future start, or a start after the end, keeps the previous start
-- [ ] Save stores a trimmed note cut at 3000 characters and leaves an open sleep open
-- [ ] Moving the start 10 minutes earlier is kept and included in the duration
-- [ ] Delete removes that sleep
-- [ ] `src/daybook/log.test.ts` has at least 8 tests passing
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] Starting a sleep creates one open sleep at `now`
+- [x] Starting again returns the same state
+- [x] Stop sets `endedAt` to `now`
+- [x] A future start, or a start after the end, keeps the previous start
+- [x] Save stores a trimmed note cut at 3000 characters and leaves an open sleep open
+- [x] Moving the start 10 minutes earlier is kept and included in the duration
+- [x] Delete removes that sleep
+- [x] `src/daybook/log.test.ts` has at least 8 tests passing
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
