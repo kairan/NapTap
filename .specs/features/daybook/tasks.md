@@ -481,9 +481,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] The screen shows only those two choices
-- [ ] Choosing one calls `setLocale` and the label copy follows the catalog
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] The screen shows only those two choices
+- [x] Choosing one calls `setLocale` and the label copy follows the catalog
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: none
 **Gate**: quick
