@@ -14,6 +14,15 @@ import type { Entry } from "@/lib/types";
 
 export type EventTone = "wake" | "nap" | "bed" | "bottle" | "breast" | "solid";
 
+const TONE_ICON: Record<EventTone, LucideIcon> = {
+  wake: Sunrise,
+  nap: CloudMoon,
+  bed: Sunset,
+  bottle: Milk,
+  breast: Baby,
+  solid: Soup,
+};
+
 const TONE_CLASS: Record<EventTone, string> = {
   wake: "bg-[color-mix(in_oklch,var(--event-wake)_26%,transparent)] text-[var(--event-wake)]",
   nap: "bg-[color-mix(in_oklch,var(--event-nap)_26%,transparent)] text-[var(--event-nap)]",
@@ -48,7 +57,7 @@ export function iconForTone(tone: EventTone): LucideIcon {
 
 export function EventGlyph({
   tone,
-  icon: Icon = iconForTone(tone),
+  icon,
   predicted = false,
   size = "md",
 }: {
@@ -57,6 +66,7 @@ export function EventGlyph({
   predicted?: boolean;
   size?: "sm" | "md" | "lg";
 }) {
+  const Icon = icon ?? TONE_ICON[tone];
   return (
     <span
       className={cn(

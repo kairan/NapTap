@@ -1,0 +1,246 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { DaybookState } from "./types.ts";
+import {
+  DAYBOOK_KEY,
+  emptyState,
+  loadDaybook,
+  parseDaybook,
+  saveDaybook,
+} from "./storage.ts";
+
+type MemoryStorage = {
+  data: Map<string, string>;
+  throwOnSet?: boolean;
+};
+
+function createStorage(initial: Record<string, string> = {}): MemoryStorage {
+  return { data: new Map(Object.entries(initial)) };
+}
+
+function storageApi(
+  memory: MemoryStorage,
+  hooks?: { getItem?: (key: string) => void; setItem?: (key: string) => void },
+) {
+  return {
+    getItem(key: string) {
+      hooks?.getItem?.(key);
+      return memory.data.has(key) ? memory.data.get(key)! : null;
+    },
+    setItem(key: string, value: string) {
+      if (memory.throwOnSet) throw new Error("quota");
+      hooks?.setItem?.(key);
+      memory.data.set(key, value);
+    },
+  };
+}
+
+test("emptyState returns Portuguese defaults", () => {
+  assert.deepEqual(emptyState(), {
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    entries: [],
+  });
+});
+
+test("loadDaybook returns an empty log when the key is missing", () => {
+  const memory = createStorage();
+  const result = loadDaybook(storageApi(memory));
+  assert.equal(result.recovered, false);
+  assert.deepEqual(result.state, emptyState());
+});
+
+test("loadDaybook keeps a log saved without a sample seed", () => {
+  const memory = createStorage({
+    [DAYBOOK_KEY]: JSON.stringify({
+      version: 1,
+      locale: "en",
+      baby: { name: "Old", birthDate: null },
+      entries: [],
+    }),
+  });
+  const result = loadDaybook(storageApi(memory));
+  assert.equal(result.recovered, false);
+  assert.equal(result.state.baby.name, "Old");
+  assert.equal(result.state.locale, "en");
+  assert.deepEqual(result.state.entries, []);
+});
+
+test("loadDaybook returns recovered when JSON cannot be parsed", () => {
+  const memory = createStorage({ [DAYBOOK_KEY]: "{" });
+  const result = loadDaybook(storageApi(memory));
+  assert.equal(result.recovered, true);
+  assert.deepEqual(result.state, emptyState());
+});
+
+test("parseDaybook defaults missing locale to Portuguese", () => {
+  const state = parseDaybook({
+    version: 1,
+    baby: { name: "", birthDate: null },
+    entries: [],
+  });
+  assert.ok(state);
+  assert.equal(state.locale, "pt");
+});
+
+test("parseDaybook drops unknown entry kinds", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "en",
+    baby: { name: "", birthDate: null },
+    entries: [
+      {
+        id: "sleep-1",
+        kind: "sleep",
+        startedAt: "2026-09-28T14:00:00.000Z",
+        endedAt: null,
+        note: "",
+      },
+      {
+        id: "bottle-1",
+        kind: "bottle",
+        startedAt: "2026-09-28T15:00:00.000Z",
+        endedAt: null,
+        note: "",
+      },
+    ],
+  });
+  assert.ok(state);
+  assert.equal(state.entries.length, 1);
+  assert.equal(state.entries[0]?.kind, "sleep");
+});
+
+test("parseDaybook drops duplicate ids", () => {
+  const entry = {
+    id: "sleep-1",
+    kind: "sleep",
+    startedAt: "2026-09-28T14:00:00.000Z",
+    endedAt: null,
+    note: "",
+  };
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    entries: [entry, entry],
+  });
+  assert.ok(state);
+  assert.equal(state.entries.length, 1);
+});
+
+test("parseDaybook drops a breast entry with two open runs", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    entries: [
+      {
+        id: "breast-1",
+        kind: "breast",
+        startedAt: "2026-09-28T14:00:00.000Z",
+        endedAt: null,
+        note: "",
+        runs: [
+          {
+            side: "left",
+            startedAt: "2026-09-28T14:00:00.000Z",
+            endedAt: null,
+          },
+          {
+            side: "right",
+            startedAt: "2026-09-28T14:05:00.000Z",
+            endedAt: null,
+          },
+        ],
+      },
+      {
+        id: "sleep-1",
+        kind: "sleep",
+        startedAt: "2026-09-28T16:00:00.000Z",
+        endedAt: null,
+        note: "",
+      },
+    ],
+  });
+  assert.ok(state);
+  assert.equal(state.entries.length, 1);
+  assert.equal(state.entries[0]?.kind, "sleep");
+});
+
+test("saveDaybook stores the daybook payload", () => {
+  const memory = createStorage();
+  const state: DaybookState = {
+    locale: "en",
+    baby: { name: "Isaac", birthDate: "2026-04-22" },
+    entries: [],
+  };
+  assert.equal(saveDaybook(state, storageApi(memory)), true);
+  const raw = memory.data.get(DAYBOOK_KEY);
+  assert.ok(raw);
+  assert.equal(JSON.parse(raw!).locale, "en");
+  assert.equal(JSON.parse(raw!).baby.name, "Isaac");
+});
+
+test("saveDaybook returns false when setItem throws", () => {
+  const memory = createStorage();
+  memory.throwOnSet = true;
+  assert.equal(saveDaybook(emptyState(), storageApi(memory)), false);
+  assert.equal(memory.data.has(DAYBOOK_KEY), false);
+});
+
+test("DAYBOOK_KEY is the isolated daybook storage key", () => {
+  assert.equal(DAYBOOK_KEY, "naptap.daybook.v1");
+});
+
+test("saveDaybook writes only the daybook key on success", () => {
+  const memory = createStorage();
+  const setKeys: string[] = [];
+  const state: DaybookState = {
+    locale: "en",
+    baby: { name: "Isaac", birthDate: "2026-04-22" },
+    entries: [],
+  };
+  assert.equal(saveDaybook(state, storageApi(memory, { setItem: (key) => setKeys.push(key) })), true);
+  assert.deepEqual(setKeys, [DAYBOOK_KEY]);
+  assert.equal(memory.data.has(DAYBOOK_KEY), true);
+  assert.equal(memory.data.has("naptap.v1"), false);
+});
+
+test("loadDaybook round-trips a saved English locale", () => {
+  const memory = createStorage();
+  const state: DaybookState = {
+    locale: "en",
+    baby: { name: "", birthDate: null },
+    entries: [],
+  };
+  assert.equal(saveDaybook(state, storageApi(memory)), true);
+  const loaded = loadDaybook(storageApi(memory));
+  assert.equal(loaded.recovered, false);
+  assert.equal(loaded.state.locale, "en");
+});
+
+test("loadDaybook never reads naptap.v1 when the daybook key is missing", () => {
+  const memory = createStorage();
+  const getKeys: string[] = [];
+  loadDaybook(storageApi(memory, { getItem: (key) => getKeys.push(key) }));
+  assert.deepEqual(getKeys, [DAYBOOK_KEY]);
+  assert.ok(!getKeys.includes("naptap.v1"));
+});
+
+test("loadDaybook defaults to Portuguese even when the browser language is English", () => {
+  const memory = createStorage();
+  const originalNavigator = globalThis.navigator;
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { language: "en-US" },
+  });
+  try {
+    const result = loadDaybook(storageApi(memory));
+    assert.equal(result.state.locale, "pt");
+  } finally {
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: originalNavigator,
+    });
+  }
+});

@@ -1,0 +1,469 @@
+import { isBirthDate, startOfDay } from "../lib/time.ts";
+import type {
+  BabyProfile,
+  BreastEntry,
+  DaybookState,
+  DiaperCondition,
+  DoseUnit,
+  Locale,
+  Side,
+  SideRun,
+  SleepEntry,
+} from "./types.ts";
+
+function newId(): string {
+  return crypto.randomUUID();
+}
+
+function trimNote(note: string): string {
+  return note.trim().slice(0, 3000);
+}
+
+function trimName(value: string): string {
+  return value.trim().slice(0, 80);
+}
+
+function roundAmount(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function isPositiveAmount(value: number): boolean {
+  return Number.isFinite(value) && value > 0 && value <= 10_000;
+}
+
+function instantAt(at: string, now: Date): string {
+  const parsed = Date.parse(at);
+  if (Number.isNaN(parsed) || parsed > now.getTime()) return now.toISOString();
+  return at;
+}
+
+export type InstantDraft =
+  | {
+      kind: "medicine";
+      name: string;
+      amount: number;
+      unit: DoseUnit;
+      at: string;
+      note: string;
+    }
+  | {
+      kind: "diaper";
+      condition?: DiaperCondition;
+      at: string;
+      note: string;
+    }
+  | {
+      kind: "health";
+      title: string;
+      at: string;
+      note: string;
+    };
+
+function isValidStart(
+  startedAt: string,
+  now: Date,
+  endedAt: string | null,
+): boolean {
+  const startMs = Date.parse(startedAt);
+  if (Number.isNaN(startMs) || startMs > now.getTime()) return false;
+  if (endedAt !== null && startMs > Date.parse(endedAt)) return false;
+  return true;
+}
+
+function isValidEnd(endedAt: string, startedAt: string, now: Date): boolean {
+  const endMs = Date.parse(endedAt);
+  const startMs = Date.parse(startedAt);
+  if (Number.isNaN(endMs) || Number.isNaN(startMs)) return false;
+  if (endMs > now.getTime()) return false;
+  if (endMs < startMs) return false;
+  return true;
+}
+
+function nextSleepTimes(
+  entry: SleepEntry,
+  input: { startedAt: string; endedAt?: string },
+  now: Date,
+): { startedAt: string; endedAt: string | null } {
+  if (entry.endedAt === null) {
+    return {
+      startedAt: isValidStart(input.startedAt, now, null)
+        ? input.startedAt
+        : entry.startedAt,
+      endedAt: null,
+    };
+  }
+  const proposedEnd = input.endedAt ?? entry.endedAt;
+  if (
+    isValidStart(input.startedAt, now, proposedEnd) &&
+    isValidEnd(proposedEnd, input.startedAt, now)
+  ) {
+    return { startedAt: input.startedAt, endedAt: proposedEnd };
+  }
+  if (isValidStart(input.startedAt, now, entry.endedAt)) {
+    return { startedAt: input.startedAt, endedAt: entry.endedAt };
+  }
+  if (isValidEnd(proposedEnd, entry.startedAt, now)) {
+    return { startedAt: entry.startedAt, endedAt: proposedEnd };
+  }
+  return { startedAt: entry.startedAt, endedAt: entry.endedAt };
+}
+
+export function openSleep(state: DaybookState): SleepEntry | null {
+  for (const entry of state.entries) {
+    if (entry.kind === "sleep" && entry.endedAt === null) return entry;
+  }
+  return null;
+}
+
+export function openBreast(state: DaybookState): BreastEntry | null {
+  for (const entry of state.entries) {
+    if (entry.kind === "breast" && entry.endedAt === null) return entry;
+  }
+  return null;
+}
+
+export function activeSide(entry: BreastEntry): Side | null {
+  const openRun = entry.runs.find((run) => run.endedAt === null);
+  return openRun ? openRun.side : null;
+}
+
+export function sideTotals(
+  entry: BreastEntry,
+  now: Date,
+): { left: number; right: number } {
+  const totals = { left: 0, right: 0 };
+  for (const run of entry.runs) {
+    const startMs = Date.parse(run.startedAt);
+    const endMs = run.endedAt ? Date.parse(run.endedAt) : now.getTime();
+    totals[run.side] += Math.max(0, endMs - startMs);
+  }
+  return totals;
+}
+
+function latestRunEnd(runs: SideRun[]): string | null {
+  let latest: string | null = null;
+  for (const run of runs) {
+    if (!run.endedAt) continue;
+    if (!latest || Date.parse(run.endedAt) > Date.parse(latest)) {
+      latest = run.endedAt;
+    }
+  }
+  return latest;
+}
+
+function feedingMs(runs: SideRun[], now: Date): number {
+  let total = 0;
+  for (const run of runs) {
+    const startMs = Date.parse(run.startedAt);
+    const endMs = run.endedAt ? Date.parse(run.endedAt) : now.getTime();
+    total += Math.max(0, endMs - startMs);
+  }
+  return total;
+}
+
+export function pauseDurationMs(entry: BreastEntry, now: Date): number {
+  const start = Date.parse(entry.startedAt);
+  const latest = latestRunEnd(entry.runs);
+  const end = entry.endedAt
+    ? Date.parse(entry.endedAt)
+    : latest
+      ? Date.parse(latest)
+      : now.getTime();
+  return Math.max(0, end - start - feedingMs(entry.runs, now));
+}
+
+function breastSessionEnd(
+  startedAt: string,
+  runs: SideRun[],
+  pauseMs: number | undefined,
+  now: Date,
+): string | null {
+  const latest = latestRunEnd(runs);
+  if (!latest) return null;
+  if (pauseMs === undefined) return latest;
+  const proposed = Date.parse(startedAt) + feedingMs(runs, now) + pauseMs;
+  if (Number.isNaN(proposed)) return latest;
+  const endMs = Math.min(Math.max(proposed, Date.parse(latest)), now.getTime());
+  return new Date(endMs).toISOString();
+}
+
+function pauseOpenRun(runs: SideRun[], now: Date): SideRun[] {
+  return runs.map((run) =>
+    run.endedAt === null ? { ...run, endedAt: now.toISOString() } : run,
+  );
+}
+
+export function startSleep(state: DaybookState, now: Date): DaybookState {
+  if (openSleep(state)) return state;
+  const entry: SleepEntry = {
+    id: newId(),
+    kind: "sleep",
+    startedAt: now.toISOString(),
+    endedAt: null,
+    note: "",
+  };
+  return { ...state, entries: [...state.entries, entry] };
+}
+
+export function stopSleep(
+  state: DaybookState,
+  id: string,
+  now: Date,
+): DaybookState {
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === id && entry.kind === "sleep" && entry.endedAt === null
+        ? { ...entry, endedAt: now.toISOString() }
+        : entry,
+    ),
+  };
+}
+
+export function continueSide(
+  state: DaybookState,
+  id: string,
+  side: Side,
+  now: Date,
+): DaybookState {
+  const current = state.entries.find(
+    (entry) => entry.id === id && entry.kind === "breast",
+  );
+  if (!current || current.kind !== "breast") return state;
+  const otherOpen = openBreast(state);
+  if (otherOpen && otherOpen.id !== id) return state;
+  if (activeSide(current) === side) return state;
+  const runs = pauseOpenRun(current.runs, now);
+  runs.push({ side, startedAt: now.toISOString(), endedAt: null });
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === id && entry.kind === "breast"
+        ? { ...entry, runs, endedAt: null }
+        : entry,
+    ),
+  };
+}
+
+export function startSide(
+  state: DaybookState,
+  side: Side,
+  now: Date,
+): DaybookState {
+  const open = openBreast(state);
+  if (!open) {
+    const entry: BreastEntry = {
+      id: newId(),
+      kind: "breast",
+      startedAt: now.toISOString(),
+      endedAt: null,
+      runs: [{ side, startedAt: now.toISOString(), endedAt: null }],
+      note: "",
+    };
+    return { ...state, entries: [...state.entries, entry] };
+  }
+  const running = activeSide(open);
+  if (running === side) return state;
+  const runs = pauseOpenRun(open.runs, now);
+  runs.push({ side, startedAt: now.toISOString(), endedAt: null });
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === open.id && entry.kind === "breast"
+        ? { ...entry, runs }
+        : entry,
+    ),
+  };
+}
+
+export function pauseBreast(
+  state: DaybookState,
+  id: string,
+  now: Date,
+): DaybookState {
+  return {
+    ...state,
+    entries: state.entries.map((entry) => {
+      if (entry.id !== id || entry.kind !== "breast") return entry;
+      return { ...entry, runs: pauseOpenRun(entry.runs, now) };
+    }),
+  };
+}
+
+export function saveTimed(
+  state: DaybookState,
+  id: string,
+  input: { note: string; startedAt: string; endedAt?: string; pauseMs?: number },
+  now: Date,
+): DaybookState {
+  return {
+    ...state,
+    entries: state.entries.map((entry) => {
+      if (entry.id !== id || (entry.kind !== "sleep" && entry.kind !== "breast")) {
+        return entry;
+      }
+      const note = trimNote(input.note);
+      if (entry.kind === "sleep") {
+        const times = nextSleepTimes(entry, input, now);
+        return { ...entry, note, ...times };
+      }
+      const nextStart = isValidStart(input.startedAt, now, entry.endedAt)
+        ? input.startedAt
+        : entry.startedAt;
+      const runs =
+        nextStart !== entry.startedAt && entry.runs.length > 0
+          ? [{ ...entry.runs[0], startedAt: nextStart }, ...entry.runs.slice(1)]
+          : entry.runs;
+      const openRun = runs.some((run) => run.endedAt === null);
+      return {
+        ...entry,
+        note,
+        startedAt: nextStart,
+        runs,
+        endedAt: openRun ? null : breastSessionEnd(nextStart, runs, input.pauseMs, now),
+      };
+    }),
+  };
+}
+
+export function deleteEntry(state: DaybookState, id: string): DaybookState {
+  return {
+    ...state,
+    entries: state.entries.filter((entry) => entry.id !== id),
+  };
+}
+
+export function createInstant(
+  state: DaybookState,
+  draft: InstantDraft,
+  now: Date,
+): DaybookState {
+  if (draft.kind === "medicine") {
+    if (!trimName(draft.name)) return state;
+    if (!isPositiveAmount(draft.amount)) return state;
+    return {
+      ...state,
+      entries: [
+        ...state.entries,
+        {
+          id: newId(),
+          kind: "medicine",
+          at: instantAt(draft.at, now),
+          name: trimName(draft.name),
+          amount: roundAmount(draft.amount),
+          unit: draft.unit,
+          note: trimNote(draft.note),
+        },
+      ],
+    };
+  }
+  if (draft.kind === "diaper") {
+    if (!draft.condition) return state;
+    return {
+      ...state,
+      entries: [
+        ...state.entries,
+        {
+          id: newId(),
+          kind: "diaper",
+          at: instantAt(draft.at, now),
+          condition: draft.condition,
+          note: trimNote(draft.note),
+        },
+      ],
+    };
+  }
+  if (!trimName(draft.title)) return state;
+  return {
+    ...state,
+    entries: [
+      ...state.entries,
+      {
+        id: newId(),
+        kind: "health",
+        at: instantAt(draft.at, now),
+        title: trimName(draft.title),
+        note: trimNote(draft.note),
+      },
+    ],
+  };
+}
+
+export function updateInstant(
+  state: DaybookState,
+  id: string,
+  draft: InstantDraft,
+  now: Date,
+): DaybookState {
+  const current = state.entries.find((entry) => entry.id === id);
+  if (!current || current.kind !== draft.kind) return state;
+  if (draft.kind === "medicine") {
+    if (!trimName(draft.name) || !isPositiveAmount(draft.amount)) return state;
+    return {
+      ...state,
+      entries: state.entries.map((entry) =>
+        entry.id === id && entry.kind === "medicine"
+          ? {
+              ...entry,
+              at: instantAt(draft.at, now),
+              name: trimName(draft.name),
+              amount: roundAmount(draft.amount),
+              unit: draft.unit,
+              note: trimNote(draft.note),
+            }
+          : entry,
+      ),
+    };
+  }
+  if (draft.kind === "diaper") {
+    if (!draft.condition) return state;
+    return {
+      ...state,
+      entries: state.entries.map((entry) =>
+        entry.id === id && entry.kind === "diaper"
+          ? {
+              ...entry,
+              at: instantAt(draft.at, now),
+              condition: draft.condition,
+              note: trimNote(draft.note),
+            }
+          : entry,
+      ),
+    };
+  }
+  if (!trimName(draft.title)) return state;
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === id && entry.kind === "health"
+        ? {
+            ...entry,
+            at: instantAt(draft.at, now),
+            title: trimName(draft.title),
+            note: trimNote(draft.note),
+          }
+        : entry,
+    ),
+  };
+}
+
+export function saveBaby(
+  state: DaybookState,
+  baby: BabyProfile,
+  today: Date,
+): DaybookState {
+  const name = trimName(baby.name);
+  let birthDate = state.baby.birthDate;
+  if (baby.birthDate && isBirthDate(baby.birthDate)) {
+    const [year, month, day] = baby.birthDate.split("-").map(Number);
+    const candidate = new Date(year, month - 1, day);
+    if (candidate.getTime() <= startOfDay(today).getTime()) {
+      birthDate = baby.birthDate;
+    }
+  }
+  return { ...state, baby: { name, birthDate } };
+}
+
+export function setLocale(state: DaybookState, locale: Locale): DaybookState {
+  return { ...state, locale };
+}

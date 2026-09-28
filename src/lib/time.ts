@@ -129,6 +129,13 @@ export function fromDatetimeLocal(value: string): Date | null {
   return date;
 }
 
+export function keepStoredInstant(local: string, storedIso: string): string {
+  const parsed = fromDatetimeLocal(local);
+  if (!parsed) return storedIso;
+  if (toDatetimeLocal(new Date(storedIso)) === local) return storedIso;
+  return parsed.toISOString();
+}
+
 export function toTimeValue(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;

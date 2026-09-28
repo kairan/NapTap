@@ -1,0 +1,842 @@
+import { Window } from "happy-dom";
+
+const dom = new Window({ url: "http://localhost/" });
+Object.assign(globalThis, {
+  window: dom.window,
+  document: dom.window.document,
+  HTMLElement: dom.window.HTMLElement,
+  Node: dom.window.Node,
+  Element: dom.window.Element,
+});
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
+  true;
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { act, useRef, useState, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { BreastScreen } from "@/daybook/breast-screen";
+import { HomeScreen } from "@/daybook/home-screen";
+import { sampleState } from "@/daybook/sample.ts";
+import { InstantScreen } from "@/daybook/instant-screen";
+import {
+  activeSide,
+  createInstant,
+  openBreast,
+  openSleep,
+  pauseBreast,
+  startSide,
+  startSleep,
+  stopSleep,
+} from "@/daybook/log.ts";
+import { DaybookShell } from "@/daybook/shell";
+import { emptyState } from "@/daybook/storage.ts";
+import { SleepScreen } from "@/daybook/sleep-screen";
+import {
+  DaybookTestProvider,
+  type DaybookApi,
+} from "@/daybook/store.tsx";
+import type { DaybookState } from "@/daybook/types.ts";
+
+const mondayMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
+
+function makeApi(initial: DaybookState): {
+  api: DaybookApi;
+  getStore: () => DaybookState;
+} {
+  let store = initial;
+  let commitCalls = 0;
+  const api: DaybookApi = {
+    now: mondayMs,
+    ready: true,
+    recovered: false,
+    saveError: false,
+    get store() {
+      return store;
+    },
+    commit(recipe) {
+      commitCalls += 1;
+      store = recipe(store);
+      return true;
+    },
+  };
+  return {
+    api,
+    getStore: () => store,
+    get commitCalls() {
+      return commitCalls;
+    },
+  } as {
+    api: DaybookApi;
+    getStore: () => DaybookState;
+    commitCalls: number;
+  };
+}
+
+async function renderInteractive(
+  ui: ReactNode,
+  api: DaybookApi,
+): Promise<{ container: HTMLDivElement; root: Root }> {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(
+      <DaybookTestProvider value={api}>{ui}</DaybookTestProvider>,
+    );
+  });
+  return { container, root };
+}
+
+function ReactiveSleep({ initial }: { initial: DaybookState }) {
+  const storeRef = useRef(initial);
+  const [store, setStore] = useState(initial);
+  const api: DaybookApi = {
+    now: mondayMs,
+    ready: true,
+    recovered: false,
+    saveError: false,
+    store,
+    commit(recipe) {
+      const next = recipe(storeRef.current);
+      if (next === storeRef.current) return false;
+      storeRef.current = next;
+      setStore(next);
+      return true;
+    },
+  };
+  return (
+    <DaybookTestProvider value={api}>
+      <SleepScreen onClose={() => undefined} />
+    </DaybookTestProvider>
+  );
+}
+
+async function clickFirst(container: ParentNode, selector: string) {
+  const target = container.querySelector(selector);
+  assert.ok(target, `missing selector: ${selector}`);
+  await act(async () => {
+    (target as HTMLElement).click();
+  });
+}
+
+test("sleep back closes without committing and leaves the open sleep in the store", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  let commits = 0;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      commits += 1;
+      return harness.api.commit(recipe);
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  await clickFirst(container, "header button");
+  assert.equal(closed, true);
+  assert.equal(commits, 0);
+  assert.ok(openSleep(harness.getStore()));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep back with edited notes asks to discard or save", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <SleepScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const notes = container.querySelector("textarea");
+  assert.ok(notes);
+  const propsKey = Object.keys(notes).find((key) => key.startsWith("__reactProps"));
+  assert.ok(propsKey);
+  const props = (
+    notes as Record<
+      string,
+      { onChange?: (event: { target: { value: string } }) => void }
+    >
+  )[propsKey];
+  await act(async () => {
+    props.onChange?.({ target: { value: "Teste" } });
+  });
+  await clickFirst(container, "header button");
+  assert.equal(closed, false);
+  assert.match(container.textContent ?? "", /Alterações por guardar/);
+  assert.match(container.textContent ?? "", /Descartar/);
+  assert.match(container.textContent ?? "", /Guardar/);
+  assert.equal(container.querySelector('[data-action="discard-cancel"]'), null);
+  await clickFirst(container, '[data-action="discard-save"]');
+  assert.equal(closed, true);
+  assert.equal(openSleep(harness.getStore())?.note, "Teste");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep discard leaves edits unsaved", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <SleepScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const notes = container.querySelector("textarea");
+  assert.ok(notes);
+  const propsKey = Object.keys(notes).find((key) => key.startsWith("__reactProps"));
+  assert.ok(propsKey);
+  const props = (
+    notes as Record<
+      string,
+      { onChange?: (event: { target: { value: string } }) => void }
+    >
+  )[propsKey];
+  await act(async () => {
+    props.onChange?.({ target: { value: "Teste" } });
+  });
+  await clickFirst(container, "header button");
+  await clickFirst(container, '[data-action="discard-leave"]');
+  assert.equal(closed, true);
+  assert.equal(openSleep(harness.getStore())?.note, "");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep trash commits a delete recipe and closes", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const initial = startSleep(emptyState(), start);
+  const sleepId = openSleep(initial)!.id;
+  const harness = makeApi(initial);
+  let closed = false;
+  let recipeRemovedSleep = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      const next = recipe(harness.getStore());
+      recipeRemovedSleep = next.entries.every((entry) => entry.id !== sleepId);
+      harness.api.commit(() => next);
+      return true;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  assert.equal(recipeRemovedSleep, true);
+  assert.equal(harness.getStore().entries.length, 0);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep trash stays on the card when commit fails", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit() {
+      return false;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.ok(openSleep(harness.getStore()));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("breast trash stays on the card when commit fails", async () => {
+  const start = new Date(2026, 8, 28, 11, 0, 0);
+  const harness = makeApi(startSide(emptyState(), "left", start));
+  let closed = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit() {
+      return false;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <BreastScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.ok(openBreast(harness.getStore()));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep inert control does not commit or close", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  let commits = 0;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      commits += 1;
+      return harness.api.commit(recipe);
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const inert = container.querySelector('button[data-inert="true"]');
+  assert.ok(inert);
+  await act(async () => {
+    (inert as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.equal(commits, 0);
+  assert.ok(openSleep(harness.getStore()));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("instant trash closes without committing", async () => {
+  const harness = makeApi(emptyState());
+  let closed = false;
+  let commits = 0;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      commits += 1;
+      return harness.api.commit(recipe);
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <InstantScreen kind="medicine" onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  assert.equal(commits, 0);
+  assert.equal(harness.getStore().entries.length, 0);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("instant trash stays on the card when commit fails", async () => {
+  const at = new Date(2026, 8, 28, 13, 53, 0);
+  const store = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 2,
+      unit: "drops",
+      at: at.toISOString(),
+      note: "",
+    },
+    at,
+  );
+  const entryId = store.entries[0]!.id;
+  const harness = makeApi(store);
+  let closed = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit() {
+      return false;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <InstantScreen
+      kind="medicine"
+      entryId={entryId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.equal(harness.getStore().entries[0]?.id, entryId);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("home inline resume on the right calls onResumeBreast", async () => {
+  const breastStart = new Date(2026, 8, 28, 11, 59, 16);
+  const store = startSide(emptyState(), "left", breastStart);
+  const resumed: ("left" | "right")[] = [];
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={(side) => {
+        resumed.push(side);
+      }}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    makeApi(store).api,
+  );
+  const buttons = [...container.querySelectorAll("li button")].map(
+    (button) => button.textContent?.trim() ?? "",
+  );
+  const resumeIndex = buttons.indexOf("Retomar");
+  assert.ok(resumeIndex >= 0);
+  const resumeButton = container.querySelectorAll("li button")[resumeIndex];
+  assert.ok(resumeButton);
+  await act(async () => {
+    (resumeButton as HTMLElement).click();
+  });
+  assert.deepEqual(resumed, ["right"]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("completed home row opens that entry", async () => {
+  const started = new Date(2026, 8, 28, 17, 46, 0);
+  const stopped = new Date(2026, 8, 28, 17, 46, 47);
+  let store = startSleep(emptyState(), started);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  store = stopSleep(store, sleep.id, stopped);
+  const edited: string[] = [];
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={(id) => {
+        edited.push(id);
+      }}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    makeApi(store).api,
+  );
+  const row = container.querySelector('[data-action="edit-entry"]');
+  assert.equal(row === null, false);
+  await act(async () => {
+    (row as HTMLElement).click();
+  });
+  assert.deepEqual(edited, [sleep.id]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("tapping a completed sleep on home opens the sleep card", async () => {
+  const started = new Date(2026, 8, 28, 17, 46, 0);
+  const stopped = new Date(2026, 8, 28, 17, 46, 47);
+  let store = startSleep(emptyState(), started);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  store = stopSleep(store, sleep.id, stopped);
+  const { container, root } = await renderInteractive(
+    <DaybookShell />,
+    makeApi(store).api,
+  );
+  const row = container.querySelector('[data-action="edit-entry"]');
+  assert.equal(row === null, false);
+  await act(async () => {
+    (row as HTMLElement).click();
+  });
+  assert.match(container.textContent ?? "", /A dormir/);
+  assert.match(container.textContent ?? "", /Guardar/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("tapping Vitamina D on home opens the medicine card", async () => {
+  const at = new Date(2026, 8, 28, 13, 54, 0);
+  const store = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 2,
+      unit: "drops",
+      at: at.toISOString(),
+      note: "",
+    },
+    at,
+  );
+  const { container, root } = await renderInteractive(
+    <DaybookShell />,
+    makeApi(store).api,
+  );
+  const row = container.querySelector('[data-action="edit-entry"]');
+  assert.equal(row === null, false);
+  await act(async () => {
+    (row as HTMLElement).click();
+  });
+  assert.match(container.textContent ?? "", /Medicamentos/);
+  const name = [...container.querySelectorAll("input")].find(
+    (input) => input instanceof dom.window.HTMLInputElement && input.value === "Vitamina D",
+  );
+  assert.ok(name);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("open sleep row opens that entry", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const store = startSleep(emptyState(), start);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  const edited: string[] = [];
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={(id) => {
+        edited.push(id);
+      }}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    makeApi(store).api,
+  );
+  const row = container.querySelector('[data-action="edit-entry"]');
+  assert.equal(row === null, false);
+  await act(async () => {
+    (row as HTMLElement).click();
+  });
+  assert.deepEqual(edited, [sleep.id]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("home summary starts expanded and collapses the totals", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+  assert.match(container.textContent ?? "", /1h 4min/);
+  assert.match(container.textContent ?? "", /17:51 - 17:56/);
+  const toggle = container.querySelector('[data-action="toggle-summary"]');
+  assert.ok(toggle);
+  await act(async () => {
+    (toggle as HTMLElement).click();
+  });
+  assert.equal(container.querySelector('[data-summary="open"]'), null);
+  assert.match(container.textContent ?? "", /17:51 - 17:56/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("home avatar click calls onAvatar", async () => {
+  let avatarClicked = false;
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => {
+        avatarClicked = true;
+      }}
+      onEditBirth={() => undefined}
+    />,
+    makeApi(emptyState()).api,
+  );
+  await clickFirst(container, '[data-action="edit-baby"]');
+  assert.equal(avatarClicked, true);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on a finished sleep keeps the end when the field is unchanged", async () => {
+  const start = new Date(2026, 8, 28, 17, 14, 0);
+  const end = new Date(2026, 8, 28, 17, 14, 47);
+  const now = new Date(2026, 8, 28, 18, 0, 0);
+  let store = startSleep(emptyState(), start);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  store = stopSleep(store, sleep.id, end);
+  const harness = makeApi(store);
+  let closed = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    now: now.getTime(),
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen
+      entryId={sleep.id}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    api,
+  );
+  const endInput = container.querySelector("#sleep-end");
+  assert.ok(endInput instanceof dom.window.HTMLInputElement);
+  assert.equal(endInput.value, "2026-09-28T17:14");
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  const saved = harness.getStore().entries[0];
+  assert.equal(saved.kind, "sleep");
+  if (saved.kind === "sleep") {
+    assert.equal(saved.startedAt, start.toISOString());
+    assert.equal(saved.endedAt, end.toISOString());
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep Parar after Iniciar stays on the finished sleep editor", async () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(<ReactiveSleep initial={emptyState()} />);
+  });
+  const start = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Iniciar",
+  );
+  assert.ok(start);
+  await act(async () => {
+    (start as HTMLElement).click();
+  });
+  assert.match(container.textContent ?? "", /Em curso/);
+  const stop = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Parar",
+  );
+  assert.ok(stop);
+  await act(async () => {
+    (stop as HTMLElement).click();
+  });
+  assert.match(container.textContent ?? "", /Terminou/);
+  assert.match(container.textContent ?? "", /Guardar/);
+  assert.equal(
+    [...container.querySelectorAll("button")].some(
+      (button) => button.textContent?.trim() === "Iniciar",
+    ),
+    false,
+  );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on an open sleep commits, closes, and keeps endedAt null", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  let commits = 0;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      commits += 1;
+      harness.api.commit(recipe);
+      return true;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  assert.equal(commits, 1);
+  const open = openSleep(harness.getStore());
+  assert.ok(open);
+  assert.equal(open.endedAt, null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on a running breast keeps the start when the field is unchanged", async () => {
+  const start = new Date(2026, 8, 28, 11, 59, 16);
+  const harness = makeApi(startSide(emptyState(), "left", start));
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <BreastScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  const saved = harness.getStore().entries[0];
+  assert.equal(saved.kind, "breast");
+  if (saved.kind === "breast") {
+    assert.equal(saved.startedAt, start.toISOString());
+    assert.equal(saved.endedAt, null);
+    assert.equal(saved.runs[0]?.startedAt, start.toISOString());
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on a paused breast keeps a typed pause duration", async () => {
+  const start = new Date(2026, 8, 28, 11, 58, 0);
+  const paused = new Date(2026, 8, 28, 12, 0, 0);
+  let state = startSide(emptyState(), "left", start);
+  const breast = openBreast(state);
+  assert.ok(breast);
+  state = pauseBreast(state, breast.id, paused);
+  const harness = makeApi(state);
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <BreastScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    { ...harness.api, now: paused.getTime() + 5 * 60_000 },
+  );
+  const pause = container.querySelector("#breast-pause");
+  assert.ok(pause);
+  const propsKey = Object.keys(pause).find((key) => key.startsWith("__reactProps"));
+  assert.ok(propsKey);
+  const props = (
+    pause as Record<
+      string,
+      { onChange?: (event: { target: { value: string } }) => void }
+    >
+  )[propsKey];
+  await act(async () => {
+    props.onChange?.({ target: { value: "00:02:00" } });
+  });
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  const saved = harness.getStore().entries[0];
+  assert.equal(saved.kind, "breast");
+  if (saved.kind === "breast") {
+    assert.equal(
+      saved.endedAt,
+      new Date(2026, 8, 28, 12, 2, 0).toISOString(),
+    );
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("breast Parar on the running side pauses and the duration stops increasing", async () => {
+  const start = new Date(2026, 8, 28, 11, 59, 16);
+  const harness = makeApi(startSide(emptyState(), "left", start));
+  const { container, root } = await renderInteractive(
+    <BreastScreen onClose={() => undefined} />,
+    harness.api,
+  );
+  const stop = [...container.querySelectorAll("button")].find((button) =>
+    (button.textContent ?? "").includes("Parar"),
+  );
+  assert.ok(stop);
+  await act(async () => {
+    (stop as HTMLElement).click();
+  });
+  const breast = openBreast(harness.getStore());
+  assert.ok(breast);
+  assert.equal(activeSide(breast), null);
+  assert.equal(breast.endedAt, null);
+  assert.equal(breast.runs[0]?.endedAt, new Date(mondayMs).toISOString());
+  await act(async () => {
+    root.unmount();
+  });
+});
