@@ -536,12 +536,12 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Idle shows Iniciar or Start. Running shows Em curso or In progress, the live duration, and the start
-- [ ] Parar or Stop commits the end. Guardar returns home. An open sleep stays open
-- [ ] The note counter shows `{n}/3000`
-- [ ] Group, attachments, and plus do not change the log
-- [ ] Trash deletes the sleep and returns home
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] Idle shows Iniciar or Start. Running shows Em curso or In progress, the live duration, and the start
+- [x] Parar or Stop commits the end. Guardar returns home. An open sleep stays open
+- [x] The note counter shows `{n}/3000`
+- [x] Group, attachments, and plus do not change the log
+- [x] Trash deletes the sleep and returns home
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: none
 **Gate**: quick
