@@ -344,11 +344,11 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] A true save replaces memory and clears the save error
-- [ ] A false save keeps the previous memory and sets the save error
-- [ ] A recipe that returns the same state does not call save
-- [ ] `src/daybook/commit.test.ts` has at least 3 tests passing
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] A true save replaces memory and clears the save error
+- [x] A false save keeps the previous memory and sets the save error
+- [x] A recipe that returns the same state does not call save
+- [x] `src/daybook/commit.test.ts` has at least 3 tests passing
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
