@@ -565,11 +565,11 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Idle controls read `(E) Iniciar` and `(D) Iniciar`, or `(L) Start` and `(R) Start`
-- [ ] The running side reads Parar or Stop. The other side reads Retomar or Resume
-- [ ] Guardar while a side runs leaves the session open and closes the screen
-- [ ] Guardar while both sides are paused completes the session
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] Idle controls read `(E) Iniciar` and `(D) Iniciar`, or `(L) Start` and `(R) Start`
+- [x] The running side reads Parar or Stop. The other side reads Retomar or Resume
+- [x] Guardar while a side runs leaves the session open and closes the screen
+- [x] Guardar while both sides are paused completes the session
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: none
 **Gate**: quick
