@@ -71,6 +71,7 @@ export function HomeScreen({
         <button
           type="button"
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-sm font-medium"
+          data-action="edit-baby"
           onClick={onAvatar}
         >
           {initial ?? <User className="size-4" aria-hidden="true" />}

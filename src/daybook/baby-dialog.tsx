@@ -15,7 +15,7 @@ import { saveBaby } from "./log.ts";
 import type { BabyProfile, Locale } from "./types.ts";
 import { useDaybook } from "./store.tsx";
 
-function BabyDialogForm({
+export function BabyDialogForm({
   baby,
   locale,
   now,

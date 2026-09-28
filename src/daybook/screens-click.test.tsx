@@ -1,0 +1,299 @@
+import { Window } from "happy-dom";
+
+const dom = new Window({ url: "http://localhost/" });
+Object.assign(globalThis, {
+  window: dom.window,
+  document: dom.window.document,
+  HTMLElement: dom.window.HTMLElement,
+  Node: dom.window.Node,
+  Element: dom.window.Element,
+});
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
+  true;
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { act } from "react";
+import { type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { HomeScreen } from "@/daybook/home-screen";
+import { InstantScreen } from "@/daybook/instant-screen";
+import { openSleep, startSide, startSleep } from "@/daybook/log.ts";
+import { emptyState } from "@/daybook/storage.ts";
+import { SleepScreen } from "@/daybook/sleep-screen";
+import {
+  DaybookTestProvider,
+  type DaybookApi,
+} from "@/daybook/store.tsx";
+import type { DaybookState } from "@/daybook/types.ts";
+
+const mondayMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
+
+function makeApi(initial: DaybookState): {
+  api: DaybookApi;
+  getStore: () => DaybookState;
+} {
+  let store = initial;
+  let commitCalls = 0;
+  const api: DaybookApi = {
+    now: mondayMs,
+    ready: true,
+    recovered: false,
+    saveError: false,
+    get store() {
+      return store;
+    },
+    commit(recipe) {
+      commitCalls += 1;
+      store = recipe(store);
+      return true;
+    },
+  };
+  return {
+    api,
+    getStore: () => store,
+    get commitCalls() {
+      return commitCalls;
+    },
+  } as {
+    api: DaybookApi;
+    getStore: () => DaybookState;
+    commitCalls: number;
+  };
+}
+
+async function renderInteractive(
+  ui: ReactNode,
+  api: DaybookApi,
+): Promise<{ container: HTMLDivElement; root: Root }> {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(
+      <DaybookTestProvider value={api}>{ui}</DaybookTestProvider>,
+    );
+  });
+  return { container, root };
+}
+
+async function clickFirst(container: ParentNode, selector: string) {
+  const target = container.querySelector(selector);
+  assert.ok(target, `missing selector: ${selector}`);
+  await act(async () => {
+    (target as HTMLElement).click();
+  });
+}
+
+test("sleep back closes without committing and leaves the open sleep in the store", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  let commits = 0;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      commits += 1;
+      return harness.api.commit(recipe);
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  await clickFirst(container, "header button");
+  assert.equal(closed, true);
+  assert.equal(commits, 0);
+  assert.ok(openSleep(harness.getStore()));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep trash commits a delete recipe and closes", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const initial = startSleep(emptyState(), start);
+  const sleepId = openSleep(initial)!.id;
+  const harness = makeApi(initial);
+  let closed = false;
+  let recipeRemovedSleep = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      const next = recipe(harness.getStore());
+      recipeRemovedSleep = next.entries.every((entry) => entry.id !== sleepId);
+      harness.api.commit(() => next);
+      return true;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const trash = [...container.querySelectorAll("header button")].at(-1);
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  assert.equal(recipeRemovedSleep, true);
+  assert.equal(harness.getStore().entries.length, 0);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep inert control does not commit or close", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  let commits = 0;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      commits += 1;
+      return harness.api.commit(recipe);
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const inert = container.querySelector('button[data-inert="true"]');
+  assert.ok(inert);
+  await act(async () => {
+    (inert as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.equal(commits, 0);
+  assert.ok(openSleep(harness.getStore()));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("instant trash closes without committing", async () => {
+  const harness = makeApi(emptyState());
+  let closed = false;
+  let commits = 0;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      commits += 1;
+      return harness.api.commit(recipe);
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <InstantScreen kind="medicine" onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const headerButtons = container.querySelectorAll("header button");
+  const trash = headerButtons[headerButtons.length - 1];
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  assert.equal(commits, 0);
+  assert.equal(harness.getStore().entries.length, 0);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("home inline resume on the right calls onResumeBreast", async () => {
+  const breastStart = new Date(2026, 8, 28, 11, 59, 16);
+  const store = startSide(emptyState(), "left", breastStart);
+  const resumed: ("left" | "right")[] = [];
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={(side) => {
+        resumed.push(side);
+      }}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    makeApi(store).api,
+  );
+  const buttons = [...container.querySelectorAll("li button")].map(
+    (button) => button.textContent?.trim() ?? "",
+  );
+  const resumeIndex = buttons.indexOf("Retomar");
+  assert.ok(resumeIndex >= 0);
+  const resumeButton = container.querySelectorAll("li button")[resumeIndex];
+  assert.ok(resumeButton);
+  await act(async () => {
+    (resumeButton as HTMLElement).click();
+  });
+  assert.deepEqual(resumed, ["right"]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("home avatar click calls onAvatar", async () => {
+  let avatarClicked = false;
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => {
+        avatarClicked = true;
+      }}
+      onEditBirth={() => undefined}
+    />,
+    makeApi(emptyState()).api,
+  );
+  await clickFirst(container, '[data-action="edit-baby"]');
+  assert.equal(avatarClicked, true);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on an open sleep commits, closes, and keeps endedAt null", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  let commits = 0;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      commits += 1;
+      harness.api.commit(recipe);
+      return true;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  assert.equal(commits, 1);
+  const open = openSleep(harness.getStore());
+  assert.ok(open);
+  assert.equal(open.endedAt, null);
+  await act(async () => {
+    root.unmount();
+  });
+});

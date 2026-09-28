@@ -52,6 +52,7 @@ export function DayStrip({
         {showNow && nowMinute !== undefined ? (
           <div
             className="absolute top-0 bottom-0 w-px -translate-x-1/2 bg-foreground"
+            data-now-mark="true"
             style={{ left: minutePercent(nowMinute) }}
           />
         ) : null}

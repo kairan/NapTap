@@ -874,3 +874,24 @@ Verifier FAIL follow-up (validation.md Fix 1–3).
 - [x] Shell bottom nav five PT labels
 - [x] Recovered and saveError notices
 - [x] Inert controls marked `data-inert="true"` without handlers
+
+### F4 — domain assertions
+
+- [x] `circleLabel` for sleep ended 30s ago shows `há <1min` / `<1min ago`
+- [x] `circleLabel` for sleep ended 4d 5h ago shows `há 4d 5h` / `4d 5h ago`
+- [x] Two completed sleeps newest-first; open row stays above both
+- [x] `createInstant` rejects `Number.NaN` and `Number("abc")` amounts
+
+### F5 — the screen gaps
+
+- [x] Home day strip hours 2..22 plus `data-now-mark="true"`; absent when `showNow={false}`
+- [x] Home header green `oklch(0.62_0.14_145)`
+- [x] Home open left breast inline `Parar`/`Retomar` and `Stop`/`Resume`
+- [x] Shell EN nav; Home EN prediction copy; Timeline EN title; Account language names
+- [x] Breast idle/running PT and EN labels on screen
+- [x] Running sleep shows duration, `datetime-local`, and `Em curso...`
+- [x] InstantScreen medicine and diaper fields; no running timer copy
+- [x] Timeline inert download, five glyph classes, no upsell/crown
+- [x] BabyDialog name and birth fields; home avatar `data-action="edit-baby"`
+- [x] Click tests for sleep back/trash/inert, instant trash, inline resume, avatar, Guardar
+- [x] `happy-dom` devDependency and `screens-click.test.tsx`
