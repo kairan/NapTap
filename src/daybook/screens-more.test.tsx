@@ -8,7 +8,8 @@ import { BreastScreen } from "@/daybook/breast-screen";
 import { DayStrip } from "@/daybook/day-strip";
 import { HomeScreen } from "@/daybook/home-screen";
 import { InstantScreen } from "@/daybook/instant-screen";
-import { startSide, startSleep } from "@/daybook/log.ts";
+import { openSleep, startSide, startSleep, stopSleep } from "@/daybook/log.ts";
+import { sampleState } from "@/daybook/sample.ts";
 import { emptyState } from "@/daybook/storage.ts";
 import { DaybookShell } from "@/daybook/shell";
 import { SleepScreen } from "@/daybook/sleep-screen";
@@ -42,6 +43,7 @@ function renderWithApi(ui: ReactNode, api: DaybookApi): string {
 
 const homeHandlers = {
   onOpen: () => undefined,
+  onEdit: () => undefined,
   onPauseBreast: () => undefined,
   onResumeBreast: () => undefined,
   onAvatar: () => undefined,
@@ -58,6 +60,24 @@ test("home day strip shows even hours and the current-time mark", () => {
   for (const hour of stripHours) {
     assert.match(html, new RegExp(`>${hour}<`));
   }
+  assert.match(html, /data-now-mark="true"/);
+});
+
+test("DayStrip draws crib sleeps, breast spans, a dose, and the now line", () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0);
+  const day = timelineDays(sampleState().entries, now, "all", null, "pt").find(
+    (strip) => strip.key === "2026-09-28",
+  );
+  assert.ok(day);
+  const html = renderToStaticMarkup(
+    <DayStrip day={day} showNow nowMinute={18 * 60 + 9} />,
+  );
+  assert.match(html, /daybook-strip-bar-sleep/);
+  assert.match(html, /data-strip-icon="true"/);
+  assert.match(html, /daybook-strip-breast/);
+  assert.match(html, /daybook-strip-mark-medicine/);
+  assert.match(html, /lucide-moon/);
+  assert.match(html, /lucide-sun/);
   assert.match(html, /data-now-mark="true"/);
 });
 
@@ -149,16 +169,16 @@ test("breast running screen shows stop on the left and resume on the right", () 
   );
   const ptButtons = [...pt.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)]
     .map((match) => match[1].replace(/<[^>]+>/g, "").trim())
-    .filter((label) => label === "Parar" || label === "Retomar");
-  assert.deepEqual(ptButtons, ["Parar", "Retomar"]);
+    .filter((label) => label === "(E) Parar" || label === "(D) Retomar");
+  assert.deepEqual(ptButtons, ["(E) Parar", "(D) Retomar"]);
   const en = renderWithApi(
     <BreastScreen onClose={() => undefined} />,
     fakeApi({ store: { ...store, locale: "en" } }),
   );
   const enButtons = [...en.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)]
     .map((match) => match[1].replace(/<[^>]+>/g, "").trim())
-    .filter((label) => label === "Stop" || label === "Resume");
-  assert.deepEqual(enButtons, ["Stop", "Resume"]);
+    .filter((label) => label === "(L) Stop" || label === "(R) Resume");
+  assert.deepEqual(enButtons, ["(L) Stop", "(R) Resume"]);
 });
 
 test("running sleep screen shows live duration, start edit, and Em curso ellipsis", () => {
@@ -171,6 +191,24 @@ test("running sleep screen shows live duration, start edit, and Em curso ellipsi
   assert.match(html, />2h</);
   assert.match(html, /type="datetime-local"/);
   assert.match(html, /Em curso\.\.\./);
+});
+
+test("finished sleep screen shows start and end datetimes", () => {
+  const start = new Date(2026, 8, 28, 17, 14, 0);
+  const end = new Date(2026, 8, 28, 17, 14, 47);
+  let store = startSleep(emptyState(), start);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  store = stopSleep(store, sleep.id, end);
+  const html = renderWithApi(
+    <SleepScreen entryId={sleep.id} onClose={() => undefined} />,
+    fakeApi({ store, now: end.getTime() }),
+  );
+  assert.match(html, />Começou</);
+  assert.match(html, />Terminou</);
+  assert.match(html, />47seg</);
+  assert.equal(html.match(/type="datetime-local"/g)?.length, 2);
+  assert.match(html, /value="2026-09-28T17:14"/);
 });
 
 test("medicine instant screen shows the form fields and no running timer copy", () => {

@@ -1,27 +1,37 @@
 "use client";
 
-import {
-  ArrowLeft,
-  Paperclip,
-  Plus,
-  Trash2,
-  Users,
-} from "lucide-react";
+import { Play } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { fromDatetimeLocal, toDatetimeLocal } from "../lib/time.ts";
-import { t } from "./i18n.ts";
+import {
+  ActivityMark,
+  AttachmentsRow,
+  BreastMark,
+  DetailCard,
+  DetailRow,
+  EditHeading,
+  GroupRow,
+  LoggerShell,
+  NotesBlock,
+  PlusButton,
+  SaveButton,
+  StampField,
+  TrashButton,
+  rowIcons,
+} from "./edit-card";
+import { sideLetter, t } from "./i18n.ts";
 import {
   activeSide,
+  continueSide,
   deleteEntry,
   openBreast,
   saveTimed,
+  sideTotals,
   startSide,
 } from "./log.ts";
 import type { BreastEntry, Locale, Side } from "./types.ts";
 import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
+import { formatAgo, formatClock, formatDayStamp, formatDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 
 function BreastSessionForm({
@@ -42,9 +52,16 @@ function BreastSessionForm({
     toDatetimeLocal(new Date(breast.startedAt)),
   );
   const running = activeSide(breast);
+  const totals = sideTotals(breast, nowDate);
+  const lastSide = breast.runs[breast.runs.length - 1]?.side;
+  const subtitle = running
+    ? t(locale, "timer.inProgressEllipsis")
+    : `${t(locale, "card.started")}: ${formatAgo(now - Date.parse(breast.startedAt), locale)}`;
+  const endMs = breast.endedAt ? Date.parse(breast.endedAt) : now;
+  const pauseMs = Math.max(0, endMs - Date.parse(breast.startedAt) - totals.left - totals.right);
 
   function onSide(side: Side) {
-    commit((state) => startSide(state, side, nowDate));
+    commit((state) => continueSide(state, breast.id, side, nowDate));
   }
 
   function trash() {
@@ -66,66 +83,124 @@ function BreastSessionForm({
     onClose();
   }
 
-  function sideLabel(side: Side): string {
-    if (running === side) return t(locale, "timer.stop");
-    return t(locale, "timer.resume");
+  function sideText(side: Side): string {
+    const letter = sideLetter(side, locale);
+    if (!running) return t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight");
+    const verb = running === side ? t(locale, "timer.stop") : t(locale, "timer.resume");
+    return `(${letter}) ${verb}`;
   }
 
   return (
-    <>
-      <header className="flex items-center justify-between border-b px-4 py-3">
-        <Button type="button" variant="ghost" size="icon" onClick={onClose}>
-          <ArrowLeft />
-        </Button>
-        <div className="flex gap-1">
-          <Button type="button" variant="ghost" size="icon">
-            <Users />
-          </Button>
-          <Button type="button" variant="ghost" size="icon">
-            <Paperclip />
-          </Button>
-          <Button type="button" variant="ghost" size="icon">
-            <Plus />
-          </Button>
-          <Button type="button" variant="ghost" size="icon" onClick={trash}>
-            <Trash2 />
-          </Button>
-        </div>
-      </header>
-      <form className="flex flex-1 flex-col gap-4 p-4" onSubmit={save}>
-        <h1 className="text-lg font-medium">{t(locale, "breast.title")}</h1>
-        <Input
-          type="datetime-local"
-          value={startedAtLocal}
-          onChange={(event) => setStartedAtLocal(event.target.value)}
+    <LoggerShell onClose={onClose}>
+      <form className="flex min-h-full flex-col" onSubmit={save}>
+        <ActivityMark color="#f062b0" running={running !== null}>
+          <BreastMark />
+        </ActivityMark>
+        <EditHeading
+          title={t(locale, "breast.title")}
+          subtitle={subtitle}
+          actions={
+            <>
+              {running ? <PlusButton /> : null}
+              <TrashButton onClick={trash} />
+            </>
+          }
         />
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" onClick={() => onSide("left")}>
-            {sideLabel("left")}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => onSide("right")}>
-            {sideLabel("right")}
-          </Button>
+        <div className="mb-5 grid grid-cols-2 gap-3">
+          {(["left", "right"] as const).map((side) => {
+            const filled = running ? running === side : lastSide === side;
+            const stopping = running === side;
+            return (
+              <div key={side} className="flex flex-col items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onSide(side)}
+                  className={
+                    filled
+                      ? "flex w-full items-center justify-center gap-2 rounded-full bg-[#e8489a] px-3 py-3 text-sm font-medium text-white"
+                      : "flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#e8489a] px-3 py-3 text-sm font-medium text-white"
+                  }
+                >
+                  {stopping ? <span className="size-2.5 rounded-[2px] bg-white" /> : null}
+                  {!running || running === side ? null : <Play className="size-3.5 fill-current" aria-hidden="true" />}
+                  {sideText(side)}
+                </button>
+                <span className="text-sm tabular-nums text-white/80">
+                  {formatDuration(side === "left" ? totals.left : totals.right, locale)}
+                </span>
+              </div>
+            );
+          })}
         </div>
-        <Textarea
-          value={note}
-          maxLength={NOTE_MAX_LENGTH}
-          onChange={(event) => setNote(event.target.value.slice(0, NOTE_MAX_LENGTH))}
-        />
-        <p className="text-right text-xs text-muted-foreground">
-          {noteCounterLabel(note.length)}
-        </p>
-        <Button type="submit">{t(locale, "timer.save")}</Button>
+        <DetailCard>
+          <DetailRow icon={rowIcons.duration} label={t(locale, "card.duration")}>
+            <span className="text-lg tabular-nums">
+              {formatDuration(totals.left + totals.right, locale)}
+            </span>
+          </DetailRow>
+          {running ? null : (
+            <DetailRow icon={rowIcons.pause} label={t(locale, "card.pause")}>
+              <span className="underline decoration-white/80 underline-offset-4">
+                {formatDuration(pauseMs, locale)}
+              </span>
+            </DetailRow>
+          )}
+          <DetailRow icon={rowIcons.started} label={t(locale, "card.started")}>
+            <StampField
+              id="breast-start"
+              value={startedAtLocal}
+              locale={locale}
+              onChange={setStartedAtLocal}
+            />
+          </DetailRow>
+          {breast.endedAt ? (
+            <DetailRow icon={rowIcons.ended} label={t(locale, "card.ended")}>
+              <EndedStamp at={breast.endedAt} locale={locale} />
+            </DetailRow>
+          ) : null}
+          <GroupRow locale={locale} />
+          <NotesBlock
+            locale={locale}
+            value={note}
+            counter={noteCounterLabel(note.length)}
+            onChange={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
+          />
+          {running ? <AttachmentsRow locale={locale} /> : null}
+        </DetailCard>
+        <SaveButton label={t(locale, "timer.save")} />
       </form>
-    </>
+    </LoggerShell>
   );
 }
 
-export function BreastScreen({ onClose }: { onClose: () => void }) {
+function EndedStamp({ at, locale }: { at: string; locale: Locale }) {
+  const date = new Date(at);
+  return (
+    <span className="inline-flex items-center gap-3">
+      <span className="underline decoration-white/80 underline-offset-4">
+        {formatDayStamp(date, locale)}
+      </span>
+      <span className="underline decoration-white/80 underline-offset-4">{formatClock(date)}</span>
+    </span>
+  );
+}
+
+export function BreastScreen({
+  entryId,
+  onClose,
+}: {
+  entryId?: string;
+  onClose: () => void;
+}) {
   const { store, now, commit } = useDaybook();
   const locale = store.locale;
   const nowDate = new Date(now);
-  const breast = openBreast(store);
+  const breast = entryId
+    ? (store.entries.find(
+        (entry): entry is BreastEntry =>
+          entry.id === entryId && entry.kind === "breast",
+      ) ?? null)
+    : openBreast(store);
 
   function startSideChoice(side: Side) {
     commit((state) => startSide(state, side, nowDate));
@@ -133,36 +208,42 @@ export function BreastScreen({ onClose }: { onClose: () => void }) {
 
   if (!breast) {
     return (
-      <div className="daybook flex min-h-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b px-4 py-3">
-          <Button type="button" variant="ghost" size="icon" onClick={onClose}>
-            <ArrowLeft />
-          </Button>
-        </header>
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 p-4">
-          <h1 className="text-lg font-medium">{t(locale, "breast.title")}</h1>
-          <div className="flex w-full max-w-xs flex-col gap-3">
-            <Button type="button" size="lg" onClick={() => startSideChoice("left")}>
-              {t(locale, "breast.idleLeft")}
-            </Button>
-            <Button type="button" size="lg" onClick={() => startSideChoice("right")}>
-              {t(locale, "breast.idleRight")}
-            </Button>
+      <LoggerShell onClose={onClose}>
+        {entryId ? null : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-6">
+            <ActivityMark color="#f062b0" running={false}>
+              <BreastMark />
+            </ActivityMark>
+            <h1 className="text-2xl font-semibold">{t(locale, "breast.title")}</h1>
+            <div className="grid w-full grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => startSideChoice("left")}
+                className="rounded-full bg-[#e8489a] px-3 py-3 text-sm font-medium text-white"
+              >
+                {t(locale, "breast.idleLeft")}
+              </button>
+              <button
+                type="button"
+                onClick={() => startSideChoice("right")}
+                className="rounded-full border-2 border-[#e8489a] px-3 py-3 text-sm font-medium text-white"
+              >
+                {t(locale, "breast.idleRight")}
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
+      </LoggerShell>
     );
   }
 
   return (
-    <div className="daybook flex min-h-0 flex-1 flex-col">
-      <BreastSessionForm
-        key={breast.id}
-        breast={breast}
-        locale={locale}
-        now={now}
-        onClose={onClose}
-      />
-    </div>
+    <BreastSessionForm
+      key={breast.id}
+      breast={breast}
+      locale={locale}
+      now={now}
+      onClose={onClose}
+    />
   );
 }

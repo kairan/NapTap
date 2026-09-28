@@ -56,6 +56,19 @@ export function formatClock(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+export function formatDayStamp(day: Date, locale: Locale): string {
+  const months = locale === "pt" ? PT_MONTHS : EN_MONTHS;
+  return `${day.getDate()} ${months[day.getMonth()]}`;
+}
+
+export function formatSummaryDuration(ms: number): string {
+  const totalMinutes = Math.floor(Math.max(0, ms) / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}min` : `${hours}h`;
+  return `${minutes}min`;
+}
+
 export function formatDuration(ms: number, locale: Locale): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
   const hours = Math.floor(totalSeconds / 3600);

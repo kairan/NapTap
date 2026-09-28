@@ -8,12 +8,14 @@ import {
   startSleep,
   stopSleep,
 } from "./log.ts";
+import { sampleState } from "./sample.ts";
 import { emptyState } from "./storage.ts";
 import type { DaybookEntry } from "./types.ts";
 import {
   ageLine,
   circleLabel,
   dateLine,
+  daySummary,
   homeRows,
   predictionCopy,
   todayCounts,
@@ -429,6 +431,35 @@ test("timelineDays extend an open sleep bar to now", () => {
   assert.equal(day.bars.length, 1);
   assert.equal(day.bars[0].startMinute, 10 * 60);
   assert.equal(day.bars[0].endMinute, 12 * 60 + 30);
+  assert.equal(day.bars[0].open, true);
+  assert.equal(day.bars[0].icon, true);
+});
+
+test("the Isaac day summary matches the expanded home", () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0);
+  const state = sampleState();
+  const summary = daySummary(state.entries, now, "pt");
+  assert.deepEqual(
+    summary.map((line) => line.kind),
+    ["sleep", "breast", "medicine"],
+  );
+  assert.equal(summary[0].count, 5);
+  assert.equal(summary[1].count, 8);
+  assert.equal(summary[1].totalLabel, "1h 4min");
+  assert.match(summary[1].detailLabel, /Esquerdo: 34min/);
+  assert.match(summary[1].detailLabel, /Direito: 30min/);
+  assert.equal(summary[2].count, 1);
+  assert.equal(summary[2].totalLabel, "2 gotas");
+  assert.equal(summary[2].detailLabel, "Vitamina D");
+  const rows = homeRows(state.entries, now, "pt");
+  assert.equal(rows.some((row) => row.timeLabel === "17:51 - 17:56"), true);
+  assert.equal(rows.some((row) => row.valueLabel === "Direito: 5min 3seg"), true);
+  assert.equal(rows.some((row) => row.timeLabel === "27 set., 19:48 - 02:44"), true);
+  assert.equal(rows.some((row) => row.night && row.timeLabel.includes("05:23")), true);
+  assert.equal(rows.some((row) => row.sun && row.timeLabel.includes("08:47")), true);
+  assert.equal(rows.some((row) => row.kind === "diaper" || row.kind === "health"), false);
+  assert.equal(circleLabel(state.entries, "sleep", now, "pt"), "há 2h 9min");
+  assert.equal(ageLine(state.baby, now, "pt"), "Idade: 5m 6d (Sem. 23)");
 });
 
 test("timelineDays clip a sleep that crosses midnight per local day", () => {
@@ -441,6 +472,31 @@ test("timelineDays clip a sleep that crosses midnight per local day", () => {
   const secondDay = days.find((day) => day.key === "2026-09-28");
   assert.equal(firstDay?.bars[0].startMinute, 23 * 60);
   assert.equal(firstDay?.bars[0].endMinute, 24 * 60);
+  assert.equal(firstDay?.bars[0].open, false);
+  assert.equal(firstDay?.bars[0].icon, true);
   assert.equal(secondDay?.bars[0].startMinute, 0);
   assert.equal(secondDay?.bars[0].endMinute, 2 * 60);
+  assert.equal(secondDay?.bars[0].icon, false);
+  assert.equal(secondDay?.bars[0].open, false);
+});
+
+test("the Isaac strip keeps crib sleeps, breast spans, and a point dose", () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0);
+  const day = timelineDays(sampleState().entries, now, "all", null, "pt").find(
+    (strip) => strip.key === "2026-09-28",
+  );
+  assert.ok(day);
+  const carried = day!.bars.find((bar) => bar.startMinute === 0);
+  assert.equal(carried?.icon, false);
+  const morning = day!.bars.find((bar) => bar.startMinute === 3 * 60 + 4);
+  assert.equal(morning?.icon, true);
+  assert.equal(morning?.open, false);
+  const nap = day!.bars.find((bar) => bar.startMinute > 8 * 60 && bar.startMinute < 9 * 60);
+  assert.equal(nap?.icon, false);
+  const feeds = day!.marks.filter((mark) => mark.kind === "breast");
+  assert.equal(feeds.length, 8);
+  assert.equal(feeds.every((mark) => mark.endMinute !== null && mark.endMinute > mark.minute), true);
+  const dose = day!.marks.find((mark) => mark.kind === "medicine");
+  assert.equal(dose?.endMinute, null);
+  assert.equal(Math.round(dose?.minute ?? 0), 13 * 60 + 54);
 });

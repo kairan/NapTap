@@ -17,8 +17,9 @@ import { act } from "react";
 import { type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { HomeScreen } from "@/daybook/home-screen";
+import { sampleState } from "@/daybook/sample.ts";
 import { InstantScreen } from "@/daybook/instant-screen";
-import { openSleep, startSide, startSleep } from "@/daybook/log.ts";
+import { openSleep, startSide, startSleep, stopSleep } from "@/daybook/log.ts";
 import { emptyState } from "@/daybook/storage.ts";
 import { SleepScreen } from "@/daybook/sleep-screen";
 import {
@@ -134,7 +135,7 @@ test("sleep trash commits a delete recipe and closes", async () => {
     }} />,
     api,
   );
-  const trash = [...container.querySelectorAll("header button")].at(-1);
+  const trash = container.querySelector('[data-action="trash"]');
   assert.ok(trash);
   await act(async () => {
     (trash as HTMLElement).click();
@@ -195,8 +196,7 @@ test("instant trash closes without committing", async () => {
     }} />,
     api,
   );
-  const headerButtons = container.querySelectorAll("header button");
-  const trash = headerButtons[headerButtons.length - 1];
+  const trash = container.querySelector('[data-action="trash"]');
   assert.ok(trash);
   await act(async () => {
     (trash as HTMLElement).click();
@@ -216,6 +216,7 @@ test("home inline resume on the right calls onResumeBreast", async () => {
   const { container, root } = await renderInteractive(
     <HomeScreen
       onOpen={() => undefined}
+      onEdit={() => undefined}
       onPauseBreast={() => undefined}
       onResumeBreast={(side) => {
         resumed.push(side);
@@ -241,11 +242,72 @@ test("home inline resume on the right calls onResumeBreast", async () => {
   });
 });
 
+test("home row click opens that entry", async () => {
+  const started = new Date(2026, 8, 28, 17, 46, 0);
+  const stopped = new Date(2026, 8, 28, 17, 46, 47);
+  let store = startSleep(emptyState(), started);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  store = stopSleep(store, sleep.id, stopped);
+  const edited: string[] = [];
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={(id) => {
+        edited.push(id);
+      }}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    makeApi(store).api,
+  );
+  const row = container.querySelector('[data-action="edit-entry"]');
+  assert.ok(row);
+  await act(async () => {
+    (row as HTMLElement).click();
+  });
+  assert.deepEqual(edited, [sleep.id]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("home summary starts expanded and collapses the totals", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+  assert.match(container.textContent ?? "", /1h 4min/);
+  assert.match(container.textContent ?? "", /17:51 - 17:56/);
+  const toggle = container.querySelector('[data-action="toggle-summary"]');
+  assert.ok(toggle);
+  await act(async () => {
+    (toggle as HTMLElement).click();
+  });
+  assert.equal(container.querySelector('[data-summary="open"]'), null);
+  assert.match(container.textContent ?? "", /17:51 - 17:56/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("home avatar click calls onAvatar", async () => {
   let avatarClicked = false;
   const { container, root } = await renderInteractive(
     <HomeScreen
       onOpen={() => undefined}
+      onEdit={() => undefined}
       onPauseBreast={() => undefined}
       onResumeBreast={() => undefined}
       onAvatar={() => {
@@ -257,6 +319,51 @@ test("home avatar click calls onAvatar", async () => {
   );
   await clickFirst(container, '[data-action="edit-baby"]');
   assert.equal(avatarClicked, true);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on a finished sleep keeps the end when the field is unchanged", async () => {
+  const start = new Date(2026, 8, 28, 17, 14, 0);
+  const end = new Date(2026, 8, 28, 17, 14, 47);
+  const now = new Date(2026, 8, 28, 18, 0, 0);
+  let store = startSleep(emptyState(), start);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  store = stopSleep(store, sleep.id, end);
+  const harness = makeApi(store);
+  let closed = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    now: now.getTime(),
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen
+      entryId={sleep.id}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    api,
+  );
+  const endInput = container.querySelector("#sleep-end");
+  assert.ok(endInput instanceof dom.window.HTMLInputElement);
+  assert.equal(endInput.value, "2026-09-28T17:14");
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  const saved = harness.getStore().entries[0];
+  assert.equal(saved.kind, "sleep");
+  if (saved.kind === "sleep") {
+    assert.equal(saved.startedAt, start.toISOString());
+    assert.equal(saved.endedAt, end.toISOString());
+  }
   await act(async () => {
     root.unmount();
   });

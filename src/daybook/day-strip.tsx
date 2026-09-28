@@ -1,10 +1,51 @@
-import { ActivityGlyph } from "./activity-glyph";
-import type { StripDay } from "./view";
+import { Droplets, Moon, Pill, Sun, Thermometer } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type { StripBar, StripDay, StripMark } from "./view";
 
 const STRIP_HOURS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
 
+const POINT_ICON: Partial<Record<StripMark["kind"], LucideIcon>> = {
+  medicine: Pill,
+  diaper: Droplets,
+  health: Thermometer,
+};
+
 function minutePercent(minute: number): string {
   return `${(minute / 1440) * 100}%`;
+}
+
+function drawDelay(minute: number): string {
+  return `${(minute / 1440) * 0.35}s`;
+}
+
+function CribIcon() {
+  return (
+    <svg
+      viewBox="0 0 20 14"
+      className="h-3 w-4"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="1.4" y="2.4" width="17.2" height="9.4" rx="1.8" strokeWidth="1.35" />
+      <path d="M1.4 5.2h17.2" strokeWidth="1.15" />
+      <path d="M6.2 5.2v6.4M10 5.2v6.4M13.8 5.2v6.4" strokeWidth="1.15" />
+    </svg>
+  );
+}
+
+function sleepClass(bar: StripBar): string {
+  const edge =
+    bar.startMinute <= 0
+      ? " from-edge"
+      : bar.endMinute >= 1440
+        ? " to-edge"
+        : "";
+  return `daybook-strip-bar-sleep absolute bottom-1.5 flex items-center justify-center${
+    bar.open ? " is-open" : ""
+  }${edge}`;
 }
 
 export function DayStrip({
@@ -16,47 +57,114 @@ export function DayStrip({
   showNow: boolean;
   nowMinute?: number;
 }) {
+  const spans = day.marks.filter(
+    (mark) => mark.kind === "breast" && mark.endMinute !== null,
+  );
+  const points = day.marks.filter((mark) => mark.endMinute === null);
+
   return (
-    <div className="daybook-day-strip">
-      <div className="relative h-4">
+    <div className="daybook-day-strip relative -mx-4 overflow-hidden">
+      <div
+        className="daybook-strip-shade pointer-events-none absolute inset-y-0 left-0"
+        style={{ width: minutePercent(1.6 * 60) }}
+      />
+      <div
+        className="daybook-strip-shade pointer-events-none absolute inset-y-0 right-0"
+        style={{ left: minutePercent(20.6 * 60) }}
+      />
+
+      <div className="relative h-5">
         {STRIP_HOURS.map((hour) => (
           <span
             key={hour}
-            className="absolute -translate-x-1/2 text-[10px] text-muted-foreground"
+            className="absolute top-0.5 -translate-x-1/2 text-[10px] leading-none text-[#9aa3ad]"
             style={{ left: minutePercent(hour * 60) }}
           >
             {hour}
           </span>
         ))}
+        <Moon
+          className="absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
+          style={{ left: minutePercent(3.05 * 60) }}
+          aria-hidden="true"
+        />
+        <Sun
+          className="absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
+          style={{ left: minutePercent(13 * 60) }}
+          aria-hidden="true"
+        />
+        <Moon
+          className="absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
+          style={{ left: minutePercent(21.05 * 60) }}
+          aria-hidden="true"
+        />
       </div>
-      <div className="relative mt-1 h-8 rounded-md bg-muted/40">
+
+      <div className="relative h-[4.35rem]">
+        {STRIP_HOURS.map((hour) => (
+          <div
+            key={`grid-${hour}`}
+            className="daybook-strip-grid pointer-events-none absolute top-0 bottom-0 -translate-x-1/2"
+            style={{ left: minutePercent(hour * 60) }}
+          />
+        ))}
+
         {day.bars.map((bar, index) => (
           <div
             key={`${day.key}-bar-${index}`}
-            className="absolute top-1 bottom-1 rounded-sm daybook-strip-bar-sleep"
+            className={sleepClass(bar)}
+            data-open={bar.open ? "true" : undefined}
+            data-strip-icon={bar.icon ? "true" : undefined}
             style={{
               left: minutePercent(bar.startMinute),
-              width: minutePercent(bar.endMinute - bar.startMinute),
+              width: minutePercent(Math.max(bar.endMinute - bar.startMinute, 0)),
+              animationDelay: drawDelay(bar.startMinute),
+            }}
+          >
+            {bar.icon ? <CribIcon /> : null}
+          </div>
+        ))}
+
+        {spans.map((mark, index) => (
+          <div
+            key={`${day.key}-span-${index}`}
+            className="daybook-strip-breast absolute bottom-1.5"
+            style={{
+              left: minutePercent(mark.minute),
+              width: minutePercent(
+                Math.max((mark.endMinute ?? mark.minute) - mark.minute, 0),
+              ),
+              animationDelay: drawDelay(mark.minute),
             }}
           />
         ))}
-        {day.marks.map((mark, index) => (
-          <div
-            key={`${day.key}-mark-${index}`}
-            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
-            style={{ left: minutePercent(mark.minute) }}
-          >
-            <ActivityGlyph kind={mark.kind} size="row" />
-          </div>
-        ))}
-        {showNow && nowMinute !== undefined ? (
-          <div
-            className="absolute top-0 bottom-0 w-px -translate-x-1/2 bg-foreground"
-            data-now-mark="true"
-            style={{ left: minutePercent(nowMinute) }}
-          />
-        ) : null}
+
+        {points.map((mark, index) => {
+          const Icon = POINT_ICON[mark.kind];
+          if (!Icon) return null;
+          return (
+            <div
+              key={`${day.key}-mark-${index}`}
+              className={`daybook-strip-mark daybook-strip-mark-${mark.kind} absolute top-1 -translate-x-1/2`}
+              style={{
+                left: minutePercent(mark.minute),
+                animationDelay: drawDelay(mark.minute),
+              }}
+            >
+              <Icon className="size-5" aria-hidden="true" />
+            </div>
+          );
+        })}
+
       </div>
+
+      {showNow && nowMinute !== undefined ? (
+        <div
+          className="daybook-strip-now absolute bottom-0 -translate-x-1/2"
+          data-now-mark="true"
+          style={{ left: minutePercent(nowMinute) }}
+        />
+      ) : null}
     </div>
   );
 }

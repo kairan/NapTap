@@ -2,12 +2,17 @@
 
 import {
   Bell,
+  Check,
+  ChevronDown,
+  Clock,
   Download,
   MessageCircle,
+  Moon,
   Search,
   Sun,
   User,
 } from "lucide-react";
+import { useState } from "react";
 import { dayKey, startOfDay } from "../lib/time.ts";
 import { babyInitial } from "./baby-initial.ts";
 import { ActivityGlyph } from "./activity-glyph";
@@ -19,9 +24,9 @@ import {
   ageLine,
   circleLabel,
   dateLine,
+  daySummary,
   homeRows,
   predictionCopy,
-  todayCounts,
   timelineDays,
 } from "./view.ts";
 import { useDaybook } from "./store.tsx";
@@ -36,18 +41,21 @@ const CIRCLE_KINDS: ActivityKind[] = [
 
 export function HomeScreen({
   onOpen,
+  onEdit,
   onPauseBreast,
   onResumeBreast,
   onAvatar,
   onEditBirth,
 }: {
   onOpen: (kind: ActivityKind) => void;
+  onEdit: (id: string) => void;
   onPauseBreast: () => void;
   onResumeBreast: (side: "left" | "right") => void;
   onAvatar: () => void;
   onEditBirth: () => void;
 }) {
   const { store, now } = useDaybook();
+  const [summaryOpen, setSummaryOpen] = useState(true);
   const locale = store.locale;
   const nowDate = new Date(now);
   const { baby, entries } = store;
@@ -56,7 +64,7 @@ export function HomeScreen({
   const age = ageLine(baby, nowDate, locale);
   const emptyAge = age === t(locale, "age.setBirthDate");
   const prediction = predictionCopy(locale);
-  const counts = todayCounts(entries, nowDate);
+  const summary = daySummary(entries, nowDate, locale);
   const rows = homeRows(entries, nowDate, locale);
   const todayKey = dayKey(nowDate);
   const todayStrip = timelineDays(entries, nowDate, "all", null, locale).find(
@@ -87,7 +95,7 @@ export function HomeScreen({
         </button>
       </header>
 
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+      <div className="flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-4">
         <div className="flex justify-between gap-2">
           {CIRCLE_KINDS.map((kind) => {
             const label = circleLabel(entries, kind, nowDate, locale);
@@ -95,7 +103,7 @@ export function HomeScreen({
               <button
                 key={kind}
                 type="button"
-                className="flex flex-col items-center gap-1"
+                className="flex flex-col items-center gap-1 transition-transform duration-150 active:scale-95"
                 onClick={() => onOpen(kind)}
               >
                 <ActivityGlyph kind={kind} size="circle" />
@@ -129,22 +137,51 @@ export function HomeScreen({
             {age}
           </button>
         ) : (
-          <p className="text-sm text-muted-foreground">{age}</p>
+          <section className="rounded-xl border bg-card">
+            <button
+              type="button"
+              data-action="toggle-summary"
+              aria-expanded={summaryOpen}
+              className="flex w-full items-center justify-between px-3 py-3 text-left text-sm text-muted-foreground"
+              onClick={() => setSummaryOpen((open) => !open)}
+            >
+              <span>{age}</span>
+              <ChevronDown
+                className={`size-4 transition-transform duration-300 ${
+                  summaryOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+            <div
+              className="daybook-summary"
+              style={{ gridTemplateRows: summaryOpen ? "1fr" : "0fr" }}
+            >
+              <ul
+                data-summary={summaryOpen ? "open" : undefined}
+                inert={summaryOpen ? undefined : true}
+                className="flex min-h-0 flex-col overflow-hidden"
+              >
+                {summary.map((line) => (
+                  <li key={line.kind} className="flex items-center gap-3 px-3 py-2 text-sm">
+                    <ActivityGlyph kind={line.kind} size="row" />
+                    <span className="tabular-nums">{line.count}</span>
+                    {line.totalLabel ? <span>{line.totalLabel}</span> : null}
+                    {line.detailLabel ? (
+                      <span className="min-w-0 truncate text-muted-foreground">
+                        {line.detailLabel}
+                      </span>
+                    ) : null}
+                    <Check className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
         )}
 
-        {counts.length > 0 ? (
-          <div className="flex flex-wrap gap-3">
-            {counts.map(({ kind, count }) => (
-              <div key={kind} className="flex items-center gap-1.5 text-sm">
-                <ActivityGlyph kind={kind} size="row" />
-                <span>{count}</span>
-              </div>
-            ))}
-          </div>
-        ) : null}
-
         <ul className="flex flex-col gap-2">
-          {rows.map((row) => {
+          {rows.map((row, index) => {
             const breastEntry =
               row.kind === "breast" && row.open
                 ? (entries.find(
@@ -156,26 +193,39 @@ export function HomeScreen({
             return (
               <li
                 key={row.id}
-                className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2"
+                className="daybook-rise flex items-center gap-3 rounded-lg border bg-card px-3 py-2 transition-[transform,background-color] duration-200 hover:bg-white/5 active:scale-[0.99]"
+                style={{ animationDelay: `${Math.min(index, 10) * 28}ms` }}
               >
-                <ActivityGlyph kind={row.kind} size="row" />
-                <div className="min-w-0 flex-1">
-                  {row.nameLabel ? (
-                    <p className="truncate text-sm font-medium">{row.nameLabel}</p>
-                  ) : null}
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    {row.sun ? (
-                      <Sun className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+                <button
+                  type="button"
+                  data-action="edit-entry"
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  onClick={() => onEdit(row.id)}
+                >
+                  <ActivityGlyph kind={row.kind} size="row" />
+                  <div className="min-w-0 flex-1">
+                    {row.nameLabel ? (
+                      <p className="truncate text-sm font-medium">{row.nameLabel}</p>
                     ) : null}
-                    <span>{row.timeLabel}</span>
+                    <div className="flex items-center gap-1.5 text-sm">
+                      <span>{row.timeLabel}</span>
+                      {row.sun ? (
+                        <Sun className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+                      ) : null}
+                      {row.night ? (
+                        <Moon className="size-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                      ) : null}
+                    </div>
                     {row.valueLabel ? (
-                      <>
-                        <span aria-hidden="true">·</span>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+                        {row.kind === "sleep" || row.kind === "breast" ? (
+                          <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+                        ) : null}
                         <span>{row.valueLabel}</span>
-                      </>
+                      </div>
                     ) : null}
                   </div>
-                </div>
+                </button>
                 {breastEntry ? (
                   <div className="flex shrink-0 gap-1">
                     <button

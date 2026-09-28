@@ -7,6 +7,7 @@ import {
   deleteEntry,
   openBreast,
   openSleep,
+  continueSide,
   pauseBreast,
   saveBaby,
   saveTimed,
@@ -15,6 +16,7 @@ import {
   startSide,
   startSleep,
   stopSleep,
+  updateInstant,
 } from "./log.ts";
 import type { BreastEntry, MedicineEntry, SleepEntry } from "./types.ts";
 
@@ -116,6 +118,55 @@ test("saveTimed keeps a start moved ten minutes earlier", () => {
     now.getTime() - new Date(entry.startedAt).getTime(),
     10 * 60_000,
   );
+});
+
+test("saveTimed stores a later end on a finished sleep", () => {
+  const started = startSleep(emptyState(), now);
+  const sleep = sleepEntry(started);
+  const end = new Date(2026, 8, 28, 15, 0, 0);
+  const stopped = stopSleep(started, sleep.id, end);
+  const later = new Date(2026, 8, 28, 15, 20, 0);
+  const saved = saveTimed(
+    stopped,
+    sleep.id,
+    { note: "", startedAt: sleep.startedAt, endedAt: later.toISOString() },
+    later,
+  );
+  const entry = saved.entries[0] as SleepEntry;
+  assert.equal(entry.startedAt, now.toISOString());
+  assert.equal(entry.endedAt, later.toISOString());
+});
+
+test("saveTimed keeps the previous end when the new end is before the start", () => {
+  const started = startSleep(emptyState(), now);
+  const sleep = sleepEntry(started);
+  const end = new Date(2026, 8, 28, 15, 0, 0);
+  const stopped = stopSleep(started, sleep.id, end);
+  const beforeStart = new Date(2026, 8, 28, 14, 0, 0);
+  const saved = saveTimed(
+    stopped,
+    sleep.id,
+    { note: "", startedAt: sleep.startedAt, endedAt: beforeStart.toISOString() },
+    end,
+  );
+  const entry = saved.entries[0] as SleepEntry;
+  assert.equal(entry.endedAt, end.toISOString());
+});
+
+test("saveTimed keeps the previous end when the new end is in the future", () => {
+  const started = startSleep(emptyState(), now);
+  const sleep = sleepEntry(started);
+  const end = new Date(2026, 8, 28, 15, 0, 0);
+  const stopped = stopSleep(started, sleep.id, end);
+  const future = new Date(2026, 8, 28, 16, 0, 0);
+  const saved = saveTimed(
+    stopped,
+    sleep.id,
+    { note: "", startedAt: sleep.startedAt, endedAt: future.toISOString() },
+    end,
+  );
+  const entry = saved.entries[0] as SleepEntry;
+  assert.equal(entry.endedAt, end.toISOString());
 });
 
 test("deleteEntry removes the sleep", () => {
@@ -257,6 +308,40 @@ test("createInstant saves Vitamina D at two drops and 13:53", () => {
   assert.equal(entry.amount, 2);
   assert.equal(entry.unit, "drops");
   assert.equal(entry.at, at.toISOString());
+});
+
+test("updateInstant keeps the same medicine id", () => {
+  const at = new Date(2026, 8, 28, 13, 53, 0);
+  const created = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 2,
+      unit: "drops",
+      at: at.toISOString(),
+      note: "",
+    },
+    at,
+  );
+  const id = created.entries[0].id;
+  const next = updateInstant(
+    created,
+    id,
+    {
+      kind: "medicine",
+      name: "Ferro",
+      amount: 1,
+      unit: "ml",
+      at: at.toISOString(),
+      note: "",
+    },
+    at,
+  );
+  const entry = next.entries[0] as MedicineEntry;
+  assert.equal(entry.id, id);
+  assert.equal(entry.name, "Ferro");
+  assert.equal(entry.amount, 1);
 });
 
 test("createInstant rejects a blank medicine name", () => {

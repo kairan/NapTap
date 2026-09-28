@@ -23,6 +23,8 @@ export type MessageKey =
   | "age.weekAbbrev"
   | "age.setBirthDate"
   | "sleep.title"
+  | "sleep.start"
+  | "sleep.end"
   | "breast.title"
   | "breast.idleLeft"
   | "breast.idleRight"
@@ -32,7 +34,20 @@ export type MessageKey =
   | "locale.portuguese"
   | "locale.english"
   | "unit.drops"
-  | "unit.ml";
+  | "unit.ml"
+  | "card.duration"
+  | "card.pause"
+  | "card.started"
+  | "card.ended"
+  | "card.group"
+  | "card.groupPick"
+  | "card.notes"
+  | "card.attachments"
+  | "card.time"
+  | "card.amount"
+  | "medicine.title"
+  | "diaper.title"
+  | "health.title";
 
 const PT: Record<MessageKey, string> = {
   "nav.home": "Início",
@@ -58,6 +73,8 @@ const PT: Record<MessageKey, string> = {
   "age.weekAbbrev": "Sem.",
   "age.setBirthDate": "Definir nascimento",
   "sleep.title": "A dormir",
+  "sleep.start": "Início",
+  "sleep.end": "Fim",
   "breast.title": "Amamentação",
   "breast.idleLeft": "(E) Iniciar",
   "breast.idleRight": "(D) Iniciar",
@@ -68,6 +85,19 @@ const PT: Record<MessageKey, string> = {
   "locale.english": "English",
   "unit.drops": "gotas",
   "unit.ml": "ml",
+  "card.duration": "Duração",
+  "card.pause": "Pausa",
+  "card.started": "Começou",
+  "card.ended": "Terminou",
+  "card.group": "Grupo",
+  "card.groupPick": "Seleccionar grupo",
+  "card.notes": "Notas",
+  "card.attachments": "Anexos",
+  "card.time": "Hora",
+  "card.amount": "Montante",
+  "medicine.title": "Medicamentos",
+  "diaper.title": "Fralda",
+  "health.title": "Saúde",
 };
 
 const EN: Record<MessageKey, string> = {
@@ -94,6 +124,8 @@ const EN: Record<MessageKey, string> = {
   "age.weekAbbrev": "Wk.",
   "age.setBirthDate": "Set birth date",
   "sleep.title": "Sleep",
+  "sleep.start": "Start",
+  "sleep.end": "End",
   "breast.title": "Breastfeeding",
   "breast.idleLeft": "(L) Start",
   "breast.idleRight": "(R) Start",
@@ -104,6 +136,19 @@ const EN: Record<MessageKey, string> = {
   "locale.english": "English",
   "unit.drops": "drops",
   "unit.ml": "ml",
+  "card.duration": "Duration",
+  "card.pause": "Pause",
+  "card.started": "Started",
+  "card.ended": "Ended",
+  "card.group": "Group",
+  "card.groupPick": "Select group",
+  "card.notes": "Notes",
+  "card.attachments": "Attachments",
+  "card.time": "Time",
+  "card.amount": "Amount",
+  "medicine.title": "Medicine",
+  "diaper.title": "Diaper",
+  "health.title": "Health",
 };
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = {

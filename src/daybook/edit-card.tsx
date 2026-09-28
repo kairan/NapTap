@@ -1,0 +1,305 @@
+import {
+  ArrowLeft,
+  Camera,
+  Clock,
+  Flag,
+  Folder,
+  Image,
+  ImagePlus,
+  MessageSquare,
+  Pause,
+  Plus,
+  Timer,
+  Trash2,
+  User,
+  Utensils,
+  type LucideIcon,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { fromDatetimeLocal } from "../lib/time.ts";
+import { babyInitial } from "./baby-initial.ts";
+import { t } from "./i18n.ts";
+import type { Locale } from "./types.ts";
+import { formatClock, formatDayStamp } from "./time.ts";
+import { useDaybook } from "./store.tsx";
+
+export function LoggerShell({
+  onClose,
+  children,
+}: {
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const { store } = useDaybook();
+  const initial = babyInitial(store.baby.name);
+  const name = store.baby.name.trim();
+
+  return (
+    <div className="daybook flex min-h-0 flex-1 flex-col bg-[#14171c]">
+      <header className="flex items-center gap-3 bg-[oklch(0.62_0.14_145)] px-3 py-3 text-white">
+        <button type="button" className="p-1" onClick={onClose} aria-label="Back">
+          <ArrowLeft className="size-5" aria-hidden="true" />
+        </button>
+        <span className="flex size-9 items-center justify-center rounded-full border border-white/80 text-sm font-medium">
+          {initial ?? <User className="size-4" aria-hidden="true" />}
+        </span>
+        <p className="min-w-0 flex-1 truncate font-medium">{name || "\u00a0"}</p>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6">{children}</div>
+    </div>
+  );
+}
+
+export function ActivityMark({
+  color,
+  running,
+  children,
+}: {
+  color: string;
+  running: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="relative mx-auto mb-6 flex size-28 items-center justify-center">
+      <span
+        className="flex size-28 items-center justify-center rounded-full border border-white/25"
+        style={{ color }}
+      >
+        {children}
+      </span>
+      {running ? (
+        <Clock
+          className="absolute right-3 bottom-3 size-7 rounded-full bg-[#14171c] p-0.5"
+          aria-hidden="true"
+        />
+      ) : null}
+    </div>
+  );
+}
+
+export function CribMark() {
+  return (
+    <svg viewBox="0 0 48 32" className="h-10 w-14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+      <rect x="4" y="8" width="40" height="18" rx="3" />
+      <path d="M4 14h40M12 14v12M20 14v12M28 14v12M36 14v12" />
+    </svg>
+  );
+}
+
+export function BreastMark() {
+  return (
+    <svg viewBox="0 0 48 32" className="h-10 w-14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 8c-6 1-10 6-10 12 0 4 3 7 7 7h6c2 0 3-2 3-4" />
+      <path d="M32 8c6 1 10 6 10 12 0 4-3 7-7 7h-6c-2 0-3-2-3-4" />
+      <path d="M20 16c1.5 3 6.5 3 8 0" />
+      <path d="M16 10 12 3M32 10l4-7" />
+    </svg>
+  );
+}
+
+export function EditHeading({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="mb-4 flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <p className="text-sm text-white/70">{subtitle}</p>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">{actions}</div>
+    </div>
+  );
+}
+
+export function IconButton({
+  label,
+  onClick,
+  inert,
+  children,
+}: {
+  label: string;
+  onClick?: () => void;
+  inert?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="p-2 text-white/80"
+      aria-label={label}
+      data-inert={inert ? "true" : undefined}
+      data-action={label === "Trash" ? "trash" : undefined}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function PlusButton() {
+  return (
+    <IconButton label="Add" inert>
+      <Plus className="size-5" aria-hidden="true" />
+    </IconButton>
+  );
+}
+
+export function TrashButton({ onClick }: { onClick: () => void }) {
+  return (
+    <IconButton label="Trash" onClick={onClick}>
+      <Trash2 className="size-5" aria-hidden="true" />
+    </IconButton>
+  );
+}
+
+export function DetailCard({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col rounded-2xl bg-[#242830] px-4 py-2">{children}</div>
+  );
+}
+
+export function DetailRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3 border-b border-white/5 py-3 last:border-b-0">
+      <Icon className="size-4 shrink-0 text-white/55" aria-hidden="true" />
+      <span className="text-sm text-white/80">{label}</span>
+      <div className="ml-auto flex min-w-0 items-center justify-end gap-2 text-sm font-medium">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function StampField({
+  id,
+  value,
+  locale,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  locale: Locale;
+  onChange: (value: string) => void;
+}) {
+  const date = fromDatetimeLocal(value);
+  return (
+    <label htmlFor={id} className="relative inline-flex cursor-pointer items-center gap-3">
+      <span className="underline decoration-white/80 underline-offset-4">
+        {date ? formatDayStamp(date, locale) : "—"}
+      </span>
+      <span className="underline decoration-white/80 underline-offset-4">
+        {date ? formatClock(date) : ""}
+      </span>
+      <input
+        id={id}
+        type="datetime-local"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      />
+    </label>
+  );
+}
+
+export function GroupRow({ locale }: { locale: Locale }) {
+  return (
+    <button
+      type="button"
+      data-inert="true"
+      className="flex w-full items-center gap-3 border-b border-white/5 py-3 text-left"
+    >
+      <Folder className="size-4 shrink-0 text-white/55" aria-hidden="true" />
+      <span className="text-sm text-white/80">{t(locale, "card.group")}</span>
+      <span className="ml-auto text-sm underline decoration-white/80 underline-offset-4">
+        {t(locale, "card.groupPick")}
+      </span>
+    </button>
+  );
+}
+
+export function NotesBlock({
+  locale,
+  value,
+  counter,
+  onChange,
+}: {
+  locale: Locale;
+  value: string;
+  counter: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="border-b border-white/5 py-3">
+      <div className="flex items-center gap-3">
+        <MessageSquare className="size-4 shrink-0 text-white/55" aria-hidden="true" />
+        <span className="text-sm text-white/80">{t(locale, "card.notes")}</span>
+      </div>
+      <textarea
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-2 min-h-10 w-full resize-none bg-transparent text-sm outline-none"
+      />
+      <p className="text-right text-xs text-white/45">{counter}</p>
+    </div>
+  );
+}
+
+export function AttachmentsRow({ locale }: { locale: Locale }) {
+  return (
+    <div data-inert="true" className="flex items-center gap-3 py-3">
+      <Image className="size-4 shrink-0 text-white/55" aria-hidden="true" />
+      <span className="text-sm text-white/80">{t(locale, "card.attachments")}</span>
+      <span className="ml-auto flex items-center gap-3 text-white/80">
+        <ImagePlus className="size-5" aria-hidden="true" />
+        <Camera className="size-5" aria-hidden="true" />
+      </span>
+    </div>
+  );
+}
+
+export function SaveButton({ label }: { label: string }) {
+  return (
+    <button
+      type="submit"
+      className="mt-6 w-full rounded-full bg-[#3b8fd4] py-3.5 text-base font-medium text-white"
+    >
+      {label}
+    </button>
+  );
+}
+
+export function StopPill({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mx-auto mb-5 flex items-center gap-2 rounded-full bg-[#73c44a] px-10 py-3 text-base font-medium text-white"
+    >
+      <span className="size-3 rounded-[2px] bg-white" aria-hidden="true" />
+      {label}
+    </button>
+  );
+}
+
+export const rowIcons = {
+  duration: Timer,
+  pause: Pause,
+  started: Clock,
+  ended: Flag,
+  time: Clock,
+  amount: Utensils,
+};

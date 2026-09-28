@@ -1,17 +1,24 @@
 "use client";
 
-import {
-  ArrowLeft,
-  Paperclip,
-  Plus,
-  Trash2,
-  Users,
-} from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { fromDatetimeLocal, toDatetimeLocal } from "../lib/time.ts";
+import {
+  ActivityMark,
+  AttachmentsRow,
+  CribMark,
+  DetailCard,
+  DetailRow,
+  EditHeading,
+  GroupRow,
+  LoggerShell,
+  NotesBlock,
+  PlusButton,
+  SaveButton,
+  StampField,
+  StopPill,
+  TrashButton,
+  rowIcons,
+} from "./edit-card";
 import { t } from "./i18n.ts";
 import {
   deleteEntry,
@@ -22,8 +29,15 @@ import {
 } from "./log.ts";
 import type { Locale, SleepEntry } from "./types.ts";
 import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
-import { formatDuration } from "./time.ts";
+import { formatAgo, formatDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
+
+function keepStoredInstant(local: string, storedIso: string): string {
+  const parsed = fromDatetimeLocal(local);
+  if (!parsed) return storedIso;
+  if (toDatetimeLocal(new Date(storedIso)) === local) return storedIso;
+  return parsed.toISOString();
+}
 
 function SleepRunningForm({
   sleep,
@@ -42,11 +56,19 @@ function SleepRunningForm({
   const [startedAtLocal, setStartedAtLocal] = useState(() =>
     toDatetimeLocal(new Date(sleep.startedAt)),
   );
+  const [endedAtLocal, setEndedAtLocal] = useState(() =>
+    sleep.endedAt ? toDatetimeLocal(new Date(sleep.endedAt)) : "",
+  );
 
   const running = sleep.endedAt === null;
+  const startIso = keepStoredInstant(startedAtLocal, sleep.startedAt);
+  const endIso = sleep.endedAt ? keepStoredInstant(endedAtLocal, sleep.endedAt) : null;
   const durationMs = running
-    ? now - Date.parse(sleep.startedAt)
-    : Date.parse(sleep.endedAt!) - Date.parse(sleep.startedAt);
+    ? now - Date.parse(startIso)
+    : Date.parse(endIso ?? sleep.endedAt!) - Date.parse(startIso);
+  const subtitle = running
+    ? t(locale, "timer.inProgressEllipsis")
+    : `${t(locale, "card.ended")}: ${formatAgo(now - Date.parse(sleep.endedAt!), locale)}`;
 
   function stop() {
     commit((state) => stopSleep(state, sleep.id, nowDate));
@@ -59,75 +81,105 @@ function SleepRunningForm({
 
   function save(event: FormEvent) {
     event.preventDefault();
-    const parsed = fromDatetimeLocal(startedAtLocal);
-    const startedAt = parsed ? parsed.toISOString() : sleep.startedAt;
+    const startedAt = keepStoredInstant(startedAtLocal, sleep.startedAt);
     const saved = commit((state) =>
-      saveTimed(state, sleep.id, { note, startedAt }, nowDate),
+      saveTimed(
+        state,
+        sleep.id,
+        {
+          note,
+          startedAt,
+          endedAt: sleep.endedAt
+            ? keepStoredInstant(endedAtLocal, sleep.endedAt)
+            : undefined,
+        },
+        nowDate,
+      ),
     );
     if (!saved) {
       setStartedAtLocal(toDatetimeLocal(new Date(sleep.startedAt)));
+      if (sleep.endedAt) setEndedAtLocal(toDatetimeLocal(new Date(sleep.endedAt)));
       return;
     }
     onClose();
   }
 
   return (
-    <>
-      <header className="flex items-center justify-between border-b px-4 py-3">
-        <Button type="button" variant="ghost" size="icon" onClick={onClose}>
-          <ArrowLeft />
-        </Button>
-        <div className="flex gap-1">
-          <Button type="button" variant="ghost" size="icon" data-inert="true">
-            <Users />
-          </Button>
-          <Button type="button" variant="ghost" size="icon" data-inert="true">
-            <Paperclip />
-          </Button>
-          <Button type="button" variant="ghost" size="icon" data-inert="true">
-            <Plus />
-          </Button>
-          <Button type="button" variant="ghost" size="icon" onClick={trash}>
-            <Trash2 />
-          </Button>
-        </div>
-      </header>
-      <form className="flex flex-1 flex-col gap-4 p-4" onSubmit={save}>
-        <h1 className="text-lg font-medium">
-          {running ? t(locale, "timer.inProgressEllipsis") : t(locale, "sleep.title")}
-        </h1>
-        <p className="text-2xl font-semibold tabular-nums">
-          {formatDuration(durationMs, locale)}
-        </p>
-        <Input
-          type="datetime-local"
-          value={startedAtLocal}
-          onChange={(event) => setStartedAtLocal(event.target.value)}
+    <LoggerShell onClose={onClose}>
+      <form className="flex min-h-full flex-col" onSubmit={save}>
+        <ActivityMark color="#8fd15a" running={running}>
+          <CribMark />
+        </ActivityMark>
+        <EditHeading
+          title={t(locale, "sleep.title")}
+          subtitle={subtitle}
+          actions={
+            <>
+              {running ? <PlusButton /> : null}
+              <TrashButton onClick={trash} />
+            </>
+          }
         />
-        {running ? (
-          <Button type="button" variant="outline" onClick={stop}>
-            {t(locale, "timer.stop")}
-          </Button>
-        ) : null}
-        <Textarea
-          value={note}
-          maxLength={NOTE_MAX_LENGTH}
-          onChange={(event) => setNote(event.target.value.slice(0, NOTE_MAX_LENGTH))}
-        />
-        <p className="text-right text-xs text-muted-foreground">
-          {noteCounterLabel(note.length)}
-        </p>
-        <Button type="submit">{t(locale, "timer.save")}</Button>
+        {running ? <StopPill label={t(locale, "timer.stop")} onClick={stop} /> : null}
+        <DetailCard>
+          <DetailRow icon={rowIcons.duration} label={t(locale, "card.duration")}>
+            <span className="text-lg tabular-nums">{formatDuration(durationMs, locale)}</span>
+          </DetailRow>
+          {running ? null : (
+            <DetailRow icon={rowIcons.pause} label={t(locale, "card.pause")}>
+              <span className="underline decoration-white/80 underline-offset-4">
+                {formatDuration(0, locale)}
+              </span>
+            </DetailRow>
+          )}
+          <DetailRow icon={rowIcons.started} label={t(locale, "card.started")}>
+            <StampField
+              id="sleep-start"
+              value={startedAtLocal}
+              locale={locale}
+              onChange={setStartedAtLocal}
+            />
+          </DetailRow>
+          {running ? null : (
+            <DetailRow icon={rowIcons.ended} label={t(locale, "card.ended")}>
+              <StampField
+                id="sleep-end"
+                value={endedAtLocal}
+                locale={locale}
+                onChange={setEndedAtLocal}
+              />
+            </DetailRow>
+          )}
+          <GroupRow locale={locale} />
+          <NotesBlock
+            locale={locale}
+            value={note}
+            counter={noteCounterLabel(note.length)}
+            onChange={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
+          />
+          <AttachmentsRow locale={locale} />
+        </DetailCard>
+        <SaveButton label={t(locale, "timer.save")} />
       </form>
-    </>
+    </LoggerShell>
   );
 }
 
-export function SleepScreen({ onClose }: { onClose: () => void }) {
+export function SleepScreen({
+  entryId,
+  onClose,
+}: {
+  entryId?: string;
+  onClose: () => void;
+}) {
   const { store, now, commit } = useDaybook();
   const locale = store.locale;
   const nowDate = new Date(now);
-  const sleep = openSleep(store);
+  const sleep = entryId
+    ? (store.entries.find(
+        (entry): entry is SleepEntry => entry.id === entryId && entry.kind === "sleep",
+      ) ?? null)
+    : openSleep(store);
 
   function start() {
     commit((state) => startSleep(state, nowDate));
@@ -135,31 +187,33 @@ export function SleepScreen({ onClose }: { onClose: () => void }) {
 
   if (!sleep) {
     return (
-      <div className="daybook flex min-h-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b px-4 py-3">
-          <Button type="button" variant="ghost" size="icon" onClick={onClose}>
-            <ArrowLeft />
-          </Button>
-        </header>
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 p-4">
-          <h1 className="text-lg font-medium">{t(locale, "sleep.title")}</h1>
-          <Button type="button" size="lg" onClick={start}>
-            {t(locale, "timer.start")}
-          </Button>
-        </div>
-      </div>
+      <LoggerShell onClose={onClose}>
+        {entryId ? null : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-6">
+            <ActivityMark color="#8fd15a" running={false}>
+              <CribMark />
+            </ActivityMark>
+            <h1 className="text-2xl font-semibold">{t(locale, "sleep.title")}</h1>
+            <button
+              type="button"
+              onClick={start}
+              className="rounded-full bg-[#73c44a] px-10 py-3 text-base font-medium text-white"
+            >
+              {t(locale, "timer.start")}
+            </button>
+          </div>
+        )}
+      </LoggerShell>
     );
   }
 
   return (
-    <div className="daybook flex min-h-0 flex-1 flex-col">
-      <SleepRunningForm
-        key={`${sleep.id}-${sleep.endedAt ?? "open"}`}
-        sleep={sleep}
-        locale={locale}
-        now={now}
-        onClose={onClose}
-      />
-    </div>
+    <SleepRunningForm
+      key={`${sleep.id}-${sleep.endedAt ?? "open"}`}
+      sleep={sleep}
+      locale={locale}
+      now={now}
+      onClose={onClose}
+    />
   );
 }

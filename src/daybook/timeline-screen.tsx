@@ -48,7 +48,7 @@ export function TimelineScreen({
 
   return (
     <div className="daybook flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+      <div className="flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-4">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-lg font-medium">{t(locale, "timeline.title")}</h1>
           <button
@@ -73,7 +73,7 @@ export function TimelineScreen({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="flex size-9 items-center justify-center rounded-full border"
+            className="flex size-9 items-center justify-center rounded-full border transition-transform duration-150 active:scale-95"
             onClick={() => onFilter("all")}
             aria-label="Clear filter"
           >
@@ -83,11 +83,11 @@ export function TimelineScreen({
             <button
               key={kind}
               type="button"
-              className={
+              className={`rounded-full transition-[box-shadow,transform] duration-200 active:scale-95 ${
                 filter === kind
-                  ? "rounded-full ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                  : undefined
-              }
+                  ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                  : ""
+              }`}
               onClick={() => pickFilter(kind)}
             >
               <ActivityGlyph kind={kind} size="circle" />
@@ -96,8 +96,12 @@ export function TimelineScreen({
         </div>
 
         <div className="flex flex-col gap-6">
-          {days.map((day) => (
-            <section key={day.key} className="flex flex-col gap-1">
+          {days.map((day, index) => (
+            <section
+              key={day.key}
+              className="daybook-rise flex flex-col gap-1"
+              style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+            >
               <p className="text-sm font-medium capitalize">{day.weekday}</p>
               <DayStrip
                 day={day}

@@ -6,7 +6,9 @@ import {
   dateLine as formatDateLine,
   formatAgo,
   formatClock,
+  formatDayStamp,
   formatDuration,
+  formatSummaryDuration,
   weekOfLife,
 } from "./time.ts";
 import type {
@@ -25,17 +27,28 @@ export type HomeRow = {
   valueLabel: string;
   nameLabel: string;
   sun: boolean;
+  night: boolean;
+};
+
+export type SummaryLine = {
+  kind: ActivityKind;
+  count: number;
+  totalLabel: string;
+  detailLabel: string;
 };
 
 export type StripBar = {
   kind: "sleep";
   startMinute: number;
   endMinute: number;
+  open: boolean;
+  icon: boolean;
 };
 
 export type StripMark = {
   kind: ActivityKind;
   minute: number;
+  endMinute: number | null;
 };
 
 export type StripDay = {
@@ -96,6 +109,25 @@ function sleepSun(start: Date): boolean {
   return hour >= 7 && hour <= 18;
 }
 
+function onHomeDay(entry: DaybookEntry, now: Date): boolean {
+  if (isOpen(entry)) return true;
+  if (isSameDay(entryStart(entry), now)) return true;
+  if (
+    (entry.kind === "sleep" || entry.kind === "breast") &&
+    entry.endedAt &&
+    isSameDay(new Date(entry.endedAt), now)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function formatTimeRange(start: Date, end: Date, now: Date, locale: Locale): string {
+  const endText = formatClock(end);
+  if (isSameDay(start, now)) return `${formatClock(start)} - ${endText}`;
+  return `${formatDayStamp(start, locale)}, ${formatClock(start)} - ${endText}`;
+}
+
 function weekdayLabel(day: Date, locale: Locale): string {
   const labels = locale === "pt" ? PT_WEEKDAYS : EN_WEEKDAYS;
   return labels[day.getDay()];
@@ -154,6 +186,8 @@ function diaperValueLabel(
   return t(locale, "diaper.both");
 }
 
+const STRIP_ICON_MINUTES = 55;
+
 function sleepBarsForDay(
   entry: Extract<DaybookEntry, { kind: "sleep" }>,
   day: Date,
@@ -162,16 +196,19 @@ function sleepBarsForDay(
   const dayStart = startOfDay(day);
   const dayEnd = new Date(dayStart);
   dayEnd.setDate(dayEnd.getDate() + 1);
-  const startMs = Math.max(Date.parse(entry.startedAt), dayStart.getTime());
+  const rawStart = Date.parse(entry.startedAt);
+  const startMs = Math.max(rawStart, dayStart.getTime());
   const endMs = Math.min(entryEndMs(entry, now), dayEnd.getTime());
   if (endMs <= startMs) return [];
-  return [
-    {
-      kind: "sleep",
-      startMinute: (startMs - dayStart.getTime()) / 60_000,
-      endMinute: (endMs - dayStart.getTime()) / 60_000,
-    },
-  ];
+  const startMinute = (startMs - dayStart.getTime()) / 60_000;
+  const endMinute = (endMs - dayStart.getTime()) / 60_000;
+  const open =
+    entry.endedAt === null &&
+    now.getTime() >= dayStart.getTime() &&
+    now.getTime() < dayEnd.getTime();
+  const icon =
+    open || (startMs === rawStart && endMinute - startMinute >= STRIP_ICON_MINUTES);
+  return [{ kind: "sleep", startMinute, endMinute, open, icon }];
 }
 
 function buildStripDay(
@@ -184,6 +221,8 @@ function buildStripDay(
   const bars: StripBar[] = [];
   const marks: StripMark[] = [];
   const dayStart = startOfDay(day);
+  const dayEnd = new Date(dayStart);
+  dayEnd.setDate(dayEnd.getDate() + 1);
   for (const entry of entries) {
     if (entry.kind === "sleep") {
       bars.push(...sleepBarsForDay(entry, day, now));
@@ -192,7 +231,16 @@ function buildStripDay(
     const start = entryStart(entry);
     if (!isSameDay(start, day)) continue;
     const minute = (start.getTime() - dayStart.getTime()) / 60_000;
-    marks.push({ kind: entry.kind, minute });
+    if (entry.kind === "breast") {
+      const endMs = Math.min(entryEndMs(entry, now), dayEnd.getTime());
+      marks.push({
+        kind: "breast",
+        minute,
+        endMinute: Math.max(minute, (endMs - dayStart.getTime()) / 60_000),
+      });
+      continue;
+    }
+    marks.push({ kind: entry.kind, minute, endMinute: null });
   }
   return {
     key,
@@ -288,15 +336,105 @@ export function homeRows(
   now: Date,
   locale: Locale,
 ): HomeRow[] {
-  const openRows = entries
+  const visible = entries.filter((entry) => onHomeDay(entry, now));
+  const openRows = visible
     .filter(isOpen)
     .sort((a, b) => entryStart(b).getTime() - entryStart(a).getTime())
     .map((entry) => toHomeRow(entry, now, locale));
-  const completedRows = entries
+  const completedRows = visible
     .filter((entry) => !isOpen(entry))
     .sort((a, b) => entryStart(b).getTime() - entryStart(a).getTime())
     .map((entry) => toHomeRow(entry, now, locale));
   return [...openRows, ...completedRows];
+}
+
+export function daySummary(
+  entries: DaybookEntry[],
+  now: Date,
+  locale: Locale,
+): SummaryLine[] {
+  const visible = entries.filter((entry) => onHomeDay(entry, now));
+  return KIND_ORDER.flatMap((kind) => {
+    const ofKind = visible.filter((entry) => entry.kind === kind);
+    if (ofKind.length === 0) return [];
+    if (kind === "sleep") {
+      const total = ofKind.reduce((sum, entry) => {
+        if (entry.kind !== "sleep") return sum;
+        const end = entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
+        return sum + Math.max(0, end - Date.parse(entry.startedAt));
+      }, 0);
+      return [
+        {
+          kind,
+          count: ofKind.length,
+          totalLabel: formatSummaryDuration(total),
+          detailLabel: "",
+        },
+      ];
+    }
+    if (kind === "breast") {
+      let left = 0;
+      let right = 0;
+      for (const entry of ofKind) {
+        if (entry.kind !== "breast") continue;
+        const totals = sideTotals(entry, entry.endedAt ? new Date(entry.endedAt) : now);
+        left += totals.left;
+        right += totals.right;
+      }
+      const parts: string[] = [];
+      if (left > 0) {
+        parts.push(`${t(locale, "breast.sideLeft")}: ${formatSummaryDuration(left)}`);
+      }
+      if (right > 0) {
+        parts.push(`${t(locale, "breast.sideRight")}: ${formatSummaryDuration(right)}`);
+      }
+      return [
+        {
+          kind,
+          count: ofKind.length,
+          totalLabel: formatSummaryDuration(left + right),
+          detailLabel: parts.join(" "),
+        },
+      ];
+    }
+    if (kind === "medicine") {
+      const medicines = ofKind.filter(
+        (entry): entry is Extract<DaybookEntry, { kind: "medicine" }> =>
+          entry.kind === "medicine",
+      );
+      const units = new Set(medicines.map((entry) => entry.unit));
+      const totalLabel =
+        units.size === 1
+          ? medicineValueLabel(
+              medicines.reduce((sum, entry) => sum + entry.amount, 0),
+              medicines[0].unit,
+              locale,
+            )
+          : "";
+      return [
+        {
+          kind,
+          count: medicines.length,
+          totalLabel,
+          detailLabel: medicines.map((entry) => entry.name).join(", "),
+        },
+      ];
+    }
+    if (kind === "diaper") {
+      return [{ kind, count: ofKind.length, totalLabel: "", detailLabel: "" }];
+    }
+    const titles = ofKind
+      .filter((entry): entry is Extract<DaybookEntry, { kind: "health" }> => entry.kind === "health")
+      .map((entry) => entry.title);
+    return [
+      {
+        kind,
+        count: ofKind.length,
+        totalLabel: "",
+        detailLabel: titles.join(", "),
+      },
+    ];
+  });
 }
 
 function toHomeRow(entry: DaybookEntry, now: Date, locale: Locale): HomeRow {
@@ -308,26 +446,29 @@ function toHomeRow(entry: DaybookEntry, now: Date, locale: Locale): HomeRow {
       kind: entry.kind,
       open: entry.endedAt === null,
       timeLabel: entry.endedAt
-        ? `${formatClock(start)} - ${formatClock(end)}`
+        ? formatTimeRange(start, end, now, locale)
         : formatClock(start),
       valueLabel: entry.endedAt
         ? formatDuration(end.getTime() - start.getTime(), locale)
         : formatDuration(now.getTime() - start.getTime(), locale),
       nameLabel: "",
       sun: sleepSun(start),
+      night: !sleepSun(start),
     };
   }
   if (entry.kind === "breast") {
+    const end = entry.endedAt ? new Date(entry.endedAt) : null;
     return {
       id: entry.id,
       kind: entry.kind,
       open: entry.endedAt === null,
-      timeLabel: formatClock(start),
+      timeLabel: end ? formatTimeRange(start, end, now, locale) : formatClock(start),
       valueLabel: entry.endedAt
         ? breastSideLabel(entry, locale)
         : t(locale, "timer.inProgress"),
       nameLabel: "",
       sun: false,
+      night: false,
     };
   }
   if (entry.kind === "medicine") {
@@ -339,6 +480,7 @@ function toHomeRow(entry: DaybookEntry, now: Date, locale: Locale): HomeRow {
       valueLabel: medicineValueLabel(entry.amount, entry.unit, locale),
       nameLabel: entry.name,
       sun: false,
+      night: false,
     };
   }
   if (entry.kind === "diaper") {
@@ -350,6 +492,7 @@ function toHomeRow(entry: DaybookEntry, now: Date, locale: Locale): HomeRow {
       valueLabel: diaperValueLabel(entry.condition, locale),
       nameLabel: "",
       sun: false,
+      night: false,
     };
   }
   return {
@@ -360,6 +503,7 @@ function toHomeRow(entry: DaybookEntry, now: Date, locale: Locale): HomeRow {
     valueLabel: "",
     nameLabel: entry.title,
     sun: false,
+    night: false,
   };
 }
 

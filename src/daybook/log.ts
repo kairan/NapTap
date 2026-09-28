@@ -70,6 +70,44 @@ function isValidStart(
   return true;
 }
 
+function isValidEnd(endedAt: string, startedAt: string, now: Date): boolean {
+  const endMs = Date.parse(endedAt);
+  const startMs = Date.parse(startedAt);
+  if (Number.isNaN(endMs) || Number.isNaN(startMs)) return false;
+  if (endMs > now.getTime()) return false;
+  if (endMs < startMs) return false;
+  return true;
+}
+
+function nextSleepTimes(
+  entry: SleepEntry,
+  input: { startedAt: string; endedAt?: string },
+  now: Date,
+): { startedAt: string; endedAt: string | null } {
+  if (entry.endedAt === null) {
+    return {
+      startedAt: isValidStart(input.startedAt, now, null)
+        ? input.startedAt
+        : entry.startedAt,
+      endedAt: null,
+    };
+  }
+  const proposedEnd = input.endedAt ?? entry.endedAt;
+  if (
+    isValidStart(input.startedAt, now, proposedEnd) &&
+    isValidEnd(proposedEnd, input.startedAt, now)
+  ) {
+    return { startedAt: input.startedAt, endedAt: proposedEnd };
+  }
+  if (isValidStart(input.startedAt, now, entry.endedAt)) {
+    return { startedAt: input.startedAt, endedAt: entry.endedAt };
+  }
+  if (isValidEnd(proposedEnd, entry.startedAt, now)) {
+    return { startedAt: entry.startedAt, endedAt: proposedEnd };
+  }
+  return { startedAt: entry.startedAt, endedAt: entry.endedAt };
+}
+
 export function openSleep(state: DaybookState): SleepEntry | null {
   for (const entry of state.entries) {
     if (entry.kind === "sleep" && entry.endedAt === null) return entry;
@@ -146,6 +184,31 @@ export function stopSleep(
   };
 }
 
+export function continueSide(
+  state: DaybookState,
+  id: string,
+  side: Side,
+  now: Date,
+): DaybookState {
+  const current = state.entries.find(
+    (entry) => entry.id === id && entry.kind === "breast",
+  );
+  if (!current || current.kind !== "breast") return state;
+  const otherOpen = openBreast(state);
+  if (otherOpen && otherOpen.id !== id) return state;
+  if (activeSide(current) === side) return state;
+  const runs = pauseOpenRun(current.runs, now);
+  runs.push({ side, startedAt: now.toISOString(), endedAt: null });
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === id && entry.kind === "breast"
+        ? { ...entry, runs, endedAt: null }
+        : entry,
+    ),
+  };
+}
+
 export function startSide(
   state: DaybookState,
   side: Side,
@@ -194,7 +257,7 @@ export function pauseBreast(
 export function saveTimed(
   state: DaybookState,
   id: string,
-  input: { note: string; startedAt: string },
+  input: { note: string; startedAt: string; endedAt?: string },
   now: Date,
 ): DaybookState {
   return {
@@ -204,12 +267,13 @@ export function saveTimed(
         return entry;
       }
       const note = trimNote(input.note);
+      if (entry.kind === "sleep") {
+        const times = nextSleepTimes(entry, input, now);
+        return { ...entry, note, ...times };
+      }
       const nextStart = isValidStart(input.startedAt, now, entry.endedAt)
         ? input.startedAt
         : entry.startedAt;
-      if (entry.kind === "sleep") {
-        return { ...entry, note, startedAt: nextStart };
-      }
       const runs =
         nextStart !== entry.startedAt && entry.runs.length > 0
           ? [{ ...entry.runs[0], startedAt: nextStart }, ...entry.runs.slice(1)]
@@ -286,6 +350,64 @@ export function createInstant(
         note: trimNote(draft.note),
       },
     ],
+  };
+}
+
+export function updateInstant(
+  state: DaybookState,
+  id: string,
+  draft: InstantDraft,
+  now: Date,
+): DaybookState {
+  const current = state.entries.find((entry) => entry.id === id);
+  if (!current || current.kind !== draft.kind) return state;
+  if (draft.kind === "medicine") {
+    if (!trimName(draft.name) || !isPositiveAmount(draft.amount)) return state;
+    return {
+      ...state,
+      entries: state.entries.map((entry) =>
+        entry.id === id && entry.kind === "medicine"
+          ? {
+              ...entry,
+              at: instantAt(draft.at, now),
+              name: trimName(draft.name),
+              amount: roundAmount(draft.amount),
+              unit: draft.unit,
+              note: trimNote(draft.note),
+            }
+          : entry,
+      ),
+    };
+  }
+  if (draft.kind === "diaper") {
+    if (!draft.condition) return state;
+    return {
+      ...state,
+      entries: state.entries.map((entry) =>
+        entry.id === id && entry.kind === "diaper"
+          ? {
+              ...entry,
+              at: instantAt(draft.at, now),
+              condition: draft.condition,
+              note: trimNote(draft.note),
+            }
+          : entry,
+      ),
+    };
+  }
+  if (!trimName(draft.title)) return state;
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === id && entry.kind === "health"
+        ? {
+            ...entry,
+            at: instantAt(draft.at, now),
+            title: trimName(draft.title),
+            note: trimNote(draft.note),
+          }
+        : entry,
+    ),
   };
 }
 
