@@ -246,16 +246,16 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Starting the left side creates one session and does not advance the right side
-- [ ] Starting the right side while the left runs pauses the left and starts the right
-- [ ] Pressing the side that is already running returns the same state
-- [ ] A second open breast session is not created
-- [ ] Session duration is the sum of the runs
-- [ ] Save while a side runs leaves `endedAt` null
-- [ ] Save while both sides are paused sets `endedAt` to the latest run end
-- [ ] A right-only run of 7 minutes and 10 seconds reports that total
-- [ ] `src/daybook/log.test.ts` has at least 16 tests passing
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] Starting the left side creates one session and does not advance the right side
+- [x] Starting the right side while the left runs pauses the left and starts the right
+- [x] Pressing the side that is already running returns the same state
+- [x] A second open breast session is not created
+- [x] Session duration is the sum of the runs
+- [x] Save while a side runs leaves `endedAt` null
+- [x] Save while both sides are paused sets `endedAt` to the latest run end
+- [x] A right-only run of 7 minutes and 10 seconds reports that total
+- [x] `src/daybook/log.test.ts` has at least 16 tests passing
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
