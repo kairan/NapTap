@@ -1,0 +1,252 @@
+import { isBirthDate } from "../lib/time.ts";
+import type {
+  BabyProfile,
+  BreastEntry,
+  DaybookEntry,
+  DaybookState,
+  DiaperCondition,
+  DiaperEntry,
+  DoseUnit,
+  HealthEntry,
+  Locale,
+  MedicineEntry,
+  Side,
+  SideRun,
+  SleepEntry,
+} from "./types.ts";
+
+export const DAYBOOK_KEY = "naptap.daybook.v1";
+
+type StorageLike = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+export function emptyState(): DaybookState {
+  return {
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    entries: [],
+  };
+}
+
+export function loadDaybook(
+  storage: StorageLike = defaultStorage(),
+): { state: DaybookState; recovered: boolean } {
+  try {
+    const raw = storage.getItem(DAYBOOK_KEY);
+    if (raw === null) return { state: emptyState(), recovered: false };
+    const parsed: unknown = JSON.parse(raw);
+    const state = parseDaybook(parsed);
+    if (!state) return { state: emptyState(), recovered: true };
+    return { state, recovered: false };
+  } catch {
+    return { state: emptyState(), recovered: true };
+  }
+}
+
+export function saveDaybook(
+  state: DaybookState,
+  storage: StorageLike = defaultStorage(),
+): boolean {
+  try {
+    storage.setItem(
+      DAYBOOK_KEY,
+      JSON.stringify({
+        version: 1 as const,
+        locale: state.locale,
+        baby: state.baby,
+        entries: state.entries,
+      }),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function parseDaybook(value: unknown): DaybookState | null {
+  if (!isRecord(value)) return null;
+  if (value.version !== undefined && value.version !== 1) return null;
+  if (value.entries !== undefined && !Array.isArray(value.entries)) return null;
+  const locale = parseLocale(value.locale);
+  const baby = parseBaby(value.baby);
+  const seen = new Set<string>();
+  const entries: DaybookEntry[] = [];
+  if (Array.isArray(value.entries)) {
+    for (const item of value.entries) {
+      const entry = parseEntry(item);
+      if (!entry || seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      entries.push(entry);
+    }
+  }
+  return { locale, baby, entries };
+}
+
+function parseLocale(value: unknown): Locale {
+  return value === "en" ? "en" : "pt";
+}
+
+function parseBaby(value: unknown): BabyProfile {
+  if (!isRecord(value)) return { name: "", birthDate: null };
+  const name = typeof value.name === "string" ? value.name.trim().slice(0, 80) : "";
+  const birthDate =
+    typeof value.birthDate === "string" && isBirthDate(value.birthDate)
+      ? value.birthDate
+      : null;
+  return { name, birthDate };
+}
+
+function parseEntry(value: unknown): DaybookEntry | null {
+  if (!isRecord(value) || typeof value.kind !== "string") return null;
+  if (value.kind === "sleep") return parseSleep(value);
+  if (value.kind === "breast") return parseBreast(value);
+  if (value.kind === "medicine") return parseMedicine(value);
+  if (value.kind === "diaper") return parseDiaper(value);
+  if (value.kind === "health") return parseHealth(value);
+  return null;
+}
+
+function parseSleep(value: Record<string, unknown>): SleepEntry | null {
+  if (!isId(value.id) || !isIso(value.startedAt)) return null;
+  if (value.endedAt !== null && value.endedAt !== undefined && !isIso(value.endedAt)) {
+    return null;
+  }
+  const endedAt = isIso(value.endedAt) ? value.endedAt : null;
+  if (endedAt && Date.parse(endedAt) < Date.parse(value.startedAt)) return null;
+  return {
+    id: value.id,
+    kind: "sleep",
+    startedAt: value.startedAt,
+    endedAt,
+    note: noteOf(value.note),
+  };
+}
+
+function parseBreast(value: Record<string, unknown>): BreastEntry | null {
+  if (!isId(value.id) || !isIso(value.startedAt)) return null;
+  if (value.endedAt !== null && value.endedAt !== undefined && !isIso(value.endedAt)) {
+    return null;
+  }
+  if (!Array.isArray(value.runs)) return null;
+  const runs: SideRun[] = [];
+  for (const item of value.runs) {
+    const run = parseSideRun(item);
+    if (!run) return null;
+    runs.push(run);
+  }
+  if (runs.length === 0) return null;
+  const openRuns = runs.filter((run) => run.endedAt === null).length;
+  if (openRuns > 1) return null;
+  const endedAt = isIso(value.endedAt) ? value.endedAt : null;
+  if (endedAt && Date.parse(endedAt) < Date.parse(value.startedAt)) return null;
+  return {
+    id: value.id,
+    kind: "breast",
+    startedAt: value.startedAt,
+    endedAt,
+    runs,
+    note: noteOf(value.note),
+  };
+}
+
+function parseSideRun(value: unknown): SideRun | null {
+  if (!isRecord(value) || !isSide(value.side) || !isIso(value.startedAt)) return null;
+  if (value.endedAt !== null && value.endedAt !== undefined && !isIso(value.endedAt)) {
+    return null;
+  }
+  const endedAt = isIso(value.endedAt) ? value.endedAt : null;
+  if (endedAt && Date.parse(endedAt) < Date.parse(value.startedAt)) return null;
+  return {
+    side: value.side,
+    startedAt: value.startedAt,
+    endedAt,
+  };
+}
+
+function parseMedicine(value: Record<string, unknown>): MedicineEntry | null {
+  if (!isId(value.id) || !isIso(value.at) || !isDoseUnit(value.unit)) return null;
+  if (typeof value.name !== "string" || !value.name.trim()) return null;
+  if (!isPositiveAmount(value.amount)) return null;
+  return {
+    id: value.id,
+    kind: "medicine",
+    at: value.at,
+    name: value.name.trim().slice(0, 80),
+    amount: roundAmount(value.amount),
+    unit: value.unit,
+    note: noteOf(value.note),
+  };
+}
+
+function parseDiaper(value: Record<string, unknown>): DiaperEntry | null {
+  if (!isId(value.id) || !isIso(value.at) || !isDiaperCondition(value.condition)) {
+    return null;
+  }
+  return {
+    id: value.id,
+    kind: "diaper",
+    at: value.at,
+    condition: value.condition,
+    note: noteOf(value.note),
+  };
+}
+
+function parseHealth(value: Record<string, unknown>): HealthEntry | null {
+  if (!isId(value.id) || !isIso(value.at)) return null;
+  if (typeof value.title !== "string" || !value.title.trim()) return null;
+  return {
+    id: value.id,
+    kind: "health",
+    at: value.at,
+    title: value.title.trim().slice(0, 80),
+    note: noteOf(value.note),
+  };
+}
+
+function defaultStorage(): StorageLike {
+  if (typeof localStorage === "undefined") {
+    return {
+      getItem: () => null,
+      setItem: () => undefined,
+    };
+  }
+  return localStorage;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isId(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= 80;
+}
+
+function isIso(value: unknown): value is string {
+  return typeof value === "string" && !Number.isNaN(Date.parse(value));
+}
+
+function isSide(value: unknown): value is Side {
+  return value === "left" || value === "right";
+}
+
+function isDoseUnit(value: unknown): value is DoseUnit {
+  return value === "drops" || value === "ml";
+}
+
+function isDiaperCondition(value: unknown): value is DiaperCondition {
+  return value === "wet" || value === "dirty" || value === "both";
+}
+
+function isPositiveAmount(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 10_000;
+}
+
+function roundAmount(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function noteOf(value: unknown): string {
+  return typeof value === "string" ? value.trim().slice(0, 3000) : "";
+}

@@ -182,13 +182,13 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] A missing key loads an empty state and `recovered: false`
-- [ ] Unreadable JSON loads empty and `recovered: true`
-- [ ] Unknown kinds, duplicate ids, and a breast entry with two open runs are dropped
-- [ ] A missing locale parses as `pt`
-- [ ] `saveDaybook` returns false when `setItem` throws and does not write `naptap.v1`
-- [ ] `src/daybook/storage.test.ts` has at least 9 tests passing
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] A missing key loads an empty state and `recovered: false`
+- [x] Unreadable JSON loads empty and `recovered: true`
+- [x] Unknown kinds, duplicate ids, and a breast entry with two open runs are dropped
+- [x] A missing locale parses as `pt`
+- [x] `saveDaybook` returns false when `setItem` throws and does not write `naptap.v1`
+- [x] `src/daybook/storage.test.ts` has at least 9 tests passing
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
