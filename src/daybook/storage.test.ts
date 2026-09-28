@@ -18,13 +18,18 @@ function createStorage(initial: Record<string, string> = {}): MemoryStorage {
   return { data: new Map(Object.entries(initial)) };
 }
 
-function storageApi(memory: MemoryStorage) {
+function storageApi(
+  memory: MemoryStorage,
+  hooks?: { getItem?: (key: string) => void; setItem?: (key: string) => void },
+) {
   return {
     getItem(key: string) {
+      hooks?.getItem?.(key);
       return memory.data.has(key) ? memory.data.get(key)! : null;
     },
     setItem(key: string, value: string) {
       if (memory.throwOnSet) throw new Error("quota");
+      hooks?.setItem?.(key);
       memory.data.set(key, value);
     },
   };
@@ -167,9 +172,59 @@ test("saveDaybook returns false when setItem throws", () => {
   assert.equal(memory.data.has(DAYBOOK_KEY), false);
 });
 
-test("saveDaybook does not write naptap.v1", () => {
+test("DAYBOOK_KEY is the isolated daybook storage key", () => {
+  assert.equal(DAYBOOK_KEY, "naptap.daybook.v1");
+});
+
+test("saveDaybook writes only the daybook key on success", () => {
   const memory = createStorage();
-  memory.throwOnSet = true;
-  saveDaybook(emptyState(), storageApi(memory));
+  const setKeys: string[] = [];
+  const state: DaybookState = {
+    locale: "en",
+    baby: { name: "Isaac", birthDate: "2026-04-22" },
+    entries: [],
+  };
+  assert.equal(saveDaybook(state, storageApi(memory, { setItem: (key) => setKeys.push(key) })), true);
+  assert.deepEqual(setKeys, [DAYBOOK_KEY]);
+  assert.equal(memory.data.has(DAYBOOK_KEY), true);
   assert.equal(memory.data.has("naptap.v1"), false);
+});
+
+test("loadDaybook round-trips a saved English locale", () => {
+  const memory = createStorage();
+  const state: DaybookState = {
+    locale: "en",
+    baby: { name: "", birthDate: null },
+    entries: [],
+  };
+  assert.equal(saveDaybook(state, storageApi(memory)), true);
+  const loaded = loadDaybook(storageApi(memory));
+  assert.equal(loaded.recovered, false);
+  assert.equal(loaded.state.locale, "en");
+});
+
+test("loadDaybook never reads naptap.v1 when the daybook key is missing", () => {
+  const memory = createStorage();
+  const getKeys: string[] = [];
+  loadDaybook(storageApi(memory, { getItem: (key) => getKeys.push(key) }));
+  assert.deepEqual(getKeys, [DAYBOOK_KEY]);
+  assert.ok(!getKeys.includes("naptap.v1"));
+});
+
+test("loadDaybook defaults to Portuguese even when the browser language is English", () => {
+  const memory = createStorage();
+  const originalNavigator = globalThis.navigator;
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { language: "en-US" },
+  });
+  try {
+    const result = loadDaybook(storageApi(memory));
+    assert.equal(result.state.locale, "pt");
+  } finally {
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: originalNavigator,
+    });
+  }
 });

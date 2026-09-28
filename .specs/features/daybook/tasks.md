@@ -836,3 +836,41 @@ At Execute, pack whole phases into batches of about 7 tasks. This feature is 22 
 | T20: Assemble the shell | UI screen | none | none | ✅ OK |
 | T21: Add the client root | UI screen | none | none | ✅ OK |
 | T22: Serve the daybook route | UI route | none | none | ✅ OK |
+
+## Fix Tasks
+
+Verifier FAIL follow-up (validation.md Fix 1–3).
+
+### F1 — storage isolation
+
+- [x] Successful `saveDaybook` writes `naptap.daybook.v1` only, never `naptap.v1`
+- [x] `loadDaybook` on missing key never calls `getItem("naptap.v1")`
+- [x] `DAYBOOK_KEY === "naptap.daybook.v1"`
+- [x] Save locale `en` then `loadDaybook` returns `locale: "en"`
+- [x] Browser language `en` with no saved key still returns `locale: "pt"`
+
+### F2 — domain row and timeline outcomes
+
+- [ ] English completed breast circle ends with `(R)`
+- [ ] English open breast row value is `In progress`
+- [ ] Dirty diaper home row shows time and `Suja` / `Dirty`
+- [ ] Health `Consulta` home row shows title and time
+- [ ] Medicine filter hides sleep-only day; `"all"` restores sleep bar
+- [ ] Breast, diaper, and health marks on the same local day
+- [ ] Strip weekday `segunda` / `Monday` for Mon 28 Sep 2026
+
+### F3 — screen outcomes
+
+- [ ] Note counter `0/3000` and `3000/3000` with capped draft
+- [ ] Baby initial `I` for Isaac; no letter for empty name
+- [ ] `tsx` devDependency and `screens.test.tsx` gate
+- [ ] `/daybook` renders DaybookApp; `/` renders NapTapApp not DaybookApp
+- [ ] Home PT prediction card strings without clock time
+- [ ] Header Isaac + `I`; search and bell present; empty name has no initial
+- [ ] Account shows only Português and English
+- [ ] Sleep idle/running PT and EN strings; running note counter
+- [ ] Breast idle `(E)/(D) Iniciar`
+- [ ] Timeline title, date input, hour labels; no paywall/syringe
+- [ ] Shell bottom nav five PT labels
+- [ ] Recovered and saveError notices
+- [ ] Inert controls marked `data-inert="true"` without handlers
