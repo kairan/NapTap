@@ -75,7 +75,8 @@ function SleepRunningForm({
   }
 
   function trash() {
-    commit((state) => deleteEntry(state, sleep.id));
+    const saved = commit((state) => deleteEntry(state, sleep.id));
+    if (!saved) return;
     onClose();
   }
 

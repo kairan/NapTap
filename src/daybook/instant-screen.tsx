@@ -119,7 +119,8 @@ export function InstantScreen({
       onClose();
       return;
     }
-    commit((state) => deleteEntry(state, entryId));
+    const saved = commit((state) => deleteEntry(state, entryId));
+    if (!saved) return;
     onClose();
   }
 

@@ -16,10 +16,18 @@ import test from "node:test";
 import { act } from "react";
 import { type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { BreastScreen } from "@/daybook/breast-screen";
 import { HomeScreen } from "@/daybook/home-screen";
 import { sampleState } from "@/daybook/sample.ts";
 import { InstantScreen } from "@/daybook/instant-screen";
-import { openSleep, startSide, startSleep, stopSleep } from "@/daybook/log.ts";
+import {
+  createInstant,
+  openBreast,
+  openSleep,
+  startSide,
+  startSleep,
+  stopSleep,
+} from "@/daybook/log.ts";
 import { emptyState } from "@/daybook/storage.ts";
 import { SleepScreen } from "@/daybook/sleep-screen";
 import {
@@ -148,6 +156,62 @@ test("sleep trash commits a delete recipe and closes", async () => {
   });
 });
 
+test("sleep trash stays on the card when commit fails", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit() {
+      return false;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <SleepScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.ok(openSleep(harness.getStore()));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("breast trash stays on the card when commit fails", async () => {
+  const start = new Date(2026, 8, 28, 11, 0, 0);
+  const harness = makeApi(startSide(emptyState(), "left", start));
+  let closed = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit() {
+      return false;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <BreastScreen onClose={() => {
+      closed = true;
+    }} />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.ok(openBreast(harness.getStore()));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("sleep inert control does not commit or close", async () => {
   const start = new Date(2026, 8, 28, 10, 0, 0);
   const harness = makeApi(startSleep(emptyState(), start));
@@ -204,6 +268,51 @@ test("instant trash closes without committing", async () => {
   assert.equal(closed, true);
   assert.equal(commits, 0);
   assert.equal(harness.getStore().entries.length, 0);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("instant trash stays on the card when commit fails", async () => {
+  const at = new Date(2026, 8, 28, 13, 53, 0);
+  const store = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 2,
+      unit: "drops",
+      at: at.toISOString(),
+      note: "",
+    },
+    at,
+  );
+  const entryId = store.entries[0]!.id;
+  const harness = makeApi(store);
+  let closed = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit() {
+      return false;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <InstantScreen
+      kind="medicine"
+      entryId={entryId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.equal(harness.getStore().entries[0]?.id, entryId);
   await act(async () => {
     root.unmount();
   });

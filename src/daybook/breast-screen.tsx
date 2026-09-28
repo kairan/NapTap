@@ -65,7 +65,8 @@ function BreastSessionForm({
   }
 
   function trash() {
-    commit((state) => deleteEntry(state, breast.id));
+    const saved = commit((state) => deleteEntry(state, breast.id));
+    if (!saved) return;
     onClose();
   }
 
