@@ -7,7 +7,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,43 +20,44 @@ import {
   startSleep,
   stopSleep,
 } from "./log.ts";
+import type { Locale, SleepEntry } from "./types.ts";
 import { formatDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 
-export function SleepScreen({ onClose }: { onClose: () => void }) {
-  const { store, now, commit } = useDaybook();
-  const locale = store.locale;
+function SleepRunningForm({
+  sleep,
+  locale,
+  now,
+  onClose,
+}: {
+  sleep: SleepEntry;
+  locale: Locale;
+  now: number;
+  onClose: () => void;
+}) {
+  const { commit } = useDaybook();
   const nowDate = new Date(now);
-  const sleep = openSleep(store);
-  const [note, setNote] = useState(sleep?.note ?? "");
+  const [note, setNote] = useState(sleep.note);
   const [startedAtLocal, setStartedAtLocal] = useState(() =>
-    sleep ? toDatetimeLocal(new Date(sleep.startedAt)) : toDatetimeLocal(nowDate),
+    toDatetimeLocal(new Date(sleep.startedAt)),
   );
 
-  useEffect(() => {
-    if (!sleep) return;
-    setNote(sleep.note);
-    setStartedAtLocal(toDatetimeLocal(new Date(sleep.startedAt)));
-  }, [sleep?.id, sleep?.note, sleep?.startedAt]);
-
-  function start() {
-    commit((state) => startSleep(state, nowDate));
-  }
+  const running = sleep.endedAt === null;
+  const durationMs = running
+    ? now - Date.parse(sleep.startedAt)
+    : Date.parse(sleep.endedAt!) - Date.parse(sleep.startedAt);
 
   function stop() {
-    if (!sleep) return;
     commit((state) => stopSleep(state, sleep.id, nowDate));
   }
 
   function trash() {
-    if (!sleep) return;
     commit((state) => deleteEntry(state, sleep.id));
     onClose();
   }
 
   function save(event: FormEvent) {
     event.preventDefault();
-    if (!sleep) return;
     const parsed = fromDatetimeLocal(startedAtLocal);
     const startedAt = parsed ? parsed.toISOString() : sleep.startedAt;
     const saved = commit((state) =>
@@ -69,31 +70,8 @@ export function SleepScreen({ onClose }: { onClose: () => void }) {
     onClose();
   }
 
-  if (!sleep) {
-    return (
-      <div className="daybook flex min-h-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b px-4 py-3">
-          <Button type="button" variant="ghost" size="icon" onClick={onClose}>
-            <ArrowLeft />
-          </Button>
-        </header>
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 p-4">
-          <h1 className="text-lg font-medium">{t(locale, "sleep.title")}</h1>
-          <Button type="button" size="lg" onClick={start}>
-            {t(locale, "timer.start")}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  const running = sleep.endedAt === null;
-  const durationMs = running
-    ? now - Date.parse(sleep.startedAt)
-    : Date.parse(sleep.endedAt!) - Date.parse(sleep.startedAt);
-
   return (
-    <div className="daybook flex min-h-0 flex-1 flex-col">
+    <>
       <header className="flex items-center justify-between border-b px-4 py-3">
         <Button type="button" variant="ghost" size="icon" onClick={onClose}>
           <ArrowLeft />
@@ -136,6 +114,47 @@ export function SleepScreen({ onClose }: { onClose: () => void }) {
         </p>
         <Button type="submit">{t(locale, "timer.save")}</Button>
       </form>
+    </>
+  );
+}
+
+export function SleepScreen({ onClose }: { onClose: () => void }) {
+  const { store, now, commit } = useDaybook();
+  const locale = store.locale;
+  const nowDate = new Date(now);
+  const sleep = openSleep(store);
+
+  function start() {
+    commit((state) => startSleep(state, nowDate));
+  }
+
+  if (!sleep) {
+    return (
+      <div className="daybook flex min-h-0 flex-1 flex-col">
+        <header className="flex items-center justify-between border-b px-4 py-3">
+          <Button type="button" variant="ghost" size="icon" onClick={onClose}>
+            <ArrowLeft />
+          </Button>
+        </header>
+        <div className="flex flex-1 flex-col items-center justify-center gap-6 p-4">
+          <h1 className="text-lg font-medium">{t(locale, "sleep.title")}</h1>
+          <Button type="button" size="lg" onClick={start}>
+            {t(locale, "timer.start")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="daybook flex min-h-0 flex-1 flex-col">
+      <SleepRunningForm
+        key={`${sleep.id}-${sleep.endedAt ?? "open"}`}
+        sleep={sleep}
+        locale={locale}
+        now={now}
+        onClose={onClose}
+      />
     </div>
   );
 }

@@ -593,12 +593,12 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] The screen renders the view model rather than recomputing labels
-- [ ] Circle presses open a logger and do not create an entry
-- [ ] The open breast row has inline pause and resume
-- [ ] Completed rows do not open an editor
-- [ ] Search, bell, comment, and download do not change state
-- [ ] Gate check passes: `npm run lint && npm run build`
+- [x] The screen renders the view model rather than recomputing labels
+- [x] Circle presses open a logger and do not create an entry
+- [x] The open breast row has inline pause and resume
+- [x] Completed rows do not open an editor
+- [x] Search, bell, comment, and download do not change state
+- [x] Gate check passes: `npm run lint && npm run build`
 
 **Tests**: none
 **Gate**: build
