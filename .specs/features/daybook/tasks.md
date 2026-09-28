@@ -425,10 +425,10 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Labels are 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, and 22
-- [ ] Bar and mark positions use `minutes / 1440`
-- [ ] The now line renders only when `showNow` is true
-- [ ] Gate check passes: `npm run lint && npm run build`
+- [x] Labels are 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, and 22
+- [x] Bar and mark positions use `minutes / 1440`
+- [x] The now line renders only when `showNow` is true
+- [x] Gate check passes: `npm run lint && npm run build`
 
 **Tests**: none
 **Gate**: build

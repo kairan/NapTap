@@ -59,3 +59,7 @@
   width: 0.875rem;
   height: 0.875rem;
 }
+
+.daybook .daybook-strip-bar-sleep {
+  background: color-mix(in oklch, var(--daybook-sleep) 55%, transparent);
+}
