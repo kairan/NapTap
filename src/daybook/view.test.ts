@@ -118,6 +118,24 @@ test("circleLabel ends with the completed breast side letter", () => {
   assert.ok(englishLabel?.endsWith("(R)"));
 });
 
+test("circleLabel keeps an open paused breast instead of an older completed feed", () => {
+  const oldStart = new Date(2026, 8, 27, 10, 0, 0);
+  const oldEnd = new Date(2026, 8, 27, 10, 10, 0);
+  let state = startSide(emptyState(), "right", oldStart);
+  const first = state.entries[0];
+  state = pauseBreast(state, first.id, oldEnd);
+  state = saveTimed(state, first.id, { note: "", startedAt: first.startedAt }, oldEnd);
+  const openStart = new Date(2026, 8, 28, 11, 59, 16);
+  state = startSide(state, "left", openStart);
+  const open = state.entries.find(
+    (entry) => entry.kind === "breast" && entry.endedAt === null,
+  );
+  assert.ok(open);
+  state = pauseBreast(state, open.id, monday);
+  assert.equal(circleLabel(entriesFrom(state), "breast", monday, "pt"), "44seg (E)");
+  assert.equal(circleLabel(entriesFrom(state), "breast", monday, "en"), "44sec (L)");
+});
+
 test("dateLine matches the spec on Monday 28 Sep 2026", () => {
   assert.equal(dateLine(monday, "pt"), "Hoje, segunda, 28 set.");
   assert.equal(dateLine(monday, "en"), "Today, Monday, 28 Sep.");

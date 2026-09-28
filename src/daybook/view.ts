@@ -285,7 +285,7 @@ export function circleLabel(
       (entry): entry is BreastEntry => entry.kind === "breast" && entry.endedAt === null,
     );
     if (open) {
-      const side = activeSide(open);
+      const side = activeSide(open) ?? open.runs[open.runs.length - 1]?.side;
       if (side) {
         const totals = sideTotals(open, now);
         return `${formatDuration(totals[side], locale)} (${sideLetter(side, locale)})`;

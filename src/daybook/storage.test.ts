@@ -43,16 +43,14 @@ test("emptyState returns Portuguese defaults", () => {
   });
 });
 
-test("loadDaybook returns the Isaac day when the key is missing", () => {
+test("loadDaybook returns an empty log when the key is missing", () => {
   const memory = createStorage();
   const result = loadDaybook(storageApi(memory));
   assert.equal(result.recovered, false);
-  assert.equal(result.state.baby.name, "Isaac");
-  assert.equal(result.state.baby.birthDate, "2026-04-22");
-  assert.ok(result.state.entries.length > 0);
+  assert.deepEqual(result.state, emptyState());
 });
 
-test("loadDaybook replaces a log saved before the Isaac day", () => {
+test("loadDaybook keeps a log saved without a sample seed", () => {
   const memory = createStorage({
     [DAYBOOK_KEY]: JSON.stringify({
       version: 1,
@@ -63,7 +61,9 @@ test("loadDaybook replaces a log saved before the Isaac day", () => {
   });
   const result = loadDaybook(storageApi(memory));
   assert.equal(result.recovered, false);
-  assert.equal(result.state.baby.name, "Isaac");
+  assert.equal(result.state.baby.name, "Old");
+  assert.equal(result.state.locale, "en");
+  assert.deepEqual(result.state.entries, []);
 });
 
 test("loadDaybook returns recovered when JSON cannot be parsed", () => {

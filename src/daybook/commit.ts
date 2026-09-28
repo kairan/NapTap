@@ -25,10 +25,11 @@ export function commitState(
   state: DaybookState,
   recipe: (state: DaybookState) => DaybookState,
   save: (state: DaybookState) => boolean,
+  saveError = false,
 ): CommitResult {
   const next = recipe(state);
   if (next === state) {
-    return { state, saveError: false, saved: false };
+    return { state, saveError, saved: false };
   }
   if (save(next)) {
     return { state: next, saveError: false, saved: true };
@@ -41,7 +42,7 @@ export function commitMemory(
   recipe: (state: DaybookState) => DaybookState,
   save: (state: DaybookState) => boolean,
 ): { memory: DaybookMemory; ok: boolean } {
-  const result = commitState(memory.store, recipe, save);
+  const result = commitState(memory.store, recipe, save, memory.saveError);
   return {
     memory: {
       ...memory,

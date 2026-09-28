@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { fromDatetimeLocal, toDatetimeLocal } from "../lib/time.ts";
+import { keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import {
   ActivityMark,
   AttachmentsRow,
@@ -31,13 +31,6 @@ import type { Locale, SleepEntry } from "./types.ts";
 import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
 import { formatAgo, formatDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
-
-function keepStoredInstant(local: string, storedIso: string): string {
-  const parsed = fromDatetimeLocal(local);
-  if (!parsed) return storedIso;
-  if (toDatetimeLocal(new Date(storedIso)) === local) return storedIso;
-  return parsed.toISOString();
-}
 
 function SleepRunningForm({
   sleep,

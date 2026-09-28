@@ -1,5 +1,5 @@
 import { isBirthDate } from "../lib/time.ts";
-import { SAMPLE_SEED, sampleState } from "./sample.ts";
+import { SAMPLE_SEED } from "./sample.ts";
 import type {
   BabyProfile,
   BreastEntry,
@@ -36,11 +36,8 @@ export function loadDaybook(
 ): { state: DaybookState; recovered: boolean } {
   try {
     const raw = storage.getItem(DAYBOOK_KEY);
-    if (raw === null) return { state: sampleState(), recovered: false };
+    if (raw === null) return { state: emptyState(), recovered: false };
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || parsed.seed !== SAMPLE_SEED) {
-      return { state: sampleState(), recovered: false };
-    }
     const state = parseDaybook(parsed);
     if (!state) return { state: emptyState(), recovered: true };
     return { state, recovered: false };

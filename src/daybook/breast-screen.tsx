@@ -2,7 +2,7 @@
 
 import { Play } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { fromDatetimeLocal, toDatetimeLocal } from "../lib/time.ts";
+import { keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import {
   ActivityMark,
   AttachmentsRow,
@@ -72,8 +72,7 @@ function BreastSessionForm({
 
   function save(event: FormEvent) {
     event.preventDefault();
-    const parsed = fromDatetimeLocal(startedAtLocal);
-    const startedAt = parsed ? parsed.toISOString() : breast.startedAt;
+    const startedAt = keepStoredInstant(startedAtLocal, breast.startedAt);
     const saved = commit((state) =>
       saveTimed(state, breast.id, { note, startedAt }, nowDate),
     );

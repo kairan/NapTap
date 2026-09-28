@@ -25,6 +25,19 @@ test("commitState skips save when the recipe returns the same state", () => {
   assert.equal(result.saved, false);
 });
 
+test("commitState keeps save error when the recipe returns the same state", () => {
+  const state = emptyState();
+  const result = commitState(
+    state,
+    (current) => current,
+    () => true,
+    true,
+  );
+  assert.equal(result.state, state);
+  assert.equal(result.saveError, true);
+  assert.equal(result.saved, false);
+});
+
 test("commitState replaces memory and clears save error when save succeeds", () => {
   const state = emptyState();
   const next = stateWithLocale("en");

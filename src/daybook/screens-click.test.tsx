@@ -351,7 +351,7 @@ test("home inline resume on the right calls onResumeBreast", async () => {
   });
 });
 
-test("home row click opens that entry", async () => {
+test("completed home row does not open an editor", async () => {
   const started = new Date(2026, 8, 28, 17, 46, 0);
   const stopped = new Date(2026, 8, 28, 17, 46, 47);
   let store = startSleep(emptyState(), started);
@@ -372,8 +372,42 @@ test("home row click opens that entry", async () => {
     />,
     makeApi(store).api,
   );
-  const row = container.querySelector('[data-action="edit-entry"]');
+  const edit = container.querySelector('[data-action="edit-entry"]');
+  assert.equal(edit === null, true);
+  const row = [...container.querySelectorAll("li")].find((item) =>
+    (item.textContent ?? "").includes("17:46"),
+  );
   assert.ok(row);
+  await act(async () => {
+    (row as HTMLElement).click();
+  });
+  assert.deepEqual(edited, []);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("open sleep row opens that entry", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const store = startSleep(emptyState(), start);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  const edited: string[] = [];
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={(id) => {
+        edited.push(id);
+      }}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    makeApi(store).api,
+  );
+  const row = container.querySelector('[data-action="edit-entry"]');
+  assert.equal(row === null, false);
   await act(async () => {
     (row as HTMLElement).click();
   });
@@ -509,6 +543,38 @@ test("Guardar on an open sleep commits, closes, and keeps endedAt null", async (
   const open = openSleep(harness.getStore());
   assert.ok(open);
   assert.equal(open.endedAt, null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on a running breast keeps the start when the field is unchanged", async () => {
+  const start = new Date(2026, 8, 28, 11, 59, 16);
+  const harness = makeApi(startSide(emptyState(), "left", start));
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <BreastScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  const saved = harness.getStore().entries[0];
+  assert.equal(saved.kind, "breast");
+  if (saved.kind === "breast") {
+    assert.equal(saved.startedAt, start.toISOString());
+    assert.equal(saved.endedAt, null);
+    assert.equal(saved.runs[0]?.startedAt, start.toISOString());
+  }
   await act(async () => {
     root.unmount();
   });

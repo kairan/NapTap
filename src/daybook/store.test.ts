@@ -87,6 +87,23 @@ test("commitTransition returns false when the recipe returns the same state", ()
   assert.equal(result.memory.saveError, false);
 });
 
+test("commitTransition keeps saveError when the recipe returns the same state", () => {
+  const memory = {
+    ready: true,
+    recovered: false,
+    store: emptyState(),
+    saveError: true,
+  };
+  const result = commitMemory(
+    memory,
+    (state: DaybookState) => state,
+    () => true,
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.memory.store, memory.store);
+  assert.equal(result.memory.saveError, true);
+});
+
 test("DaybookApi exposes now, ready, recovered, saveError, store, and commit", () => {
   const api: ExpectedDaybookApi = {
     now: 0,

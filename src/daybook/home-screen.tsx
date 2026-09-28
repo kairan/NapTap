@@ -190,42 +190,54 @@ export function HomeScreen({
                 : undefined;
             const runningSide = breastEntry ? activeSide(breastEntry) : null;
 
+            const body = (
+              <>
+                <ActivityGlyph kind={row.kind} size="row" />
+                <div className="min-w-0 flex-1">
+                  {row.nameLabel ? (
+                    <p className="truncate text-sm font-medium">{row.nameLabel}</p>
+                  ) : null}
+                  <div className="flex items-center gap-1.5 text-sm">
+                    <span>{row.timeLabel}</span>
+                    {row.sun ? (
+                      <Sun className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+                    ) : null}
+                    {row.night ? (
+                      <Moon className="size-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                    ) : null}
+                  </div>
+                  {row.valueLabel ? (
+                    <div className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+                      {row.kind === "sleep" || row.kind === "breast" ? (
+                        <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+                      ) : null}
+                      <span>{row.valueLabel}</span>
+                    </div>
+                  ) : null}
+                </div>
+              </>
+            );
+
             return (
               <li
                 key={row.id}
                 className="daybook-rise flex items-center gap-3 rounded-lg border bg-card px-3 py-2 transition-[transform,background-color] duration-200 hover:bg-white/5 active:scale-[0.99]"
                 style={{ animationDelay: `${Math.min(index, 10) * 28}ms` }}
               >
-                <button
-                  type="button"
-                  data-action="edit-entry"
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                  onClick={() => onEdit(row.id)}
-                >
-                  <ActivityGlyph kind={row.kind} size="row" />
-                  <div className="min-w-0 flex-1">
-                    {row.nameLabel ? (
-                      <p className="truncate text-sm font-medium">{row.nameLabel}</p>
-                    ) : null}
-                    <div className="flex items-center gap-1.5 text-sm">
-                      <span>{row.timeLabel}</span>
-                      {row.sun ? (
-                        <Sun className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
-                      ) : null}
-                      {row.night ? (
-                        <Moon className="size-3.5 shrink-0 text-sky-300" aria-hidden="true" />
-                      ) : null}
-                    </div>
-                    {row.valueLabel ? (
-                      <div className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-                        {row.kind === "sleep" || row.kind === "breast" ? (
-                          <Clock className="size-3.5 shrink-0" aria-hidden="true" />
-                        ) : null}
-                        <span>{row.valueLabel}</span>
-                      </div>
-                    ) : null}
+                {row.open ? (
+                  <button
+                    type="button"
+                    data-action="edit-entry"
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    onClick={() => onEdit(row.id)}
+                  >
+                    {body}
+                  </button>
+                ) : (
+                  <div className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    {body}
                   </div>
-                </button>
+                )}
                 {breastEntry ? (
                   <div className="flex shrink-0 gap-1">
                     <button
