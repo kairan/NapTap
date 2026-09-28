@@ -652,13 +652,13 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Bottom labels match the catalog for Início, Estatísticas, Linha de tempo, Desenvolvimento, and Conta
-- [ ] Statistics and Development do not change the tab
-- [ ] Back closes the logger and leaves an open session open
-- [ ] The avatar and the empty age line open the baby dialog
-- [ ] While mounted, `documentElement.lang` is `pt` or `en`, and unmount restores `en`
-- [ ] A recovered load shows the catalog notice. `saveError` shows the catalog save sentence
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] Bottom labels match the catalog for Início, Estatísticas, Linha de tempo, Desenvolvimento, and Conta
+- [x] Statistics and Development do not change the tab
+- [x] Back closes the logger and leaves an open session open
+- [x] The avatar and the empty age line open the baby dialog
+- [x] While mounted, `documentElement.lang` is `pt` or `en`, and unmount restores `en`
+- [x] A recovered load shows the catalog notice. `saveError` shows the catalog save sentence
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: none
 **Gate**: quick
