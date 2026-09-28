@@ -399,9 +399,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Each kind has a distinct color on the daybook root, not in `:root`
-- [ ] Circle and row sizes both render
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] Each kind has a distinct color on the daybook root, not in `:root`
+- [x] Circle and row sizes both render
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: none
 **Gate**: quick
