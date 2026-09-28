@@ -307,6 +307,38 @@ test("createInstant rejects a negative medicine amount", () => {
   assert.equal(state.entries.length, 0);
 });
 
+test("createInstant rejects NaN medicine amount", () => {
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: Number.NaN,
+      unit: "drops",
+      at: today.toISOString(),
+      note: "",
+    },
+    today,
+  );
+  assert.equal(state.entries.length, 0);
+});
+
+test("createInstant rejects non-numeric medicine amount text", () => {
+  const state = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: Number("abc"),
+      unit: "drops",
+      at: today.toISOString(),
+      note: "",
+    },
+    today,
+  );
+  assert.equal(state.entries.length, 0);
+});
+
 test("createInstant rejects a medicine amount above ten thousand", () => {
   const state = createInstant(
     emptyState(),

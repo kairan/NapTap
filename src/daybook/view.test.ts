@@ -32,6 +32,38 @@ test("circleLabel is null when a kind has never been logged", () => {
   assert.equal(circleLabel([], "medicine", monday, "en"), null);
 });
 
+test("circleLabel shows under one minute ago for a sleep that ended thirty seconds ago", () => {
+  const start = new Date(2026, 8, 28, 11, 0, 0);
+  const end = new Date(2026, 8, 28, 11, 59, 30);
+  const now = new Date(2026, 8, 28, 12, 0, 0);
+  let state = startSleep(emptyState(), start);
+  state = stopSleep(state, state.entries[0].id, end);
+  assert.equal(
+    circleLabel(entriesFrom(state), "sleep", now, "pt"),
+    "há <1min",
+  );
+  assert.equal(
+    circleLabel(entriesFrom(state), "sleep", now, "en"),
+    "<1min ago",
+  );
+});
+
+test("circleLabel shows four days five hours ago for an older completed sleep", () => {
+  const start = new Date(2026, 8, 24, 6, 0, 0);
+  const end = new Date(2026, 8, 24, 7, 0, 0);
+  const now = new Date(2026, 8, 28, 12, 0, 0);
+  let state = startSleep(emptyState(), start);
+  state = stopSleep(state, state.entries[0].id, end);
+  assert.equal(
+    circleLabel(entriesFrom(state), "sleep", now, "pt"),
+    "há 4d 5h",
+  );
+  assert.equal(
+    circleLabel(entriesFrom(state), "sleep", now, "en"),
+    "4d 5h ago",
+  );
+});
+
 test("circleLabel shows ago text for the latest completed sleep", () => {
   const start = new Date(2026, 8, 28, 7, 0, 0);
   const end = new Date(2026, 8, 28, 9, 35, 0);
@@ -165,6 +197,30 @@ test("homeRows place open sessions above completed rows newest first", () => {
   assert.equal(rows.length, 2);
   assert.equal(rows[0].open, true);
   assert.equal(rows[1].open, false);
+});
+
+test("homeRows order two completed sleeps newest first below any open row", () => {
+  const olderStart = new Date(2026, 8, 28, 8, 0, 0);
+  const olderEnd = new Date(2026, 8, 28, 9, 0, 0);
+  const newerStart = new Date(2026, 8, 28, 10, 0, 0);
+  const newerEnd = new Date(2026, 8, 28, 11, 0, 0);
+  const openStart = new Date(2026, 8, 28, 11, 30, 0);
+  let state = startSleep(emptyState(), olderStart);
+  state = stopSleep(state, state.entries[0].id, olderEnd);
+  state = startSleep(state, newerStart);
+  const newerSleep = state.entries.find(
+    (entry) => entry.kind === "sleep" && entry.endedAt === null,
+  );
+  assert.ok(newerSleep);
+  state = stopSleep(state, newerSleep.id, newerEnd);
+  state = startSleep(state, openStart);
+  const rows = homeRows(state.entries, monday, "pt");
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].open, true);
+  assert.equal(rows[1].open, false);
+  assert.equal(rows[2].open, false);
+  assert.equal(rows[1].timeLabel, "10:00 - 11:00");
+  assert.equal(rows[2].timeLabel, "08:00 - 09:00");
 });
 
 test("homeRows show both open kinds with the newer start first", () => {
