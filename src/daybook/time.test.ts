@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  ageParts,
+  dateLine,
+  formatAgo,
+  formatClock,
+  formatDuration,
+  weekOfLife,
+} from "./time.ts";
+
+const birthDate = "2026-04-22";
+const today = new Date(2026, 8, 28, 12, 0);
+
+test("ageParts returns 5 months and 6 days for the spec example", () => {
+  assert.deepEqual(ageParts(birthDate, today), { months: 5, days: 6 });
+});
+
+test("weekOfLife returns 23 for the spec example", () => {
+  assert.equal(weekOfLife(birthDate, today), 23);
+});
+
+test("formatAgo shows under one minute in Portuguese and English", () => {
+  assert.equal(formatAgo(30_000, "pt"), "há <1min");
+  assert.equal(formatAgo(30_000, "en"), "<1min ago");
+});
+
+test("formatAgo shows minutes only under one hour", () => {
+  assert.equal(formatAgo(15 * 60_000, "pt"), "há 15min");
+  assert.equal(formatAgo(15 * 60_000, "en"), "15min ago");
+});
+
+test("formatAgo shows hours and minutes under one day", () => {
+  assert.equal(formatAgo((2 * 60 + 25) * 60_000, "pt"), "há 2h 25min");
+  assert.equal(formatAgo((2 * 60 + 25) * 60_000, "en"), "2h 25min ago");
+});
+
+test("formatAgo drops a zero minute part under one day", () => {
+  assert.equal(formatAgo(3 * 60 * 60_000, "pt"), "há 3h");
+  assert.equal(formatAgo(3 * 60 * 60_000, "en"), "3h ago");
+});
+
+test("formatAgo shows days and hours from twenty-four hours", () => {
+  assert.equal(formatAgo((4 * 24 + 5) * 60 * 60_000, "pt"), "há 4d 5h");
+  assert.equal(formatAgo((4 * 24 + 5) * 60 * 60_000, "en"), "4d 5h ago");
+});
+
+test("formatAgo drops a zero hour part from twenty-four hours", () => {
+  assert.equal(formatAgo(2 * 24 * 60 * 60_000, "pt"), "há 2d");
+  assert.equal(formatAgo(2 * 24 * 60 * 60_000, "en"), "2d ago");
+});
+
+test("formatDuration shows hours and minutes", () => {
+  assert.equal(formatDuration(79 * 60_000, "pt"), "1h 19min");
+  assert.equal(formatDuration(79 * 60_000, "en"), "1h 19min");
+});
+
+test("formatDuration shows minutes and seconds", () => {
+  assert.equal(formatDuration((7 * 60 + 10) * 1000, "pt"), "7min 10seg");
+  assert.equal(formatDuration((7 * 60 + 10) * 1000, "en"), "7min 10sec");
+});
+
+test("formatDuration shows seconds only", () => {
+  assert.equal(formatDuration(44_000, "pt"), "44seg");
+  assert.equal(formatDuration(44_000, "en"), "44sec");
+});
+
+test("formatClock uses twenty-four hour HH:MM", () => {
+  assert.equal(formatClock(new Date(2026, 8, 28, 14, 41)), "14:41");
+  assert.equal(formatClock(new Date(2026, 8, 28, 9, 5)), "09:05");
+});
+
+test("dateLine formats today in Portuguese and English", () => {
+  const monday = new Date(2026, 8, 28, 10, 0);
+  assert.equal(dateLine(monday, "pt"), "Hoje, segunda, 28 set.");
+  assert.equal(dateLine(monday, "en"), "Today, Monday, 28 Sep.");
+});

@@ -126,11 +126,11 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Birth `2026-04-22` and local today `2026-09-28` yield 5 months, 6 days, and week 23
-- [ ] Ago text matches `há <1min`, `há 2h 25min`, and `há 4d 5h`, plus the English forms
-- [ ] `1h 19min`, `7min 10seg`, `44seg`, and 24-hour `HH:MM` match the spec
-- [ ] `src/daybook/time.test.ts` has at least 10 tests passing
-- [ ] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
+- [x] Birth `2026-04-22` and local today `2026-09-28` yield 5 months, 6 days, and week 23
+- [x] Ago text matches `há <1min`, `há 2h 25min`, and `há 4d 5h`, plus the English forms
+- [x] `1h 19min`, `7min 10seg`, `44seg`, and 24-hour `HH:MM` match the spec
+- [x] `src/daybook/time.test.ts` has at least 10 tests passing
+- [x] Gate check passes: `node --experimental-strip-types --test src/daybook/*.test.ts`
 
 **Tests**: unit
 **Gate**: quick

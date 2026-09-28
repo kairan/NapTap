@@ -1,0 +1,141 @@
+import { isBirthDate, startOfDay } from "../lib/time.ts";
+import type { Locale } from "./types.ts";
+
+const PT_WEEKDAYS = [
+  "domingo",
+  "segunda",
+  "terça",
+  "quarta",
+  "quinta",
+  "sexta",
+  "sábado",
+];
+
+const PT_MONTHS = [
+  "jan.",
+  "fev.",
+  "mar.",
+  "abr.",
+  "mai.",
+  "jun.",
+  "jul.",
+  "ago.",
+  "set.",
+  "out.",
+  "nov.",
+  "dez.",
+];
+
+const EN_WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+const EN_MONTHS = [
+  "Jan.",
+  "Feb.",
+  "Mar.",
+  "Apr.",
+  "May",
+  "Jun.",
+  "Jul.",
+  "Aug.",
+  "Sep.",
+  "Oct.",
+  "Nov.",
+  "Dec.",
+];
+
+export function formatClock(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function formatDuration(ms: number, locale: Locale): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const secLabel = locale === "pt" ? "seg" : "sec";
+  if (hours > 0) {
+    return minutes > 0 ? `${hours}h ${minutes}min` : `${hours}h`;
+  }
+  if (minutes > 0) {
+    return seconds > 0 ? `${minutes}min ${seconds}${secLabel}` : `${minutes}min`;
+  }
+  return `${seconds}${secLabel}`;
+}
+
+export function formatAgo(ms: number, locale: Locale): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  if (totalSeconds < 60) {
+    return locale === "pt" ? "há <1min" : "<1min ago";
+  }
+  const totalMinutes = Math.floor(totalSeconds / 60);
+  if (totalMinutes < 60) {
+    return locale === "pt" ? `há ${totalMinutes}min` : `${totalMinutes}min ago`;
+  }
+  const totalHours = Math.floor(totalMinutes / 60);
+  if (totalHours < 24) {
+    const minutes = totalMinutes % 60;
+    if (locale === "pt") {
+      return minutes > 0 ? `há ${totalHours}h ${minutes}min` : `há ${totalHours}h`;
+    }
+    return minutes > 0 ? `${totalHours}h ${minutes}min ago` : `${totalHours}h ago`;
+  }
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+  if (locale === "pt") {
+    return hours > 0 ? `há ${days}d ${hours}h` : `há ${days}d`;
+  }
+  return hours > 0 ? `${days}d ${hours}h ago` : `${days}d ago`;
+}
+
+export function weekOfLife(birthDate: string, today: Date): number {
+  const birth = parseBirthDate(birthDate);
+  if (!birth) return 1;
+  const dayCount = wholeDaysBetween(birth, startOfDay(today));
+  return Math.floor(dayCount / 7) + 1;
+}
+
+export function ageParts(
+  birthDate: string,
+  today: Date,
+): { months: number; days: number } | null {
+  const birth = parseBirthDate(birthDate);
+  if (!birth) return null;
+  const end = startOfDay(today);
+  if (birth > end) return null;
+  let months =
+    (end.getFullYear() - birth.getFullYear()) * 12 +
+    (end.getMonth() - birth.getMonth());
+  if (end.getDate() < birth.getDate()) months -= 1;
+  const monthAnchor = new Date(end.getFullYear(), end.getMonth(), birth.getDate());
+  if (monthAnchor > end) monthAnchor.setMonth(monthAnchor.getMonth() - 1);
+  const days = Math.round((end.getTime() - monthAnchor.getTime()) / 86_400_000);
+  return { months, days };
+}
+
+export function dateLine(day: Date, locale: Locale): string {
+  const weekday = day.getDay();
+  const date = day.getDate();
+  if (locale === "pt") {
+    return `Hoje, ${PT_WEEKDAYS[weekday]}, ${date} ${PT_MONTHS[day.getMonth()]}`;
+  }
+  return `Today, ${EN_WEEKDAYS[weekday]}, ${date} ${EN_MONTHS[day.getMonth()]}`;
+}
+
+function parseBirthDate(birthDate: string): Date | null {
+  if (!isBirthDate(birthDate)) return null;
+  const [year, month, day] = birthDate.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function wholeDaysBetween(start: Date, end: Date): number {
+  return Math.round((end.getTime() - start.getTime()) / 86_400_000);
+}
