@@ -4,6 +4,8 @@ import {
   Bell,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Download,
   MessageCircle,
@@ -12,8 +14,8 @@ import {
   Sun,
   User,
 } from "lucide-react";
-import { useState } from "react";
-import { dayKey, startOfDay } from "../lib/time.ts";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { startOfDay } from "../lib/time.ts";
 import { babyInitial } from "./baby-initial.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
@@ -24,10 +26,13 @@ import {
   ageLine,
   circleLabel,
   dateLine,
+  dayBounds,
   daySummary,
   homeRows,
+  parseDayKey,
   predictionCopy,
-  timelineDays,
+  shiftDay,
+  stripDay,
 } from "./view.ts";
 import { useDaybook } from "./store.tsx";
 
@@ -56,22 +61,69 @@ export function HomeScreen({
 }) {
   const { store, now } = useDaybook();
   const [summaryOpen, setSummaryOpen] = useState(true);
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const locale = store.locale;
   const nowDate = new Date(now);
   const { baby, entries } = store;
+  const bounds = dayBounds(entries, nowDate);
+  const activeKey = focusKey ?? bounds.last;
+  const focusDate = parseDayKey(activeKey);
+  const isToday = activeKey === bounds.last;
   const trimmedName = baby.name.trim();
   const initial = babyInitial(baby.name);
-  const age = ageLine(baby, nowDate, locale);
+  const age = ageLine(baby, focusDate, locale);
   const emptyAge = age === t(locale, "age.setBirthDate");
   const prediction = predictionCopy(locale);
-  const summary = daySummary(entries, nowDate, locale);
-  const rows = homeRows(entries, nowDate, locale);
-  const todayKey = dayKey(nowDate);
-  const todayStrip = timelineDays(entries, nowDate, "all", null, locale).find(
-    (day) => day.key === todayKey,
-  );
+  const summary = daySummary(entries, focusDate, nowDate, locale);
+  const rows = homeRows(entries, focusDate, nowDate, locale);
+  const strip = stripDay(entries, focusDate, nowDate, locale);
   const nowMinute =
     (nowDate.getTime() - startOfDay(nowDate).getTime()) / 60_000;
+
+  function goPrev() {
+    if (activeKey <= bounds.first) return;
+    setFocusKey(shiftDay(activeKey, -1));
+  }
+
+  function goNext() {
+    if (isToday) return;
+    setFocusKey(shiftDay(activeKey, 1));
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    pointerRef.current = { x: event.clientX, y: event.clientY };
+    const target = event.currentTarget;
+    if (typeof target.setPointerCapture === "function") {
+      target.setPointerCapture(event.pointerId);
+    }
+  }
+
+  function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
+    const start = pointerRef.current;
+    pointerRef.current = null;
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0) goPrev();
+      else goNext();
+    }
+  }
+
+  function handlePointerCancel() {
+    pointerRef.current = null;
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      goPrev();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      goNext();
+    }
+  }
 
   return (
     <div className="daybook flex min-h-0 flex-1 flex-col">
@@ -117,11 +169,56 @@ export function HomeScreen({
           })}
         </div>
 
-        <p className="text-sm text-muted-foreground">{dateLine(nowDate, locale)}</p>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            data-action="prev-day"
+            aria-label={t(locale, "day.previous")}
+            disabled={activeKey <= bounds.first}
+            className="p-1 text-muted-foreground transition-transform duration-150 active:scale-95 disabled:opacity-40"
+            onClick={goPrev}
+          >
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            data-action="today"
+            aria-label={t(locale, "day.goToday")}
+            className="min-w-0 flex-1 truncate text-left text-sm text-muted-foreground"
+            onClick={() => setFocusKey(null)}
+          >
+            {dateLine(focusDate, nowDate, locale)}
+          </button>
+          <button
+            type="button"
+            data-action="next-day"
+            aria-label={t(locale, "day.next")}
+            disabled={isToday}
+            className="p-1 text-muted-foreground transition-transform duration-150 active:scale-95 disabled:opacity-40"
+            onClick={goNext}
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        </div>
 
-        {todayStrip ? (
-          <DayStrip day={todayStrip} showNow nowMinute={nowMinute} />
-        ) : null}
+        <div
+          key={activeKey}
+          className="daybook-fade-in touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          role="group"
+          tabIndex={0}
+          aria-label={t(locale, "day.strip")}
+          data-day-nav="true"
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerCancel}
+          onKeyDown={handleKeyDown}
+        >
+          <DayStrip
+            day={strip}
+            showNow={isToday}
+            nowMinute={isToday ? nowMinute : undefined}
+          />
+        </div>
 
         <section className="rounded-xl border bg-card p-4">
           <h2 className="font-medium">{prediction.title}</h2>

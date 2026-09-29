@@ -1,4 +1,5 @@
-import { isBirthDate, startOfDay } from "../lib/time.ts";
+import { isBirthDate, isSameDay, startOfDay } from "../lib/time.ts";
+import { t } from "./i18n.ts";
 import type { Locale } from "./types.ts";
 
 const PT_WEEKDAYS = [
@@ -153,13 +154,28 @@ export function ageParts(
   return { months, days };
 }
 
-export function dateLine(day: Date, locale: Locale): string {
+export function dateLine(day: Date, now: Date, locale: Locale): string {
   const weekday = day.getDay();
   const date = day.getDate();
-  if (locale === "pt") {
-    return `Hoje, ${PT_WEEKDAYS[weekday]}, ${date} ${PT_MONTHS[day.getMonth()]}`;
+  const month = day.getMonth();
+  if (isSameDay(day, now)) {
+    if (locale === "pt") {
+      return `${t(locale, "date.today")}, ${PT_WEEKDAYS[weekday]}, ${date} ${PT_MONTHS[month]}`;
+    }
+    return `${t(locale, "date.today")}, ${EN_WEEKDAYS[weekday]}, ${date} ${EN_MONTHS[month]}`;
   }
-  return `Today, ${EN_WEEKDAYS[weekday]}, ${date} ${EN_MONTHS[day.getMonth()]}`;
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (isSameDay(day, yesterday)) {
+    if (locale === "pt") {
+      return `${t(locale, "date.yesterday")}, ${PT_WEEKDAYS[weekday]}, ${date} ${PT_MONTHS[month]}`;
+    }
+    return `${t(locale, "date.yesterday")}, ${EN_WEEKDAYS[weekday]}, ${date} ${EN_MONTHS[month]}`;
+  }
+  if (locale === "pt") {
+    const label = PT_WEEKDAYS[weekday];
+    return `${label.charAt(0).toUpperCase()}${label.slice(1)}, ${date} ${PT_MONTHS[month]}`;
+  }
+  return `${EN_WEEKDAYS[weekday]}, ${date} ${EN_MONTHS[month]}`;
 }
 
 function parseBirthDate(birthDate: string): Date | null {

@@ -81,6 +81,6 @@ test("formatClock uses twenty-four hour HH:MM", () => {
 
 test("dateLine formats today in Portuguese and English", () => {
   const monday = new Date(2026, 8, 28, 10, 0);
-  assert.equal(dateLine(monday, "pt"), "Hoje, segunda, 28 set.");
-  assert.equal(dateLine(monday, "en"), "Today, Monday, 28 Sep.");
+  assert.equal(dateLine(monday, monday, "pt"), "Hoje, segunda, 28 set.");
+  assert.equal(dateLine(monday, monday, "en"), "Today, Monday, 28 Sep.");
 });

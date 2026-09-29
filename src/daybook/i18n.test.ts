@@ -122,3 +122,18 @@ test("discard dialog copy matches Portuguese and English", () => {
   assert.equal(t("en", "discard.discard"), "Discard");
   assert.equal(t("en", "discard.save"), "Save");
 });
+
+test("day navigation labels match Portuguese and English", () => {
+  assert.equal(t("pt", "date.today"), "Hoje");
+  assert.equal(t("en", "date.today"), "Today");
+  assert.equal(t("pt", "date.yesterday"), "Ontem");
+  assert.equal(t("en", "date.yesterday"), "Yesterday");
+  assert.equal(t("pt", "day.previous"), "Dia anterior");
+  assert.equal(t("en", "day.previous"), "Previous day");
+  assert.equal(t("pt", "day.next"), "Dia seguinte");
+  assert.equal(t("en", "day.next"), "Next day");
+  assert.equal(t("pt", "day.goToday"), "Ir para hoje");
+  assert.equal(t("en", "day.goToday"), "Go to today");
+  assert.equal(t("pt", "day.strip"), "Dia");
+  assert.equal(t("en", "day.strip"), "Day");
+});

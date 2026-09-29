@@ -840,3 +840,235 @@ test("breast Parar on the running side pauses and the duration stops increasing"
     root.unmount();
   });
 });
+
+test("prev-day moves to yesterday and hides the now mark", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+  assert.match(container.textContent ?? "", /Hoje, segunda, 28 set\./);
+  assert.ok(container.querySelector('[data-now-mark="true"]'));
+  await clickFirst(container, '[data-action="prev-day"]');
+  assert.match(container.textContent ?? "", /Ontem, domingo, 27 set\./);
+  assert.equal(container.querySelector('[data-now-mark="true"]'), null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("next-day returns to today and restores the now mark", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+  await clickFirst(container, '[data-action="prev-day"]');
+  await clickFirst(container, '[data-action="next-day"]');
+  assert.match(container.textContent ?? "", /Hoje, segunda, 28 set\./);
+  assert.ok(container.querySelector('[data-now-mark="true"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("next-day is disabled on today and prev-day at the earliest bound", async () => {
+  const sleepStart = new Date(2026, 8, 27, 10, 0, 0);
+  const sleepEnd = new Date(2026, 8, 27, 11, 0, 0);
+  let store = startSleep(emptyState(), sleepStart);
+  store = stopSleep(store, store.entries[0].id, sleepEnd);
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(store).api, now };
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+  const next = container.querySelector('[data-action="next-day"]') as HTMLButtonElement;
+  assert.ok(next);
+  assert.equal(next.disabled, true);
+  await clickFirst(container, '[data-action="prev-day"]');
+  const prev = container.querySelector('[data-action="prev-day"]') as HTMLButtonElement;
+  assert.ok(prev);
+  assert.equal(prev.disabled, true);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("today button returns to today after browsing back", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+  await clickFirst(container, '[data-action="prev-day"]');
+  assert.match(container.textContent ?? "", /Ontem, domingo, 27 set\./);
+  await clickFirst(container, '[data-action="today"]');
+  assert.match(container.textContent ?? "", /Hoje, segunda, 28 set\./);
+  assert.ok(container.querySelector('[data-now-mark="true"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("arrow left on the day strip moves back one day", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+  const strip = container.querySelector('[data-day-nav="true"]');
+  assert.ok(strip);
+  await act(async () => {
+    strip!.dispatchEvent(
+      new dom.window.KeyboardEvent("keydown", {
+        key: "ArrowLeft",
+        bubbles: true,
+      }) as unknown as Event,
+    );
+  });
+  assert.match(container.textContent ?? "", /Ontem, domingo, 27 set\./);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a horizontal swipe on the day strip changes the day", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+  await clickFirst(container, '[data-action="prev-day"]');
+  assert.match(container.textContent ?? "", /Ontem, domingo, 27 set\./);
+  const strip = container.querySelector('[data-day-nav="true"]');
+  assert.ok(strip);
+  await act(async () => {
+    strip!.dispatchEvent(
+      new dom.window.MouseEvent("pointerdown", {
+        clientX: 300,
+        clientY: 20,
+        bubbles: true,
+      }) as unknown as Event,
+    );
+    strip!.dispatchEvent(
+      new dom.window.MouseEvent("pointerup", {
+        clientX: 120,
+        clientY: 20,
+        bubbles: true,
+      }) as unknown as Event,
+    );
+  });
+  assert.match(container.textContent ?? "", /Hoje, segunda, 28 set\./);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a mostly vertical drag on the day strip does not change the day", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+  assert.match(container.textContent ?? "", /Hoje, segunda, 28 set\./);
+  const strip = container.querySelector('[data-day-nav="true"]');
+  assert.ok(strip);
+  await act(async () => {
+    strip!.dispatchEvent(
+      new dom.window.MouseEvent("pointerdown", {
+        clientX: 100,
+        clientY: 20,
+        bubbles: true,
+      }) as unknown as Event,
+    );
+    strip!.dispatchEvent(
+      new dom.window.MouseEvent("pointerup", {
+        clientX: 110,
+        clientY: 120,
+        bubbles: true,
+      }) as unknown as Event,
+    );
+  });
+  assert.match(container.textContent ?? "", /Hoje, segunda, 28 set\./);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("home rows reflect the browsed day", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+  assert.match(container.textContent ?? "", /17:51 - 17:56/);
+  await clickFirst(container, '[data-action="prev-day"]');
+  assert.doesNotMatch(container.textContent ?? "", /17:51 - 17:56/);
+  await act(async () => {
+    root.unmount();
+  });
+});

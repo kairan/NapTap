@@ -109,22 +109,19 @@ function sleepSun(start: Date): boolean {
   return hour >= 7 && hour <= 18;
 }
 
-function onHomeDay(entry: DaybookEntry, now: Date): boolean {
-  if (isOpen(entry)) return true;
-  if (isSameDay(entryStart(entry), now)) return true;
-  if (
-    (entry.kind === "sleep" || entry.kind === "breast") &&
-    entry.endedAt &&
-    isSameDay(new Date(entry.endedAt), now)
-  ) {
-    return true;
-  }
-  return false;
+function onDay(entry: DaybookEntry, day: Date, now: Date): boolean {
+  const dayStart = startOfDay(day);
+  const dayEnd = new Date(dayStart);
+  dayEnd.setDate(dayEnd.getDate() + 1);
+  return (
+    entryStart(entry).getTime() < dayEnd.getTime() &&
+    entryEndMs(entry, now) >= dayStart.getTime()
+  );
 }
 
-function formatTimeRange(start: Date, end: Date, now: Date, locale: Locale): string {
+function formatTimeRange(start: Date, end: Date, day: Date, locale: Locale): string {
   const endText = formatClock(end);
-  if (isSameDay(start, now)) return `${formatClock(start)} - ${endText}`;
+  if (isSameDay(start, day)) return `${formatClock(start)} - ${endText}`;
   return `${formatDayStamp(start, locale)}, ${formatClock(start)} - ${endText}`;
 }
 
@@ -133,7 +130,7 @@ function weekdayLabel(day: Date, locale: Locale): string {
   return labels[day.getDay()];
 }
 
-function parseDayKey(key: string): Date {
+export function parseDayKey(key: string): Date {
   const [year, month, day] = key.split("-").map(Number);
   return new Date(year, month - 1, day);
 }
@@ -303,8 +300,8 @@ export function circleLabel(
   return formatAgo(now.getTime() - entryEndMs(latest, now), locale);
 }
 
-export function dateLine(now: Date, locale: Locale): string {
-  return formatDateLine(now, locale);
+export function dateLine(day: Date, now: Date, locale: Locale): string {
+  return formatDateLine(day, now, locale);
 }
 
 export function predictionCopy(locale: Locale): { title: string; body: string } {
@@ -333,27 +330,29 @@ export function todayCounts(
 
 export function homeRows(
   entries: DaybookEntry[],
+  day: Date,
   now: Date,
   locale: Locale,
 ): HomeRow[] {
-  const visible = entries.filter((entry) => onHomeDay(entry, now));
+  const visible = entries.filter((entry) => onDay(entry, day, now));
   const openRows = visible
     .filter(isOpen)
     .sort((a, b) => entryStart(b).getTime() - entryStart(a).getTime())
-    .map((entry) => toHomeRow(entry, now, locale));
+    .map((entry) => toHomeRow(entry, day, now, locale));
   const completedRows = visible
     .filter((entry) => !isOpen(entry))
     .sort((a, b) => entryStart(b).getTime() - entryStart(a).getTime())
-    .map((entry) => toHomeRow(entry, now, locale));
+    .map((entry) => toHomeRow(entry, day, now, locale));
   return [...openRows, ...completedRows];
 }
 
 export function daySummary(
   entries: DaybookEntry[],
+  day: Date,
   now: Date,
   locale: Locale,
 ): SummaryLine[] {
-  const visible = entries.filter((entry) => onHomeDay(entry, now));
+  const visible = entries.filter((entry) => onDay(entry, day, now));
   return KIND_ORDER.flatMap((kind) => {
     const ofKind = visible.filter((entry) => entry.kind === kind);
     if (ofKind.length === 0) return [];
@@ -437,7 +436,7 @@ export function daySummary(
   });
 }
 
-function toHomeRow(entry: DaybookEntry, now: Date, locale: Locale): HomeRow {
+function toHomeRow(entry: DaybookEntry, day: Date, now: Date, locale: Locale): HomeRow {
   const start = entryStart(entry);
   if (entry.kind === "sleep") {
     const end = entry.endedAt ? new Date(entry.endedAt) : now;
@@ -446,7 +445,7 @@ function toHomeRow(entry: DaybookEntry, now: Date, locale: Locale): HomeRow {
       kind: entry.kind,
       open: entry.endedAt === null,
       timeLabel: entry.endedAt
-        ? formatTimeRange(start, end, now, locale)
+        ? formatTimeRange(start, end, day, locale)
         : formatClock(start),
       valueLabel: entry.endedAt
         ? formatDuration(end.getTime() - start.getTime(), locale)
@@ -462,7 +461,7 @@ function toHomeRow(entry: DaybookEntry, now: Date, locale: Locale): HomeRow {
       id: entry.id,
       kind: entry.kind,
       open: entry.endedAt === null,
-      timeLabel: end ? formatTimeRange(start, end, now, locale) : formatClock(start),
+      timeLabel: end ? formatTimeRange(start, end, day, locale) : formatClock(start),
       valueLabel: entry.endedAt
         ? breastSideLabel(entry, locale)
         : t(locale, "timer.inProgress"),
@@ -505,6 +504,37 @@ function toHomeRow(entry: DaybookEntry, now: Date, locale: Locale): HomeRow {
     sun: false,
     night: false,
   };
+}
+
+export function stripDay(
+  entries: DaybookEntry[],
+  day: Date,
+  now: Date,
+  locale: Locale,
+): StripDay {
+  return buildStripDay(dayKey(day), entries, now, locale);
+}
+
+export function shiftDay(key: string, delta: number): string {
+  const date = parseDayKey(key);
+  date.setDate(date.getDate() + delta);
+  return dayKey(date);
+}
+
+export function dayBounds(
+  entries: DaybookEntry[],
+  now: Date,
+): { first: string; last: string } {
+  const last = dayKey(now);
+  if (entries.length === 0) return { first: last, last };
+  let earliestMs = Infinity;
+  for (const entry of entries) {
+    const startMs = entryStart(entry).getTime();
+    if (startMs < earliestMs) earliestMs = startMs;
+  }
+  let first = dayKey(new Date(earliestMs));
+  if (first > last) first = last;
+  return { first, last };
 }
 
 export function timelineDays(

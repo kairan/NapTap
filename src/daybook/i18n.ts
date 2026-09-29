@@ -50,7 +50,13 @@ export type MessageKey =
   | "health.title"
   | "discard.title"
   | "discard.discard"
-  | "discard.save";
+  | "discard.save"
+  | "date.today"
+  | "date.yesterday"
+  | "day.previous"
+  | "day.next"
+  | "day.goToday"
+  | "day.strip";
 
 const PT: Record<MessageKey, string> = {
   "nav.home": "Início",
@@ -104,6 +110,12 @@ const PT: Record<MessageKey, string> = {
   "discard.title": "Alterações por guardar",
   "discard.discard": "Descartar",
   "discard.save": "Guardar",
+  "date.today": "Hoje",
+  "date.yesterday": "Ontem",
+  "day.previous": "Dia anterior",
+  "day.next": "Dia seguinte",
+  "day.goToday": "Ir para hoje",
+  "day.strip": "Dia",
 };
 
 const EN: Record<MessageKey, string> = {
@@ -158,6 +170,12 @@ const EN: Record<MessageKey, string> = {
   "discard.title": "Unsaved changes",
   "discard.discard": "Discard",
   "discard.save": "Save",
+  "date.today": "Today",
+  "date.yesterday": "Yesterday",
+  "day.previous": "Previous day",
+  "day.next": "Next day",
+  "day.goToday": "Go to today",
+  "day.strip": "Day",
 };
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
