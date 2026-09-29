@@ -21,18 +21,22 @@ import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
 import { t } from "./i18n.ts";
 import { activeSide } from "./log.ts";
-import type { ActivityKind, BreastEntry } from "./types.ts";
+import type { ActivityKind, BreastEntry, Locale } from "./types.ts";
 import {
   ageLine,
+  applyKindFilter,
   circleLabel,
   dateLine,
   dayBounds,
   daySummary,
+  filterStripDay,
   homeRows,
+  kindFilterActive,
   parseDayKey,
   predictionCopy,
   shiftDay,
   stripDay,
+  toggleKindFilter,
 } from "./view.ts";
 import { useDaybook } from "./store.tsx";
 
@@ -43,6 +47,14 @@ const CIRCLE_KINDS: ActivityKind[] = [
   "diaper",
   "health",
 ];
+
+function kindFilterLabel(locale: Locale, kind: ActivityKind) {
+  if (kind === "sleep") return t(locale, "sleep.title");
+  if (kind === "breast") return t(locale, "breast.title");
+  if (kind === "medicine") return t(locale, "medicine.title");
+  if (kind === "diaper") return t(locale, "diaper.title");
+  return t(locale, "health.title");
+}
 
 export function HomeScreen({
   onOpen,
@@ -60,7 +72,8 @@ export function HomeScreen({
   onEditBirth: () => void;
 }) {
   const { store, now } = useDaybook();
-  const [summaryOpen, setSummaryOpen] = useState(true);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [kindFilter, setKindFilter] = useState<ActivityKind[]>([]);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const locale = store.locale;
@@ -76,8 +89,14 @@ export function HomeScreen({
   const emptyAge = age === t(locale, "age.setBirthDate");
   const prediction = predictionCopy(locale);
   const summary = daySummary(entries, focusDate, nowDate, locale);
-  const rows = homeRows(entries, focusDate, nowDate, locale);
-  const strip = stripDay(entries, focusDate, nowDate, locale);
+  const rows = applyKindFilter(
+    homeRows(entries, focusDate, nowDate, locale),
+    kindFilter,
+  );
+  const strip = filterStripDay(
+    stripDay(entries, focusDate, nowDate, locale),
+    kindFilter,
+  );
   const nowMinute =
     (nowDate.getTime() - startOfDay(nowDate).getTime()) / 60_000;
 
@@ -235,21 +254,48 @@ export function HomeScreen({
           </button>
         ) : (
           <section className="rounded-xl border bg-card">
-            <button
-              type="button"
-              data-action="toggle-summary"
-              aria-expanded={summaryOpen}
-              className="flex w-full items-center justify-between px-3 py-3 text-left text-sm text-muted-foreground"
-              onClick={() => setSummaryOpen((open) => !open)}
-            >
-              <span>{age}</span>
-              <ChevronDown
-                className={`size-4 transition-transform duration-300 ${
-                  summaryOpen ? "rotate-180" : ""
-                }`}
-                aria-hidden="true"
-              />
-            </button>
+            <div className="flex items-center gap-2 px-3 py-2">
+              <div className="flex min-w-0 items-center gap-2">
+                {summary.map((line) => {
+                  const active = kindFilterActive(kindFilter, line.kind);
+                  return (
+                    <button
+                      key={line.kind}
+                      type="button"
+                      data-action="filter-kind"
+                      data-kind={line.kind}
+                      data-filter-place="header"
+                      aria-pressed={active}
+                      aria-label={kindFilterLabel(locale, line.kind)}
+                      className={`flex shrink-0 items-center gap-1 outline-none ${
+                        active ? "" : "opacity-40"
+                      }`}
+                      onClick={() =>
+                        setKindFilter((current) => toggleKindFilter(current, line.kind))
+                      }
+                    >
+                      <ActivityGlyph kind={line.kind} size="row" />
+                      <span className="tabular-nums text-sm">{line.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                data-action="toggle-summary"
+                aria-expanded={summaryOpen}
+                className="flex min-w-0 flex-1 items-center justify-between gap-2 py-1 text-left text-sm text-muted-foreground outline-none"
+                onClick={() => setSummaryOpen((open) => !open)}
+              >
+                <span className="min-w-0 truncate">{age}</span>
+                <ChevronDown
+                  className={`size-4 shrink-0 transition-transform duration-300 ${
+                    summaryOpen ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
             <div
               className="daybook-summary"
               style={{ gridTemplateRows: summaryOpen ? "1fr" : "0fr" }}
@@ -259,19 +305,41 @@ export function HomeScreen({
                 inert={summaryOpen ? undefined : true}
                 className="flex min-h-0 flex-col overflow-hidden"
               >
-                {summary.map((line) => (
-                  <li key={line.kind} className="flex items-center gap-3 px-3 py-2 text-sm">
-                    <ActivityGlyph kind={line.kind} size="row" />
-                    <span className="tabular-nums">{line.count}</span>
-                    {line.totalLabel ? <span>{line.totalLabel}</span> : null}
-                    {line.detailLabel ? (
-                      <span className="min-w-0 truncate text-muted-foreground">
-                        {line.detailLabel}
-                      </span>
-                    ) : null}
-                    <Check className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  </li>
-                ))}
+                {summary.map((line) => {
+                  const active = kindFilterActive(kindFilter, line.kind);
+                  return (
+                    <li key={line.kind}>
+                      <button
+                        type="button"
+                        data-action="filter-kind"
+                        data-kind={line.kind}
+                        aria-pressed={active}
+                        aria-label={kindFilterLabel(locale, line.kind)}
+                        className={`flex w-full items-center gap-3 px-3 py-2 text-sm text-left ${
+                          active ? "" : "opacity-40"
+                        }`}
+                        onClick={() =>
+                          setKindFilter((current) => toggleKindFilter(current, line.kind))
+                        }
+                      >
+                        <ActivityGlyph kind={line.kind} size="row" />
+                        <span className="tabular-nums">{line.count}</span>
+                        {line.totalLabel ? <span>{line.totalLabel}</span> : null}
+                        {line.detailLabel ? (
+                          <span className="min-w-0 truncate text-muted-foreground">
+                            {line.detailLabel}
+                          </span>
+                        ) : null}
+                        {active ? (
+                          <Check
+                            className="ml-auto size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </section>

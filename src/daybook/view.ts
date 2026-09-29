@@ -515,6 +515,39 @@ export function stripDay(
   return buildStripDay(dayKey(day), entries, now, locale);
 }
 
+export function toggleKindFilter(
+  selected: ActivityKind[],
+  kind: ActivityKind,
+): ActivityKind[] {
+  if (selected.length === 0) return [kind];
+  if (selected.includes(kind)) return selected.filter((k) => k !== kind);
+  return [...selected, kind];
+}
+
+export function kindFilterActive(
+  selected: ActivityKind[],
+  kind: ActivityKind,
+): boolean {
+  return selected.length === 0 || selected.includes(kind);
+}
+
+export function applyKindFilter<T extends { kind: ActivityKind }>(
+  items: T[],
+  selected: ActivityKind[],
+): T[] {
+  if (selected.length === 0) return items;
+  return items.filter((item) => selected.includes(item.kind));
+}
+
+export function filterStripDay(day: StripDay, selected: ActivityKind[]): StripDay {
+  if (selected.length === 0) return day;
+  return {
+    ...day,
+    bars: applyKindFilter(day.bars, selected),
+    marks: applyKindFilter(day.marks, selected),
+  };
+}
+
 export function shiftDay(key: string, delta: number): string {
   const date = parseDayKey(key);
   date.setDate(date.getDate() + delta);
@@ -544,9 +577,12 @@ export function timelineDays(
   pinnedDay: string | null,
   locale: Locale = "pt",
 ): StripDay[] {
+  const todayKey = dayKey(now);
+  const focusKey =
+    pinnedDay && pinnedDay <= todayKey ? pinnedDay : todayKey;
+  const focusMs = parseDayKey(focusKey).getTime();
   const keys = new Set<string>();
-  keys.add(dayKey(now));
-  if (pinnedDay) keys.add(pinnedDay);
+  keys.add(focusKey);
   for (const entry of entries) {
     keys.add(dayKey(entryStart(entry)));
     if (entry.kind === "sleep" || entry.kind === "breast") {
@@ -554,25 +590,14 @@ export function timelineDays(
       keys.add(dayKey(end));
     }
   }
-  const sortedKeys = [...keys].sort((a, b) => parseDayKey(b).getTime() - parseDayKey(a).getTime());
-  const todayKey = dayKey(now);
+  const sortedKeys = [...keys]
+    .filter((key) => parseDayKey(key).getTime() <= focusMs)
+    .sort((a, b) => parseDayKey(b).getTime() - parseDayKey(a).getTime());
+  const selected = filter === "all" ? [] : [filter];
   return sortedKeys
-    .map((key) => {
-      let day = buildStripDay(key, entries, now, locale);
-      if (filter !== "all") {
-        day = {
-          ...day,
-          bars: day.bars.filter((bar) => bar.kind === filter),
-          marks: day.marks.filter((mark) => mark.kind === filter),
-        };
-      }
-      return day;
-    })
+    .map((key) => filterStripDay(buildStripDay(key, entries, now, locale), selected))
     .filter(
       (day) =>
-        day.key === todayKey ||
-        day.key === pinnedDay ||
-        day.bars.length > 0 ||
-        day.marks.length > 0,
+        day.key === focusKey || day.bars.length > 0 || day.marks.length > 0,
     );
 }

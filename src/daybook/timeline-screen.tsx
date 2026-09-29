@@ -5,8 +5,13 @@ import { dayKey, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
 import { t } from "./i18n.ts";
-import type { ActivityKind } from "./types.ts";
-import { timelineDays } from "./view.ts";
+import type { ActivityKind, Locale } from "./types.ts";
+import {
+  dateLine,
+  dayBounds,
+  parseDayKey,
+  timelineDays,
+} from "./view.ts";
 import { useDaybook } from "./store.tsx";
 
 const FILTER_KINDS: ActivityKind[] = [
@@ -17,6 +22,14 @@ const FILTER_KINDS: ActivityKind[] = [
   "health",
 ];
 
+function kindFilterLabel(locale: Locale, kind: ActivityKind) {
+  if (kind === "sleep") return t(locale, "sleep.title");
+  if (kind === "breast") return t(locale, "breast.title");
+  if (kind === "medicine") return t(locale, "medicine.title");
+  if (kind === "diaper") return t(locale, "diaper.title");
+  return t(locale, "health.title");
+}
+
 export function TimelineScreen({
   filter,
   onFilter,
@@ -26,12 +39,13 @@ export function TimelineScreen({
   filter: ActivityKind | "all";
   onFilter: (filter: ActivityKind | "all") => void;
   pinnedDay: string | null;
-  onPickDay: (dayKey: string) => void;
+  onPickDay: (dayKey: string | null) => void;
 }) {
   const { store, now } = useDaybook();
   const locale = store.locale;
   const nowDate = new Date(now);
   const todayKey = dayKey(nowDate);
+  const bounds = dayBounds(store.entries, nowDate);
   const days = timelineDays(
     store.entries,
     nowDate,
@@ -44,6 +58,11 @@ export function TimelineScreen({
 
   function pickFilter(kind: ActivityKind) {
     onFilter(filter === kind ? "all" : kind);
+  }
+
+  function pickDay(value: string) {
+    if (!value || value === todayKey) onPickDay(null);
+    else onPickDay(value);
   }
 
   return (
@@ -63,19 +82,22 @@ export function TimelineScreen({
 
         <input
           type="date"
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+          data-action="timeline-day"
+          className="rounded-md border bg-background px-3 py-2 text-sm outline-none"
+          min={bounds.first}
+          max={bounds.last}
           value={pinnedDay ?? todayKey}
-          onChange={(event) => {
-            if (event.target.value) onPickDay(event.target.value);
-          }}
+          onChange={(event) => pickDay(event.target.value)}
         />
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 py-1">
           <button
             type="button"
-            className="flex size-9 items-center justify-center rounded-full border transition-transform duration-150 active:scale-95"
+            data-action="timeline-filter-clear"
+            className="flex size-9 items-center justify-center rounded-full border transition-transform duration-150 active:scale-95 outline-none"
             onClick={() => onFilter("all")}
             aria-label="Clear filter"
+            aria-pressed={filter === "all"}
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -83,7 +105,15 @@ export function TimelineScreen({
             <button
               key={kind}
               type="button"
-              className={`rounded-full transition-[box-shadow,transform] duration-200 active:scale-95 ${
+              data-action="timeline-filter"
+              data-kind={kind}
+              aria-label={kindFilterLabel(locale, kind)}
+              aria-pressed={filter === kind}
+              className={`rounded-full outline-none transition-[box-shadow,transform,opacity] duration-200 active:scale-95 ${
+                filter === "all" || filter === kind
+                  ? ""
+                  : "opacity-40"
+              } ${
                 filter === kind
                   ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
                   : ""
@@ -99,10 +129,13 @@ export function TimelineScreen({
           {days.map((day, index) => (
             <section
               key={day.key}
+              data-day={day.key}
               className="daybook-rise flex flex-col gap-1"
               style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
             >
-              <p className="text-sm font-medium capitalize">{day.weekday}</p>
+              <p className="text-sm font-medium">
+                {dateLine(parseDayKey(day.key), nowDate, locale)}
+              </p>
               <DayStrip
                 day={day}
                 showNow={day.key === todayKey}

@@ -32,11 +32,12 @@ import {
 import { DaybookShell } from "@/daybook/shell";
 import { emptyState } from "@/daybook/storage.ts";
 import { SleepScreen } from "@/daybook/sleep-screen";
+import { TimelineScreen } from "@/daybook/timeline-screen";
 import {
   DaybookTestProvider,
   type DaybookApi,
 } from "@/daybook/store.tsx";
-import type { DaybookState } from "@/daybook/types.ts";
+import type { ActivityKind, DaybookState } from "@/daybook/types.ts";
 
 const mondayMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
 
@@ -573,7 +574,7 @@ test("open sleep row opens that entry", async () => {
   });
 });
 
-test("home summary starts expanded and collapses the totals", async () => {
+test("home summary starts collapsed with header counts and expands the totals", async () => {
   const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
   const api = { ...makeApi(sampleState()).api, now };
   const { container, root } = await renderInteractive(
@@ -587,15 +588,134 @@ test("home summary starts expanded and collapses the totals", async () => {
     />,
     api,
   );
-  assert.match(container.textContent ?? "", /1h 4min/);
+  assert.equal(container.querySelector('[data-summary="open"]'), null);
+  const header = [
+    ...container.querySelectorAll('[data-filter-place="header"]'),
+  ];
+  assert.deepEqual(
+    header.map((button) => [
+      button.getAttribute("data-kind"),
+      button.textContent?.replace(/\s+/g, " ").trim(),
+    ]),
+    [
+      ["sleep", "5"],
+      ["breast", "8"],
+      ["medicine", "1"],
+    ],
+  );
   assert.match(container.textContent ?? "", /17:51 - 17:56/);
-  const toggle = container.querySelector('[data-action="toggle-summary"]');
-  assert.ok(toggle);
-  await act(async () => {
-    (toggle as HTMLElement).click();
-  });
+  await clickFirst(container, '[data-action="toggle-summary"]');
+  assert.equal(
+    container.querySelector('[data-summary="open"]') === null,
+    false,
+  );
+  assert.match(container.textContent ?? "", /1h 4min/);
+  await clickFirst(container, '[data-action="toggle-summary"]');
   assert.equal(container.querySelector('[data-summary="open"]'), null);
   assert.match(container.textContent ?? "", /17:51 - 17:56/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+async function renderSampleHome() {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  return renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onPauseBreast={() => undefined}
+      onResumeBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    api,
+  );
+}
+
+function filterPressed(container: ParentNode, kind: string): boolean {
+  const button = container.querySelector(
+    `[data-action="filter-kind"][data-kind="${kind}"]`,
+  );
+  assert.ok(button, `missing filter button: ${kind}`);
+  return button.getAttribute("aria-pressed") === "true";
+}
+
+function entryListText(container: ParentNode): string {
+  return [...container.querySelectorAll('[data-action="edit-entry"]')]
+    .map((row) => row.textContent ?? "")
+    .join("");
+}
+
+test("home summary kind filters narrow the entry list and strip", async () => {
+  const { container, root } = await renderSampleHome();
+  const rows = () => entryListText(container);
+
+  assert.equal(filterPressed(container, "sleep"), true);
+  assert.equal(filterPressed(container, "breast"), true);
+  assert.equal(filterPressed(container, "medicine"), true);
+  assert.match(rows(), /27 set\., 19:48 - 02:44/);
+  assert.match(rows(), /Vitamina D/);
+  assert.match(rows(), /17:51 - 17:56/);
+  assert.ok(container.querySelector(".daybook-strip-breast"));
+  assert.ok(container.querySelector(".daybook-strip-mark-medicine"));
+
+  await clickFirst(container, '[data-action="filter-kind"][data-kind="sleep"]');
+  assert.equal(filterPressed(container, "sleep"), true);
+  assert.equal(filterPressed(container, "breast"), false);
+  assert.equal(filterPressed(container, "medicine"), false);
+  assert.match(rows(), /27 set\., 19:48 - 02:44/);
+  assert.doesNotMatch(rows(), /Vitamina D/);
+  assert.doesNotMatch(rows(), /17:51 - 17:56/);
+  assert.equal(container.querySelector(".daybook-strip-breast"), null);
+  assert.equal(container.querySelector(".daybook-strip-mark-medicine"), null);
+
+  await clickFirst(container, '[data-action="filter-kind"][data-kind="medicine"]');
+  assert.equal(filterPressed(container, "sleep"), true);
+  assert.equal(filterPressed(container, "breast"), false);
+  assert.equal(filterPressed(container, "medicine"), true);
+  assert.match(rows(), /27 set\., 19:48 - 02:44/);
+  assert.match(rows(), /Vitamina D/);
+  assert.doesNotMatch(rows(), /17:51 - 17:56/);
+
+  await clickFirst(container, '[data-action="filter-kind"][data-kind="sleep"]');
+  assert.equal(filterPressed(container, "sleep"), false);
+  assert.equal(filterPressed(container, "breast"), false);
+  assert.equal(filterPressed(container, "medicine"), true);
+  assert.doesNotMatch(rows(), /27 set\., 19:48 - 02:44/);
+  assert.match(rows(), /Vitamina D/);
+
+  await clickFirst(container, '[data-action="filter-kind"][data-kind="medicine"]');
+  assert.equal(filterPressed(container, "sleep"), true);
+  assert.equal(filterPressed(container, "breast"), true);
+  assert.equal(filterPressed(container, "medicine"), true);
+  assert.match(rows(), /27 set\., 19:48 - 02:44/);
+  assert.match(rows(), /Vitamina D/);
+  assert.match(rows(), /17:51 - 17:56/);
+  assert.ok(container.querySelector(".daybook-strip-breast"));
+  assert.ok(container.querySelector(".daybook-strip-mark-medicine"));
+
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("home summary filter keeps applying after collapse", async () => {
+  const { container, root } = await renderSampleHome();
+  await clickFirst(container, '[data-action="filter-kind"][data-kind="sleep"]');
+  assert.doesNotMatch(entryListText(container), /Vitamina D/);
+  assert.equal(container.querySelector('[data-summary="open"]'), null);
+  await clickFirst(container, '[data-action="toggle-summary"]');
+  assert.equal(
+    container.querySelector('[data-summary="open"]') === null,
+    false,
+  );
+  assert.doesNotMatch(entryListText(container), /Vitamina D/);
+  await clickFirst(container, '[data-action="toggle-summary"]');
+  assert.equal(container.querySelector('[data-summary="open"]'), null);
+  assert.doesNotMatch(entryListText(container), /Vitamina D/);
+  assert.match(entryListText(container), /27 set\., 19:48 - 02:44/);
   await act(async () => {
     root.unmount();
   });
@@ -1068,6 +1188,76 @@ test("home rows reflect the browsed day", async () => {
   assert.match(container.textContent ?? "", /17:51 - 17:56/);
   await clickFirst(container, '[data-action="prev-day"]');
   assert.doesNotMatch(container.textContent ?? "", /17:51 - 17:56/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+function StatefulTimeline({
+  initialFilter = "all",
+  initialPinned = null,
+}: {
+  initialFilter?: ActivityKind | "all";
+  initialPinned?: string | null;
+}) {
+  const [filter, setFilter] = useState<ActivityKind | "all">(initialFilter);
+  const [pinnedDay, setPinnedDay] = useState<string | null>(initialPinned);
+  return (
+    <TimelineScreen
+      filter={filter}
+      onFilter={setFilter}
+      pinnedDay={pinnedDay}
+      onPickDay={setPinnedDay}
+    />
+  );
+}
+
+test("timeline date picker jumps to that day and hides later days", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <StatefulTimeline />,
+    api,
+  );
+  assert.ok(container.querySelector('[data-day="2026-09-28"]'));
+  const input = container.querySelector('[data-action="timeline-day"]');
+  assert.ok(input);
+  const propsKey = Object.keys(input).find((key) => key.startsWith("__reactProps"));
+  assert.ok(propsKey);
+  const props = reactProps(input)[propsKey];
+  await act(async () => {
+    props.onChange?.({ target: { value: "2026-08-26" } });
+  });
+  assert.equal(container.querySelector('[data-day="2026-09-28"]'), null);
+  assert.ok(container.querySelector('[data-day="2026-08-26"]'));
+  assert.match(container.textContent ?? "", /Quarta, 26 ago\./);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("timeline kind filter keeps only that kind on the strip", async () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0).getTime();
+  const api = { ...makeApi(sampleState()).api, now };
+  const { container, root } = await renderInteractive(
+    <StatefulTimeline />,
+    api,
+  );
+  assert.ok(container.querySelector(".daybook-strip-breast"));
+  assert.ok(container.querySelector(".daybook-strip-mark-medicine"));
+  await clickFirst(container, '[data-action="timeline-filter"][data-kind="sleep"]');
+  assert.equal(
+    container
+      .querySelector('[data-action="timeline-filter"][data-kind="sleep"]')
+      ?.getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.ok(container.querySelector(".daybook-strip-bar-sleep"));
+  assert.equal(container.querySelector(".daybook-strip-breast"), null);
+  assert.equal(container.querySelector(".daybook-strip-mark-medicine"), null);
+  await clickFirst(container, '[data-action="timeline-filter-clear"]');
+  assert.ok(container.querySelector(".daybook-strip-breast"));
+  assert.ok(container.querySelector(".daybook-strip-mark-medicine"));
   await act(async () => {
     root.unmount();
   });

@@ -13,16 +13,22 @@ import { emptyState } from "./storage.ts";
 import type { DaybookEntry } from "./types.ts";
 import {
   ageLine,
+  applyKindFilter,
   circleLabel,
   dateLine,
   dayBounds,
   daySummary,
+  filterStripDay,
   homeRows,
+  kindFilterActive,
   predictionCopy,
   shiftDay,
   stripDay,
   todayCounts,
   timelineDays,
+  toggleKindFilter,
+  type HomeRow,
+  type StripDay,
 } from "./view.ts";
 
 const monday = new Date(2026, 8, 28, 12, 0);
@@ -439,9 +445,20 @@ test("timelineDays label Monday 28 Sep 2026 with the weekday", () => {
   assert.equal(timelineDays([], monday, "all", null, "en")[0].weekday, "Monday");
 });
 
-test("timelineDays keep a pinned empty day", () => {
+test("timelineDays keep a pinned empty day at the top and omit later days", () => {
   const days = timelineDays([], monday, "all", "2026-09-20");
-  assert.equal(days.some((day) => day.key === "2026-09-20"), true);
+  assert.equal(days[0].key, "2026-09-20");
+  assert.equal(days.some((day) => day.key === "2026-09-28"), false);
+});
+
+test("timelineDays omit September days when August is pinned", () => {
+  const now = new Date(2026, 8, 28, 18, 9, 0);
+  const days = timelineDays(sampleState().entries, now, "all", "2026-08-26");
+  assert.equal(days[0].key, "2026-08-26");
+  assert.equal(
+    days.some((day) => day.key.startsWith("2026-09")),
+    false,
+  );
 });
 
 test("timelineDays extend an open sleep bar to now", () => {
@@ -576,6 +593,72 @@ test("dayBounds spans from the earliest entry to today", () => {
   const bounds = dayBounds(sampleState().entries, now);
   assert.equal(bounds.last, "2026-09-28");
   assert.equal(bounds.first, "2026-08-26");
+});
+
+test("empty selection plus toggle sleep selects only sleep", () => {
+  assert.deepEqual(toggleKindFilter([], "sleep"), ["sleep"]);
+});
+
+test("sleep selection plus toggle breast adds breast in order", () => {
+  assert.deepEqual(toggleKindFilter(["sleep"], "breast"), ["sleep", "breast"]);
+});
+
+test("sleep and breast selection plus toggle sleep removes sleep", () => {
+  assert.deepEqual(toggleKindFilter(["sleep", "breast"], "sleep"), ["breast"]);
+});
+
+test("breast selection plus toggle breast clears the selection", () => {
+  assert.deepEqual(toggleKindFilter(["breast"], "breast"), []);
+});
+
+test("kindFilterActive treats empty selection as all active", () => {
+  assert.equal(kindFilterActive([], "sleep"), true);
+  assert.equal(kindFilterActive(["breast"], "sleep"), false);
+  assert.equal(kindFilterActive(["breast"], "breast"), true);
+});
+
+test("applyKindFilter keeps all rows when selection is empty", () => {
+  const rows: HomeRow[] = [
+    {
+      id: "sleep-1",
+      kind: "sleep",
+      open: false,
+      timeLabel: "10:00 - 11:00",
+      valueLabel: "1h",
+      nameLabel: "",
+      sun: true,
+      night: false,
+    },
+    {
+      id: "medicine-1",
+      kind: "medicine",
+      open: false,
+      timeLabel: "13:53",
+      valueLabel: "2 gotas",
+      nameLabel: "Vitamina D",
+      sun: false,
+      night: false,
+    },
+  ];
+  assert.deepEqual(applyKindFilter(rows, []), rows);
+  assert.deepEqual(applyKindFilter(rows, ["sleep"]), [rows[0]]);
+});
+
+test("filterStripDay with medicine keeps only medicine marks", () => {
+  const day: StripDay = {
+    key: "2026-09-28",
+    weekday: "segunda",
+    bars: [{ kind: "sleep", startMinute: 0, endMinute: 120, open: false, icon: false }],
+    marks: [
+      { kind: "breast", minute: 300, endMinute: 310 },
+      { kind: "medicine", minute: 834, endMinute: null },
+    ],
+  };
+  const filtered = filterStripDay(day, ["medicine"]);
+  assert.deepEqual(filtered.bars, []);
+  assert.deepEqual(filtered.marks, [{ kind: "medicine", minute: 834, endMinute: null }]);
+  assert.equal(filtered.key, day.key);
+  assert.equal(filtered.weekday, day.weekday);
 });
 
 test("stripDay returns an empty strip for a day with no entries", () => {

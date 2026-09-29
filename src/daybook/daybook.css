@@ -184,6 +184,11 @@
   transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.daybook [data-action="toggle-summary"],
+.daybook [data-action="filter-kind"] {
+  outline: none;
+}
+
 @keyframes daybook-sheet-in {
   from {
     opacity: 0;
