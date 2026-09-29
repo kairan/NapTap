@@ -417,6 +417,7 @@ export function updateInstant(
   }
   if (draft.kind === "diaper") {
     if (!draft.condition) return state;
+    const condition = draft.condition;
     return {
       ...state,
       entries: state.entries.map((entry) =>
@@ -424,7 +425,7 @@ export function updateInstant(
           ? {
               ...entry,
               at: instantAt(draft.at, now),
-              condition: draft.condition,
+              condition,
               note: trimNote(draft.note),
             }
           : entry,

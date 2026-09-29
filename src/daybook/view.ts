@@ -353,7 +353,7 @@ export function daySummary(
   locale: Locale,
 ): SummaryLine[] {
   const visible = entries.filter((entry) => onDay(entry, day, now));
-  return KIND_ORDER.flatMap((kind) => {
+  return KIND_ORDER.flatMap((kind): SummaryLine[] => {
     const ofKind = visible.filter((entry) => entry.kind === kind);
     if (ofKind.length === 0) return [];
     if (kind === "sleep") {

@@ -88,6 +88,21 @@ async function renderInteractive(
   return { container, root };
 }
 
+function reactProps(
+  node: object,
+): Record<string, { onChange?: (event: { target: { value: string } }) => void }> {
+  return node as unknown as Record<
+    string,
+    { onChange?: (event: { target: { value: string } }) => void }
+  >;
+}
+
+function inputValue(node: Element): string {
+  return "value" in node && typeof (node as { value: unknown }).value === "string"
+    ? (node as { value: string }).value
+    : "";
+}
+
 function ReactiveSleep({ initial }: { initial: DaybookState }) {
   const storeRef = useRef(initial);
   const [store, setStore] = useState(initial);
@@ -163,12 +178,7 @@ test("sleep back with edited notes asks to discard or save", async () => {
   assert.ok(notes);
   const propsKey = Object.keys(notes).find((key) => key.startsWith("__reactProps"));
   assert.ok(propsKey);
-  const props = (
-    notes as Record<
-      string,
-      { onChange?: (event: { target: { value: string } }) => void }
-    >
-  )[propsKey];
+  const props = reactProps(notes)[propsKey];
   await act(async () => {
     props.onChange?.({ target: { value: "Teste" } });
   });
@@ -202,12 +212,7 @@ test("sleep discard leaves edits unsaved", async () => {
   assert.ok(notes);
   const propsKey = Object.keys(notes).find((key) => key.startsWith("__reactProps"));
   assert.ok(propsKey);
-  const props = (
-    notes as Record<
-      string,
-      { onChange?: (event: { target: { value: string } }) => void }
-    >
-  )[propsKey];
+  const props = reactProps(notes)[propsKey];
   await act(async () => {
     props.onChange?.({ target: { value: "Teste" } });
   });
@@ -530,7 +535,7 @@ test("tapping Vitamina D on home opens the medicine card", async () => {
   });
   assert.match(container.textContent ?? "", /Medicamentos/);
   const name = [...container.querySelectorAll("input")].find(
-    (input) => input instanceof dom.window.HTMLInputElement && input.value === "Vitamina D",
+    (input) => inputValue(input) === "Vitamina D",
   );
   assert.ok(name);
   await act(async () => {
@@ -642,8 +647,8 @@ test("Guardar on a finished sleep keeps the end when the field is unchanged", as
     api,
   );
   const endInput = container.querySelector("#sleep-end");
-  assert.ok(endInput instanceof dom.window.HTMLInputElement);
-  assert.equal(endInput.value, "2026-09-28T17:14");
+  assert.ok(endInput);
+  assert.equal(inputValue(endInput), "2026-09-28T17:14");
   const save = [...container.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === "Guardar",
   );
@@ -787,12 +792,7 @@ test("Guardar on a paused breast keeps a typed pause duration", async () => {
   assert.ok(pause);
   const propsKey = Object.keys(pause).find((key) => key.startsWith("__reactProps"));
   assert.ok(propsKey);
-  const props = (
-    pause as Record<
-      string,
-      { onChange?: (event: { target: { value: string } }) => void }
-    >
-  )[propsKey];
+  const props = reactProps(pause)[propsKey];
   await act(async () => {
     props.onChange?.({ target: { value: "00:02:00" } });
   });
