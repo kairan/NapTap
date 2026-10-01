@@ -117,7 +117,8 @@ test("circleLabel ends with the completed breast side letter", () => {
   const start = new Date(2026, 8, 27, 10, 0, 0);
   const end = new Date(2026, 8, 27, 10, 10, 0);
   let state = startSide(emptyState(), "right", start);
-  const breast = state.entries[0];
+  const breast = state.entries.find((entry) => entry.kind === "breast");
+  assert.ok(breast);
   state = pauseBreast(state, breast.id, end);
   state = saveTimed(state, breast.id, { note: "", startedAt: breast.startedAt }, end);
   const now = new Date(2026, 8, 28, 12, 0, 0);
@@ -131,7 +132,8 @@ test("circleLabel keeps an open paused breast instead of an older completed feed
   const oldStart = new Date(2026, 8, 27, 10, 0, 0);
   const oldEnd = new Date(2026, 8, 27, 10, 10, 0);
   let state = startSide(emptyState(), "right", oldStart);
-  const first = state.entries[0];
+  const first = state.entries.find((entry) => entry.kind === "breast");
+  assert.ok(first);
   state = pauseBreast(state, first.id, oldEnd);
   state = saveTimed(state, first.id, { note: "", startedAt: first.startedAt }, oldEnd);
   const openStart = new Date(2026, 8, 28, 11, 59, 16);
@@ -296,7 +298,8 @@ test("homeRows show a completed right-only breast session", () => {
   const start = new Date(2026, 8, 28, 10, 0, 0);
   const end = new Date(2026, 8, 28, 10, 7, 10);
   let state = startSide(emptyState(), "right", start);
-  const breast = state.entries[0];
+  const breast = state.entries.find((entry) => entry.kind === "breast");
+  assert.ok(breast);
   state = pauseBreast(state, breast.id, end);
   state = saveTimed(state, breast.id, { note: "", startedAt: breast.startedAt }, end);
   const row = homeRows(state.entries, end, end, "pt")[0];
@@ -415,7 +418,8 @@ test("timelineDays place breast diaper and health marks on the same local day", 
   const diaperAt = new Date(2026, 8, 28, 10, 0, 0);
   const healthAt = new Date(2026, 8, 28, 14, 0, 0);
   let state = startSide(emptyState(), "left", breastStart);
-  const breast = state.entries[0];
+  const breast = state.entries.find((entry) => entry.kind === "breast");
+  assert.ok(breast);
   state = pauseBreast(state, breast.id, breastEnd);
   state = saveTimed(state, breast.id, { note: "", startedAt: breast.startedAt }, breastEnd);
   state = createInstant(
