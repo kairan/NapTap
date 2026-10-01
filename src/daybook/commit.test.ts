@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { commitState } from "./commit.ts";
 import { emptyState } from "./storage.ts";
 import type { DaybookState } from "./types.ts";

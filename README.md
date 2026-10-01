@@ -19,4 +19,7 @@ Logs live in `localStorage` under the key `naptap.v1` on this origin. Clearing s
 
 - `npm run dev` — development server on port 43123
 - `npm run lint` — ESLint
+- `npm run typecheck` — TypeScript (`tsc --noEmit`)
+- `npm run test` — Vitest once
+- `npm run test:watch` — Vitest in watch mode
 - `npm run build` — production build

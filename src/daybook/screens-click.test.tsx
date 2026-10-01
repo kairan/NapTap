@@ -12,7 +12,7 @@ Object.assign(globalThis, {
   true;
 
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { act, useRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BreastScreen } from "@/daybook/breast-screen";
