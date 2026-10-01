@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import type { DaybookState } from "./types.ts";
 import {
   DAYBOOK_KEY,

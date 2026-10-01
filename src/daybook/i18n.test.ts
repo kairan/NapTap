@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { sideLetter, t } from "./i18n.ts";
 
 test("navigation labels exist in Portuguese and English", () => {
