@@ -1,19 +1,9 @@
 import type { NextConfig } from "next";
+import { daybookRedirects } from "./src/lib/daybook-redirects";
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return [
-      {
-        source: "/daybook",
-        destination: "/",
-        permanent: true,
-      },
-      {
-        source: "/daybook/:path*",
-        destination: "/",
-        permanent: true,
-      },
-    ];
+    return daybookRedirects;
   },
 };
 

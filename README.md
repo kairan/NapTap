@@ -5,7 +5,7 @@ NapTap hosts two local-first baby care UIs in one Next.js app:
 - **Daybook** at [`/`](http://localhost:43123/) — the default app (sleep, feeds, medicine, diaper, health, timeline).
 - **Legacy NapTap** at [`/legacy`](http://localhost:43123/legacy) — the earlier sleep/feed tracker. There is no in-app link from Daybook; open `/legacy` directly.
 
-`/daybook` permanently redirects to `/` (including any nested path under `/daybook`). Bookmarks that pointed at the old NapTap home (`/`) now open Daybook; use `/legacy` for the previous UI.
+All `/daybook…` URLs permanently redirect to `/` (any path after `/daybook` is dropped, not rewritten). Bookmarks that pointed at the old NapTap home (`/`) now open Daybook; use `/legacy` for the previous UI.
 
 ## Run locally
 

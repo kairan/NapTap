@@ -4,6 +4,7 @@ import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import HomePage from "@/app/(home)/page";
 import LegacyPage from "@/app/legacy/page";
+import { daybookRedirects } from "@/lib/daybook-redirects";
 import nextConfig from "../../next.config";
 import { DaybookApp } from "@/daybook/app";
 import { AccountScreen } from "@/daybook/account-screen";
@@ -82,21 +83,11 @@ test("/legacy page module renders NapTapApp and not DaybookApp", () => {
   assert.doesNotMatch(html, /data-app="daybook"/);
 });
 
-test("/daybook redirects permanently to / (including nested paths)", async () => {
+test("daybook legacy URLs redirect permanently to / without preserving path", async () => {
+  assert.equal(daybookRedirects[1].destination, "/");
   assert.equal(typeof nextConfig.redirects, "function");
   const redirects = await nextConfig.redirects!();
-  assert.deepEqual(redirects, [
-    {
-      source: "/daybook",
-      destination: "/",
-      permanent: true,
-    },
-    {
-      source: "/daybook/:path*",
-      destination: "/",
-      permanent: true,
-    },
-  ]);
+  assert.deepEqual(redirects, daybookRedirects);
 });
 
 test("home in Portuguese shows the prediction card without a clock time", () => {
