@@ -1,5 +1,5 @@
 import { DaybookApp } from "@/daybook/app";
 
-export default function DaybookPage() {
+export default function Home() {
   return <DaybookApp />;
 }

@@ -1,6 +1,6 @@
 import "@/daybook/daybook.css";
 
-export default function DaybookLayout({
+export default function HomeLayout({
   children,
 }: {
   children: React.ReactNode;

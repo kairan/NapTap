@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import DaybookPage from "@/app/daybook/page";
-import HomePage from "@/app/page";
+import HomePage from "@/app/(home)/page";
+import LegacyPage from "@/app/legacy/page";
 import { DaybookApp } from "@/daybook/app";
 import { AccountScreen } from "@/daybook/account-screen";
 import { babyInitial } from "@/daybook/baby-initial.ts";
@@ -68,15 +68,15 @@ test("babyInitial returns I for Isaac and null for blank names", () => {
   assert.equal(babyInitial("   "), null);
 });
 
-test("/daybook page module renders DaybookApp", () => {
-  assert.equal(childType(DaybookPage()), "DaybookApp");
+test("/ page module renders DaybookApp", () => {
+  assert.equal(childType(HomePage()), "DaybookApp");
   const html = renderToStaticMarkup(createElement(DaybookApp));
   assert.match(html, /daybook/);
 });
 
-test("/ page module renders NapTapApp and not DaybookApp", () => {
-  assert.equal(childType(HomePage()), "NapTapApp");
-  assert.notEqual(childType(HomePage()), "DaybookApp");
+test("/legacy page module renders NapTapApp and not DaybookApp", () => {
+  assert.equal(childType(LegacyPage()), "NapTapApp");
+  assert.notEqual(childType(LegacyPage()), "DaybookApp");
   const html = renderToStaticMarkup(createElement(NapTapApp));
   assert.doesNotMatch(html, /data-app="daybook"/);
 });
