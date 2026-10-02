@@ -1,6 +1,11 @@
 # NapTap
 
-NapTap is a baby sleep and feeding tracker for one child. Start and end sleep, breast, and bottle with one tap. Log a solid meal, and fix or remove anything in the log. Parents use it on a phone, often at night. There is no account and no cloud sync. The log stays in this browser’s local storage, so a refresh keeps it.
+NapTap hosts two local-first baby care UIs in one Next.js app:
+
+- **Daybook** at [`/`](http://localhost:43123/) — the default app (sleep, feeds, medicine, diaper, health, timeline).
+- **Legacy NapTap** at [`/legacy`](http://localhost:43123/legacy) — the earlier sleep/feed tracker. There is no in-app link from Daybook; open `/legacy` directly.
+
+`/daybook` permanently redirects to `/` (including any nested path under `/daybook`). Bookmarks that pointed at the old NapTap home (`/`) now open Daybook; use `/legacy` for the previous UI.
 
 ## Run locally
 
@@ -13,7 +18,12 @@ Open [http://localhost:43123](http://localhost:43123). The dev server listens on
 
 ## What’s stored
 
-Logs live in `localStorage` under the key `naptap.v1` on this origin. Clearing site data removes the history. A missing or unreadable save starts from an empty log instead of crashing.
+Each UI keeps its own `localStorage` key on this origin:
+
+- Daybook: `naptap.daybook.v1`
+- Legacy NapTap: `naptap.v1`
+
+Clearing site data removes both histories. A missing or unreadable save starts from an empty log instead of crashing.
 
 ## Scripts
 

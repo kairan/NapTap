@@ -695,8 +695,8 @@ T19 → T20 → T21 → T22
 
 ### T22: Serve the daybook route
 
-**What**: Add `/daybook` and confirm the page against the spec in the browser.
-**Where**: `src/app/daybook/page.tsx`
+**What**: Serve Daybook as the app home and confirm the page against the spec in the browser.
+**Where**: `src/app/(home)/page.tsx` (originally `src/app/daybook/page.tsx`; Daybook later moved to `/`, with `/daybook` redirecting permanently and legacy NapTap at `/legacy`)
 **Depends on**: T21
 **Reuses**: the pattern in `src/app/page.tsx`
 **Requirement**: DAYBOOK-01
@@ -708,7 +708,7 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [x] `/daybook` renders `DaybookApp`. `/` still renders `NapTapApp`
+- [x] `/` renders `DaybookApp`. `/legacy` renders `NapTapApp`. `/daybook` redirects to `/`
 - [x] First visit is Portuguese. Conta switches to English and a reload keeps English
 - [x] A sleep and a left-then-right feed can be started, stopped, and seen on the home and the timeline
 - [x] Medicine "Vitamina D" at 2 drops, a diaper, and a health title appear on the home
@@ -864,7 +864,7 @@ Verifier FAIL follow-up (validation.md Fix 1–3).
 - [x] Note counter `0/3000` and `3000/3000` with capped draft
 - [x] Baby initial `I` for Isaac; no letter for empty name
 - [x] `tsx` devDependency and `screens.test.tsx` gate
-- [x] `/daybook` renders DaybookApp; `/` renders NapTapApp not DaybookApp
+- [x] `/` renders DaybookApp; `/legacy` renders NapTapApp not DaybookApp; `/daybook` redirects to `/`
 - [x] Home PT prediction card strings without clock time
 - [x] Header Isaac + `I`; search and bell present; empty name has no initial
 - [x] Account shows only Português and English
