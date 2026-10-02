@@ -37,8 +37,10 @@ function fakeApi(overrides: Partial<DaybookApi> = {}): DaybookApi {
     ready: true,
     recovered: false,
     saveError: false,
+    showLegacyHint: false,
     store: emptyState(),
     commit: () => true,
+    dismissLegacyHint: () => undefined,
     ...overrides,
   };
 }
@@ -216,6 +218,15 @@ test("shell shows recovered and save-failed notices", () => {
     fakeApi({ saveError: true }),
   );
   assert.match(saveError, />Não foi possível guardar neste telemóvel\.</);
+});
+
+test("shell shows the legacy NapTap hint with a link to /legacy", () => {
+  const html = renderWithApi(
+    <DaybookShell />,
+    fakeApi({ showLegacyHint: true }),
+  );
+  assert.match(html, new RegExp(t("pt", "notice.legacyHint")));
+  assert.match(html, /href="\/legacy"/);
 });
 
 test("inert shell and home controls are marked without changing tabs", () => {
