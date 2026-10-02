@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NapTap — how Daybook can look</title>
+  <style>
+    :root {
+      --page: #e7e2d8;
+      --ink: #1c1916;
+      --ink-soft: #5c564e;
+      --rule: #d4cdc2;
+      --paper: #f6f3ee;
+      --recommend: #2c4a34;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--page);
+      color: var(--ink);
+      font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif;
+    }
+    button, input { font: inherit; }
+    svg { display: block; }
+    .sprite { position: absolute; width: 0; height: 0; }
+
+    .intro {
+      max-width: 40rem;
+      padding: 2.5rem 1.5rem 0.5rem;
+    }
+    h1 {
+      margin: 0 0 0.6rem;
+      font-size: 2rem;
+      font-weight: 560;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .lede { margin: 0; color: var(--ink-soft); }
+    .lede + .lede { margin-top: 0.75rem; }
+
+    .key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 0.9rem;
+      max-width: 52rem;
+      margin: 1.25rem 1.5rem 0;
+      padding: 0;
+      list-style: none;
+      color: var(--ink-soft);
+      font: 13px/1.3 ui-sans-serif, system-ui, sans-serif;
+    }
+    .key li { display: flex; align-items: center; gap: 0.35rem; }
+    .sw { width: 0.7rem; height: 0.7rem; border-radius: 2px; flex: none; }
+    .sw.sleep { background: #6fbf55; }
+    .sw.feed { background: #ff4fa8; }
+    .sw.med { background: #ff5a45; }
+    .sw.diaper { background: #5fd0ea; }
+    .sw.health { background: #f0a04a; }
+    .sw.now { background: #3aa0ff; }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      padding: 1.25rem 1.5rem 0.25rem;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: color-mix(in srgb, var(--page) 92%, transparent);
+    }
+    .filters label {
+      border: 1px solid var(--rule);
+      background: transparent;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 0.28rem 0.75rem;
+      font: 13px/1.2 ui-sans-serif, system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .filters input { position: absolute; opacity: 0; pointer-events: none; }
+    .filters input:focus-visible + label,
+    .filters label:hover { border-color: var(--ink); }
+    .filters input:checked + label {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .board {
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-start;
+      overflow-x: auto;
+      padding: 1rem 1.5rem 2rem;
+      scroll-snap-type: x mandatory;
+    }
+    .col {
+      flex: none;
+      width: 332px;
+      scroll-snap-align: start;
+    }
+    body:has(#f-night:checked) .col:not(.night),
+    body:has(#f-paper:checked) .col:not(.paper),
+    body:has(#f-live:checked) .col:not(.live),
+    body:has(#f-now:checked) .col:not(.now) {
+      opacity: 0.28;
+    }
+    .kicker {
+      margin: 0 0 0.2rem;
+      font: 12px/1.2 ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+    .col.night .kicker { color: var(--recommend); }
+    h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 560;
+      letter-spacing: -0.02em;
+    }
+    .glance {
+      min-height: 2.6rem;
+      margin: 0.35rem 0 0.75rem;
+      color: var(--ink-soft);
+      font-size: 0.95rem;
+    }
+
+    .device {
+      width: 312px;
+      height: 676px;
+      padding: 8px;
+      border-radius: 28px;
+      background: #161616;
+      border: 1px solid #000;
+    }
+    .screen {
+      position: relative;
+      height: 100%;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .screen * { font-family: inherit; }
+
+    .notes {
+      margin: 0.85rem 0 0;
+      padding: 0;
+      list-style: none;
+      font: 13.5px/1.4 ui-sans-serif, system-ui, sans-serif;
+      color: var(--ink);
+    }
+    .notes li {
+      margin: 0;
+      padding: 0.45rem 0;
+      border-top: 1px solid var(--rule);
+    }
+
+    .after {
+      max-width: 40rem;
+      padding: 0.5rem 1.5rem 3rem;
+    }
+    .after h2 { font-size: 1.5rem; margin-bottom: 0.6rem; }
+    .after p { margin: 0 0 0.8rem; color: var(--ink-soft); }
+    .after ol { margin: 0.2rem 0 0; padding-left: 1.2rem; color: var(--ink); }
+    .after li { margin: 0.45rem 0; }
+    .after li span { color: var(--ink-soft); }
+
+    /* shared bits */
+    .ico { width: 1rem; height: 1rem; }
+    .row-ico { width: 0.85rem; height: 0.85rem; }
+    .body { flex: 1; min-height: 0; overflow: hidden; }
+    .tabbar {
+      flex: none;
+      display: flex;
+      border-top: 1px solid transparent;
+    }
+    .tabbar span {
+      flex: 1;
+      text-align: center;
+      padding: 0.45rem 0.15rem 0.55rem;
+      font-size: 10px;
+      line-height: 1.15;
+    }
+
+    /* ——— current ——— */
+    .now-screen {
+      background: oklch(0.145 0.035 280);
+      color: oklch(0.96 0.012 95);
+    }
+    .now-screen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(1.2px 1.2px at 12% 18%, oklch(1 0 0 / 0.45), transparent),
+        radial-gradient(1px 1px at 28% 36%, oklch(1 0 0 / 0.28), transparent),
+        radial-gradient(1.3px 1.3px at 70% 14%, oklch(1 0 0 / 0.5), transparent),
+        radial-gradient(1px 1px at 84% 42%, oklch(1 0 0 / 0.22), transparent),
+        radial-gradient(ellipse 90% 36% at 50% -6%, oklch(0.4 0.06 280 / 0.5), transparent 70%);
+    }
+    .gbar, .now-body, .now-nav { position: relative; z-index: 1; }
+    .gbar {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.7rem 0.75rem;
+      background: oklch(0.62 0.14 145);
+      color: white;
+    }
+    .avatar {
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: oklch(1 0 0 / 0.2);
+      font-size: 12px;
+    }
+    .gbar .who { flex: 1; font-size: 14px; font-weight: 560; }
+    .gbar .tools { display: flex; gap: 0.55rem; }
+    .now-body { padding: 0.75rem 0.75rem 0; display: flex; flex-direction: column; gap: 0.65rem; }
+    .circles { display: flex; justify-content: space-between; }
+    .circles button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      border: 0;
+      background: none;
+      color: inherit;
+      padding: 0;
+    }
+    .bubble {
+      width: 2.15rem;
+      height: 2.15rem;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+    }
+    .bubble svg { width: 1.05rem; height: 1.05rem; }
+    .bubble.sleep { background: color-mix(in oklch, oklch(0.72 0.16 145) 26%, transparent); color: oklch(0.72 0.16 145); }
+    .bubble.feed { background: color-mix(in oklch, oklch(0.74 0.14 350) 26%, transparent); color: oklch(0.74 0.14 350); }
+    .bubble.med { background: color-mix(in oklch, oklch(0.64 0.2 25) 26%, transparent); color: oklch(0.64 0.2 25); }
+    .bubble.diaper { background: color-mix(in oklch, oklch(0.7 0.11 195) 26%, transparent); color: oklch(0.7 0.11 195); }
+    .bubble.health { background: color-mix(in oklch, oklch(0.72 0.12 40) 26%, transparent); color: oklch(0.72 0.12 40); }
+    .circles em { font-style: normal; font-size: 9px; color: oklch(0.72 0.03 280); max-width: 3.4rem; text-align: center; }
+    .date-row {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      color: oklch(0.72 0.03 280);
+      font-size: 13px;
+    }
+    .date-row b { flex: 1; font-weight: 450; }
+    .chip-ico { width: 0.9rem; height: 0.9rem; }
+
+    .strip {
+      position: relative;
+      margin: 0 -0.75rem;
+      height: 4.6rem;
+      background: #2a323b;
+      color: #9aa3ad;
+    }
+    .shade {
+      position: absolute;
+      top: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.38);
+    }
+    .hours, .lane { position: absolute; inset: 0; }
+    .hours span, .tick, .mark, .sbar, .fbar, .nowline {
+      position: absolute;
+      transform: translateX(-50%);
+    }
+    .hours span { top: 2px; font-size: 9px; line-height: 1; }
+    .hours .sunmoon { top: 1px; width: 11px; height: 11px; color: rgba(255,255,255,0.8); }
+    .tick {
+      top: 16px; bottom: 0;
+      width: 1px;
+      background: rgba(255,255,255,0.16);
+      transform: translateX(-50%);
+    }
+    .sbar {
+      bottom: 7px;
+      height: 1.35rem;
+      transform: none;
+      border: 1.5px solid #93e36e;
+      border-radius: 0.35rem;
+      background: color-mix(in srgb, #6fbf55 48%, #1e2a20);
+      color: #b6f08a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0.7rem;
+    }
+    .sbar svg { width: 14px; height: 10px; }
+    .fbar {
+      bottom: 7px;
+      height: 1.35rem;
+      transform: none;
+      border: 1.5px solid #ff4fa8;
+      border-radius: 999px;
+      background: color-mix(in srgb, #ff4d9a 18%, transparent);
+      min-width: 5px;
+    }
+    .fbar.open { background: transparent; border-style: dashed; }
+    .mark { top: 18px; }
+    .mark svg { width: 14px; height: 14px; }
+    .mark.med { color: #ff5a45; }
+    .mark.diaper { color: #5fd0ea; }
+    .mark.health { color: #f0a04a; }
+    .nowline {
+      top: 14px; bottom: 0;
+      width: 2px;
+      background: #3aa0ff;
+    }
+
+    .predict, .summary, .entry {
+      border: 1px solid oklch(1 0 0 / 10%);
+      background: oklch(0.21 0.032 280);
+      border-radius: 12px;
+    }
+    .predict { padding: 0.7rem 0.75rem; }
+    .predict strong { display: block; font-size: 14px; font-weight: 560; }
+    .predict span { display: block; margin-top: 0.15rem; font-size: 12px; color: oklch(0.72 0.03 280); }
+    .summary {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.5rem;
+      font-size: 12px;
+    }
+    .summary .counts { display: flex; gap: 0.35rem; align-items: center; }
+    .summary .counts b { font-weight: 500; font-variant-numeric: tabular-nums; }
+    .mini {
+      width: 1.15rem; height: 1.15rem; border-radius: 4px;
+      display: grid; place-items: center;
+    }
+    .mini svg { width: 0.7rem; height: 0.7rem; }
+    .summary .age {
+      flex: 1;
+      min-width: 0;
+      text-align: right;
+      color: oklch(0.72 0.03 280);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .entries { display: flex; flex-direction: column; gap: 0.4rem; }
+    .entry {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.45rem;
+      border-radius: 10px;
+    }
+    .entry .copy { flex: 1; min-width: 0; }
+    .entry .when { font-size: 13px; display: flex; align-items: center; gap: 0.25rem; }
+    .entry .meta { font-size: 12px; color: oklch(0.72 0.03 280); }
+    .ghost {
+      border: 1px solid oklch(1 0 0 / 18%);
+      background: transparent;
+      color: inherit;
+      border-radius: 6px;
+      font-size: 10px;
+      padding: 0.2rem 0.3rem;
+    }
+    .entry .tools { display: flex; gap: 0.15rem; color: oklch(0.72 0.03 280); }
+    .now-nav {
+      border-top-color: oklch(1 0 0 / 10%);
+      background: oklch(0.145 0.035 280);
+    }
+    .now-nav span { color: oklch(0.72 0.03 280); }
+    .now-nav .on { color: oklch(0.96 0.012 95); }
+
+    /* ——— night ledger ——— */
+    .night-screen {
+      background: #14181e;
+      color: #ece7df;
+    }
+    .night-top { padding: 0.85rem 0.9rem 0.35rem; display: flex; align-items: baseline; justify-content: space-between; }
+    .night-top .who { font-size: 17px; font-weight: 560; letter-spacing: -0.02em; }
+    .night-top .age { font-size: 12px; color: #9aa097; }
+    .night-date {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0 0.7rem 0.45rem;
+      color: #9aa097;
+      font-size: 13px;
+    }
+    .night-date b { flex: 1; font-weight: 500; color: #ece7df; }
+    .nstrip {
+      position: relative;
+      height: 6.1rem;
+      margin: 0 0.7rem;
+      border-top: 1px solid #2a3138;
+      border-bottom: 1px solid #2a3138;
+    }
+    .nband {
+      position: absolute;
+      top: 18px;
+      bottom: 4px;
+      background: #1c232c;
+    }
+    .nstrip .hours span { color: #7e877e; font-size: 9px; }
+    .nlane { position: absolute; left: 0; right: 0; }
+    .ndot {
+      position: absolute;
+      width: 7px; height: 7px;
+      border-radius: 99px;
+      transform: translate(-50%, -50%);
+    }
+    .nfeed {
+      position: absolute;
+      height: 7px;
+      transform: none;
+      border-radius: 99px;
+      background: #e0a0b4;
+      min-width: 4px;
+    }
+    .nfeed.open { background: transparent; box-shadow: inset 0 0 0 1.5px #e0a0b4; }
+    .nsleep {
+      position: absolute;
+      height: 16px;
+      transform: none;
+      border-radius: 4px;
+      background: #7dba86;
+      min-width: 6px;
+    }
+    .nnow {
+      position: absolute;
+      top: 14px; bottom: 4px;
+      width: 1.5px;
+      background: #f0d7a0;
+      transform: translateX(-50%);
+    }
+    .livebar {
+      margin: 0.7rem 0.7rem 0;
+      padding: 0.55rem 0.65rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #1e252c;
+      border-radius: 10px;
+    }
+    .livebar i {
+      width: 8px; height: 8px; border-radius: 99px; background: #e0a0b4; flex: none;
+    }
+    .livebar .copy { flex: 1; min-width: 0; }
+    .livebar strong { display: block; font-size: 13px; font-weight: 560; }
+    .livebar span { font-size: 12px; color: #9aa097; }
+    .livebar button {
+      border: 0;
+      background: #ece7df;
+      color: #14181e;
+      border-radius: 999px;
+      padding: 0.35rem 0.7rem;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .quiet-logs {
+      display: flex;
+      margin: 0.45rem 0.35rem 0;
+    }
+    .quiet-logs span {
+      flex: 1;
+      text-align: center;
+      font-size: 11px;
+      color: #c9c3b8;
+      padding: 0.35rem 0;
+    }
+    .quiet-logs span {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.18rem;
+    }
+    .nlist { margin: 0.35rem 0.7rem 0; }
+    .nlist li {
+      display: grid;
+      grid-template-columns: 2.7rem 1fr auto;
+      gap: 0.35rem;
+      align-items: center;
+      padding: 0.42rem 0;
+      border-top: 1px solid #2a3138;
+      font-size: 13px;
+      list-style: none;
+    }
+    .nlist { padding: 0; }
+    .nlist .t { color: #9aa097; font-variant-numeric: tabular-nums; font-size: 12px; }
+    .nlist .d { color: #9aa097; font-variant-numeric: tabular-nums; font-size: 12px; }
+    .night-nav { border-top-color: #2a3138; }
+    .night-nav span { font-size: 13px; color: #9aa097; padding-top: 0.7rem; }
+    .night-nav .on { color: #ece7df; }
+
+    /* ——— paper ——— */
+    .paper-screen {
+      background: #f7f1e7;
+      color: #241f1a;
+      font-family: "Iowan Old Style", Palatino, Georgia, serif;
+    }
+    .paper-screen .tabbar,
+    .paper-screen .plog,
+    .paper-screen .pleg,
+    .paper-screen .pstrip { font-family: ui-sans-serif, system-ui, sans-serif; }
+    .paper-top { padding: 0.9rem 1rem 0; }
+    .paper-top .who { margin: 0; font-size: 13px; letter-spacing: 0.01em; }
+    .paper-top .age { margin: 0.1rem 0 0; font-size: 12px; color: #74685c; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .paper-top h3 {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin: 0.7rem 0 0;
+      font: 560 1.55rem/1.05 "Iowan Old Style", Palatino, Georgia, serif;
+      letter-spacing: -0.02em;
+    }
+    .pstrip {
+      position: relative;
+      height: 4.4rem;
+      margin: 0.7rem 0.85rem 0;
+      background:
+        linear-gradient(#e4d9cb, #e4d9cb) 0 78% / 100% 1px no-repeat,
+        #fffaf3;
+      border: 1px solid #e4d9cb;
+    }
+    .pstrip .hours span { color: #8a7d70; }
+    .pband { position: absolute; top: 18px; bottom: 6px; background: #f3eee4; }
+    .psleep {
+      position: absolute;
+      bottom: 8px;
+      height: 14px;
+      transform: none;
+      background: #2f6a45;
+      border-radius: 1px;
+      min-width: 4px;
+    }
+    .pfeed {
+      position: absolute;
+      bottom: 8px;
+      height: 22px;
+      width: 2px;
+      transform: translateX(-50%);
+      background: #8d3d55;
+    }
+    .pdot {
+      position: absolute;
+      top: 18px;
+      width: 6px; height: 6px;
+      border-radius: 99px;
+      transform: translate(-50%, -50%);
+    }
+    .pnow {
+      position: absolute;
+      top: 12px; bottom: 0;
+      width: 1px;
+      background: #c4552a;
+      transform: translateX(-50%);
+    }
+    .pleg {
+      display: flex;
+      justify-content: space-between;
+      margin: 0.25rem 0.95rem 0;
+      color: #8a7d70;
+      font-size: 10px;
+    }
+    .ledger { margin: 0.55rem 0.85rem 0; padding: 0; }
+    .ledger li {
+      display: grid;
+      grid-template-columns: 5.4rem 1fr auto;
+      gap: 0.35rem;
+      padding: 0.48rem 0;
+      border-top: 1px solid #e4d9cb;
+      list-style: none;
+      font-size: 13px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .ledger .t { font-variant-numeric: tabular-nums; color: #74685c; }
+    .ledger .open { background: transparent; }
+    .ledger li.hot .kind { font-weight: 650; }
+    .padd {
+      margin: 0.7rem 0.85rem 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem;
+    }
+    .padd span {
+      border: 1px solid #e4d9cb;
+      background: #fffaf3;
+      padding: 0.4rem 0.5rem;
+      font-size: 12px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .paper-nav { border-top-color: #e4d9cb; background: #f7f1e7; }
+    .paper-nav span { font-size: 13px; color: #74685c; font-family: ui-sans-serif, system-ui, sans-serif; padding-top: 0.7rem; }
+    .paper-nav .on { color: #241f1a; }
+
+    /* ——— live ——— */
+    .live-screen { background: #101412; color: #f2f0ea; }
+    .live-top {
+      padding: 0.85rem 1rem 0;
+      font-size: 13px;
+      color: #8e988f;
+    }
+    .live-top b { color: #f2f0ea; font-weight: 560; }
+    .hero { padding: 0.85rem 1rem 0; }
+    .hero .k { margin: 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #8e988f; }
+    .hero .num {
+      margin: 0.15rem 0 0;
+      font-size: 3.4rem;
+      line-height: 0.95;
+      font-weight: 520;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero .num span {
+      margin-left: 0.3rem;
+      font-size: 1rem;
+      letter-spacing: 0;
+      font-weight: 500;
+      color: #8e988f;
+    }
+    .hero .sub { margin: 0.35rem 0 0; color: #8e988f; font-size: 14px; }
+    .stopwide {
+      display: block;
+      margin: 0.8rem 1rem 0;
+      border: 0;
+      background: #d7e27a;
+      color: #1a1c12;
+      border-radius: 999px;
+      padding: 0.7rem 1rem;
+      font-size: 15px;
+      font-weight: 650;
+      text-align: center;
+    }
+    .spark {
+      position: relative;
+      height: 2.2rem;
+      margin: 0.85rem 1rem 0;
+    }
+    .spark .base {
+      position: absolute;
+      left: 0; right: 0; bottom: 8px;
+      height: 1px;
+      background: #2a332c;
+    }
+    .spark .blk {
+      position: absolute;
+      bottom: 8px;
+      height: 10px;
+      background: #9bb89a;
+      transform: none;
+      border-radius: 1px;
+    }
+    .spark .fd {
+      position: absolute;
+      bottom: 8px;
+      width: 2px;
+      height: 16px;
+      background: #e0a0b4;
+      transform: translateX(-50%);
+    }
+    .spark .nw {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 1.5px;
+      background: #d7e27a;
+      transform: translateX(-50%);
+    }
+    .earlier { margin: 0.7rem 1rem 0; padding: 0; }
+    .earlier li {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      list-style: none;
+      font-size: 13px;
+      color: #8e988f;
+      padding: 0.28rem 0;
+    }
+    .earlier b { color: #f2f0ea; font-weight: 500; }
+    .thumb {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.3rem;
+      padding: 0.6rem 0.55rem 0.5rem;
+    }
+    .thumb span {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 0.35rem;
+      background: #1a201c;
+      border-radius: 10px;
+      font-size: 9px;
+      color: #f2f0ea;
+      text-align: center;
+    }
+    .live-nav { border-top-color: #2a332c; }
+    .live-nav span { font-size: 13px; color: #8e988f; padding-top: 0.65rem; }
+    .live-nav .on { color: #f2f0ea; }
+
+    .flow-intro {
+      max-width: 40rem;
+      padding: 0.4rem 1.5rem 0;
+    }
+    .flow-intro h2 { font-size: 1.5rem; margin: 0 0 0.35rem; }
+    .flow-intro p { margin: 0; color: var(--ink-soft); }
+    .create .col { width: 312px; }
+    .create .kicker { margin-bottom: 0.45rem; }
+
+    .logbar {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.85rem 0.85rem 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .logbar svg { width: 1.15rem; height: 1.15rem; flex: none; }
+    .logbar span { min-width: 0; }
+
+    .cur-log { background: #14171c; color: #fff; }
+    .idle {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 1.1rem 2rem;
+    }
+    .cur-mark {
+      width: 6.2rem;
+      height: 6.2rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.25);
+      display: grid;
+      place-items: center;
+      margin-bottom: 1rem;
+    }
+    .cur-mark svg { width: 2.6rem; height: 1.8rem; }
+    .cur-mark.med svg { width: 2rem; height: 2rem; }
+    .idle h3 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+      width: 100%;
+      margin-top: 1.4rem;
+    }
+    .pair span, .pill {
+      text-align: center;
+      border-radius: 999px;
+      padding: 0.75rem 0.4rem;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .pair .fill { background: #e8489a; color: #fff; }
+    .pair .line { border: 2px solid #e8489a; color: #fff; }
+    .pill {
+      margin-top: 1.5rem;
+      min-width: 9.5rem;
+      background: #73c44a;
+      color: #fff;
+    }
+    .med-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 0.8rem;
+    }
+    .med-top .cur-mark { margin-bottom: 0.7rem; }
+    .med-head {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 0 1rem;
+    }
+    .med-head h3 { margin: 0; font-size: 1.35rem; font-weight: 600; }
+    .med-head p { margin: 0.1rem 0 0; font-size: 13px; color: rgba(255,255,255,0.7); }
+    .x { color: rgba(255,255,255,0.7); font-size: 1.2rem; line-height: 1; }
+    .formcard {
+      margin: 0.75rem 0.8rem 0;
+      background: #242830;
+      border-radius: 16px;
+      padding: 0.1rem 0.75rem;
+    }
+    .frow {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 13px;
+      color: rgba(255,255,255,0.78);
+    }
+    .frow:last-child { border-bottom: 0; }
+    .frow b {
+      margin-left: auto;
+      color: #fff;
+      font-weight: 560;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .frow .box {
+      margin-left: auto;
+      width: 2rem;
+      text-align: center;
+      border-radius: 6px;
+      background: #1b1f26;
+      color: #fff;
+      padding: 0.15rem 0;
+      text-decoration: none;
+    }
+    .saveblue {
+      margin: 0.85rem 0.8rem 0;
+      background: #3b8fd4;
+      color: #fff;
+      text-align: center;
+      border-radius: 999px;
+      padding: 0.75rem;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .nhint { margin: 0.35rem 0.95rem 0; color: #9aa097; font-size: 13px; }
+    .nchoice {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 1.3rem 0.9rem 0;
+    }
+    .nchoice span {
+      background: #1e252c;
+      color: #ece7df;
+      border-radius: 12px;
+      padding: 0.95rem 0.8rem;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .nchoice span.go { background: #ece7df; color: #14181e; text-align: center; }
+    .nfields, .pfields { margin: 0.7rem 0.95rem 0; padding: 0; list-style: none; }
+    .nfields li, .pfields li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.72rem 0;
+      border-top: 1px solid #2a3138;
+      font-size: 14px;
+    }
+    .nfields .v { color: #9aa097; }
+    .chips { display: flex; gap: 0.3rem; }
+    .chips i {
+      font-style: normal;
+      font-size: 12px;
+      border-radius: 999px;
+      padding: 0.15rem 0.5rem;
+      border: 1px solid #3a4450;
+      color: #9aa097;
+    }
+    .chips i.on { background: #ece7df; color: #14181e; border-color: #ece7df; }
+    .nsave {
+      margin-top: auto;
+      margin-bottom: 1rem;
+      margin-left: 0.9rem;
+      margin-right: 0.9rem;
+      background: #ece7df;
+      color: #14181e;
+      text-align: center;
+      border-radius: 999px;
+      padding: 0.75rem;
+      font-weight: 650;
+    }
+
+    .pfields li { border-top-color: #e4d9cb; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .pchoice {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding: 1rem 1rem 0;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .pchoice span {
+      background: #fffaf3;
+      border: 1px solid #e4d9cb;
+      padding: 0.8rem 0.7rem;
+      font-size: 15px;
+    }
+    .psave {
+      margin: auto 1rem 1rem;
+      background: #241f1a;
+      color: #f7f1e7;
+      text-align: center;
+      padding: 0.75rem;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-weight: 600;
+    }
+    .paper-screen .chips i { border-color: #e4d9cb; color: #74685c; }
+    .paper-screen .chips i.on { background: #241f1a; color: #f7f1e7; border-color: #241f1a; }
+
+    .halves {
+      flex: 1;
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 0.4rem;
+      padding: 0.7rem 0.7rem 0.85rem;
+    }
+    .halves span {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 0.85rem;
+      border-radius: 14px;
+      background: #1a201c;
+      font-size: 1.35rem;
+      font-weight: 600;
+    }
+    .halves .act { width: 1.55rem; height: 1.55rem; }
+    .halves span.on { background: #d7e27a; color: #1a1c12; }
+    .bigstart {
+      margin: 1.4rem 0.9rem 0;
+      background: #d7e27a;
+      color: #1a1c12;
+      text-align: center;
+      border-radius: 999px;
+      padding: 1rem;
+      font-size: 1.15rem;
+      font-weight: 650;
+    }
+
+    .cur-mark { position: relative; }
+    .cur-mark.sm {
+      width: 4.5rem;
+      height: 4.5rem;
+      margin: 0.55rem auto 0.35rem;
+    }
+    .cur-mark.sm svg { width: 2rem; height: 1.4rem; }
+    .badge {
+      position: absolute;
+      right: -0.05rem;
+      bottom: -0.05rem;
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 99px;
+      background: #14171c;
+      display: grid;
+      place-items: center;
+    }
+    .cur-mark .badge svg { width: 0.85rem; height: 0.85rem; }
+    .runhead {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 0.15rem 0.85rem 0;
+    }
+    .runhead h3 { margin: 0; font-size: 1.28rem; font-weight: 600; letter-spacing: -0.02em; }
+    .runhead p { margin: 0.05rem 0 0; font-size: 12px; color: rgba(255,255,255,0.65); }
+    .runtools { display: flex; gap: 0.7rem; font-size: 1.05rem; color: rgba(255,255,255,0.8); }
+    .pair.run { margin-top: 0.65rem; }
+    .pair em {
+      display: block;
+      margin-top: 0.28rem;
+      text-align: center;
+      font-style: normal;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255,255,255,0.8);
+    }
+    .sq::before, .play::before {
+      content: "";
+      display: inline-block;
+      margin-right: 0.35rem;
+      vertical-align: 1px;
+    }
+    .sq::before {
+      width: 0.42rem;
+      height: 0.42rem;
+      background: #fff;
+      border-radius: 1px;
+    }
+    .play::before {
+      width: 0;
+      height: 0;
+      border-left: 0.38rem solid currentColor;
+      border-top: 0.26rem solid transparent;
+      border-bottom: 0.26rem solid transparent;
+    }
+    .frow b.plain { text-decoration: none; font-size: 1.05rem; }
+    .sleepstop {
+      margin: 0.65rem 1.4rem 0;
+      background: #73c44a;
+      color: #fff;
+      text-align: center;
+      border-radius: 999px;
+      padding: 0.7rem;
+      font-weight: 650;
+    }
+    .sidesecs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+      padding: 0.9rem 0.85rem 0;
+    }
+    .sidesecs b {
+      display: block;
+      font-size: 1.85rem;
+      font-weight: 560;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .sidesecs span {
+      display: flex;
+      align-items: center;
+      gap: 0.28rem;
+      margin: 0.1rem 0 0.5rem;
+      color: #9aa097;
+      font-size: 13px;
+    }
+    .sidesecs i {
+      display: block;
+      font-style: normal;
+      text-align: center;
+      border-radius: 999px;
+      padding: 0.45rem 0.3rem;
+      background: #1e252c;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .sidesecs i.go { background: #ece7df; color: #14181e; }
+    .paper-screen .sidesecs span { color: #74685c; }
+    .paper-screen .sidesecs i { background: #fffaf3; border: 1px solid #e4d9cb; color: #241f1a; }
+    .paper-screen .sidesecs i.go { background: #241f1a; color: #f7f1e7; border-color: #241f1a; }
+    .num.clock { font-size: 2.3rem; }
+
+    .act {
+      width: 0.95rem;
+      height: 0.95rem;
+      flex: none;
+      display: inline-block;
+    }
+    .kn { display: inline-flex; align-items: center; gap: 0.32rem; }
+    .tone-sleep { color: #7dba86; }
+    .tone-feed { color: #e0a0b4; }
+    .tone-med { color: #e08a78; }
+    .tone-diaper { color: #7ec4c8; }
+    .tone-health { color: #e2b56a; }
+    .paper-screen .tone-sleep { color: #2f6a45; }
+    .paper-screen .tone-feed { color: #8d3d55; }
+    .paper-screen .tone-med { color: #a33b32; }
+    .paper-screen .tone-diaper { color: #1f6f78; }
+    .paper-screen .tone-health { color: #8a5a12; }
+    .now-screen .tone-sleep { color: oklch(0.72 0.16 145); }
+    .now-screen .tone-feed { color: oklch(0.74 0.14 350); }
+    .now-screen .tone-med { color: oklch(0.64 0.2 25); }
+    .now-screen .tone-diaper { color: oklch(0.7 0.11 195); }
+    .now-screen .tone-health { color: oklch(0.72 0.12 40); }
+    .ledger .kind, .padd span, .earlier b, .nchoice span, .pchoice span, .logbar span, .hero .k {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+    }
+    .nchoice span, .pchoice span { width: 100%; }
+    .nchoice span.go { justify-content: center; }
+    .padd span { display: flex; }
+    .thumb span { align-items: center; justify-content: center; gap: 0.28rem; padding-bottom: 0; }
+    .thumb .act { width: 1.15rem; height: 1.15rem; }
+    .frow .act { width: 0.85rem; height: 0.85rem; color: rgba(255,255,255,0.55); }
+    .nmark, .pmark {
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      transform: translate(-50%, -50%);
+    }
+    .nmark { top: 26px; }
+    .pmark { top: 16px; }
+    .nsleep, .psleep { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .nsleep .act { width: 11px; height: 11px; color: #17331c; }
+    .psleep .act { width: 11px; height: 11px; color: #f4f7f2; }
+    .hero .k { text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true">
+    <defs>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M16 16.5 20 20.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24">
+        <path d="M6 16V10a6 6 0 1 1 12 0v6l1.2 2H4.8L6 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      </symbol>
+      <symbol id="i-left" viewBox="0 0 24 24">
+        <path d="M14.5 6.5 9 12l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-right" viewBox="0 0 24 24">
+        <path d="M9.5 6.5 15 12l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path d="M15 4.2A7.2 7.2 0 1 0 19.8 14 5.6 5.6 0 0 1 15 4.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-bed" viewBox="0 0 24 24">
+        <path d="M3 18V8M3 14h18v4M7 14v-2.2A2.2 2.2 0 0 1 9.2 9.6H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M12 7.5V12l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-breast" viewBox="0 0 48 32">
+        <path d="M16 8c-6 1-10 6-10 12 0 4 3 7 7 7h6c2 0 3-2 3-4M32 8c6 1 10 6 10 12 0 4-3 7-7 7h-6c-2 0-3-2-3-4M20 16c1.5 3 6.5 3 8 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24">
+        <path d="M12 18s-6.2-3.7-6.2-8A3.4 3.4 0 0 1 12 8a3.4 3.4 0 0 1 6.2 2c0 4.3-6.2 8-6.2 8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-pill" viewBox="0 0 24 24">
+        <rect x="3.5" y="8.2" width="17" height="7.6" rx="3.8" transform="rotate(-40 12 12)" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9.2 9.2 14.8 14.8" transform="rotate(-8 12 12)" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      </symbol>
+      <symbol id="i-drop" viewBox="0 0 24 24">
+        <path d="M12 4s5 5.2 5 9a5 5 0 0 1-10 0c0-3.8 5-9 5-9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-thermo" viewBox="0 0 24 24">
+        <path d="M10 13.2V5.8a2 2 0 1 1 4 0v7.4a3.6 3.6 0 1 1-4 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M12 11.5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24">
+        <path d="M6 16.5 4.5 19.5 8 18a8 8 0 1 0-2-1.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-down" viewBox="0 0 24 24">
+        <path d="M12 4.5v10M8 11l4 4 4-4M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-crib" viewBox="0 0 20 14">
+        <rect x="1.4" y="2.2" width="17.2" height="9.4" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M1.4 5.1h17.2M6.2 5.1v6.3M10 5.1v6.3M13.8 5.1v6.3" fill="none" stroke="currentColor" stroke-width="1.1"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="intro">
+    <h1>How Daybook can look</h1>
+    <p class="lede">The home screen is three interfaces at once. The page is a purple night sky, the header is a bright green bar, and the day sits in a separate slate chart. Search, the bell, comments, download, Statistics, and Development are on screen and do nothing.</p>
+    <p class="lede">These four phones show the same invented day, in the Portuguese UI. I would build the second one. The strip is already the useful part of Daybook. It should be the page. Below the home, the same four looks start a feed, a sleep, and a dose.</p>
+  </header>
+
+  <ul class="key">
+    <li><svg class="act tone-sleep"><use href="#i-bed"/></svg> Sleep 00:40–06:10 and nap 13:05–14:40</li>
+    <li><svg class="act tone-feed"><use href="#i-heart"/></svg> Feeds, including 13:22–13:38 during the nap, and one still open at 15:02</li>
+    <li><svg class="act tone-med"><use href="#i-pill"/></svg> Medicine 09:00</li>
+    <li><svg class="act tone-diaper"><use href="#i-drop"/></svg> Diapers 08:10, 12:30</li>
+    <li><svg class="act tone-health"><use href="#i-thermo"/></svg> Health 10:15</li>
+    <li><i class="sw now"></i> Now 15:10</li>
+  </ul>
+
+  <div class="filters">
+    <input type="radio" name="view" id="f-all" checked />
+    <label for="f-all">All four</label>
+    <input type="radio" name="view" id="f-now" />
+    <label for="f-now">Current</label>
+    <input type="radio" name="view" id="f-night" />
+    <label for="f-night">Night ledger</label>
+    <input type="radio" name="view" id="f-paper" />
+    <label for="f-paper">Daylight paper</label>
+    <input type="radio" name="view" id="f-live" />
+    <label for="f-live">Live status</label>
+  </div>
+
+  <div class="board">
+    <article class="col now" id="opt-now">
+      <p class="kicker">Now</p>
+      <h2>Current Daybook</h2>
+      <p class="glance">The green bar is the loudest thing on a night-sky page.</p>
+      <div class="device">
+        <div class="screen now-screen">
+          <header class="gbar">
+            <span class="avatar">L</span>
+            <span class="who">Lia</span>
+            <span class="tools">
+              <svg class="ico"><use href="#i-search"/></svg>
+              <svg class="ico"><use href="#i-bell"/></svg>
+            </span>
+          </header>
+          <div class="body now-body">
+            <div class="circles">
+              <button type="button"><span class="bubble sleep"><svg><use href="#i-bed"/></svg></span><em>há 30min</em></button>
+              <button type="button"><span class="bubble feed"><svg><use href="#i-heart"/></svg></span><em>8min (D)</em></button>
+              <button type="button"><span class="bubble med"><svg><use href="#i-pill"/></svg></span><em>há 6h</em></button>
+              <button type="button"><span class="bubble diaper"><svg><use href="#i-drop"/></svg></span><em>há 2h</em></button>
+              <button type="button"><span class="bubble health"><svg><use href="#i-thermo"/></svg></span><em>há 4h</em></button>
+            </div>
+            <div class="date-row">
+              <svg class="chip-ico"><use href="#i-left"/></svg>
+              <b>Hoje, sexta, 2 out.</b>
+              <svg class="chip-ico"><use href="#i-right"/></svg>
+            </div>
+            <div class="strip" aria-hidden="true">
+              <div class="shade" style="left:0;width:6.67%"></div>
+              <div class="shade" style="left:85.83%;right:0"></div>
+              <div class="hours">
+                <span style="left:8.33%">2</span>
+                <span style="left:16.67%">4</span>
+                <span style="left:25%">6</span>
+                <span style="left:33.33%">8</span>
+                <span style="left:41.67%">10</span>
+                <span style="left:50%">12</span>
+                <span style="left:58.33%">14</span>
+                <span style="left:66.67%">16</span>
+                <span style="left:75%">18</span>
+                <span style="left:83.33%">20</span>
+                <span style="left:91.67%">22</span>
+                <svg class="sunmoon" style="left:12.7%"><use href="#i-moon"/></svg>
+                <svg class="sunmoon" style="left:54.17%"><use href="#i-sun"/></svg>
+                <svg class="sunmoon" style="left:87.7%"><use href="#i-moon"/></svg>
+              </div>
+              <i class="tick" style="left:8.33%"></i>
+              <i class="tick" style="left:16.67%"></i>
+              <i class="tick" style="left:25%"></i>
+              <i class="tick" style="left:33.33%"></i>
+              <i class="tick" style="left:41.67%"></i>
+              <i class="tick" style="left:50%"></i>
+              <i class="tick" style="left:58.33%"></i>
+              <i class="tick" style="left:66.67%"></i>
+              <i class="tick" style="left:75%"></i>
+              <i class="tick" style="left:83.33%"></i>
+              <i class="tick" style="left:91.67%"></i>
+              <i class="sbar" style="left:2.78%;width:22.92%"><svg><use href="#i-crib"/></svg></i>
+              <i class="sbar" style="left:54.51%;width:6.6%"></i>
+              <i class="fbar" style="left:30.56%;width:1.94%"></i>
+              <i class="fbar" style="left:46.18%;width:1.18%"></i>
+              <i class="fbar" style="left:55.69%;width:1.11%"></i>
+              <i class="fbar open" style="left:62.64%;width:1.4%"></i>
+              <i class="mark diaper" style="left:34.03%"><svg><use href="#i-drop"/></svg></i>
+              <i class="mark med" style="left:37.5%"><svg><use href="#i-pill"/></svg></i>
+              <i class="mark health" style="left:42.71%"><svg><use href="#i-thermo"/></svg></i>
+              <i class="mark diaper" style="left:52.08%"><svg><use href="#i-drop"/></svg></i>
+              <i class="nowline" style="left:63.19%"></i>
+            </div>
+            <section class="predict">
+              <strong>Previsões de sono</strong>
+              <span>A hora da soneca segue a idade do bebé.</span>
+            </section>
+            <div class="summary">
+              <div class="counts">
+                <span class="mini sleep"><svg><use href="#i-bed"/></svg></span><b>2</b>
+                <span class="mini feed"><svg><use href="#i-heart"/></svg></span><b>4</b>
+                <span class="mini med"><svg><use href="#i-pill"/></svg></span><b>1</b>
+                <span class="mini diaper"><svg><use href="#i-drop"/></svg></span><b>2</b>
+                <span class="mini health"><svg><use href="#i-thermo"/></svg></span><b>1</b>
+              </div>
+              <span class="age">Idade: 4m 3d (Sem. 18)</span>
+            </div>
+            <ul class="entries">
+              <li class="entry">
+                <span class="mini feed"><svg><use href="#i-heart"/></svg></span>
+                <div class="copy">
+                  <div class="when">15:02</div>
+                  <div class="meta">Em curso</div>
+                </div>
+                <button class="ghost" type="button">Parar</button>
+                <button class="ghost" type="button">Retomar</button>
+                <span class="tools"><svg class="row-ico"><use href="#i-chat"/></svg><svg class="row-ico"><use href="#i-down"/></svg></span>
+              </li>
+              <li class="entry">
+                <span class="mini sleep"><svg><use href="#i-bed"/></svg></span>
+                <div class="copy">
+                  <div class="when">13:05 - 14:40 <svg class="row-ico"><use href="#i-sun"/></svg></div>
+                  <div class="meta">1h 35min</div>
+                </div>
+                <span class="tools"><svg class="row-ico"><use href="#i-chat"/></svg><svg class="row-ico"><use href="#i-down"/></svg></span>
+              </li>
+              <li class="entry">
+                <span class="mini feed"><svg><use href="#i-heart"/></svg></span>
+                <div class="copy">
+                  <div class="when">13:22 - 13:38</div>
+                  <div class="meta">Direita: 16min</div>
+                </div>
+                <span class="tools"><svg class="row-ico"><use href="#i-chat"/></svg><svg class="row-ico"><use href="#i-down"/></svg></span>
+              </li>
+            </ul>
+          </div>
+          <nav class="tabbar now-nav">
+            <span class="on">Início</span>
+            <span>Estatísticas</span>
+            <span>Linha de tempo</span>
+            <span>Desenvolvimento</span>
+            <span>Conta</span>
+          </nav>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Purple sky, green header, and slate strip are three palettes.</li>
+        <li>The 13:22 feed is drawn on the same line as the nap, so they cover each other.</li>
+        <li>The two feed buttons do not say which side. Left is “Retomar”, right is “Parar”, only by position.</li>
+        <li>“Previsões de sono” is a fixed sentence. It takes a card and names no time.</li>
+      </ul>
+    </article>
+
+    <article class="col night" id="opt-night">
+      <p class="kicker">A · I would build this</p>
+      <h2>Night ledger</h2>
+      <p class="glance">One dark surface. The day is the first thing you read.</p>
+      <div class="device">
+        <div class="screen night-screen">
+          <div class="night-top">
+            <span class="who">Lia</span>
+            <span class="age">4m 3d</span>
+          </div>
+          <div class="night-date">
+            <svg class="chip-ico"><use href="#i-left"/></svg>
+            <b>Hoje, sexta, 2 out.</b>
+            <svg class="chip-ico"><use href="#i-right"/></svg>
+          </div>
+          <div class="nstrip" aria-hidden="true">
+            <div class="nband" style="left:0;width:25%"></div>
+            <div class="nband" style="left:83.33%;right:0"></div>
+            <div class="hours">
+              <span style="left:0.5%;transform:none">0</span>
+              <span style="left:25%">6</span>
+              <span style="left:50%">12</span>
+              <span style="left:75%">18</span>
+              <span style="left:99%;transform:translateX(-100%)">24</span>
+            </div>
+            <svg class="nmark tone-diaper" style="left:34.03%"><use href="#i-drop"/></svg>
+            <svg class="nmark tone-med" style="left:37.5%"><use href="#i-pill"/></svg>
+            <svg class="nmark tone-health" style="left:42.71%"><use href="#i-thermo"/></svg>
+            <svg class="nmark tone-diaper" style="left:52.08%"><use href="#i-drop"/></svg>
+            <i class="nfeed" style="left:30.56%;width:1.94%;top:40px"></i>
+            <i class="nfeed" style="left:46.18%;width:1.18%;top:40px"></i>
+            <i class="nfeed" style="left:55.69%;width:1.11%;top:40px"></i>
+            <i class="nfeed open" style="left:62.64%;width:1.6%;top:40px"></i>
+            <i class="nsleep" style="left:2.78%;width:22.92%;bottom:8px"><svg class="act"><use href="#i-bed"/></svg></i>
+            <i class="nsleep" style="left:54.51%;width:6.6%;bottom:8px"></i>
+            <i class="nnow" style="left:63.19%"></i>
+          </div>
+          <div class="livebar">
+            <svg class="act tone-feed"><use href="#i-heart"/></svg>
+            <div class="copy">
+              <strong>Mama · direita</strong>
+              <span>desde 15:02 · 8 min</span>
+            </div>
+            <button type="button">Parar</button>
+          </div>
+          <div class="quiet-logs">
+            <span class="tone-sleep"><svg class="act"><use href="#i-bed"/></svg>Sono</span>
+            <span class="tone-feed"><svg class="act"><use href="#i-heart"/></svg>Mama</span>
+            <span class="tone-med"><svg class="act"><use href="#i-pill"/></svg>Remédio</span>
+            <span class="tone-diaper"><svg class="act"><use href="#i-drop"/></svg>Fralda</span>
+            <span class="tone-health"><svg class="act"><use href="#i-thermo"/></svg>Saúde</span>
+          </div>
+          <ul class="nlist">
+            <li><span class="t">13:05</span><span class="kn"><svg class="act tone-sleep"><use href="#i-bed"/></svg>Sesta</span><span class="d">1h 35min</span></li>
+            <li><span class="t">13:22</span><span class="kn"><svg class="act tone-feed"><use href="#i-heart"/></svg>Mama</span><span class="d">16min</span></li>
+            <li><span class="t">12:30</span><span class="kn"><svg class="act tone-diaper"><use href="#i-drop"/></svg>Fralda</span><span class="d"></span></li>
+            <li><span class="t">11:05</span><span class="kn"><svg class="act tone-feed"><use href="#i-heart"/></svg>Mama</span><span class="d">17min</span></li>
+            <li><span class="t">10:15</span><span class="kn"><svg class="act tone-health"><use href="#i-thermo"/></svg>Saúde</span><span class="d"></span></li>
+            <li><span class="t">09:00</span><span class="kn"><svg class="act tone-med"><use href="#i-pill"/></svg>Remédio</span><span class="d"></span></li>
+            <li><span class="t">00:40</span><span class="kn"><svg class="act tone-sleep"><use href="#i-bed"/></svg>Noite</span><span class="d">5h 30min</span></li>
+          </ul>
+          <nav class="tabbar night-nav">
+            <span class="on">Início</span>
+            <span>Dia</span>
+            <span>Conta</span>
+          </nav>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Sleep sits on the bottom lane. Feeds sit above it, so 13:22 is visible on top of the nap.</li>
+        <li>Night shading is 20:00–06:00, the dark hours, instead of a narrow wedge at the edges.</li>
+        <li>The open feed is one bar: side, clock, duration, stop. Side switches stay on the logger.</li>
+        <li>The bar is the three screens that exist. Statistics and Development wait until they work.</li>
+      </ul>
+    </article>
+
+    <article class="col paper" id="opt-paper">
+      <p class="kicker">B</p>
+      <h2>Daylight paper</h2>
+      <p class="glance">A page someone else can read in a bright room.</p>
+      <div class="device">
+        <div class="screen paper-screen">
+          <div class="body">
+            <header class="paper-top">
+              <p class="who">Lia</p>
+              <p class="age">4 meses · 3 dias</p>
+              <h3>Sexta, 2 de outubro</h3>
+            </header>
+            <div class="pstrip" aria-hidden="true">
+              <div class="pband" style="left:0;width:25%"></div>
+              <div class="pband" style="left:83.33%;right:0"></div>
+              <i class="psleep" style="left:2.78%;width:22.92%"><svg class="act"><use href="#i-bed"/></svg></i>
+              <i class="psleep" style="left:54.51%;width:6.6%"></i>
+              <i class="pfeed" style="left:30.56%"></i>
+              <i class="pfeed" style="left:46.18%"></i>
+              <i class="pfeed" style="left:55.69%"></i>
+              <i class="pfeed" style="left:62.64%"></i>
+              <svg class="pmark tone-diaper" style="left:34.03%"><use href="#i-drop"/></svg>
+              <svg class="pmark tone-med" style="left:37.5%"><use href="#i-pill"/></svg>
+              <svg class="pmark tone-health" style="left:42.71%"><use href="#i-thermo"/></svg>
+              <svg class="pmark tone-diaper" style="left:52.08%"><use href="#i-drop"/></svg>
+              <i class="pnow" style="left:63.19%"></i>
+            </div>
+            <div class="pleg"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+            <ul class="ledger">
+              <li class="hot"><span class="t">15:02</span><span class="kind"><svg class="act tone-feed"><use href="#i-heart"/></svg>Mama · direita</span><span>8 min</span></li>
+              <li><span class="t">13:05</span><span class="kind"><svg class="act tone-sleep"><use href="#i-bed"/></svg>Sesta</span><span>1h 35min</span></li>
+              <li><span class="t">13:22</span><span class="kind"><svg class="act tone-feed"><use href="#i-heart"/></svg>Mama</span><span>16min</span></li>
+              <li><span class="t">12:30</span><span class="kind"><svg class="act tone-diaper"><use href="#i-drop"/></svg>Fralda</span><span></span></li>
+              <li><span class="t">11:05</span><span class="kind"><svg class="act tone-feed"><use href="#i-heart"/></svg>Mama</span><span>17min</span></li>
+              <li><span class="t">10:15</span><span class="kind"><svg class="act tone-health"><use href="#i-thermo"/></svg>Saúde</span><span></span></li>
+              <li><span class="t">09:00</span><span class="kind"><svg class="act tone-med"><use href="#i-pill"/></svg>Remédio</span><span></span></li>
+              <li><span class="t">00:40</span><span class="kind"><svg class="act tone-sleep"><use href="#i-bed"/></svg>Noite</span><span>5h 30min</span></li>
+            </ul>
+            <div class="padd">
+              <span><svg class="act tone-sleep"><use href="#i-bed"/></svg>Sono</span>
+              <span><svg class="act tone-feed"><use href="#i-heart"/></svg>Mama</span>
+              <span><svg class="act tone-diaper"><use href="#i-drop"/></svg>Fralda</span>
+              <span><svg class="act tone-med"><use href="#i-pill"/></svg>Remédio</span>
+              <span><svg class="act tone-health"><use href="#i-thermo"/></svg>Saúde</span>
+            </div>
+          </div>
+          <nav class="tabbar paper-nav">
+            <span class="on">Início</span>
+            <span>Dia</span>
+            <span>Conta</span>
+          </nav>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>The date is the title. The strip is a ruled line on the same paper, not a dark widget.</li>
+        <li>The open feed is the first line of the ledger, in the same type as the rest of the day.</li>
+        <li>Logging is “add a line”, under the record, for someone holding the phone in daylight.</li>
+        <li>At 03:00 this page is the bright one. It wants a night twin, or it stays a daytime face.</li>
+      </ul>
+    </article>
+
+    <article class="col live" id="opt-live">
+      <p class="kicker">C</p>
+      <h2>Live status</h2>
+      <p class="glance">Whatever is running owns the screen.</p>
+      <div class="device">
+        <div class="screen live-screen">
+          <div class="live-top"><b>Lia</b> · 4m 3d</div>
+          <div class="hero">
+            <p class="k"><svg class="act tone-feed"><use href="#i-heart"/></svg>Mama · direita</p>
+            <p class="num">8<span>min</span></p>
+            <p class="sub">desde 15:02</p>
+          </div>
+          <div class="stopwide">Parar</div>
+          <div class="spark" aria-hidden="true">
+            <i class="base"></i>
+            <i class="blk" style="left:2.78%;width:22.92%"></i>
+            <i class="blk" style="left:54.51%;width:6.6%"></i>
+            <i class="fd" style="left:30.56%"></i>
+            <i class="fd" style="left:46.18%"></i>
+            <i class="fd" style="left:55.69%"></i>
+            <i class="fd" style="left:62.64%"></i>
+            <i class="nw" style="left:63.19%"></i>
+          </div>
+          <ul class="earlier">
+            <li><b><svg class="act tone-sleep"><use href="#i-bed"/></svg>Sesta</b><span>13:05 · 1h 35min</span></li>
+            <li><b><svg class="act tone-feed"><use href="#i-heart"/></svg>Mama</b><span>13:22 · 16min</span></li>
+            <li><b><svg class="act tone-diaper"><use href="#i-drop"/></svg>Fralda</b><span>12:30</span></li>
+          </ul>
+          <div class="thumb">
+            <span><svg class="act tone-sleep"><use href="#i-bed"/></svg>Sono</span>
+            <span><svg class="act tone-feed"><use href="#i-heart"/></svg>Mama</span>
+            <span><svg class="act tone-med"><use href="#i-pill"/></svg>Remédio</span>
+            <span><svg class="act tone-diaper"><use href="#i-drop"/></svg>Fralda</span>
+            <span><svg class="act tone-health"><use href="#i-thermo"/></svg>Saúde</span>
+          </div>
+          <nav class="tabbar live-nav">
+            <span class="on">Início</span>
+            <span>Dia</span>
+            <span>Conta</span>
+          </nav>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Open the app and the only large type is the running feed. Stop is a full-width thumb target.</li>
+        <li>The day is a sparkline. Reading it means opening Dia, which keeps the full strip.</li>
+        <li>The five logs sit in the thumb zone, above the bar, for one-handed use.</li>
+        <li>On a quiet afternoon, with nothing running, this screen has to fall back to the ledger or it looks empty.</li>
+      </ul>
+    </article>
+  </div>
+
+  <section class="flow-intro">
+    <h2>Starting a feed</h2>
+    <p>Nothing is running yet. Today this screen is a green bar, a large mark, and two pills labeled (E) Iniciar and (D) Iniciar. The other three name the side in full. One tap starts that side.</p>
+  </section>
+  <div class="board create">
+    <article class="col now">
+      <p class="kicker">Now</p>
+      <div class="device"><div class="screen cur-log">
+        <header class="gbar">
+          <svg class="ico"><use href="#i-left"/></svg>
+          <span class="avatar">L</span>
+          <span class="who">Lia</span>
+        </header>
+        <div class="idle">
+          <div class="cur-mark" style="color:#f062b0"><svg><use href="#i-breast"/></svg></div>
+          <h3>Amamentação</h3>
+          <div class="pair">
+            <span class="fill">(E) Iniciar</span>
+            <span class="line">(D) Iniciar</span>
+          </div>
+        </div>
+      </div></div>
+    </article>
+    <article class="col night">
+      <p class="kicker">Night ledger</p>
+      <div class="device"><div class="screen night-screen">
+        <div class="logbar"><svg><use href="#i-left"/></svg><span><svg class="act tone-feed"><use href="#i-breast"/></svg>Amamentação</span></div>
+        <p class="nhint">Lia · agora, 15:10</p>
+        <div class="nchoice">
+          <span><svg class="act tone-feed"><use href="#i-breast"/></svg>Esquerdo</span>
+          <span class="go"><svg class="act tone-feed"><use href="#i-breast"/></svg>Direito</span>
+        </div>
+        <p class="nhint">A última mama foi o direito.</p>
+      </div></div>
+    </article>
+    <article class="col paper">
+      <p class="kicker">Daylight paper</p>
+      <div class="device"><div class="screen paper-screen">
+        <header class="paper-top">
+          <p class="who">Lia</p>
+          <p class="age">agora, 15:10</p>
+          <h3><svg class="act tone-feed" style="width:1.2rem;height:1.2rem"><use href="#i-breast"/></svg> Amamentação</h3>
+        </header>
+        <div class="pchoice">
+          <span><svg class="act tone-feed"><use href="#i-breast"/></svg>Esquerdo</span>
+          <span><svg class="act tone-feed"><use href="#i-breast"/></svg>Direito</span>
+        </div>
+        <p class="nhint" style="color:#74685c">A última mama foi o direito.</p>
+      </div></div>
+    </article>
+    <article class="col live">
+      <p class="kicker">Live status</p>
+      <div class="device"><div class="screen live-screen">
+        <div class="logbar"><svg><use href="#i-left"/></svg><span><svg class="act tone-feed"><use href="#i-breast"/></svg>Amamentação</span></div>
+        <p class="nhint">Toque no lado. O cronómetro começa.</p>
+        <div class="halves">
+          <span><svg class="act tone-feed"><use href="#i-breast"/></svg>Esquerdo</span>
+          <span class="on"><svg class="act tone-feed"><use href="#i-breast"/></svg>Direito</span>
+        </div>
+      </div></div>
+    </article>
+  </div>
+
+  <section class="flow-intro">
+    <h2>While the feed is running</h2>
+    <p>The left side is going, at 3 seconds. The right side is paused at 6 seconds. Together that is 9 seconds, started at 23:25. Today the seconds sit under each pill. The other three make those seconds the page.</p>
+  </section>
+  <div class="board create">
+    <article class="col now">
+      <p class="kicker">Now</p>
+      <div class="device"><div class="screen cur-log">
+        <header class="gbar">
+          <svg class="ico"><use href="#i-left"/></svg>
+          <span class="avatar">L</span>
+          <span class="who">Lia</span>
+        </header>
+        <div class="cur-mark sm" style="color:#f062b0">
+          <svg><use href="#i-breast"/></svg>
+          <i class="badge"><svg><use href="#i-clock"/></svg></i>
+        </div>
+        <div class="runhead">
+          <div>
+            <h3>Amamentação</h3>
+            <p>Em curso...</p>
+          </div>
+          <div class="runtools"><span>+</span><span>×</span></div>
+        </div>
+        <div class="pair run">
+          <div><span class="fill sq">(E) Parar</span><em>3seg</em></div>
+          <div><span class="line play">(D) Retomar</span><em>6seg</em></div>
+        </div>
+        <div class="formcard">
+          <div class="frow"><svg class="act"><use href="#i-clock"/></svg>Duração <b class="plain">9seg</b></div>
+          <div class="frow"><svg class="act"><use href="#i-clock"/></svg>Começou <b>2 out. &nbsp; 23:25</b></div>
+          <div class="frow"><svg class="act"><use href="#i-chat"/></svg>Grupo <b>Seleccionar grupo</b></div>
+          <div class="frow"><svg class="act"><use href="#i-chat"/></svg>Notas <b class="plain" style="font-size:11px;color:rgba(255,255,255,.45);font-weight:450">0/3000</b></div>
+        </div>
+        <div class="saveblue">Guardar</div>
+      </div></div>
+    </article>
+    <article class="col night">
+      <p class="kicker">Night ledger</p>
+      <div class="device"><div class="screen night-screen">
+        <div class="logbar"><svg><use href="#i-left"/></svg><span><svg class="act tone-feed"><use href="#i-breast"/></svg>Amamentação</span></div>
+        <p class="nhint">Em curso · começou 23:25</p>
+        <div class="sidesecs">
+          <div><b>3seg</b><span><svg class="act tone-feed"><use href="#i-breast"/></svg>Esquerdo</span><i class="go">Parar</i></div>
+          <div><b>6seg</b><span><svg class="act tone-feed"><use href="#i-breast"/></svg>Direito</span><i>Retomar</i></div>
+        </div>
+        <p class="nhint">Duração 9seg</p>
+      </div></div>
+    </article>
+    <article class="col paper">
+      <p class="kicker">Daylight paper</p>
+      <div class="device"><div class="screen paper-screen">
+        <header class="paper-top">
+          <p class="who">Lia · em curso</p>
+          <p class="age">começou 23:25</p>
+          <h3><svg class="act tone-feed" style="width:1.2rem;height:1.2rem"><use href="#i-breast"/></svg> Amamentação</h3>
+        </header>
+        <div class="sidesecs">
+          <div><b>3seg</b><span><svg class="act tone-feed"><use href="#i-breast"/></svg>Esquerdo</span><i class="go">Parar</i></div>
+          <div><b>6seg</b><span><svg class="act tone-feed"><use href="#i-breast"/></svg>Direito</span><i>Retomar</i></div>
+        </div>
+        <p class="nhint" style="color:#74685c">Duração 9seg</p>
+      </div></div>
+    </article>
+    <article class="col live">
+      <p class="kicker">Live status</p>
+      <div class="device"><div class="screen live-screen">
+        <div class="logbar"><svg><use href="#i-left"/></svg><span><svg class="act tone-feed"><use href="#i-breast"/></svg>Amamentação</span></div>
+        <div class="hero">
+          <p class="k"><svg class="act tone-feed"><use href="#i-breast"/></svg>Esquerdo</p>
+          <p class="num">3<span>seg</span></p>
+          <p class="sub">Direito 6seg · duração 9seg</p>
+        </div>
+        <div class="bigstart">Parar</div>
+        <p class="nhint" style="text-align:center">Retomar direito</p>
+      </div></div>
+    </article>
+  </div>
+
+  <section class="flow-intro">
+    <h2>Starting a sleep or a nap</h2>
+    <p>One button starts the timer. Daybook does not ask sesta or noite. At 15:10 the clock makes it a nap, and the list will say sesta when it ends.</p>
+  </section>
+  <div class="board create">
+    <article class="col now">
+      <p class="kicker">Now</p>
+      <div class="device"><div class="screen cur-log">
+        <header class="gbar">
+          <svg class="ico"><use href="#i-left"/></svg>
+          <span class="avatar">L</span>
+          <span class="who">Lia</span>
+        </header>
+        <div class="idle">
+          <div class="cur-mark" style="color:#8fd15a"><svg><use href="#i-crib"/></svg></div>
+          <h3>A dormir</h3>
+          <div class="pill">Iniciar</div>
+        </div>
+      </div></div>
+    </article>
+    <article class="col night">
+      <p class="kicker">Night ledger</p>
+      <div class="device"><div class="screen night-screen">
+        <div class="logbar"><svg><use href="#i-left"/></svg><span><svg class="act tone-sleep"><use href="#i-crib"/></svg>A dormir</span></div>
+        <div class="hero" style="padding-top:1.4rem">
+          <p class="k" style="color:#9aa097"><svg class="act tone-sleep"><use href="#i-bed"/></svg>15:10</p>
+          <p class="num" style="font-size:2.6rem">Sesta</p>
+          <p class="sub" style="color:#9aa097">O relógio escolhe. De noite isto diz Noite.</p>
+        </div>
+        <div class="nchoice"><span class="go"><svg class="act tone-sleep"><use href="#i-crib"/></svg>Começar</span></div>
+      </div></div>
+    </article>
+    <article class="col paper">
+      <p class="kicker">Daylight paper</p>
+      <div class="device"><div class="screen paper-screen">
+        <header class="paper-top">
+          <p class="who">Lia</p>
+          <p class="age">sexta, 2 de outubro · 15:10</p>
+          <h3><svg class="act tone-sleep" style="width:1.2rem;height:1.2rem"><use href="#i-bed"/></svg> Sesta</h3>
+        </header>
+        <div class="pchoice"><span><svg class="act tone-sleep"><use href="#i-crib"/></svg>Começar agora</span></div>
+        <p class="nhint" style="color:#74685c">Depois das 20:00 a mesma tecla abre uma noite.</p>
+      </div></div>
+    </article>
+    <article class="col live">
+      <p class="kicker">Live status</p>
+      <div class="device"><div class="screen live-screen">
+        <div class="logbar"><svg><use href="#i-left"/></svg><span>Lia</span></div>
+        <div class="hero">
+          <p class="k"><svg class="act tone-sleep"><use href="#i-bed"/></svg>Sesta</p>
+          <p class="num">15:10</p>
+          <p class="sub">Começa agora. Parar fica neste ecrã.</p>
+        </div>
+        <div class="bigstart">Começar</div>
+      </div></div>
+    </article>
+  </div>
+
+  <section class="flow-intro">
+    <h2>While the sleep is running</h2>
+    <p>A nap started at 23:11. The timer reads 14min 8seg, and the seconds keep moving. Today that number sits in the form, under a green Parar. The other three put 14min 8seg at the top, with Parar on it.</p>
+  </section>
+  <div class="board create">
+    <article class="col now">
+      <p class="kicker">Now</p>
+      <div class="device"><div class="screen cur-log">
+        <header class="gbar">
+          <svg class="ico"><use href="#i-left"/></svg>
+          <span class="avatar">L</span>
+          <span class="who">Lia</span>
+        </header>
+        <div class="cur-mark sm" style="color:#8fd15a">
+          <svg><use href="#i-crib"/></svg>
+          <i class="badge"><svg><use href="#i-clock"/></svg></i>
+        </div>
+        <div class="runhead">
+          <div>
+            <h3>A dormir</h3>
+            <p>Em curso...</p>
+          </div>
+          <div class="runtools"><span>+</span><span>×</span></div>
+        </div>
+        <div class="sleepstop sq">Parar</div>
+        <div class="formcard">
+          <div class="frow"><svg class="act"><use href="#i-clock"/></svg>Duração <b class="plain">14min 8seg</b></div>
+          <div class="frow"><svg class="act"><use href="#i-clock"/></svg>Começou <b>2 out. &nbsp; 23:11</b></div>
+          <div class="frow"><svg class="act"><use href="#i-chat"/></svg>Notas <b class="plain" style="font-size:11px;color:rgba(255,255,255,.45);font-weight:450">0/3000</b></div>
+        </div>
+        <div class="saveblue">Guardar</div>
+      </div></div>
+    </article>
+    <article class="col night">
+      <p class="kicker">Night ledger</p>
+      <div class="device"><div class="screen night-screen">
+        <div class="logbar"><svg><use href="#i-left"/></svg><span><svg class="act tone-sleep"><use href="#i-crib"/></svg>A dormir</span></div>
+        <div class="hero">
+          <p class="k" style="color:#9aa097"><svg class="act tone-sleep"><use href="#i-bed"/></svg>Sesta · em curso</p>
+          <p class="num clock">14<span>min</span> 8<span>seg</span></p>
+          <p class="sub" style="color:#9aa097">desde 23:11</p>
+        </div>
+        <div class="nchoice"><span class="go">Parar</span></div>
+      </div></div>
+    </article>
+    <article class="col paper">
+      <p class="kicker">Daylight paper</p>
+      <div class="device"><div class="screen paper-screen" style="display:flex;flex-direction:column">
+        <header class="paper-top">
+          <p class="who">Lia · sesta</p>
+          <p class="age">em curso · desde 23:11</p>
+          <h3><svg class="act tone-sleep" style="width:1.15rem;height:1.15rem"><use href="#i-bed"/></svg> 14min 8seg</h3>
+        </header>
+        <div class="psave">Parar</div>
+      </div></div>
+    </article>
+    <article class="col live">
+      <p class="kicker">Live status</p>
+      <div class="device"><div class="screen live-screen">
+        <div class="logbar"><svg><use href="#i-left"/></svg><span><svg class="act tone-sleep"><use href="#i-bed"/></svg>Sesta</span></div>
+        <div class="hero">
+          <p class="k"><svg class="act tone-sleep"><use href="#i-crib"/></svg>Em curso</p>
+          <p class="num clock">14<span>min</span> 8<span>seg</span></p>
+          <p class="sub">desde 23:11</p>
+        </div>
+        <div class="bigstart">Parar</div>
+      </div></div>
+    </article>
+  </div>
+
+  <section class="flow-intro">
+    <h2>Logging a medicine</h2>
+    <p>A dose has no timer. The example is half filled: Vitamina D, 5 gotas, 15:10. Today the name sits on a row called Grupo, above notes and attachments. The other three keep the name, the amount, and the time.</p>
+  </section>
+  <div class="board create">
+    <article class="col now">
+      <p class="kicker">Now</p>
+      <div class="device"><div class="screen cur-log">
+        <header class="gbar">
+          <svg class="ico"><use href="#i-left"/></svg>
+          <span class="avatar">L</span>
+          <span class="who">Lia</span>
+        </header>
+        <div class="med-top">
+          <div class="cur-mark med" style="color:#ff5a45"><svg><use href="#i-pill"/></svg></div>
+        </div>
+        <div class="med-head">
+          <div>
+            <h3>Medicamentos</h3>
+            <p>há &lt;1min</p>
+          </div>
+          <span class="x">×</span>
+        </div>
+        <div class="formcard">
+          <div class="frow"><svg class="act"><use href="#i-clock"/></svg>Hora <b>2 out. &nbsp; 15:10</b></div>
+          <div class="frow"><svg class="act"><use href="#i-pill"/></svg>Grupo <b>Vitamina D</b></div>
+          <div class="frow"><svg class="act"><use href="#i-drop"/></svg>Montante <b class="box">5</b> <b>gotas</b></div>
+          <div class="frow"><svg class="act"><use href="#i-chat"/></svg>Notas</div>
+          <div class="frow"><svg class="act"><use href="#i-chat"/></svg>Anexos</div>
+        </div>
+        <div class="saveblue">Guardar</div>
+      </div></div>
+    </article>
+    <article class="col night">
+      <p class="kicker">Night ledger</p>
+      <div class="device"><div class="screen night-screen" style="display:flex;flex-direction:column">
+        <div class="logbar"><svg><use href="#i-left"/></svg><span><svg class="act tone-med"><use href="#i-pill"/></svg>Medicamento</span></div>
+        <ul class="nfields">
+          <li>Nome <span class="v">Vitamina D</span></li>
+          <li>Hora <span class="v">15:10</span></li>
+          <li>Montante <span class="v">5</span></li>
+          <li>Unidade <span class="chips"><i class="on">gotas</i><i>ml</i></span></li>
+        </ul>
+        <div class="nsave">Guardar</div>
+      </div></div>
+    </article>
+    <article class="col paper">
+      <p class="kicker">Daylight paper</p>
+      <div class="device"><div class="screen paper-screen" style="display:flex;flex-direction:column">
+        <header class="paper-top">
+          <p class="who">Lia</p>
+          <p class="age">sexta, 2 de outubro</p>
+          <h3><svg class="act tone-med" style="width:1.15rem;height:1.15rem"><use href="#i-pill"/></svg> Medicamento</h3>
+        </header>
+        <ul class="pfields">
+          <li>Nome <span>Vitamina D</span></li>
+          <li>Hora <span>15:10</span></li>
+          <li>Montante <span>5</span></li>
+          <li>Unidade <span class="chips"><i class="on">gotas</i><i>ml</i></span></li>
+        </ul>
+        <div class="psave">Guardar</div>
+      </div></div>
+    </article>
+    <article class="col live">
+      <p class="kicker">Live status</p>
+      <div class="device"><div class="screen live-screen">
+        <div class="logbar"><svg><use href="#i-left"/></svg><span><svg class="act tone-med"><use href="#i-pill"/></svg>Medicamento</span></div>
+        <div class="hero">
+          <p class="k"><svg class="act tone-med"><use href="#i-pill"/></svg>Vitamina D</p>
+          <p class="num">5<span>gotas</span></p>
+          <p class="sub">15:10 · ml está à espera</p>
+        </div>
+        <div class="nchoice" style="padding-top:0.8rem">
+          <span class="go" style="background:#d7e27a;color:#1a1c12">Guardar</span>
+        </div>
+      </div></div>
+    </article>
+  </div>
+
+  <section class="after">
+    <h2>What stays out of all three</h2>
+    <p>The logger can follow the same surface as home. Today it jumps to a near-black page, keeps the green bar, and leads with a 112px icon. In Night ledger the duration is the heading and the form sits under it. Timeline already repeats the strip once per day, so a clearer strip improves that screen without a separate look. Account stays a short language sheet behind Conta.</p>
+    <p>Same three questions decide which phone to build:</p>
+    <ol>
+      <li>Do you open this mostly with the lights off? <span>If yes, Night ledger. If the phone is often handed over in daylight, Daylight paper, with a night face later.</span></li>
+      <li>When something is running, should that timer be the largest thing on screen? <span>If yes, Live status. If you open the app to see the shape of the day, Night ledger.</span></li>
+      <li>Are Statistics and Development actually coming? <span>Until they work, the bar is Início, Dia, and Conta.</span></li>
+    </ol>
+  </section>
+  <script>
+    for (const input of document.querySelectorAll('input[name="view"]')) {
+      input.addEventListener("change", () => {
+        if (input.id === "f-all") return;
+        const id = input.id.replace("f-", "opt-");
+        document.getElementById(id)?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+      });
+    }
+  </script>
+</body>
+</html>
