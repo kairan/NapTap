@@ -13,9 +13,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NapTap",
+  title: {
+    default: "Daybook",
+    template: "%s",
+  },
   description:
-    "Track sleep and feeds for one baby. Saved on this phone, with no account.",
+    "Local-first baby care: Daybook at / and legacy NapTap at /legacy. Saved on this phone, with no account.",
   applicationName: "NapTap",
 };
 

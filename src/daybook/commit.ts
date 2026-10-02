@@ -12,6 +12,7 @@ export type DaybookMemory = {
   recovered: boolean;
   store: DaybookState;
   saveError: boolean;
+  showLegacyHint: boolean;
 };
 
 export const SERVER_SNAPSHOT: DaybookMemory = {
@@ -19,6 +20,7 @@ export const SERVER_SNAPSHOT: DaybookMemory = {
   recovered: false,
   store: emptyState(),
   saveError: false,
+  showLegacyHint: false,
 };
 
 export function commitState(

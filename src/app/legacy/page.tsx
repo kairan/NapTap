@@ -1,5 +1,5 @@
 import { NapTapApp } from "@/components/naptap-app";
 
-export default function Home() {
+export default function LegacyPage() {
   return <NapTapApp />;
 }

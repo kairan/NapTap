@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import DaybookPage from "@/app/daybook/page";
-import HomePage from "@/app/page";
+import HomePage from "@/app/(home)/page";
+import LegacyPage from "@/app/legacy/page";
+import { daybookRedirects } from "@/lib/daybook-redirects";
+import nextConfig from "../../next.config";
 import { DaybookApp } from "@/daybook/app";
 import { AccountScreen } from "@/daybook/account-screen";
 import { babyInitial } from "@/daybook/baby-initial.ts";
@@ -35,8 +37,10 @@ function fakeApi(overrides: Partial<DaybookApi> = {}): DaybookApi {
     ready: true,
     recovered: false,
     saveError: false,
+    showLegacyHint: false,
     store: emptyState(),
     commit: () => true,
+    dismissLegacyHint: () => undefined,
     ...overrides,
   };
 }
@@ -68,17 +72,24 @@ test("babyInitial returns I for Isaac and null for blank names", () => {
   assert.equal(babyInitial("   "), null);
 });
 
-test("/daybook page module renders DaybookApp", () => {
-  assert.equal(childType(DaybookPage()), "DaybookApp");
+test("/ page module renders DaybookApp", () => {
+  assert.equal(childType(HomePage()), "DaybookApp");
   const html = renderToStaticMarkup(createElement(DaybookApp));
   assert.match(html, /daybook/);
 });
 
-test("/ page module renders NapTapApp and not DaybookApp", () => {
-  assert.equal(childType(HomePage()), "NapTapApp");
-  assert.notEqual(childType(HomePage()), "DaybookApp");
+test("/legacy page module renders NapTapApp and not DaybookApp", () => {
+  assert.equal(childType(LegacyPage()), "NapTapApp");
+  assert.notEqual(childType(LegacyPage()), "DaybookApp");
   const html = renderToStaticMarkup(createElement(NapTapApp));
   assert.doesNotMatch(html, /data-app="daybook"/);
+});
+
+test("daybook legacy URLs redirect permanently to / without preserving path", async () => {
+  assert.equal(daybookRedirects[1].destination, "/");
+  assert.equal(typeof nextConfig.redirects, "function");
+  const redirects = await nextConfig.redirects!();
+  assert.deepEqual(redirects, daybookRedirects);
 });
 
 test("home in Portuguese shows the prediction card without a clock time", () => {
@@ -207,6 +218,15 @@ test("shell shows recovered and save-failed notices", () => {
     fakeApi({ saveError: true }),
   );
   assert.match(saveError, />Não foi possível guardar neste telemóvel\.</);
+});
+
+test("shell shows the legacy NapTap hint with a link to /legacy", () => {
+  const html = renderWithApi(
+    <DaybookShell />,
+    fakeApi({ showLegacyHint: true }),
+  );
+  assert.match(html, new RegExp(t("pt", "notice.legacyHint")));
+  assert.match(html, /href="\/legacy"/);
 });
 
 test("inert shell and home controls are marked without changing tabs", () => {

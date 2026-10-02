@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AccountScreen } from "./account-screen";
 import { BabyDialog } from "./baby-dialog";
@@ -16,7 +17,16 @@ import { useDaybook } from "./store.tsx";
 type Tab = "home" | "timeline" | "account";
 
 export function DaybookShell() {
-  const { ready, recovered, saveError, store, now, commit } = useDaybook();
+  const {
+    ready,
+    recovered,
+    saveError,
+    showLegacyHint,
+    store,
+    now,
+    commit,
+    dismissLegacyHint,
+  } = useDaybook();
   const locale = store.locale;
   const [tab, setTab] = useState<Tab>("home");
   const [logger, setLogger] = useState<ActivityKind | null>(null);
@@ -146,6 +156,27 @@ export function DaybookShell() {
         <p className="px-4 pt-3 text-center text-xs text-destructive">
           {t(locale, "notice.saveFailed")}
         </p>
+      ) : null}
+      {showLegacyHint ? (
+        <div
+          className="border-b border-border bg-muted/40 px-4 py-3 text-center text-xs text-muted-foreground"
+          role="status"
+        >
+          <p>{t(locale, "notice.legacyHint")}</p>
+          <p className="mt-1">
+            <Link href="/legacy" className="underline underline-offset-2">
+              {t(locale, "notice.legacyOpen")}
+            </Link>
+            <span aria-hidden="true"> · </span>
+            <button
+              type="button"
+              className="underline underline-offset-2"
+              onClick={dismissLegacyHint}
+            >
+              {t(locale, "notice.legacyDismiss")}
+            </button>
+          </p>
+        </div>
       ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

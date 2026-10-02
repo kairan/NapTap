@@ -52,6 +52,8 @@ function makeApi(initial: DaybookState): {
     ready: true,
     recovered: false,
     saveError: false,
+    showLegacyHint: false,
+    dismissLegacyHint: () => undefined,
     get store() {
       return store;
     },
@@ -112,6 +114,7 @@ function ReactiveSleep({ initial }: { initial: DaybookState }) {
     ready: true,
     recovered: false,
     saveError: false,
+    showLegacyHint: false,
     store,
     commit(recipe) {
       const next = recipe(storeRef.current);
@@ -120,6 +123,7 @@ function ReactiveSleep({ initial }: { initial: DaybookState }) {
       setStore(next);
       return true;
     },
+    dismissLegacyHint: () => undefined,
   };
   return (
     <DaybookTestProvider value={api}>

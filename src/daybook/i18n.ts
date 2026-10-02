@@ -19,6 +19,9 @@ export type MessageKey =
   | "diaper.both"
   | "notice.recovered"
   | "notice.saveFailed"
+  | "notice.legacyHint"
+  | "notice.legacyOpen"
+  | "notice.legacyDismiss"
   | "age.label"
   | "age.weekAbbrev"
   | "age.setBirthDate"
@@ -78,6 +81,10 @@ const PT: Record<MessageKey, string> = {
   "notice.recovered":
     "O registo guardado não pôde ser lido e foi limpo neste telemóvel.",
   "notice.saveFailed": "Não foi possível guardar neste telemóvel.",
+  "notice.legacyHint":
+    "Este telemóvel ainda tem o registo NapTap antigo. O Daybook guarda um registo separado.",
+  "notice.legacyOpen": "Abrir NapTap antigo",
+  "notice.legacyDismiss": "Fechar",
   "age.label": "Idade",
   "age.weekAbbrev": "Sem.",
   "age.setBirthDate": "Definir nascimento",
@@ -138,6 +145,10 @@ const EN: Record<MessageKey, string> = {
   "notice.recovered":
     "The saved log could not be read, so it was cleared on this phone.",
   "notice.saveFailed": "Could not save on this phone.",
+  "notice.legacyHint":
+    "This phone still has your previous NapTap log. Daybook keeps a separate log.",
+  "notice.legacyOpen": "Open legacy NapTap",
+  "notice.legacyDismiss": "Dismiss",
   "age.label": "Age",
   "age.weekAbbrev": "Wk.",
   "age.setBirthDate": "Set birth date",

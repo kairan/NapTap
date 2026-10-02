@@ -35,8 +35,10 @@ function fakeApi(overrides: Partial<DaybookApi> = {}): DaybookApi {
     ready: true,
     recovered: false,
     saveError: false,
+    showLegacyHint: false,
     store: emptyState(),
     commit: () => true,
+    dismissLegacyHint: () => undefined,
     ...overrides,
   };
 }
