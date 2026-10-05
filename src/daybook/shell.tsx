@@ -153,7 +153,7 @@ export function DaybookShell() {
         </p>
       ) : null}
       {saveError ? (
-        <p className="px-4 pt-3 text-center text-xs text-destructive">
+        <p className="relative z-[60] px-4 pt-3 text-center text-xs text-destructive">
           {t(locale, "notice.saveFailed")}
         </p>
       ) : null}

@@ -168,8 +168,8 @@ export function InstantScreen({
   function removeEntry() {
     if (!entryId) return;
     const saved = commit((state) => deleteEntry(state, entryId));
-    setConfirmDelete(false);
     if (!saved) return;
+    setConfirmDelete(false);
     onClose();
   }
 

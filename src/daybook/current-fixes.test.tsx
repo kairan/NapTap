@@ -278,11 +278,11 @@ test("C11 remove deletes the sleep and closes", async () => {
 
 test("C12 failed remove keeps the sleep and shows the save notice", async () => {
   const state = startSleep(emptyState(), new Date(2026, 8, 28, 10, 0, 0));
-  let remaining = 0;
+  let getStore: () => DaybookState = () => state;
   const { container, root } = await renderHost(
     state,
-    ({ getStore }) => {
-      remaining = getStore().entries.length;
+    (bag) => {
+      getStore = bag.getStore;
       return <DaybookShell />;
     },
     true,
@@ -295,7 +295,8 @@ test("C12 failed remove keeps the sleep and shows the save notice", async () => 
   await click(container, '[data-action="trash"]');
   await click(container, '[data-action="delete-remove"]');
   assert.match(container.innerHTML, /Não foi possível guardar neste telemóvel\./);
-  assert.equal(remaining, 1);
+  assert.equal(getStore().entries.length, 1);
+  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
   await act(async () => {
     root.unmount();
   });
@@ -389,6 +390,10 @@ test("C16 end before start does not save", async () => {
   await clickText(container, "Guardar");
   assert.equal(count, 0);
   assert.ok(container.querySelector("#past-sleep-end"));
+  assert.match(
+    container.textContent ?? "",
+    /Indica um início e um fim no passado, com o fim depois do início\./,
+  );
   await act(async () => {
     root.unmount();
   });

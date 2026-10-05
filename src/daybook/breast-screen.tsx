@@ -95,8 +95,8 @@ function BreastSessionForm({
 
   function removeBreast() {
     const saved = commit((state) => deleteEntry(state, breast.id));
-    setConfirmDelete(false);
     if (!saved) return;
+    setConfirmDelete(false);
     onClose();
   }
 

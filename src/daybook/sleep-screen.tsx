@@ -89,8 +89,8 @@ function SleepRunningForm({
 
   function removeSleep() {
     const saved = commit((state) => deleteEntry(state, sleep.id));
-    setConfirmDelete(false);
     if (!saved) return;
+    setConfirmDelete(false);
     onClose();
   }
 
@@ -205,6 +205,7 @@ export function SleepScreen({
   const [heldId, setHeldId] = useState<string | undefined>(entryId);
   const [pastStart, setPastStart] = useState(() => toDatetimeLocal(nowDate));
   const [pastEnd, setPastEnd] = useState("");
+  const [pastError, setPastError] = useState(false);
   if (!entryId && open && heldId !== open.id) {
     setHeldId(open.id);
   }
@@ -223,11 +224,17 @@ export function SleepScreen({
     event.preventDefault();
     const startedAt = fromDatetimeLocal(pastStart)?.toISOString();
     const endedAt = fromDatetimeLocal(pastEnd)?.toISOString();
-    if (!startedAt || !endedAt) return;
+    if (!startedAt || !endedAt) {
+      setPastError(true);
+      return;
+    }
     const saved = commit((state) =>
       createCompletedSleep(state, startedAt, endedAt, nowDate),
     );
-    if (!saved) return;
+    if (!saved) {
+      setPastError(true);
+      return;
+    }
     onClose();
   }
 
@@ -255,7 +262,10 @@ export function SleepScreen({
                   id="past-sleep-start"
                   value={pastStart}
                   locale={locale}
-                  onChange={setPastStart}
+                  onChange={(value) => {
+                    setPastStart(value);
+                    setPastError(false);
+                  }}
                 />
               </DetailRow>
               <DetailRow icon={rowIcons.ended} label={t(locale, "card.ended")}>
@@ -263,10 +273,18 @@ export function SleepScreen({
                   id="past-sleep-end"
                   value={pastEnd}
                   locale={locale}
-                  onChange={setPastEnd}
+                  onChange={(value) => {
+                    setPastEnd(value);
+                    setPastError(false);
+                  }}
                 />
               </DetailRow>
             </DetailCard>
+            {pastError ? (
+              <p className="mt-3 text-center text-xs text-destructive" role="alert">
+                {t(locale, "sleep.pastInvalid")}
+              </p>
+            ) : null}
             <SaveButton label={t(locale, "timer.save")} />
           </form>
         )}

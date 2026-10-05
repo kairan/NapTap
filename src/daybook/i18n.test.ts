@@ -86,6 +86,14 @@ test("age labels match the spec", () => {
 test("logger titles and account language choices match the spec", () => {
   assert.equal(t("pt", "sleep.title"), "A dormir");
   assert.equal(t("en", "sleep.title"), "Sleep");
+  assert.equal(
+    t("pt", "sleep.pastInvalid"),
+    "Indica um início e um fim no passado, com o fim depois do início.",
+  );
+  assert.equal(
+    t("en", "sleep.pastInvalid"),
+    "Enter a start and an end in the past, with the end after the start.",
+  );
   assert.equal(t("pt", "breast.title"), "Amamentação");
   assert.equal(t("en", "breast.title"), "Breastfeeding");
   assert.equal(t("pt", "breast.idleLeft"), "(E) Iniciar");
