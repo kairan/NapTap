@@ -188,6 +188,19 @@ test("createCompletedSleep stores a finished sleep", () => {
   assert.equal(openSleep(state), null);
 });
 
+test("createCompletedSleep stores a sleep that starts and ends together", () => {
+  const at = new Date(2026, 8, 28, 10, 0, 0);
+  const state = createCompletedSleep(
+    emptyState(),
+    at.toISOString(),
+    at.toISOString(),
+    now,
+  );
+  const entry = state.entries[0] as SleepEntry;
+  assert.equal(entry.startedAt, at.toISOString());
+  assert.equal(entry.endedAt, at.toISOString());
+});
+
 test("createCompletedSleep returns the same state when a sleep is already open", () => {
   const open = startSleep(emptyState(), now);
   const next = createCompletedSleep(

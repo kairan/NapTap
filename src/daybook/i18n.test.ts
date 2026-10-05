@@ -88,12 +88,20 @@ test("logger titles and account language choices match the spec", () => {
   assert.equal(t("en", "sleep.title"), "Sleep");
   assert.equal(
     t("pt", "sleep.pastInvalid"),
-    "Indica um início e um fim no passado, com o fim depois do início.",
+    "Indica um início e um fim no passado. O fim não pode ser antes do início.",
   );
   assert.equal(
     t("en", "sleep.pastInvalid"),
-    "Enter a start and an end in the past, with the end after the start.",
+    "Enter a start and an end in the past. The end cannot be before the start.",
   );
+  assert.equal(t("pt", "medicine.name"), "Nome");
+  assert.equal(t("en", "medicine.name"), "Name");
+  assert.equal(t("pt", "delete.title"), "Remover este registo?");
+  assert.equal(t("en", "delete.title"), "Remove this from the log?");
+  assert.equal(t("pt", "delete.keep"), "Manter");
+  assert.equal(t("en", "delete.keep"), "Keep");
+  assert.equal(t("pt", "delete.remove"), "Remover");
+  assert.equal(t("en", "delete.remove"), "Remove");
   assert.equal(t("pt", "breast.title"), "Amamentação");
   assert.equal(t("en", "breast.title"), "Breastfeeding");
   assert.equal(t("pt", "breast.idleLeft"), "(E) Iniciar");

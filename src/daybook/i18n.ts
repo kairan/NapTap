@@ -97,7 +97,7 @@ const PT: Record<MessageKey, string> = {
   "sleep.start": "Início",
   "sleep.end": "Fim",
   "sleep.pastInvalid":
-    "Indica um início e um fim no passado, com o fim depois do início.",
+    "Indica um início e um fim no passado. O fim não pode ser antes do início.",
   "breast.title": "Amamentação",
   "breast.idleLeft": "(E) Iniciar",
   "breast.idleRight": "(D) Iniciar",
@@ -167,7 +167,7 @@ const EN: Record<MessageKey, string> = {
   "sleep.start": "Start",
   "sleep.end": "End",
   "sleep.pastInvalid":
-    "Enter a start and an end in the past, with the end after the start.",
+    "Enter a start and an end in the past. The end cannot be before the start.",
   "breast.title": "Breastfeeding",
   "breast.idleLeft": "(L) Start",
   "breast.idleRight": "(R) Start",

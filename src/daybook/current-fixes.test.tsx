@@ -442,7 +442,7 @@ test("C16 end before start does not save", async () => {
   assert.ok(container.querySelector("#past-sleep-end"));
   assert.match(
     container.textContent ?? "",
-    /Indica um início e um fim no passado, com o fim depois do início\./,
+    /Indica um início e um fim no passado\. O fim não pode ser antes do início\./,
   );
   await act(async () => {
     root.unmount();
@@ -480,6 +480,45 @@ test("C18 an open sleep hides the past sleep form", async () => {
   assert.equal(container.querySelector("#past-sleep-end"), null);
   assert.match(container.innerHTML, /Em curso/);
   assert.equal(count, 1);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("back on a changed past sleep asks before closing", async () => {
+  let closed = false;
+  const clean = await renderHost(emptyState(), () => (
+    <SleepScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />
+  ));
+  await click(clean.container, '[aria-label="Back"]');
+  assert.equal(closed, true);
+  await act(async () => {
+    clean.root.unmount();
+  });
+
+  closed = false;
+  let count = 0;
+  const { container, root } = await renderHost(emptyState(), ({ getStore }) => {
+    count = getStore().entries.length;
+    return (
+      <SleepScreen
+        onClose={() => {
+          closed = true;
+        }}
+      />
+    );
+  });
+  await setLocal(container, "past-sleep-end", "2026-09-28T11:00");
+  await click(container, '[aria-label="Back"]');
+  assert.equal(closed, false);
+  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  await click(container, '[data-action="discard-leave"]');
+  assert.equal(closed, true);
+  assert.equal(count, 0);
   await act(async () => {
     root.unmount();
   });

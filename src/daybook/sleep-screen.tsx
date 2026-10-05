@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import {
   ActivityMark,
@@ -208,11 +208,15 @@ export function SleepScreen({
   const open = openSleep(store);
   const [heldId, setHeldId] = useState<string | undefined>(entryId);
   const [pastStart, setPastStart] = useState(() => toDatetimeLocal(nowDate));
+  const [pastStartBaseline] = useState(pastStart);
   const [pastEnd, setPastEnd] = useState("");
   const [pastError, setPastError] = useState(false);
-  if (!entryId && open && heldId !== open.id) {
-    setHeldId(open.id);
-  }
+  const [confirmPastDiscard, setConfirmPastDiscard] = useState(false);
+  useEffect(() => {
+    if (!entryId && open && heldId !== open.id) {
+      setHeldId(open.id);
+    }
+  }, [entryId, open, heldId]);
   const id = entryId ?? heldId ?? open?.id;
   const sleep = id
     ? (store.entries.find(
@@ -224,19 +228,40 @@ export function SleepScreen({
     commit((state) => startSleep(state, nowDate));
   }
 
-  function savePast(event: FormEvent) {
-    event.preventDefault();
+  function commitPast(): boolean {
     const startedAt = fromDatetimeLocal(pastStart)?.toISOString();
     const endedAt = fromDatetimeLocal(pastEnd)?.toISOString();
     if (!startedAt || !endedAt) {
       setPastError(true);
-      return;
+      return false;
     }
     const saved = commit((state) =>
       createCompletedSleep(state, startedAt, endedAt, nowDate),
     );
     if (!saved) {
       setPastError(true);
+      return false;
+    }
+    return true;
+  }
+
+  function savePast(event: FormEvent) {
+    event.preventDefault();
+    if (!commitPast()) return;
+    onClose();
+  }
+
+  function savePastAndClose() {
+    if (!commitPast()) {
+      setConfirmPastDiscard(false);
+      return;
+    }
+    onClose();
+  }
+
+  function requestPastClose() {
+    if (pastStart !== pastStartBaseline || pastEnd !== "") {
+      setConfirmPastDiscard(true);
       return;
     }
     onClose();
@@ -244,7 +269,7 @@ export function SleepScreen({
 
   if (!sleep) {
     return (
-      <LoggerShell onClose={onClose}>
+      <LoggerShell onClose={requestPastClose}>
         {entryId ? null : (
           <form className="flex min-h-full flex-col" onSubmit={savePast}>
             <div className="flex flex-1 flex-col items-center justify-center gap-6">
@@ -292,6 +317,12 @@ export function SleepScreen({
             <SaveButton label={t(locale, "timer.save")} />
           </form>
         )}
+        <DiscardConfirm
+          locale={locale}
+          open={confirmPastDiscard}
+          onDiscard={onClose}
+          onSave={savePastAndClose}
+        />
       </LoggerShell>
     );
   }
