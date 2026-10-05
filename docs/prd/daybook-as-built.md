@@ -5,7 +5,7 @@
 | **Type** | As-built product requirements. It describes what the app does today, not what it should do next |
 | **Date** | 5 October 2026 |
 | **Source of truth** | `main` at `9ee2b8f` ("Merge pull request #6 … daybook-current") |
-| **Companion** | `daybook-redesign.md` in this folder proposes the redesign. It was written against `f2c0ff7` and still describes the old placeholders. This document is the baseline it builds on |
+| **Companion** | `daybook-redesign.md` in this folder proposes the redesign. This document is the baseline it builds on (`main` at `9ee2b8f`) |
 
 > The local branch `feat/daybook` is behind `main`. It still serves Daybook at `/daybook` and lacks day paging, the legacy banner, Vitest, CI, and the corrections in pull request #6 (a past-sleep form, delete confirmation, and the removed placeholder controls). Everything below describes `main`.
 

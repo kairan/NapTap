@@ -3,10 +3,10 @@
 | | |
 | --- | --- |
 | **Status** | Draft. Needs your decisions on the open questions at the end |
-| **Date** | 4 October 2026 |
+| **Date** | 5 October 2026 |
 | **Product** | NapTap, the Daybook app (served at `/` on `main`) |
-| **Based on** | The code on `main` (`f2c0ff7`), the local `feat/daybook` branch, and design rounds 1 and 2 in `design/explore/` |
-| **Proposed direction** | D "Paper board" as the home, E's automatic night mode, and F's week chart as the Statistics tab |
+| **Based on** | `docs/prd/daybook-as-built.md` (`main` at `9ee2b8f`, after PR #6), and design rounds 1 and 2 in `design/explore/` |
+| **Proposed direction** | D "Paper board" as the home, E's automatic night mode, and F's week chart as a new Statistics tab |
 
 ---
 
@@ -15,7 +15,7 @@
 - Daybook already records the right things reliably: sleep, breastfeeding by side, medicine, diaper, and health, saved locally in Portuguese or English. The problem is the home screen, not the data.
 - Today the home answers *"what happened?"* but not *"what is happening now?"*. Even a wet diaper takes three taps and a full-screen form, and nothing is adapted for 3am use.
 - You liked B (Day journal) and C (Rhythm board) from round 1. D merges them, so this PRD proposes D as the new home: a live "Agora" card with a 24-hour dial, one-tap tiles, and a "Hoje" journal that shows wake windows.
-- Two ideas come from the other round-2 options. E contributes an automatic dim palette while the baby sleeps. F's 7-day chart fills the Statistics tab, which is currently a dead button.
+- Two ideas come from the other round-2 options. E contributes an automatic dim palette while the baby sleeps. F's 7-day chart becomes a **new** Statistics tab. That tab is **not on screen today** (removed in PR #6 along with Desenvolvimento, search, and the bell). Do not restyle a dead button that is no longer there.
 - No storage or schema change is needed. The work is new pure view logic, a new visual layer, one-tap logging with undo, and screen tests.
 
 ---
@@ -47,18 +47,21 @@ Notes are capped at 3 000 characters, and names and titles at 80. At most one sl
 
 ### 1.3 Current screens
 
+Baseline: `main` at `9ee2b8f` after PR #6. Details in `daybook-as-built.md`. Redesign work starts from this shell, not from the older five-tab chrome.
+
 - **Home:**
-  - A green header with the avatar and the baby's name.
+  - A green header with the avatar and the baby's name. There is no search icon and no notification (bell) icon.
   - A row of five small activity circles labelled "há 2h 25min", or "44seg (E)" while running.
-  - A date line with previous, next, and today buttons (on `main`).
+  - A date line with previous, next, and today (tapping the date returns to today).
   - A dark 24-hour day strip.
   - A static "Previsões de sono" card. By spec it contains no clock time and no countdown.
   - A collapsible age line with the day's totals.
   - The entry list, with open sessions on top and inline Parar/Retomar for an open breast session.
 - **Timeline:** newest-first day strips, with filters by kind and a date jump.
-- **Loggers:** tapping a circle opens a full-screen logger. Nothing is saved until Iniciar or Guardar. Leaving with unsaved edits asks whether to discard or save.
+- **Loggers:** tapping a circle opens a full-screen logger. Nothing is saved until Iniciar or Guardar. The idle sleep screen also has a past-sleep form (start and end). Leaving with unsaved edits asks whether to discard or save. Deleting an existing entry asks first.
 - **Conta:** a language switch only.
-- **Placeholders that do nothing:** the Estatísticas and Desenvolvimento tabs, search, bell, comment, download, group, attachments, and plus.
+- **Bottom navigation:** Início, Linha de tempo, and Conta. The bar is hidden while a logger is open.
+- **Removed on `main` (PR #6), do not bring back:** the Estatísticas and Desenvolvimento tabs, search, bell, comment, download, group, attachments, and plus. Catalog keys for Statistics, Development, Group, and Attachments still exist and are unused.
 
 ### 1.4 Engineering foundations worth keeping
 
@@ -72,17 +75,17 @@ Notes are capped at 3 000 characters, and names and titles at 80. At most one sl
 
 ### 1.5 Branch state
 
-The local `feat/daybook` branch is stale. `main` is newer and already includes Daybook at `/`, day paging on the home, the legacy banner, Vitest, and CI. **The redesign should start from `main`.**
+The local `feat/daybook` branch is stale. `main` is newer and already includes Daybook at `/`, day paging on the home, the legacy banner, Vitest, CI, and the PR #6 corrections (past-sleep form, delete confirmation, and the removed placeholder controls). **The redesign should start from `main`.**
 
 ### 1.6 Gaps the code reveals
 
 1. **Logging is slow for the most common actions.** A wet diaper takes at least three taps (open, choose, Guardar) plus a screen transition. The original NapTap README promised "one tap".
-2. **The home never states the current status outright.** "Awake for 2h 40" or "asleep for 28 min" is the most-asked question at night. Today it only appears as 10 px text under a circle.
+2. **The home never states the current status outright.** "Awake for 2h 40" or "asleep for 28 min" is the most-asked question at night. Today it only appears as 14 px text under a circle.
 3. **No wake windows.** The time awake between sleeps, which parents use to time naps, is never shown, although the data to compute it is already there.
 4. **No next-side hint for breastfeeding.** Parents have to remember which side came last.
 5. **The prediction card is filler.** It repeats the same sentence every time.
 6. **No treatment for night use.** The look is the same at 3am as at noon.
-7. **Statistics is a dead tab.** There is no view of patterns across several days.
+7. **No Statistics view.** The Estatísticas tab was removed on `main` (PR #6). There is still no view of patterns across several days.
 
 ---
 
@@ -105,7 +108,7 @@ All mockups use the real sample day (Isaac, born 22 April 2026, Monday 28 Septem
 
 ## Problem Statement
 
-I'm a parent tracking my baby's sleep and feeds on my phone, often at night with the baby in one arm. When I open Daybook, I want to know straight away whether the baby has been awake too long, how long ago the last feed was, and which side is next. The app makes me read small labels and work it out myself. Logging something simple like a wet diaper takes three taps and a full-screen form, which is a lot when I'm half asleep. At 3am the bright screen wakes me up more than it should. I can see what happened today, but nothing shows me whether this week's sleep is getting better or worse. The Statistics tab looks like it should, but it does nothing.
+I'm a parent tracking my baby's sleep and feeds on my phone, often at night with the baby in one arm. When I open Daybook, I want to know straight away whether the baby has been awake too long, how long ago the last feed was, and which side is next. The app makes me read small labels and work it out myself. Logging something simple like a wet diaper takes three taps and a full-screen form, which is a lot when I'm half asleep. At 3am the bright screen wakes me up more than it should. I can see what happened today, but nothing shows me whether this week's sleep is getting better or worse. There is no Statistics screen (that tab was removed, not left as a dead button).
 
 ## Solution
 
@@ -131,7 +134,7 @@ A redesigned Daybook home built around one question, *"what's happening now and 
    - Entries grouped by part of the day (Ontem à noite, Madrugada, Manhã, Tarde, Noite), newest first, with running sessions pinned to the top.
    - A wake-window line between consecutive sleeps ("acordado 2h 26").
    - Tapping an entry opens the existing editor.
-5. **Bottom tabs:** Início, Linha de tempo, Estatísticas (now real), and Conta. Desenvolvimento is hidden until it exists.
+5. **Bottom tabs:** Início, Linha de tempo, and Conta, plus a **new** Estatísticas tab with the week chart. Desenvolvimento stays absent until it exists. Do not restore search, the bell, or the other inert chrome that PR #6 already removed.
 
 **Night mode (from E):** while a sleep is running, the whole app switches to a dim, warm, low-contrast palette with no bright whites, so a 3am check doesn't wake anyone up. The palette returns to day when the sleep ends.
 
@@ -264,7 +267,7 @@ Each takes entries, `now`, the baby profile, and the locale where needed, return
 - **Full forms stay reachable:**
   - From each tile (by tapping its body or title, while the action buttons log directly).
   - By tapping a journal row.
-- **Inert controls removed.** Search, bell, comment, and download are dropped from the new home instead of restyled. Desenvolvimento is hidden. Estatísticas becomes real.
+- **Inert chrome stays gone.** Search, bell, comment, download, group, attachments, and plus were already removed on `main` (PR #6) and must not come back. Desenvolvimento stays absent. Estatísticas is **added** as a real Statistics tab; it is not on screen today.
 
 ### Visual system
 
@@ -369,8 +372,9 @@ Each takes entries, `now`, the baby profile, and the locale where needed, return
 
 ### References
 
+- **Start here:** `design/README.md` lists the HTML mockups and PRDs.
 - **Interactive mockups:** `design/explore/index.html`, a single self-contained file to open in a browser. Use `?variant=B` to `F`, and `?state=awake|sleep|feed`. Round 1 (including A) is in `design/explore/round-1/index.html`.
 - **Contact sheets:** `design/explore/overview.png` (round 2) and `design/explore/round-1/overview.png`.
-- **Single screenshots:** `design/explore/shots/`. `design/explore/shoot.sh` regenerates them with Playwright's headless Chromium.
+- **Single screenshots:** `design/explore/shots/`. `design/explore/shoot.sh` regenerates them with Playwright's `chrome-headless-shell` (see `design/README.md`). Round 1 option B reuses these files.
 - **Earlier design study on the remote branch `design/daybook-looks`:** "Same jobs, five looks", including Night book.
 - **Daybook task list and verification history:** `.specs/features/daybook/tasks.md` in the repo.
