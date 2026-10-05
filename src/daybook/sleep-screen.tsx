@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import {
   ActivityMark,
@@ -212,11 +212,9 @@ export function SleepScreen({
   const [pastEnd, setPastEnd] = useState("");
   const [pastError, setPastError] = useState(false);
   const [confirmPastDiscard, setConfirmPastDiscard] = useState(false);
-  useEffect(() => {
-    if (!entryId && open && heldId !== open.id) {
-      setHeldId(open.id);
-    }
-  }, [entryId, open, heldId]);
+  if (!entryId && open && heldId !== open.id) {
+    setHeldId(open.id);
+  }
   const id = entryId ?? heldId ?? open?.id;
   const sleep = id
     ? (store.entries.find(
