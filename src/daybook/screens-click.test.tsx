@@ -132,6 +132,20 @@ function ReactiveSleep({ initial }: { initial: DaybookState }) {
   );
 }
 
+async function setControl(node: Element, value: string) {
+  const propsKey = Object.keys(node).find((key) => key.startsWith("__reactProps"));
+  assert.ok(propsKey);
+  await act(async () => {
+    reactProps(node)[propsKey].onChange?.({ target: { value } });
+  });
+}
+
+async function setField(container: ParentNode, field: string, value: string) {
+  const node = container.querySelector(`[data-field="${field}"]`);
+  assert.ok(node, field);
+  await setControl(node, value);
+}
+
 async function clickFirst(container: ParentNode, selector: string) {
   const target = container.querySelector(selector);
   assert.ok(target, `missing selector: ${selector}`);
@@ -1235,6 +1249,120 @@ test("timeline date picker jumps to that day and hides later days", async () => 
   assert.equal(container.querySelector('[data-day="2026-09-28"]'), null);
   assert.ok(container.querySelector('[data-day="2026-08-26"]'));
   assert.match(container.textContent ?? "", /Quarta, 26 ago\./);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+function strictCommit(harness: ReturnType<typeof makeApi>): DaybookApi {
+  return {
+    ...harness.api,
+    commit(recipe) {
+      const before = harness.getStore();
+      const next = recipe(before);
+      if (next === before) return false;
+      harness.api.commit(() => next);
+      return true;
+    },
+  };
+}
+
+test("Guardar stores a medicine dose written with a comma", async () => {
+  const harness = makeApi(emptyState());
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <InstantScreen
+      kind="medicine"
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    strictCommit(harness),
+  );
+  await setField(container, "medicine-name", "Vitamina D");
+  await setField(container, "medicine-amount", "2,5");
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  const entry = harness.getStore().entries[0];
+  assert.equal(entry?.kind, "medicine");
+  if (entry?.kind === "medicine") {
+    assert.equal(entry.name, "Vitamina D");
+    assert.equal(entry.amount, 2.5);
+    assert.equal(entry.unit, "drops");
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on saúde uses the note when the title is empty", async () => {
+  const harness = makeApi(emptyState());
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <InstantScreen
+      kind="health"
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    strictCommit(harness),
+  );
+  const notes = container.querySelector("textarea");
+  assert.ok(notes);
+  await setControl(notes, "Febre");
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  const entry = harness.getStore().entries[0];
+  assert.equal(entry?.kind, "health");
+  if (entry?.kind === "health") {
+    assert.equal(entry.title, "Febre");
+    assert.equal(entry.note, "Febre");
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on an empty medicine form stays open and says what is missing", async () => {
+  const harness = makeApi(emptyState());
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <InstantScreen
+      kind="medicine"
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    strictCommit(harness),
+  );
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.equal(harness.getStore().entries.length, 0);
+  assert.match(container.textContent ?? "", /Indica o nome/);
+  await setField(container, "medicine-name", "Vitamina D");
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.match(container.textContent ?? "", /Indica o montante/);
   await act(async () => {
     root.unmount();
   });

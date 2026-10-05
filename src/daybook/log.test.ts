@@ -30,6 +30,26 @@ function sleepEntry(state: ReturnType<typeof startSleep>): SleepEntry {
   return entry;
 }
 
+test("startSleep still creates an entry when randomUUID is unavailable", () => {
+  const original = crypto.randomUUID;
+  Object.defineProperty(crypto, "randomUUID", {
+    configurable: true,
+    value: undefined,
+  });
+  try {
+    assert.equal(typeof crypto.randomUUID, "undefined");
+    const state = startSleep(emptyState(), now);
+    const sleep = openSleep(state);
+    assert.ok(sleep);
+    assert.match(sleep.id, /^[0-9a-z]+-[0-9a-z]+$/);
+  } finally {
+    Object.defineProperty(crypto, "randomUUID", {
+      configurable: true,
+      value: original,
+    });
+  }
+});
+
 test("startSleep creates one open sleep at now", () => {
   const state = startSleep(emptyState(), now);
   const sleep = openSleep(state);

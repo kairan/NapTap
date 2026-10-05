@@ -18,7 +18,7 @@ import {
   rowIcons,
 } from "./edit-card";
 import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
-import { t } from "./i18n.ts";
+import { t, type MessageKey } from "./i18n.ts";
 import { createInstant, deleteEntry, updateInstant } from "./log.ts";
 import type { DiaperCondition, DoseUnit } from "./types.ts";
 import { formatAgo } from "./time.ts";
@@ -39,6 +39,12 @@ const TITLES = {
   diaper: "diaper.title",
   health: "health.title",
 } as const;
+
+function doseAmount(raw: string): number {
+  const trimmed = raw.trim().replace(",", ".");
+  if (!/^\d+(\.\d*)?$/.test(trimmed)) return Number.NaN;
+  return Number(trimmed);
+}
 
 export function InstantScreen({
   kind,
@@ -76,6 +82,7 @@ export function InstantScreen({
     return toDatetimeLocal(new Date(now));
   });
   const [note, setNote] = useState(() => existing?.note ?? "");
+  const [problem, setProblem] = useState<MessageKey | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [initialAt] = useState(() => {
@@ -113,7 +120,24 @@ export function InstantScreen({
     onClose();
   }
 
+  function missingField(): MessageKey | null {
+    if (kind === "medicine") {
+      if (!(name.trim() || note.trim())) return "form.medicineName";
+      const dose = doseAmount(amount);
+      if (!Number.isFinite(dose) || dose <= 0 || dose > 10_000) return "form.medicineAmount";
+      return null;
+    }
+    if (kind === "diaper") return condition ? null : "form.diaper";
+    if (!(title.trim() || note.trim())) return "form.healthTitle";
+    return null;
+  }
+
   function saveDraft(): boolean {
+    const missing = missingField();
+    if (missing) {
+      setProblem(missing);
+      return false;
+    }
     const parsed = fromDatetimeLocal(atLocal);
     const at = parsed ? parsed.toISOString() : new Date(now).toISOString();
     const nowDate = new Date(now);
@@ -121,8 +145,8 @@ export function InstantScreen({
     if (kind === "medicine") {
       draft = {
         kind: "medicine" as const,
-        name,
-        amount: Number(amount),
+        name: name.trim() || note.trim(),
+        amount: doseAmount(amount),
         unit,
         at,
         note,
@@ -137,14 +161,16 @@ export function InstantScreen({
     } else {
       draft = {
         kind: "health" as const,
-        title,
+        title: title.trim() || note.trim(),
         at,
         note,
       };
     }
-    return commit((state) =>
+    const saved = commit((state) =>
       entryId ? updateInstant(state, entryId, draft, nowDate) : createInstant(state, draft, nowDate),
     );
+    if (!saved) setProblem("notice.saveFailed");
+    return saved;
   }
 
   function save(event: FormEvent) {
@@ -223,25 +249,30 @@ export function InstantScreen({
           {kind === "medicine" ? (
             <NameRow
               label={t(locale, "medicine.name")}
+              placeholder={t(locale, "form.nameHint")}
               value={name}
               onChange={setName}
+              field="medicine-name"
             />
           ) : null}
           {kind === "health" ? (
             <NameRow
-              label={t(locale, "health.title")}
+              label={t(locale, "card.entryTitle")}
+              placeholder={t(locale, "form.titleHint")}
               value={title}
               onChange={setTitle}
+              field="health-title"
             />
           ) : null}
           {kind === "medicine" ? (
             <DetailRow icon={rowIcons.amount} label={t(locale, "card.amount")}>
               <input
-                type="number"
+                data-field="medicine-amount"
                 inputMode="decimal"
+                autoComplete="off"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
-                className="w-12 rounded-lg bg-[#1b1f26] px-2 py-1 text-center outline-none"
+                className="w-16 rounded-lg bg-[#1b1f26] px-2 py-1 text-center outline-none"
               />
               <select
                 value={unit}
@@ -260,6 +291,11 @@ export function InstantScreen({
             onChange={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
           />
         </DetailCard>
+        {problem ? (
+          <p role="alert" className="mt-4 text-center text-sm text-[#ff8d7a]">
+            {t(locale, problem)}
+          </p>
+        ) : null}
         <SaveButton label={t(locale, "timer.save")} />
       </form>
       <DiscardConfirm
@@ -281,24 +317,30 @@ export function InstantScreen({
 function NameRow({
   icon: Icon,
   label,
+  placeholder,
   value,
   onChange,
+  field,
 }: {
   icon?: LucideIcon;
   label: string;
+  placeholder?: string;
   value: string;
   onChange: (value: string) => void;
+  field: string;
 }) {
   return (
     <div className="flex items-center gap-3 border-b border-white/5 py-3">
       {Icon ? <Icon className="size-4 shrink-0 text-white/55" aria-hidden="true" /> : null}
       <span className="text-sm text-white/80">{label}</span>
       <input
+        data-field={field}
         value={value}
         maxLength={80}
+        placeholder={placeholder}
         autoComplete="off"
         onChange={(event) => onChange(event.target.value)}
-        className="ml-auto w-32 bg-transparent text-right underline decoration-white/80 underline-offset-4 outline-none"
+        className="ml-auto w-40 bg-transparent text-right text-white underline decoration-white/80 underline-offset-4 outline-none placeholder:text-white/35"
       />
       {value ? (
         <button type="button" className="text-white/60" onClick={() => onChange("")} aria-label="Clear">

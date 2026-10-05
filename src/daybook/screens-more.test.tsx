@@ -244,7 +244,8 @@ test("medicine instant screen shows the form fields and no running timer copy", 
     <InstantScreen kind="medicine" onClose={() => undefined} />,
     fakeApi(),
   );
-  assert.match(html, /type="number"/);
+  assert.match(html, /inputMode="decimal"/);
+  assert.match(html, />Nome</);
   assert.match(html, /type="datetime-local"/);
   assert.match(html, /<textarea/);
   assert.match(html, />gotas</);

@@ -12,7 +12,11 @@ import type {
 } from "./types.ts";
 
 function newId(): string {
-  return crypto.randomUUID();
+  // Missing on plain HTTP outside localhost. The dev server listens on every interface.
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function trimNote(note: string): string {
