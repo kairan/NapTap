@@ -2,6 +2,7 @@
 
 import { Droplets, Pill, Thermometer, X, type LucideIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { parseAmount } from "../lib/entries.ts";
 import { fromDatetimeLocal, toDatetimeLocal } from "../lib/time.ts";
 import {
   ActivityMark,
@@ -39,12 +40,6 @@ const TITLES = {
   diaper: "diaper.title",
   health: "health.title",
 } as const;
-
-function doseAmount(raw: string): number {
-  const trimmed = raw.trim().replace(",", ".");
-  if (!/^\d+(\.\d*)?$/.test(trimmed)) return Number.NaN;
-  return Number(trimmed);
-}
 
 export function InstantScreen({
   kind,
@@ -108,6 +103,11 @@ export function InstantScreen({
   const atDate = fromDatetimeLocal(atLocal);
   const subtitle = formatAgo(now - (atDate ? atDate.getTime() : now), locale);
 
+  function edit<T>(set: (value: T) => void, value: T) {
+    set(value);
+    setProblem(null);
+  }
+
   function requestClose() {
     if (confirmDelete) {
       setConfirmDelete(false);
@@ -123,8 +123,7 @@ export function InstantScreen({
   function missingField(): MessageKey | null {
     if (kind === "medicine") {
       if (!(name.trim() || note.trim())) return "form.medicineName";
-      const dose = doseAmount(amount);
-      if (!Number.isFinite(dose) || dose <= 0 || dose > 10_000) return "form.medicineAmount";
+      if (parseAmount(amount) === null) return "form.medicineAmount";
       return null;
     }
     if (kind === "diaper") return condition ? null : "form.diaper";
@@ -143,10 +142,15 @@ export function InstantScreen({
     const nowDate = new Date(now);
     let draft;
     if (kind === "medicine") {
+      const dose = parseAmount(amount);
+      if (dose === null) {
+        setProblem("form.medicineAmount");
+        return false;
+      }
       draft = {
         kind: "medicine" as const,
         name: name.trim() || note.trim(),
-        amount: doseAmount(amount),
+        amount: dose,
         unit,
         at,
         note,
@@ -230,7 +234,7 @@ export function InstantScreen({
               <button
                 key={choice}
                 type="button"
-                onClick={() => setCondition(choice)}
+                onClick={() => edit(setCondition, choice)}
                 className={
                   condition === choice
                     ? "rounded-full bg-[#3aa0b8] px-4 py-2 text-sm text-white"
@@ -244,14 +248,19 @@ export function InstantScreen({
         ) : null}
         <DetailCard>
           <DetailRow icon={rowIcons.time} label={t(locale, "card.time")}>
-            <StampField id={`${kind}-at`} value={atLocal} locale={locale} onChange={setAtLocal} />
+            <StampField
+              id={`${kind}-at`}
+              value={atLocal}
+              locale={locale}
+              onChange={(value) => edit(setAtLocal, value)}
+            />
           </DetailRow>
           {kind === "medicine" ? (
             <NameRow
               label={t(locale, "medicine.name")}
               placeholder={t(locale, "form.nameHint")}
               value={name}
-              onChange={setName}
+              onChange={(value) => edit(setName, value)}
               field="medicine-name"
             />
           ) : null}
@@ -260,7 +269,7 @@ export function InstantScreen({
               label={t(locale, "card.entryTitle")}
               placeholder={t(locale, "form.titleHint")}
               value={title}
-              onChange={setTitle}
+              onChange={(value) => edit(setTitle, value)}
               field="health-title"
             />
           ) : null}
@@ -271,12 +280,12 @@ export function InstantScreen({
                 inputMode="decimal"
                 autoComplete="off"
                 value={amount}
-                onChange={(event) => setAmount(event.target.value)}
+                onChange={(event) => edit(setAmount, event.target.value)}
                 className="w-16 rounded-lg bg-[#1b1f26] px-2 py-1 text-center outline-none"
               />
               <select
                 value={unit}
-                onChange={(event) => setUnit(event.target.value as DoseUnit)}
+                onChange={(event) => edit(setUnit, event.target.value as DoseUnit)}
                 className="bg-transparent outline-none"
               >
                 <option value="drops">{t(locale, "unit.drops")}</option>
@@ -288,7 +297,7 @@ export function InstantScreen({
             locale={locale}
             value={note}
             counter={noteCounterLabel(note.length)}
-            onChange={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
+            onChange={(value) => edit(setNote, value.slice(0, NOTE_MAX_LENGTH))}
           />
         </DetailCard>
         {problem ? (

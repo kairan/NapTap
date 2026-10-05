@@ -1358,11 +1358,16 @@ test("Guardar on an empty medicine form stays open and says what is missing", as
   assert.equal(harness.getStore().entries.length, 0);
   assert.match(container.textContent ?? "", /Indica o nome/);
   await setField(container, "medicine-name", "Vitamina D");
+  assert.doesNotMatch(container.textContent ?? "", /Indica o nome/);
+  await setField(container, "medicine-amount", "2.");
   await act(async () => {
     (save as HTMLElement).click();
   });
   assert.equal(closed, false);
+  assert.equal(harness.getStore().entries.length, 0);
   assert.match(container.textContent ?? "", /Indica o montante/);
+  await setField(container, "medicine-amount", "");
+  assert.doesNotMatch(container.textContent ?? "", /Indica o montante/);
   await act(async () => {
     root.unmount();
   });
