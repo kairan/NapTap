@@ -1,11 +1,11 @@
 "use client";
 
-import { Droplets, Folder, Pill, Thermometer, X, type LucideIcon } from "lucide-react";
+import { Droplets, Pill, Thermometer, X, type LucideIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { fromDatetimeLocal, toDatetimeLocal } from "../lib/time.ts";
 import {
   ActivityMark,
-  AttachmentsRow,
+  DeleteConfirm,
   DetailCard,
   DetailRow,
   DiscardConfirm,
@@ -77,6 +77,7 @@ export function InstantScreen({
   });
   const [note, setNote] = useState(() => existing?.note ?? "");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [initialAt] = useState(() => {
     if (existing && (existing.kind === "medicine" || existing.kind === "diaper" || existing.kind === "health")) {
       return toDatetimeLocal(new Date(existing.at));
@@ -161,7 +162,13 @@ export function InstantScreen({
       onClose();
       return;
     }
+    setConfirmDelete(true);
+  }
+
+  function removeEntry() {
+    if (!entryId) return;
     const saved = commit((state) => deleteEntry(state, entryId));
+    setConfirmDelete(false);
     if (!saved) return;
     onClose();
   }
@@ -211,8 +218,7 @@ export function InstantScreen({
           </DetailRow>
           {kind === "medicine" ? (
             <NameRow
-              icon={Folder}
-              label={t(locale, "card.group")}
+              label={t(locale, "medicine.name")}
               value={name}
               onChange={setName}
             />
@@ -249,7 +255,6 @@ export function InstantScreen({
             counter={noteCounterLabel(note.length)}
             onChange={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
           />
-          <AttachmentsRow locale={locale} />
         </DetailCard>
         <SaveButton label={t(locale, "timer.save")} />
       </form>
@@ -258,6 +263,12 @@ export function InstantScreen({
         open={confirmDiscard}
         onDiscard={onClose}
         onSave={saveAndClose}
+      />
+      <DeleteConfirm
+        locale={locale}
+        open={confirmDelete}
+        onKeep={() => setConfirmDelete(false)}
+        onRemove={removeEntry}
       />
     </LoggerShell>
   );

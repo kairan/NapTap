@@ -126,10 +126,10 @@ test("shell and home show English nav and copy while account keeps language name
   const enStore = { ...emptyState(), locale: "en" as const };
   const shell = renderWithApi(<DaybookShell />, fakeApi({ store: enStore }));
   assert.match(shell, />Home</);
-  assert.match(shell, />Statistics</);
   assert.match(shell, />Timeline</);
-  assert.match(shell, />Development</);
   assert.match(shell, />Account</);
+  assert.doesNotMatch(shell, />Statistics</);
+  assert.doesNotMatch(shell, />Development</);
   const home = renderWithApi(
     <HomeScreen {...homeHandlers} />,
     fakeApi({ store: enStore }),
@@ -270,7 +270,7 @@ test("diaper instant screen shows the spec choice labels in Portuguese and Engli
   assert.match(en, />Both</);
 });
 
-test("timeline shows inert download, five glyph classes, and no upsell chrome", () => {
+test("timeline shows five glyph classes and no download or upsell chrome", () => {
   const html = renderWithApi(
     <TimelineScreen
       filter="all"
@@ -280,7 +280,7 @@ test("timeline shows inert download, five glyph classes, and no upsell chrome", 
     />,
     fakeApi(),
   );
-  assert.match(html, /aria-label="Download"[^>]*data-inert="true"/);
+  assert.doesNotMatch(html, /aria-label="Download"/);
   for (const kind of ["sleep", "breast", "medicine", "diaper", "health"]) {
     assert.match(html, new RegExp(`daybook-glyph-${kind}`));
   }

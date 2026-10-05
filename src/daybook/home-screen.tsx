@@ -1,16 +1,12 @@
 "use client";
 
 import {
-  Bell,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
-  Download,
-  MessageCircle,
   Moon,
-  Search,
   Sun,
   User,
 } from "lucide-react";
@@ -158,12 +154,6 @@ export function HomeScreen({
         <p className="min-w-0 flex-1 truncate font-medium">
           {trimmedName || "\u00a0"}
         </p>
-        <button type="button" className="p-1" aria-label="Search" data-inert="true">
-          <Search className="size-5" aria-hidden="true" />
-        </button>
-        <button type="button" className="p-1" aria-label="Notifications" data-inert="true">
-          <Bell className="size-5" aria-hidden="true" />
-        </button>
       </header>
 
       <div className="flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-4">
@@ -179,7 +169,7 @@ export function HomeScreen({
               >
                 <ActivityGlyph kind={kind} size="circle" />
                 {label ? (
-                  <span className="max-w-[4.5rem] truncate text-center text-[10px] text-muted-foreground">
+                  <span className="max-w-[4.5rem] truncate text-center text-sm text-muted-foreground">
                     {label}
                   </span>
                 ) : null}
@@ -427,12 +417,6 @@ export function HomeScreen({
                     </button>
                   </div>
                 ) : null}
-                <button type="button" className="p-1 text-muted-foreground" data-inert="true">
-                  <MessageCircle className="size-4" aria-hidden="true" />
-                </button>
-                <button type="button" className="p-1 text-muted-foreground" data-inert="true">
-                  <Download className="size-4" aria-hidden="true" />
-                </button>
               </li>
             );
           })}

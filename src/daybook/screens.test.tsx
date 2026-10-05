@@ -106,7 +106,7 @@ test("home in Portuguese shows the prediction card without a clock time", () => 
   assert.doesNotMatch(card!, /\d{1,2}:\d{2}/);
 });
 
-test("home header shows Isaac, the initial I, search, and bell", () => {
+test("home header shows Isaac and the initial I", () => {
   const html = renderWithApi(
     <HomeScreen {...homeHandlers} />,
     fakeApi({
@@ -118,8 +118,8 @@ test("home header shows Isaac, the initial I, search, and bell", () => {
   );
   assert.match(html, /Isaac/);
   assert.match(html, />I</);
-  assert.match(html, /aria-label="Search"/);
-  assert.match(html, /aria-label="Notifications"/);
+  assert.doesNotMatch(html, /aria-label="Search"/);
+  assert.doesNotMatch(html, /aria-label="Notifications"/);
 });
 
 test("home header omits a letter initial for an empty baby name", () => {
@@ -166,7 +166,7 @@ test("running sleep screen shows Em curso ellipsis and a note counter", () => {
   );
   assert.match(html, /Em curso\.\.\./);
   assert.match(html, /\d+\/3000/);
-  assert.match(html, /data-inert="true"/);
+  assert.doesNotMatch(html, /data-inert="true"/);
 });
 
 test("breast idle screen shows Portuguese side start labels", () => {
@@ -198,13 +198,13 @@ test("timeline screen shows title, date input, hour labels, and no upsell", () =
   assert.doesNotMatch(html, /syringe/i);
 });
 
-test("shell bottom nav shows the five Portuguese labels", () => {
+test("shell bottom nav shows home, timeline, and account", () => {
   const html = renderWithApi(<DaybookShell />, fakeApi());
   assert.match(html, />Início</);
-  assert.match(html, />Estatísticas</);
   assert.match(html, />Linha de tempo</);
-  assert.match(html, />Desenvolvimento</);
   assert.match(html, />Conta</);
+  assert.doesNotMatch(html, />Estatísticas</);
+  assert.doesNotMatch(html, />Desenvolvimento</);
 });
 
 test("shell shows recovered and save-failed notices", () => {
@@ -229,10 +229,10 @@ test("shell shows the legacy NapTap hint with a link to /legacy", () => {
   assert.match(html, /href="\/legacy"/);
 });
 
-test("inert shell and home controls are marked without changing tabs", () => {
+test("shell and home no longer render the inert controls", () => {
   const shell = renderWithApi(<DaybookShell />, fakeApi());
-  assert.match(shell, /data-inert="true">Estatísticas</);
-  assert.match(shell, /data-inert="true">Desenvolvimento</);
+  assert.doesNotMatch(shell, />Estatísticas</);
+  assert.doesNotMatch(shell, />Desenvolvimento</);
   const at = new Date(2026, 8, 28, 13, 53, 0);
   const store = createInstant(
     emptyState(),
@@ -250,13 +250,13 @@ test("inert shell and home controls are marked without changing tabs", () => {
     <HomeScreen {...homeHandlers} />,
     fakeApi({ store }),
   );
-  assert.match(home, /aria-label="Search"[^>]*data-inert="true"/);
-  assert.match(home, /aria-label="Notifications"[^>]*data-inert="true"/);
-  assert.match(home, /data-inert="true"[^>]*>[\s\S]*lucide-message-circle/);
-  assert.match(home, /data-inert="true"[^>]*>[\s\S]*lucide-download/);
+  assert.doesNotMatch(home, /aria-label="Search"/);
+  assert.doesNotMatch(home, /aria-label="Notifications"/);
+  assert.doesNotMatch(home, /lucide-message-circle/);
+  assert.doesNotMatch(home, /lucide-download/);
 });
 
-test("sleep screen marks group, attachments, and plus as inert", () => {
+test("running sleep screen does not render group, attachments, or plus", () => {
   const start = new Date(2026, 8, 28, 10, 0, 0);
   const store = startSleep(emptyState(), start);
   const html = renderWithApi(
@@ -264,5 +264,6 @@ test("sleep screen marks group, attachments, and plus as inert", () => {
     fakeApi({ store, now: mondayMs }),
   );
   assert.match(html, /Em curso/);
-  assert.equal((html.match(/data-inert="true"/g) ?? []).length, 3);
+  assert.equal((html.match(/data-inert="true"/g) ?? []).length, 0);
+  assert.doesNotMatch(html, /aria-label="Add"/);
 });

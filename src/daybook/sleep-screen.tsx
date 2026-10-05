@@ -1,19 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
+import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import {
   ActivityMark,
-  AttachmentsRow,
   CribMark,
+  DeleteConfirm,
   DetailCard,
   DetailRow,
   DiscardConfirm,
   EditHeading,
-  GroupRow,
   LoggerShell,
   NotesBlock,
-  PlusButton,
   SaveButton,
   StampField,
   StopPill,
@@ -22,6 +20,7 @@ import {
 } from "./edit-card";
 import { t } from "./i18n.ts";
 import {
+  createCompletedSleep,
   deleteEntry,
   openSleep,
   saveTimed,
@@ -54,6 +53,7 @@ function SleepRunningForm({
     sleep.endedAt ? toDatetimeLocal(new Date(sleep.endedAt)) : "",
   );
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const initialStart = toDatetimeLocal(new Date(sleep.startedAt));
   const initialEnd = sleep.endedAt ? toDatetimeLocal(new Date(sleep.endedAt)) : "";
   const dirty =
@@ -84,7 +84,12 @@ function SleepRunningForm({
   }
 
   function trash() {
+    setConfirmDelete(true);
+  }
+
+  function removeSleep() {
     const saved = commit((state) => deleteEntry(state, sleep.id));
+    setConfirmDelete(false);
     if (!saved) return;
     onClose();
   }
@@ -136,25 +141,13 @@ function SleepRunningForm({
         <EditHeading
           title={t(locale, "sleep.title")}
           subtitle={subtitle}
-          actions={
-            <>
-              {running ? <PlusButton /> : null}
-              <TrashButton onClick={trash} />
-            </>
-          }
+          actions={<TrashButton onClick={trash} />}
         />
         {running ? <StopPill label={t(locale, "timer.stop")} onClick={stop} /> : null}
         <DetailCard>
           <DetailRow icon={rowIcons.duration} label={t(locale, "card.duration")}>
             <span className="text-lg tabular-nums">{formatDuration(durationMs, locale)}</span>
           </DetailRow>
-          {running ? null : (
-            <DetailRow icon={rowIcons.pause} label={t(locale, "card.pause")}>
-              <span className="underline decoration-white/80 underline-offset-4">
-                {formatDuration(0, locale)}
-              </span>
-            </DetailRow>
-          )}
           <DetailRow icon={rowIcons.started} label={t(locale, "card.started")}>
             <StampField
               id="sleep-start"
@@ -173,14 +166,12 @@ function SleepRunningForm({
               />
             </DetailRow>
           )}
-          <GroupRow locale={locale} />
           <NotesBlock
             locale={locale}
             value={note}
             counter={noteCounterLabel(note.length)}
             onChange={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
           />
-          <AttachmentsRow locale={locale} />
         </DetailCard>
         <SaveButton label={t(locale, "timer.save")} />
       </form>
@@ -189,6 +180,12 @@ function SleepRunningForm({
         open={confirmDiscard}
         onDiscard={onClose}
         onSave={saveAndClose}
+      />
+      <DeleteConfirm
+        locale={locale}
+        open={confirmDelete}
+        onKeep={() => setConfirmDelete(false)}
+        onRemove={removeSleep}
       />
     </LoggerShell>
   );
@@ -206,6 +203,8 @@ export function SleepScreen({
   const nowDate = new Date(now);
   const open = openSleep(store);
   const [heldId, setHeldId] = useState<string | undefined>(entryId);
+  const [pastStart, setPastStart] = useState(() => toDatetimeLocal(nowDate));
+  const [pastEnd, setPastEnd] = useState("");
   if (!entryId && open && heldId !== open.id) {
     setHeldId(open.id);
   }
@@ -220,23 +219,56 @@ export function SleepScreen({
     commit((state) => startSleep(state, nowDate));
   }
 
+  function savePast(event: FormEvent) {
+    event.preventDefault();
+    const startedAt = fromDatetimeLocal(pastStart)?.toISOString();
+    const endedAt = fromDatetimeLocal(pastEnd)?.toISOString();
+    if (!startedAt || !endedAt) return;
+    const saved = commit((state) =>
+      createCompletedSleep(state, startedAt, endedAt, nowDate),
+    );
+    if (!saved) return;
+    onClose();
+  }
+
   if (!sleep) {
     return (
       <LoggerShell onClose={onClose}>
         {entryId ? null : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-6">
-            <ActivityMark color="#8fd15a" running={false}>
-              <CribMark />
-            </ActivityMark>
-            <h1 className="text-2xl font-semibold">{t(locale, "sleep.title")}</h1>
-            <button
-              type="button"
-              onClick={start}
-              className="rounded-full bg-[#73c44a] px-10 py-3 text-base font-medium text-white"
-            >
-              {t(locale, "timer.start")}
-            </button>
-          </div>
+          <form className="flex min-h-full flex-col" onSubmit={savePast}>
+            <div className="flex flex-1 flex-col items-center justify-center gap-6">
+              <ActivityMark color="#8fd15a" running={false}>
+                <CribMark />
+              </ActivityMark>
+              <h1 className="text-2xl font-semibold">{t(locale, "sleep.title")}</h1>
+              <button
+                type="button"
+                onClick={start}
+                className="rounded-full bg-[#73c44a] px-10 py-3 text-base font-medium text-white"
+              >
+                {t(locale, "timer.start")}
+              </button>
+            </div>
+            <DetailCard>
+              <DetailRow icon={rowIcons.started} label={t(locale, "card.started")}>
+                <StampField
+                  id="past-sleep-start"
+                  value={pastStart}
+                  locale={locale}
+                  onChange={setPastStart}
+                />
+              </DetailRow>
+              <DetailRow icon={rowIcons.ended} label={t(locale, "card.ended")}>
+                <StampField
+                  id="past-sleep-end"
+                  value={pastEnd}
+                  locale={locale}
+                  onChange={setPastEnd}
+                />
+              </DetailRow>
+            </DetailCard>
+            <SaveButton label={t(locale, "timer.save")} />
+          </form>
         )}
       </LoggerShell>
     );
