@@ -257,6 +257,7 @@ test("sleep trash commits a delete recipe and closes", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
+  await clickFirst(container, '[data-action="delete-remove"]');
   assert.equal(closed, true);
   assert.equal(recipeRemovedSleep, true);
   assert.equal(harness.getStore().entries.length, 0);
@@ -286,6 +287,7 @@ test("sleep trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
+  await clickFirst(container, '[data-action="delete-remove"]');
   assert.equal(closed, false);
   assert.ok(openSleep(harness.getStore()));
   await act(async () => {
@@ -314,6 +316,7 @@ test("breast trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
+  await clickFirst(container, '[data-action="delete-remove"]');
   assert.equal(closed, false);
   assert.ok(openBreast(harness.getStore()));
   await act(async () => {
@@ -321,7 +324,7 @@ test("breast trash stays on the card when commit fails", async () => {
   });
 });
 
-test("sleep inert control does not commit or close", async () => {
+test("running sleep has no inert control and stays open", async () => {
   const start = new Date(2026, 8, 28, 10, 0, 0);
   const harness = makeApi(startSleep(emptyState(), start));
   let closed = false;
@@ -339,11 +342,7 @@ test("sleep inert control does not commit or close", async () => {
     }} />,
     api,
   );
-  const inert = container.querySelector('button[data-inert="true"]');
-  assert.ok(inert);
-  await act(async () => {
-    (inert as HTMLElement).click();
-  });
+  assert.equal(container.querySelector('button[data-inert="true"]'), null);
   assert.equal(closed, false);
   assert.equal(commits, 0);
   assert.ok(openSleep(harness.getStore()));
@@ -420,6 +419,7 @@ test("instant trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
+  await clickFirst(container, '[data-action="delete-remove"]');
   assert.equal(closed, false);
   assert.equal(harness.getStore().entries[0]?.id, entryId);
   await act(async () => {

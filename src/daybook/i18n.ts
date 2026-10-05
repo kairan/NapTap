@@ -28,6 +28,7 @@ export type MessageKey =
   | "sleep.title"
   | "sleep.start"
   | "sleep.end"
+  | "sleep.pastInvalid"
   | "breast.title"
   | "breast.idleLeft"
   | "breast.idleRight"
@@ -49,6 +50,10 @@ export type MessageKey =
   | "card.time"
   | "card.amount"
   | "medicine.title"
+  | "medicine.name"
+  | "delete.title"
+  | "delete.keep"
+  | "delete.remove"
   | "diaper.title"
   | "health.title"
   | "discard.title"
@@ -91,6 +96,8 @@ const PT: Record<MessageKey, string> = {
   "sleep.title": "A dormir",
   "sleep.start": "Início",
   "sleep.end": "Fim",
+  "sleep.pastInvalid":
+    "Indica um início e um fim no passado. O fim não pode ser antes do início.",
   "breast.title": "Amamentação",
   "breast.idleLeft": "(E) Iniciar",
   "breast.idleRight": "(D) Iniciar",
@@ -112,6 +119,10 @@ const PT: Record<MessageKey, string> = {
   "card.time": "Hora",
   "card.amount": "Montante",
   "medicine.title": "Medicamentos",
+  "medicine.name": "Nome",
+  "delete.title": "Remover este registo?",
+  "delete.keep": "Manter",
+  "delete.remove": "Remover",
   "diaper.title": "Fralda",
   "health.title": "Saúde",
   "discard.title": "Alterações por guardar",
@@ -155,6 +166,8 @@ const EN: Record<MessageKey, string> = {
   "sleep.title": "Sleep",
   "sleep.start": "Start",
   "sleep.end": "End",
+  "sleep.pastInvalid":
+    "Enter a start and an end in the past. The end cannot be before the start.",
   "breast.title": "Breastfeeding",
   "breast.idleLeft": "(L) Start",
   "breast.idleRight": "(R) Start",
@@ -176,6 +189,10 @@ const EN: Record<MessageKey, string> = {
   "card.time": "Time",
   "card.amount": "Amount",
   "medicine.title": "Medicine",
+  "medicine.name": "Name",
+  "delete.title": "Remove this from the log?",
+  "delete.keep": "Keep",
+  "delete.remove": "Remove",
   "diaper.title": "Diaper",
   "health.title": "Health",
   "discard.title": "Unsaved changes",

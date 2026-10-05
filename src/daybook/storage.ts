@@ -1,5 +1,4 @@
 import { isBirthDate } from "../lib/time.ts";
-import { SAMPLE_SEED } from "./sample.ts";
 import type {
   BabyProfile,
   BreastEntry,
@@ -55,7 +54,6 @@ export function saveDaybook(
       DAYBOOK_KEY,
       JSON.stringify({
         version: 1 as const,
-        seed: SAMPLE_SEED,
         locale: state.locale,
         baby: state.baby,
         entries: state.entries,

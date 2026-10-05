@@ -153,7 +153,7 @@ export function DaybookShell() {
         </p>
       ) : null}
       {saveError ? (
-        <p className="px-4 pt-3 text-center text-xs text-destructive">
+        <p className="relative z-[60] px-4 pt-3 text-center text-xs text-destructive">
           {t(locale, "notice.saveFailed")}
         </p>
       ) : null}
@@ -207,26 +207,12 @@ export function DaybookShell() {
         </button>
         <button
           type="button"
-          className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] text-muted-foreground transition-colors duration-200"
-          data-inert="true"
-        >
-          {t(locale, "nav.statistics")}
-        </button>
-        <button
-          type="button"
           className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] transition-colors duration-200 ${
             tab === "timeline" && !logger ? "text-foreground" : "text-muted-foreground"
           }`}
           onClick={() => setTab("timeline")}
         >
           {t(locale, "nav.timeline")}
-        </button>
-        <button
-          type="button"
-          className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] text-muted-foreground transition-colors duration-200"
-          data-inert="true"
-        >
-          {t(locale, "nav.development")}
         </button>
         <button
           type="button"

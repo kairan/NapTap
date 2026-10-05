@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, X } from "lucide-react";
+import { X } from "lucide-react";
 import { dayKey, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
@@ -70,14 +70,6 @@ export function TimelineScreen({
       <div className="flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-4">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-lg font-medium">{t(locale, "timeline.title")}</h1>
-          <button
-            type="button"
-            className="p-1 text-muted-foreground"
-            aria-label="Download"
-            data-inert="true"
-          >
-            <Download className="size-5" aria-hidden="true" />
-          </button>
         </div>
 
         <input

@@ -48,6 +48,43 @@ test("loadDaybook returns an empty log when the key is missing", () => {
   const result = loadDaybook(storageApi(memory));
   assert.equal(result.recovered, false);
   assert.deepEqual(result.state, emptyState());
+  assert.deepEqual(result.state.entries, []);
+  assert.equal(result.state.baby.name, "");
+});
+
+test("C5 saveDaybook omits the sample seed", () => {
+  const memory = createStorage();
+  const saved = saveDaybook(emptyState(), storageApi(memory));
+  assert.equal(saved, true);
+  const raw = memory.data.get(DAYBOOK_KEY) ?? "";
+  const parsed = JSON.parse(raw) as Record<string, unknown>;
+  assert.equal(Object.hasOwn(parsed, "seed"), false);
+  assert.equal(raw.includes("isaac-2026-09-28"), false);
+});
+
+test("C6 loadDaybook keeps a sleep saved with the sample seed", () => {
+  const memory = createStorage({
+    [DAYBOOK_KEY]: JSON.stringify({
+      version: 1,
+      seed: "isaac-2026-09-28",
+      locale: "pt",
+      baby: { name: "", birthDate: null },
+      entries: [
+        {
+          id: "sleep-1",
+          kind: "sleep",
+          startedAt: "2026-09-28T08:00:00.000Z",
+          endedAt: "2026-09-28T09:00:00.000Z",
+          note: "",
+        },
+      ],
+    }),
+  });
+  const result = loadDaybook(storageApi(memory));
+  assert.equal(result.recovered, false);
+  assert.equal(result.state.entries.length, 1);
+  assert.equal(result.state.entries[0]?.id, "sleep-1");
+  assert.equal(result.state.entries[0]?.kind, "sleep");
 });
 
 test("loadDaybook keeps a log saved without a sample seed", () => {

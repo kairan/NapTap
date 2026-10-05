@@ -5,17 +5,15 @@ import { useState, type FormEvent } from "react";
 import { keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import {
   ActivityMark,
-  AttachmentsRow,
   BreastMark,
+  DeleteConfirm,
   DetailCard,
   DurationField,
   DetailRow,
   DiscardConfirm,
   EditHeading,
-  GroupRow,
   LoggerShell,
   NotesBlock,
-  PlusButton,
   SaveButton,
   StampField,
   TrashButton,
@@ -59,6 +57,7 @@ function BreastSessionForm({
     null,
   );
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const running = activeSide(breast);
   const totals = sideTotals(breast, nowDate);
   const lastSide = breast.runs[breast.runs.length - 1]?.side;
@@ -75,6 +74,10 @@ function BreastSessionForm({
     (pauseEdit?.key === runsKey && pauseEdit.ms !== frozenPauseMs);
 
   function requestClose() {
+    if (confirmDelete) {
+      setConfirmDelete(false);
+      return;
+    }
     if (dirty) {
       setConfirmDiscard(true);
       return;
@@ -91,8 +94,13 @@ function BreastSessionForm({
   }
 
   function trash() {
+    setConfirmDelete(true);
+  }
+
+  function removeBreast() {
     const saved = commit((state) => deleteEntry(state, breast.id));
     if (!saved) return;
+    setConfirmDelete(false);
     onClose();
   }
 
@@ -143,12 +151,7 @@ function BreastSessionForm({
         <EditHeading
           title={t(locale, "breast.title")}
           subtitle={subtitle}
-          actions={
-            <>
-              {running ? <PlusButton /> : null}
-              <TrashButton onClick={trash} />
-            </>
-          }
+          actions={<TrashButton onClick={trash} />}
         />
         <div className="mb-5 grid grid-cols-2 gap-3">
           {(["left", "right"] as const).map((side) => {
@@ -205,14 +208,12 @@ function BreastSessionForm({
               <EndedStamp at={breast.endedAt} locale={locale} />
             </DetailRow>
           ) : null}
-          <GroupRow locale={locale} />
           <NotesBlock
             locale={locale}
             value={note}
             counter={noteCounterLabel(note.length)}
             onChange={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
           />
-          {running ? <AttachmentsRow locale={locale} /> : null}
         </DetailCard>
         <SaveButton label={t(locale, "timer.save")} />
       </form>
@@ -221,6 +222,12 @@ function BreastSessionForm({
         open={confirmDiscard}
         onDiscard={onClose}
         onSave={saveAndClose}
+      />
+      <DeleteConfirm
+        locale={locale}
+        open={confirmDelete}
+        onKeep={() => setConfirmDelete(false)}
+        onRemove={removeBreast}
       />
     </LoggerShell>
   );

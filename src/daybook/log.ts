@@ -205,6 +205,25 @@ export function startSleep(state: DaybookState, now: Date): DaybookState {
   return { ...state, entries: [...state.entries, entry] };
 }
 
+export function createCompletedSleep(
+  state: DaybookState,
+  startedAt: string,
+  endedAt: string,
+  now: Date,
+): DaybookState {
+  if (openSleep(state)) return state;
+  if (!isValidStart(startedAt, now, endedAt)) return state;
+  if (!isValidEnd(endedAt, startedAt, now)) return state;
+  const entry: SleepEntry = {
+    id: newId(),
+    kind: "sleep",
+    startedAt,
+    endedAt,
+    note: "",
+  };
+  return { ...state, entries: [...state.entries, entry] };
+}
+
 export function stopSleep(
   state: DaybookState,
   id: string,

@@ -3,6 +3,7 @@ import { test } from "vitest";
 import { emptyState } from "./storage.ts";
 import {
   activeSide,
+  createCompletedSleep,
   createInstant,
   deleteEntry,
   openBreast,
@@ -168,6 +169,80 @@ test("saveTimed keeps the previous end when the new end is in the future", () =>
   );
   const entry = saved.entries[0] as SleepEntry;
   assert.equal(entry.endedAt, end.toISOString());
+});
+
+test("createCompletedSleep stores a finished sleep", () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const end = new Date(2026, 8, 28, 11, 0, 0);
+  const state = createCompletedSleep(
+    emptyState(),
+    start.toISOString(),
+    end.toISOString(),
+    now,
+  );
+  assert.equal(state.entries.length, 1);
+  const entry = state.entries[0] as SleepEntry;
+  assert.equal(entry.startedAt, start.toISOString());
+  assert.equal(entry.endedAt, end.toISOString());
+  assert.equal(entry.note, "");
+  assert.equal(openSleep(state), null);
+});
+
+test("createCompletedSleep stores a sleep that starts and ends together", () => {
+  const at = new Date(2026, 8, 28, 10, 0, 0);
+  const state = createCompletedSleep(
+    emptyState(),
+    at.toISOString(),
+    at.toISOString(),
+    now,
+  );
+  const entry = state.entries[0] as SleepEntry;
+  assert.equal(entry.startedAt, at.toISOString());
+  assert.equal(entry.endedAt, at.toISOString());
+});
+
+test("createCompletedSleep returns the same state when a sleep is already open", () => {
+  const open = startSleep(emptyState(), now);
+  const next = createCompletedSleep(
+    open,
+    new Date(2026, 8, 28, 10, 0, 0).toISOString(),
+    new Date(2026, 8, 28, 11, 0, 0).toISOString(),
+    now,
+  );
+  assert.equal(next, open);
+});
+
+test("createCompletedSleep returns the same state when the end is before the start", () => {
+  const state = emptyState();
+  const next = createCompletedSleep(
+    state,
+    new Date(2026, 8, 28, 11, 0, 0).toISOString(),
+    new Date(2026, 8, 28, 10, 0, 0).toISOString(),
+    now,
+  );
+  assert.equal(next, state);
+});
+
+test("createCompletedSleep returns the same state when the start is after now", () => {
+  const state = emptyState();
+  const next = createCompletedSleep(
+    state,
+    new Date(2026, 8, 28, 15, 0, 0).toISOString(),
+    new Date(2026, 8, 28, 15, 30, 0).toISOString(),
+    now,
+  );
+  assert.equal(next, state);
+});
+
+test("createCompletedSleep returns the same state when the end is after now", () => {
+  const state = emptyState();
+  const next = createCompletedSleep(
+    state,
+    new Date(2026, 8, 28, 14, 0, 0).toISOString(),
+    new Date(2026, 8, 28, 15, 0, 0).toISOString(),
+    now,
+  );
+  assert.equal(next, state);
 });
 
 test("deleteEntry removes the sleep", () => {

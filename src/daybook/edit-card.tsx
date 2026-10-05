@@ -1,14 +1,9 @@
 import {
   ArrowLeft,
-  Camera,
   Clock,
   Flag,
-  Folder,
-  Image,
-  ImagePlus,
   MessageSquare,
   Pause,
-  Plus,
   Timer,
   Trash2,
   User,
@@ -106,6 +101,56 @@ export function DiscardConfirm({
   );
 }
 
+export function DeleteConfirm({
+  locale,
+  open,
+  onKeep,
+  onRemove,
+}: {
+  locale: Locale;
+  open: boolean;
+  onKeep: () => void;
+  onRemove: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-8"
+      role="presentation"
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="daybook-delete-title"
+        data-action="delete-confirm"
+        className="w-full max-w-[280px] rounded-2xl bg-[#2a2f38] p-5 text-center text-white shadow-xl"
+      >
+        <h2 id="daybook-delete-title" className="text-lg font-semibold">
+          {t(locale, "delete.title")}
+        </h2>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            data-action="delete-keep"
+            className="rounded-full border border-[#3b8fd4] px-3 py-2.5 text-sm font-medium text-white"
+            onClick={onKeep}
+          >
+            {t(locale, "delete.keep")}
+          </button>
+          <button
+            type="button"
+            data-action="delete-remove"
+            className="rounded-full bg-[#3b8fd4] px-3 py-2.5 text-sm font-medium text-white"
+            onClick={onRemove}
+          >
+            {t(locale, "delete.remove")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ActivityMark({
   color,
   running,
@@ -195,14 +240,6 @@ export function IconButton({
     >
       {children}
     </button>
-  );
-}
-
-export function PlusButton() {
-  return (
-    <IconButton label="Add" inert>
-      <Plus className="size-5" aria-hidden="true" />
-    </IconButton>
   );
 }
 
@@ -303,22 +340,6 @@ export function StampField({
   );
 }
 
-export function GroupRow({ locale }: { locale: Locale }) {
-  return (
-    <button
-      type="button"
-      data-inert="true"
-      className="flex w-full items-center gap-3 border-b border-white/5 py-3 text-left"
-    >
-      <Folder className="size-4 shrink-0 text-white/55" aria-hidden="true" />
-      <span className="text-sm text-white/80">{t(locale, "card.group")}</span>
-      <span className="ml-auto text-sm underline decoration-white/80 underline-offset-4">
-        {t(locale, "card.groupPick")}
-      </span>
-    </button>
-  );
-}
-
 export function NotesBlock({
   locale,
   value,
@@ -342,19 +363,6 @@ export function NotesBlock({
         className="mt-2 min-h-10 w-full resize-none bg-transparent text-sm outline-none"
       />
       <p className="text-right text-xs text-white/45">{counter}</p>
-    </div>
-  );
-}
-
-export function AttachmentsRow({ locale }: { locale: Locale }) {
-  return (
-    <div data-inert="true" className="flex items-center gap-3 py-3">
-      <Image className="size-4 shrink-0 text-white/55" aria-hidden="true" />
-      <span className="text-sm text-white/80">{t(locale, "card.attachments")}</span>
-      <span className="ml-auto flex items-center gap-3 text-white/80">
-        <ImagePlus className="size-5" aria-hidden="true" />
-        <Camera className="size-5" aria-hidden="true" />
-      </span>
     </div>
   );
 }
