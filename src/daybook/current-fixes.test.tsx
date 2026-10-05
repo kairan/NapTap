@@ -405,6 +405,11 @@ test("C17 a future end does not save", async () => {
   await clickText(container, "Guardar");
   assert.equal(count, 0);
   assert.ok(container.querySelector("#past-sleep-end"));
+  await setLocal(container, "past-sleep-start", "2026-09-28T13:00");
+  await setLocal(container, "past-sleep-end", "2026-09-28T12:00");
+  await clickText(container, "Guardar");
+  assert.equal(count, 0);
+  assert.ok(container.querySelector("#past-sleep-end"));
   await act(async () => {
     root.unmount();
   });
