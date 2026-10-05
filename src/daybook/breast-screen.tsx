@@ -74,6 +74,10 @@ function BreastSessionForm({
     (pauseEdit?.key === runsKey && pauseEdit.ms !== frozenPauseMs);
 
   function requestClose() {
+    if (confirmDelete) {
+      setConfirmDelete(false);
+      return;
+    }
     if (dirty) {
       setConfirmDiscard(true);
       return;

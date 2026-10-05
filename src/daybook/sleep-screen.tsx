@@ -72,6 +72,10 @@ function SleepRunningForm({
     : `${t(locale, "card.ended")}: ${formatAgo(now - Date.parse(sleep.endedAt!), locale)}`;
 
   function requestClose() {
+    if (confirmDelete) {
+      setConfirmDelete(false);
+      return;
+    }
     if (dirty) {
       setConfirmDiscard(true);
       return;

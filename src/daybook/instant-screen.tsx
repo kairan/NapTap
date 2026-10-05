@@ -102,6 +102,10 @@ export function InstantScreen({
   const subtitle = formatAgo(now - (atDate ? atDate.getTime() : now), locale);
 
   function requestClose() {
+    if (confirmDelete) {
+      setConfirmDelete(false);
+      return;
+    }
     if (dirty) {
       setConfirmDiscard(true);
       return;

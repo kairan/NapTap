@@ -300,6 +300,56 @@ test("C12 failed remove keeps the sleep and shows the save notice", async () => 
   await act(async () => {
     root.unmount();
   });
+
+  const english = startSleep(
+    { ...emptyState(), locale: "en" },
+    new Date(2026, 8, 28, 10, 0, 0),
+  );
+  let englishStore: () => DaybookState = () => english;
+  const { container: enBox, root: enRoot } = await renderHost(
+    english,
+    (bag) => {
+      englishStore = bag.getStore;
+      return <DaybookShell />;
+    },
+    true,
+  );
+  const enGlyph = enBox.querySelector(".daybook-glyph-circle.daybook-glyph-sleep");
+  assert.ok(enGlyph);
+  await act(async () => {
+    enGlyph.closest("button")!.click();
+  });
+  await click(enBox, '[data-action="trash"]');
+  await click(enBox, '[data-action="delete-remove"]');
+  assert.match(enBox.innerHTML, /Could not save on this phone\./);
+  assert.equal(englishStore().entries.length, 1);
+  await act(async () => {
+    enRoot.unmount();
+  });
+});
+
+test("back closes delete confirm before discard", async () => {
+  const state = startSleep(emptyState(), new Date(2026, 8, 28, 10, 0, 0));
+  let closed = false;
+  const { container, root } = await renderHost(state, () => (
+    <SleepScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />
+  ));
+  await setLocal(container, "sleep-start", "2026-09-28T09:30");
+  await click(container, '[data-action="trash"]');
+  await click(container, '[aria-label="Back"]');
+  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.equal(closed, false);
+  await click(container, '[aria-label="Back"]');
+  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  assert.equal(closed, false);
+  await act(async () => {
+    root.unmount();
+  });
 });
 
 test("C13 new medicine trash closes without a confirm", async () => {
