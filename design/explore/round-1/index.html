@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NapTap · design exploration</title>
+<!--
+  PROTOTYPE — throwaway, versioned under design/explore/round-1/. Not wired into the Next.js app.
+  Question: what should the Daybook home screen look like?
+  Three structurally different homes on the same sample day (Isaac, Mon 28 Sep 2026, 18:40):
+    A  Night light   — one live status + a big thumb zone, warm low-blue palette, no tab bar
+    B  Day journal   — light paper day view, vertical 24h timeline with wake windows, + button sheet
+    C  Rhythm board  — 24h dial + bento tiles that log in one tap, 7-day rhythm
+  Switch with the bottom bar, ← / → keys, 1 / 2 / 3 for the baby's state,
+  or ?variant=A|B|C&state=awake|sleep|feed  (&shot=1 bare screenshot, &sheet=1 opens B's sheet).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Nunito:wght@600;700;800;900&display=swap"
+  rel="stylesheet"
+/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(circle at 50% 0%, #2b2c34, #141519 70%);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    color: #eee;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  svg { display: block; }
+
+  /* ---------- frame ---------- */
+  .stage { position: fixed; inset: 0 0 92px 0; display: flex; align-items: center; justify-content: center; }
+  .phone-wrap { width: calc(390px * var(--s, 1)); height: calc(844px * var(--s, 1)); }
+  .phone {
+    width: 390px; height: 844px; position: relative; overflow: hidden; isolation: isolate;
+    transform: scale(var(--s, 1)); transform-origin: top left;
+    border-radius: 50px;
+    box-shadow: 0 0 0 11px #050506, 0 0 0 12.5px #34353c, 0 40px 90px -20px rgba(0, 0, 0, .75);
+  }
+  .phone > div { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  body.shot { background: none; }
+  body.shot .stage { inset: 0; display: block; }
+  body.shot .phone-wrap { width: 100vw; height: 100vh; }
+  body.shot .phone { width: 100vw; height: 100vh; border-radius: 0; box-shadow: none; transform: none; }
+  body.shot .switcher { display: none; }
+  body.shot .sb { visibility: visible; height: 50px; }
+
+  .sb { position: relative; height: 50px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 4px 30px 0 38px; font-weight: 600; font-size: 15.5px; letter-spacing: -.01em; }
+  .sb::before { content: ""; position: absolute; left: 50%; top: 11px; transform: translateX(-50%); width: 124px; height: 36px; border-radius: 20px; background: #000; }
+  .sb-r { display: flex; gap: 6px; align-items: center; }
+
+  @media (max-width: 560px) {
+    body { overflow: auto; background: #000; }
+    .stage { position: static; display: block; }
+    .phone-wrap { width: 100vw; height: 100dvh; }
+    .phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; transform: none; }
+    .sb { visibility: hidden; height: calc(env(safe-area-inset-top, 0px) + 52px); }
+  }
+
+  /* ---------- switcher (not part of the designs) ---------- */
+  .switcher {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 100;
+    display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px;
+    background: #fff; color: #111; white-space: nowrap;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .5), 0 0 0 1px rgba(0, 0, 0, .08);
+    font: 600 13px/1 -apple-system, system-ui, sans-serif;
+  }
+  .switcher > button { width: 34px; height: 34px; border-radius: 50%; background: #111; color: #fff; display: grid; place-items: center; }
+  .switcher > button svg { width: 16px; height: 16px; }
+  .sw-label { display: flex; align-items: center; gap: 8px; padding: 0 8px; min-width: 156px; justify-content: center; }
+  .sw-label b { background: #111; color: #fff; border-radius: 7px; padding: 4px 7px; font-size: 12px; }
+  .sw-sep { width: 1px; height: 22px; background: #ddd; margin: 0 2px; }
+  .sw-states { display: flex; background: #f0f0f2; border-radius: 999px; padding: 3px; }
+  .sw-states button { height: 28px; padding: 0 11px; border-radius: 999px; color: #555; font-size: 12.5px; }
+  .sw-states button.on { background: #111; color: #fff; }
+  @media (max-width: 560px) {
+    .switcher { top: calc(env(safe-area-inset-top, 0px) + 6px); bottom: auto; transform: translateX(-50%) scale(.9); transform-origin: top center; }
+    .sw-label { min-width: 0; padding: 0 4px; }
+    #swName { display: none; }
+  }
+
+  /* =====================================================================
+     A — Night light
+     ===================================================================== */
+  .va {
+    background: radial-gradient(120% 70% at 50% 42%, #26170d 0%, #120b07 55%, #080504 100%);
+    color: #f2dcc3;
+  }
+  .va .sb { color: #cdb49b; }
+  .a-top { display: flex; align-items: center; justify-content: space-between; padding: 6px 18px 0; }
+  .a-baby { display: flex; align-items: center; gap: 11px; text-align: left; }
+  .a-av { width: 40px; height: 40px; border-radius: 50%; background: #2a1b11; border: 1px solid #4a3020; display: grid; place-items: center; font-weight: 600; color: #ffbf73; }
+  .a-baby b { display: block; font-size: 16px; font-weight: 600; }
+  .a-baby small { display: block; font-size: 12.5px; color: #9a806b; margin-top: 1px; }
+  .a-icons { display: flex; gap: 8px; }
+  .a-icons button { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #b89676; background: rgba(255, 180, 110, .06); }
+  .a-icons svg { width: 19px; height: 19px; }
+
+  .a-today { margin: 16px 18px 0; padding: 12px 14px 10px; border-radius: 20px; background: rgba(255, 170, 100, .045); border: 1px solid rgba(255, 180, 120, .08); }
+  .a-today-h { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #c7ad94; margin-bottom: 10px; }
+  .a-today-h > span:first-child { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #8d735f; }
+  .a-stats { display: flex; gap: 12px; align-items: center; }
+  .a-stats span { display: inline-flex; align-items: center; gap: 5px; }
+  .a-stats svg { width: 13px; height: 13px; color: #a7876b; }
+  .a-mini { position: relative; height: 10px; border-radius: 5px; background: rgba(255, 200, 150, .07); }
+  .a-mini i { position: absolute; top: 0; bottom: 0; background: #e7b768; opacity: .7; border-radius: 3px; min-width: 2px; }
+  .a-mini i.open { opacity: 1; animation: glowpulse 2.4s ease-in-out infinite; }
+  .a-mini u { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #ff8e77; border-radius: 1px; }
+  .a-mini b { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff3e2; box-shadow: 0 0 0 3px rgba(255, 220, 180, .18); }
+  .a-mini-l { display: flex; justify-content: space-between; font-size: 10px; color: #6f5949; margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+  .a-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; text-align: center; padding: 0 24px; }
+  .a-glow { position: absolute; width: 320px; height: 320px; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, rgba(255, 160, 80, .17), rgba(255, 140, 60, 0) 65%); }
+  .a-hero.sleep .a-glow { background: radial-gradient(circle, rgba(240, 190, 110, .24), transparent 65%); animation: breathe 6s ease-in-out infinite; }
+  .a-hero.feed .a-glow { background: radial-gradient(circle, rgba(255, 130, 100, .22), transparent 65%); animation: breathe 3.2s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: translate(-50%, -50%) scale(.84); opacity: .55; } 50% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; } }
+  @keyframes glowpulse { 50% { opacity: .45; } }
+  .a-eyebrow { position: relative; display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: #a88a70; }
+  .a-eyebrow svg { width: 15px; height: 15px; color: #e7b768; }
+  .a-hero.feed .a-eyebrow svg { color: #ff8e77; }
+  .a-big { position: relative; margin-top: 12px; font-size: 88px; font-weight: 200; letter-spacing: -.035em; line-height: .95; color: #ffdcb2; font-variant-numeric: tabular-nums; }
+  .a-big small { font-size: 30px; font-weight: 300; color: #b88f6a; letter-spacing: 0; margin: 0 8px 0 3px; }
+  .a-big small:last-child { margin-right: 0; }
+  .a-sub { position: relative; margin-top: 14px; font-size: 15px; color: #a98b72; }
+  .a-chips { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }
+  .a-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 999px; background: rgba(255, 170, 110, .08); border: 1px solid rgba(255, 170, 110, .08); font-size: 13.5px; color: #dcbfa2; font-variant-numeric: tabular-nums; }
+  .a-chip svg { width: 14px; height: 14px; color: #ff8e77; }
+  .a-chip b { font-weight: 600; color: #ffcfae; }
+  .a-chip.dim { opacity: .55; }
+  .a-chip .L { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 142, 119, .2); color: #ff9f8a; font-size: 11px; }
+
+  .a-thumb { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 30px; }
+  .a-primary {
+    height: 84px; border-radius: 30px; display: flex; align-items: center; justify-content: center; gap: 12px;
+    font-size: 22px; font-weight: 600; letter-spacing: -.01em; color: #2a1606;
+    background: linear-gradient(180deg, #f6c67b, #df9f4d);
+    box-shadow: 0 14px 34px -14px rgba(240, 170, 80, .65), inset 0 1px 0 rgba(255, 255, 255, .4);
+  }
+  .a-primary svg { width: 26px; height: 26px; }
+  .a-primary.wake { background: linear-gradient(180deg, #f8e7c8, #e2c69a); }
+  .a-primary.feed { background: linear-gradient(180deg, #ffa08a, #f07560); box-shadow: 0 14px 34px -14px rgba(255, 120, 90, .6), inset 0 1px 0 rgba(255, 255, 255, .35); }
+  .a-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .a-side { position: relative; height: 78px; border-radius: 26px; display: flex; align-items: center; gap: 12px; padding: 0 16px; text-align: left; color: #ffcbbd; background: rgba(255, 142, 119, .08); border: 1.5px solid rgba(255, 142, 119, .3); }
+  .a-side b { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 19px; font-weight: 700; color: #ff9f8a; background: rgba(255, 142, 119, .16); }
+  .a-side b svg { width: 18px; height: 18px; }
+  .a-side span { font-size: 16px; font-weight: 500; line-height: 1.2; }
+  .a-side span small { display: block; font-size: 12px; font-weight: 400; opacity: .7; }
+  .a-side em { position: absolute; top: -9px; right: 14px; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2a0f08; background: #ff8e77; padding: 4px 8px; border-radius: 999px; }
+  .a-side.on { background: rgba(255, 142, 119, .2); border-color: #ff8e77; color: #ffe1d8; }
+  .a-side.on b { background: #ff8e77; color: #2a0f08; }
+  .a-small { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .a-small button { height: 58px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 12px; color: #c9ab8f; background: rgba(255, 190, 140, .055); border: 1px solid rgba(255, 190, 140, .08); }
+  .a-small svg { width: 18px; height: 18px; color: #d9a577; }
+
+  /* =====================================================================
+     B — Day journal
+     ===================================================================== */
+  .vb { background: #f6f0e6; color: #2a2420; }
+  .vb .sb { color: #2a2420; }
+  .vb .k-sleep { --c: #4c59c9; --bg: #e4e6fb; --bd: #cdd1f6; }
+  .vb .k-breast { --c: #c94a70; --bg: #fbe3ea; --bd: #f3c8d4; }
+  .vb .k-medicine { --c: #b9502f; --bg: #f8e2d9; --bd: #efc7b8; }
+  .vb .k-diaper { --c: #23827c; --bg: #d8efec; --bd: #b9e0db; }
+  .vb .k-health { --c: #9a6c12; --bg: #f5ebcf; --bd: #e9d8a8; }
+  .serif { font-family: "Fraunces", "Iowan Old Style", Georgia, serif; }
+
+  .b-head { padding: 2px 20px 0; }
+  .b-meta { display: flex; align-items: center; justify-content: space-between; }
+  .b-meta small { font-size: 12.5px; color: #8a7f74; }
+  .b-av { width: 34px; height: 34px; border-radius: 50%; background: #2a2420; color: #f6f0e6; display: grid; place-items: center; font: 600 15px/1 "Fraunces", Georgia, serif; }
+  .b-head h1 { font: 500 34px/1.05 "Fraunces", Georgia, serif; letter-spacing: -.015em; margin-top: 2px; display: flex; align-items: baseline; gap: 10px; }
+  .b-head h1 em { font-style: italic; font-weight: 400; color: #8a7f74; }
+  .b-today { font: 600 11px/1 -apple-system, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #c94a3a; background: #f8e1da; padding: 5px 8px; border-radius: 999px; transform: translateY(-5px); }
+
+  .b-week { display: flex; gap: 6px; padding: 14px 16px 0; }
+  .b-day { flex: 1; border-radius: 14px; padding: 7px 0 8px; text-align: center; background: #efe7da; color: #2a2420; }
+  .b-day small { display: block; font-size: 10.5px; color: #8a7f74; }
+  .b-day b { display: block; font: 600 17px/1.25 "Fraunces", Georgia, serif; }
+  .b-day i { display: block; height: 3px; margin: 4px auto 0; border-radius: 2px; background: #a9b0ec; }
+  .b-day.on { background: #2a2420; color: #f6f0e6; }
+  .b-day.on small { color: #bdb3a6; }
+  .b-day.on i { background: #8f98f0; }
+
+  .b-sum { display: grid; grid-template-columns: 1.15fr 1fr .8fr; margin: 14px 20px 0; padding: 11px 0; border-top: 1px solid #e3d9ca; border-bottom: 1px solid #e3d9ca; }
+  .b-sum > div { padding: 0 12px; border-left: 1px solid #e3d9ca; }
+  .b-sum > div:first-child { border-left: 0; padding-left: 0; }
+  .b-sum b { display: block; font: 500 24px/1.1 "Fraunces", Georgia, serif; letter-spacing: -.01em; }
+  .b-sum span { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11.5px; color: #8a7f74; white-space: nowrap; }
+  .b-sum .k { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+
+  .b-live { margin: 12px 16px 0; padding: 11px 11px 11px 12px; border-radius: 20px; display: flex; align-items: center; gap: 11px; color: #fff; }
+  .b-live.k-sleep { background: #3a46b0; }
+  .b-live.k-breast { background: #b83f63; }
+  .b-live .ic { width: 38px; height: 38px; border-radius: 12px; background: rgba(255, 255, 255, .16); display: grid; place-items: center; flex-shrink: 0; }
+  .b-live .ic svg { width: 18px; height: 18px; }
+  .b-live .grow { flex: 1; min-width: 0; }
+  .b-live b { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .b-live small { display: block; font-size: 12px; opacity: .8; margin-top: 1px; }
+  .b-live button { height: 38px; padding: 0 14px; border-radius: 12px; background: #fff; color: var(--c); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .b-live button.ghost { background: rgba(255, 255, 255, .16); color: #fff; padding: 0 11px; }
+  .b-live button svg { width: 12px; height: 12px; }
+
+  .b-tl { flex: 1; overflow-y: auto; position: relative; margin-top: 4px; scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px); mask-image: linear-gradient(to bottom, transparent 0, #000 18px); }
+  .b-tl::-webkit-scrollbar { display: none; }
+  .b-canvas { position: relative; margin: 14px 0 130px; }
+  .b-hour { position: absolute; left: 0; width: 42px; text-align: right; font-size: 10.5px; color: #a69a8c; transform: translateY(-50%); font-variant-numeric: tabular-nums; }
+  .b-rule { position: absolute; left: 52px; right: 14px; height: 1px; background: #ece3d5; }
+  .b-axis { position: absolute; left: 186px; top: 0; bottom: 0; width: 1px; background: #e3d9ca; }
+  .b-future { position: absolute; left: 52px; right: 14px; background: repeating-linear-gradient(-45deg, transparent 0 6px, rgba(42, 36, 32, .035) 6px 7px); }
+  .b-sleep { position: absolute; left: 58px; width: 118px; padding: 6px 9px; overflow: hidden; border-radius: 12px; color: #34409e; background: #e4e6fb; border: 1px solid #cdd1f6; }
+  .b-sleep b { display: block; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .b-sleep b.one { line-height: 1; font-size: 11.5px; padding-top: 0; }
+  .b-sleep span { display: block; font-size: 11px; opacity: .72; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .b-sleep.edge { border-top-left-radius: 0; border-top-right-radius: 0; border-top: 0; }
+  .b-sleep.open { background: #3a46b0; border-color: #3a46b0; color: #fff; padding-top: 3px; }
+  .b-sleep.short { padding: 0 9px; display: flex; align-items: center; }
+  .b-wake { position: absolute; left: 58px; width: 118px; display: grid; place-items: center; text-align: center; border: 1.5px dashed #ddd2c2; border-radius: 12px; font-size: 10.5px; color: #a69a8c; }
+  .b-wake b { display: block; font: 500 14px/1.2 "Fraunces", Georgia, serif; color: #6d6258; font-variant-numeric: tabular-nums; }
+  .b-wake.live { border-color: #e2a48f; background: rgba(226, 120, 90, .05); color: #b9644c; }
+  .b-wake.live b { color: #a64a31; }
+  .b-pin { position: absolute; left: 183px; width: 7px; height: 7px; border-radius: 50%; transform: translateY(-50%); background: var(--c); box-shadow: 0 0 0 2.5px #f6f0e6; }
+  .b-ev { position: absolute; left: 196px; right: 12px; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 6px; border-radius: 10px; font-size: 11.5px; background: #fffaf2; border: 1px solid #ece2d3; white-space: nowrap; overflow: hidden; }
+  .b-ev time { font-size: 10.5px; color: #8a7f74; font-variant-numeric: tabular-nums; }
+  .b-ev .dot { width: 18px; height: 18px; border-radius: 6px; display: grid; place-items: center; background: var(--bg); color: var(--c); flex-shrink: 0; }
+  .b-ev .dot svg { width: 11px; height: 11px; }
+  .b-ev .txt b { color: var(--c); }
+  .b-ev.open { background: var(--bg); border-color: var(--bd); }
+  .b-now { position: absolute; left: 50px; right: 0; border-top: 1.5px solid #d9573b; }
+  .b-now::after { content: ""; position: absolute; left: -4px; top: -4.75px; width: 8px; height: 8px; border-radius: 50%; background: #d9573b; }
+  .b-now span { position: absolute; left: -48px; top: -10px; padding: 3px 6px; border-radius: 7px; background: #d9573b; color: #fff; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .b-fab { position: absolute; right: 18px; bottom: 106px; width: 62px; height: 62px; border-radius: 22px; display: grid; place-items: center; background: #2a2420; color: #f6f0e6; box-shadow: 0 14px 28px -10px rgba(42, 36, 32, .55); }
+  .b-fab svg { width: 26px; height: 26px; }
+  .b-tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 86px; display: flex; padding: 9px 10px 28px; background: rgba(246, 240, 230, .93); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid #e3d9ca; }
+  .b-tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px; color: #a69a8c; }
+  .b-tabs button svg { width: 22px; height: 22px; }
+  .b-tabs button.on { color: #2a2420; font-weight: 600; }
+
+  .b-sheet-bg { position: absolute; inset: 0; background: rgba(42, 36, 32, .38); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .b-sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 10px 16px 24px; border-radius: 34px; background: #fffaf2; transform: translateY(110%); transition: transform .34s cubic-bezier(.22, 1, .36, 1); box-shadow: 0 -10px 40px -10px rgba(42, 36, 32, .3); }
+  .vb.sheet .b-sheet-bg { opacity: 1; pointer-events: auto; }
+  .vb.sheet .b-sheet { transform: none; }
+  .b-grab { width: 40px; height: 5px; margin: 0 auto 14px; border-radius: 3px; background: #e3d9ca; }
+  .b-sheet h3 { font: 500 24px/1 "Fraunces", Georgia, serif; margin: 0 4px 4px; }
+  .b-sheet p { font-size: 12.5px; color: #8a7f74; margin: 0 4px 14px; }
+  .b-qgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .b-q { height: 100px; padding: 12px; border-radius: 22px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; text-align: left; background: var(--bg); color: #2a2420; font-size: 14px; font-weight: 600; position: relative; }
+  .b-q .dot { width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; background: rgba(255, 255, 255, .7); color: var(--c); }
+  .b-q .dot svg { width: 17px; height: 17px; }
+  .b-q small { display: block; font-size: 11px; font-weight: 400; color: #6d6258; margin-top: 1px; }
+  .b-q em { position: absolute; top: 10px; right: 10px; font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--c); padding: 3px 7px; border-radius: 999px; }
+
+  /* =====================================================================
+     C — Rhythm board
+     ===================================================================== */
+  .vc { background: #12131a; color: #f3f1ff; font-family: "Nunito", ui-rounded, system-ui, sans-serif; }
+  .vc .sb { color: #f3f1ff; font-family: -apple-system, system-ui, sans-serif; }
+  .c-head { display: flex; align-items: center; gap: 11px; padding: 4px 18px 0; }
+  .c-av { width: 42px; height: 42px; border-radius: 15px; display: grid; place-items: center; background: #b8a6ff; color: #1a1530; font-weight: 900; font-size: 18px; }
+  .c-head b { display: block; font-size: 19px; font-weight: 900; line-height: 1.1; }
+  .c-head small { font-size: 12.5px; font-weight: 700; color: #8e8fa6; }
+  .c-head .grow { flex: 1; }
+  .c-head button { width: 42px; height: 42px; border-radius: 15px; display: grid; place-items: center; background: #1d1f2a; color: #b9bad0; }
+  .c-head button svg { width: 19px; height: 19px; }
+  .c-scroll { flex: 1; overflow-y: auto; padding: 14px 16px 120px; scrollbar-width: none; }
+  .c-scroll::-webkit-scrollbar { display: none; }
+
+  .c-dial { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 30px; background: #1b1d28; }
+  .c-dial svg.dial { width: 150px; height: 150px; flex-shrink: 0; }
+  .d-track { fill: none; stroke: #232534; stroke-width: 12; }
+  .d-past { fill: none; stroke: #2d3044; stroke-width: 12; stroke-linecap: round; }
+  .d-sleep { fill: none; stroke: #b8a6ff; stroke-width: 12; stroke-linecap: round; }
+  .d-sleep.open { stroke: #d8ccff; animation: glowpulse 2s ease-in-out infinite; }
+  .d-feed { fill: #ff9fc6; }
+  .d-feed.open { fill: #fff; stroke: #ff9fc6; stroke-width: 2; }
+  .d-diaper { fill: #84e1d4; }
+  .d-med { fill: #ffa384; }
+  .d-lbl { fill: #6c6e86; font: 800 9px "Nunito", system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+  .d-now { fill: #fff; }
+  .d-halo { fill: rgba(255, 255, 255, .16); }
+  .d-center { fill: #f3f1ff; font: 900 15px "Nunito", system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+  .d-center-s { fill: #6c6e86; font: 800 8px "Nunito", system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; letter-spacing: .1em; }
+
+  .c-state { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+  .c-lbl { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8e8fa6; }
+  .c-timer { font-size: 36px; font-weight: 900; letter-spacing: -.03em; line-height: 1.05; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .c-timer small { font-size: 15px; font-weight: 800; color: #b9bad0; margin: 0 4px 0 1px; letter-spacing: 0; }
+  .c-sub { font-size: 12.5px; font-weight: 700; color: #8e8fa6; }
+  .c-gauge { position: relative; width: 100%; height: 8px; margin-top: 12px; border-radius: 4px; background: #262838; }
+  .c-gauge .band { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: rgba(184, 166, 255, .45); }
+  .c-gauge .mark { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 0 3px #1b1d28; }
+  .c-cap { font-size: 11px; font-weight: 700; color: #8e8fa6; margin-top: 7px; line-height: 1.3; }
+  .c-pill { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 5px 9px; border-radius: 999px; background: rgba(255, 210, 122, .14); color: #ffd27a; font-size: 11.5px; font-weight: 800; }
+  .c-pill svg { width: 12px; height: 12px; }
+  .c-mini { display: flex; gap: 6px; margin-top: 12px; }
+  .c-mini span { padding: 6px 10px; border-radius: 12px; background: #262838; font-size: 12px; font-weight: 800; color: #b9bad0; font-variant-numeric: tabular-nums; }
+  .c-mini span.on { background: #ff9fc6; color: #1a1530; }
+
+  .c-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .c-tile { position: relative; display: flex; flex-direction: column; min-height: 112px; padding: 14px; border-radius: 26px; color: #1a1530; }
+  .c-tile.tall { min-height: 200px; }
+  .c-tile.wide { grid-column: span 2; }
+  .t-sleep { background: #b8a6ff; }
+  .t-breast { background: #ff9fc6; }
+  .t-diaper { background: #84e1d4; }
+  .t-med { background: #ffa384; }
+  .t-health { background: #ffd27a; }
+  .t-week { background: #1b1d28; color: #f3f1ff; }
+  .c-th { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 900; }
+  .c-th .ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: rgba(26, 21, 48, .12); }
+  .c-th .ic svg { width: 16px; height: 16px; }
+  .c-count { margin-left: auto; white-space: nowrap; padding: 3px 8px; border-radius: 999px; background: rgba(26, 21, 48, .12); font-size: 12px; font-weight: 800; }
+  .c-big { margin-top: 14px; font-size: 34px; font-weight: 900; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .c-big small { font-size: 16px; font-weight: 800; margin: 0 4px 0 1px; letter-spacing: 0; }
+  .c-meta { margin-top: 5px; font-size: 12.5px; font-weight: 700; opacity: .65; }
+  .c-foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  .c-foot > span { font-size: 12px; font-weight: 700; line-height: 1.3; opacity: .75; }
+  .c-foot > span b { font-weight: 900; opacity: 1; }
+  .c-go { position: relative; width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: #1a1530; color: #fff; }
+  .c-go svg { width: 18px; height: 18px; }
+  .c-go.live::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #1a1530; opacity: .35; animation: ring 1.8s ease-out infinite; }
+  @keyframes ring { from { transform: scale(.9); opacity: .5; } to { transform: scale(1.25); opacity: 0; } }
+  .c-sides { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; }
+  .c-sd { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 18px; background: rgba(255, 255, 255, .45); font-size: 28px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .c-sd small { font-size: 10.5px; font-weight: 800; opacity: .65; }
+  .c-sd em { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); font-style: normal; white-space: nowrap; padding: 3px 7px; border-radius: 999px; background: #1a1530; color: #ff9fc6; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .c-sd.on { background: #1a1530; color: #ff9fc6; font-size: 20px; }
+  .c-sd.on svg { width: 16px; height: 16px; margin-bottom: 2px; }
+  .c-sd .sm { font-size: 18px; }
+  .c-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .c-side-meta { font-size: 12px; font-weight: 700; opacity: .7; }
+  .c-chips { display: flex; gap: 8px; margin-top: 12px; }
+  .c-chips button { flex: 1; height: 46px; border-radius: 15px; background: rgba(255, 255, 255, .5); font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .c-chips button svg { width: 14px; height: 14px; }
+  .c-add { display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px; border-radius: 12px; background: #1a1530; color: #fff; font-size: 12.5px; font-weight: 800; }
+  .c-add svg { width: 13px; height: 13px; }
+  .c-tile h4 { font-size: 16px; font-weight: 900; margin-top: 10px; }
+  .c-wtitle { display: flex; justify-content: space-between; align-items: baseline; }
+  .c-wtitle b { font-size: 15px; font-weight: 900; }
+  .c-wtitle span { font-size: 11.5px; font-weight: 700; color: #8e8fa6; }
+  .c-wrow { display: grid; grid-template-columns: 34px 1fr 44px; align-items: center; gap: 8px; margin-top: 9px; font-size: 11.5px; font-weight: 800; color: #8e8fa6; font-variant-numeric: tabular-nums; }
+  .c-wrow > span:last-child { text-align: right; }
+  .c-wrow.today { color: #f3f1ff; }
+  .c-wbar { position: relative; height: 12px; border-radius: 6px; background: #262838; overflow: hidden; }
+  .c-wbar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: #b8a6ff; min-width: 2px; }
+  .c-wbar u { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: #ff9fc6; }
+  .c-wbar b { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+  .c-wbar .rest { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(-45deg, transparent 0 3px, rgba(255, 255, 255, .05) 3px 4px); }
+  .c-wlegend { display: flex; justify-content: space-between; margin: 6px 52px 0 42px; font-size: 9.5px; font-weight: 800; color: #5d5f75; }
+
+  .c-nav { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 28px; background: rgba(34, 36, 48, .88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .06); }
+  .c-nav button { height: 50px; min-width: 54px; padding: 0 15px; border-radius: 22px; display: flex; align-items: center; justify-content: center; gap: 8px; color: #8e8fa6; font-size: 14px; font-weight: 800; }
+  .c-nav button svg { width: 21px; height: 21px; }
+  .c-nav button.on { background: #f3f1ff; color: #12131a; }
+</style>
+</head>
+<body>
+<div class="stage"><div class="phone-wrap"><div class="phone" id="app"></div></div></div>
+
+<div class="switcher" id="switcher">
+  <button id="prev" aria-label="Previous variant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+  <div class="sw-label"><b id="swKey">A</b><span id="swName"></span></div>
+  <button id="next" aria-label="Next variant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+  <span class="sw-sep"></span>
+  <div class="sw-states">
+    <button data-s="awake">Awake</button>
+    <button data-s="sleep">Sleeping</button>
+    <button data-s="feed">Feeding</button>
+  </div>
+</div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const params = new URLSearchParams(location.search);
+  const SHOT = params.has("shot");
+  if (SHOT) document.body.classList.add("shot");
+  let variant = (params.get("variant") || "A").toUpperCase();
+  let state = params.get("state") || "awake";
+  let sheet = params.has("sheet");
+
+  /* ---------- sample day (src/daybook/sample.ts + a nap and three diapers) ---------- */
+  const T = (d, h, m, s = 0) => new Date(2026, 8, d, h, m, s).getTime();
+  const MIN = 60000;
+  const DAY0 = T(28, 0, 0);
+  const NOW0 = T(28, 18, 40, 0);
+  const LOADED = Date.now();
+  const nowMs = () => (SHOT ? NOW0 : NOW0 + (Date.now() - LOADED));
+
+  const BASE = [
+    { k: "sleep", s: T(27, 19, 48, 40), e: T(28, 2, 44, 10) },
+    { k: "breast", side: "L", s: T(28, 2, 46), e: T(28, 2, 56) },
+    { k: "sleep", s: T(28, 3, 4), e: T(28, 5, 8) },
+    { k: "breast", side: "R", s: T(28, 5, 10, 9), e: T(28, 5, 20) },
+    { k: "sleep", s: T(28, 5, 23, 40), e: T(28, 6, 58, 10) },
+    { k: "breast", side: "L", s: T(28, 7, 16), e: T(28, 7, 24, 33) },
+    { k: "diaper", at: T(28, 7, 30), c: "Molhada" },
+    { k: "sleep", s: T(28, 8, 47, 31), e: T(28, 9, 14) },
+    { k: "breast", side: "R", s: T(28, 9, 26, 3), e: T(28, 9, 34) },
+    { k: "breast", side: "L", s: T(28, 11, 12), e: T(28, 11, 19, 1) },
+    { k: "diaper", at: T(28, 11, 25), c: "Suja" },
+    { k: "sleep", s: T(28, 11, 40), e: T(28, 12, 22) },
+    { k: "breast", side: "R", s: T(28, 13, 22), e: T(28, 13, 29, 9) },
+    { k: "medicine", at: T(28, 13, 54), name: "Vitamina D", amount: "2 gotas" },
+    { k: "sleep", s: T(28, 14, 48), e: T(28, 16, 0) },
+    { k: "breast", side: "L", s: T(28, 16, 3), e: T(28, 16, 11, 50) },
+    { k: "diaper", at: T(28, 16, 20), c: "Molhada" },
+    { k: "breast", side: "R", s: T(28, 17, 51), e: T(28, 17, 56, 3) },
+  ];
+  const LIVE = {
+    sleep: { k: "sleep", s: T(28, 18, 12), e: null },
+    feed: { k: "breast", side: "L", s: T(28, 18, 31), e: null },
+  };
+
+  const WEEK = [
+    { d: 22, wd: "ter", segs: [[0, 150], [175, 300], [330, 425], [545, 590], [725, 800], [910, 965], [1165, 1440]] },
+    { d: 23, wd: "qua", segs: [[0, 170], [190, 310], [335, 410], [560, 600], [700, 790], [930, 975], [1180, 1440]] },
+    { d: 24, wd: "qui", segs: [[0, 140], [160, 290], [320, 430], [540, 575], [735, 815], [900, 950], [1150, 1440]] },
+    { d: 25, wd: "sex", segs: [[0, 160], [185, 305], [340, 415], [550, 610], [715, 785], [920, 980], [1175, 1440]] },
+    { d: 26, wd: "sáb", segs: [[0, 145], [170, 295], [325, 420], [565, 600], [740, 830], [935, 970], [1190, 1440]] },
+    { d: 27, wd: "dom", segs: [[0, 155], [180, 298], [328, 412], [555, 595], [720, 790], [910, 958], [1189, 1440]] },
+  ].map((d, i) => ({ ...d, feeds: [166, 314, 438, 606, 690, 818, 978, 1090].map((m) => m + ((i * 7) % 13) - 6) }));
+
+  /* ---------- formatting ---------- */
+  const pad = (n) => String(n).padStart(2, "0");
+  const clock = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const parts = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60]; };
+  const dur = (ms) => { const [h, m, s] = parts(ms); return h ? `${h}h ${m}min` : m ? `${m}min` : `${s}seg`; };
+  const dshort = (ms) => { const [h, m] = parts(ms); return h ? `${h}h ${pad(m)}` : `${m}min`; };
+  const timer = (ms) => { const [h, m, s] = parts(ms); return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`; };
+  const ago = (ms) => `há ${dur(ms)}`;
+  const hm = (ms) => { const [h, m] = parts(ms); return h ? `${h}<small>h</small>${pad(m)}<small>min</small>` : `${m}<small>min</small>`; };
+  const FMT = { timer, dur, dshort, ago };
+  const L = (s) => (s === "L" ? "E" : "D");
+  const SIDE = (s) => (s === "L" ? "Esquerdo" : "Direito");
+  const pct = (m) => (m / 14.4).toFixed(2);
+
+  /* ---------- icons (lucide paths) ---------- */
+  const IC = {
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+    drops: '<path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/>',
+    thermo: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
+    plus: '<path d="M5 12h14M12 5v14"/>',
+    chev: '<path d="m9 18 6-6-6-6"/>',
+    play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+    bars: '<path d="M8 6h13M3 12h11M10 18h11"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    bulb: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2Z"/>',
+    repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  };
+  const svg = (n, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+  const KIND_ICON = { sleep: "moon", breast: "heart", medicine: "pill", diaper: "drops", health: "thermo" };
+
+  const statusBar = (M) => `
+    <div class="sb"><span class="sb-time">${clock(M.now)}</span><span class="sb-r">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3A10.2 10.2 0 0 0 8 .4C5.2.4 2.7 1.5.8 3.3L2 4.6a8.4 8.4 0 0 1 6-2.4Zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.6 6.6 0 0 0 8 4c-1.8 0-3.4.7-4.6 1.8l1.2 1.3c.9-.8 2.1-1.3 3.4-1.3Zm0 3.5c-.6 0-1.1.2-1.5.6L8 11.6l1.5-1.7c-.4-.4-.9-.6-1.5-.6Z"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15" height="9" rx="2" fill="currentColor"/><rect x="24.5" y="4.5" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".4"/></svg>
+    </span></div>`;
+
+  /* ---------- derived day ---------- */
+  function model() {
+    const now = nowMs();
+    const list = state === "awake" ? BASE : BASE.concat(LIVE[state]);
+    const sleeps = list.filter((e) => e.k === "sleep").sort((a, b) => a.s - b.s);
+    const feeds = list.filter((e) => e.k === "breast").sort((a, b) => a.s - b.s);
+    const diapers = list.filter((e) => e.k === "diaper");
+    const meds = list.filter((e) => e.k === "medicine");
+    const end = (e) => e.e ?? now;
+    const doneSleeps = sleeps.filter((e) => e.e);
+    const doneFeeds = feeds.filter((e) => e.e);
+    const lastFeed = doneFeeds[doneFeeds.length - 1];
+    const sideTotal = (side) => feeds.filter((e) => e.side === side).reduce((t, e) => t + end(e) - e.s, 0);
+    const naps = doneSleeps.filter((e) => { const h = new Date(e.s).getHours(); return h >= 7 && h < 19; });
+    const segs = sleeps
+      .map((e) => [Math.max(0, (e.s - DAY0) / MIN), Math.min(1440, (end(e) - DAY0) / MIN), !e.e])
+      .filter(([a, b]) => b > a);
+    return {
+      now, nowMin: (now - DAY0) / MIN, sleeps, feeds, diapers, meds, segs,
+      openSleep: sleeps.find((e) => !e.e) || null,
+      openFeed: feeds.find((e) => !e.e) || null,
+      lastSleepEnd: Math.max(...doneSleeps.map((e) => e.e)),
+      lastFeed,
+      nextSide: lastFeed.side === "L" ? "R" : "L",
+      sleepTotal: sleeps.reduce((t, e) => t + end(e) - e.s, 0),
+      left: sideTotal("L"), right: sideTotal("R"),
+      naps, napTotal: naps.reduce((t, e) => t + e.e - e.s, 0),
+      lastDiaper: diapers[diapers.length - 1],
+      med: meds[meds.length - 1],
+    };
+  }
+
+  /* =====================================================================
+     A — Night light
+     ===================================================================== */
+  function renderA(M) {
+    const small = `
+      <div class="a-small">
+        <button>${svg("drops")}Fralda</button>
+        <button>${svg("pill")}Medicamento</button>
+        <button>${svg("thermo")}Saúde</button>
+      </div>`;
+    const sideBtn = (s) => `<button class="a-side" data-go="feed"><b>${L(s)}</b><span>${SIDE(s)}</span>${M.nextSide === s ? "<em>próximo</em>" : ""}</button>`;
+    let hero, thumb;
+    if (state === "awake") {
+      hero = `
+        <p class="a-eyebrow">Acordado há</p>
+        <p class="a-big" data-t="hm" data-from="${M.lastSleepEnd}">${hm(M.now - M.lastSleepEnd)}</p>
+        <p class="a-sub">desde as ${clock(M.lastSleepEnd)}</p>
+        <div class="a-chips"><span class="a-chip">${svg("heart")}Última mamada <b data-t="ago" data-from="${M.lastFeed.e}">${ago(M.now - M.lastFeed.e)}</b> · ${L(M.lastFeed.side)}</span></div>`;
+      thumb = `<button class="a-primary" data-go="sleep">${svg("moon")}Dormir</button><div class="a-sides">${sideBtn("L")}${sideBtn("R")}</div>${small}`;
+    } else if (state === "sleep") {
+      hero = `
+        <p class="a-eyebrow">${svg("moon")}A dormir</p>
+        <p class="a-big" data-t="timer" data-from="${M.openSleep.s}">${timer(M.now - M.openSleep.s)}</p>
+        <p class="a-sub">adormeceu às ${clock(M.openSleep.s)}</p>
+        <div class="a-chips"><span class="a-chip">${svg("sun")}esteve acordado <b>${dur(M.openSleep.s - M.lastSleepEnd)}</b></span></div>`;
+      thumb = `<button class="a-primary wake" data-go="awake">${svg("sun")}Acordou</button><div class="a-sides">${sideBtn("L")}${sideBtn("R")}</div>${small}`;
+    } else {
+      hero = `
+        <p class="a-eyebrow">${svg("heart")}A mamar · Esquerdo</p>
+        <p class="a-big" data-t="timer" data-from="${M.openFeed.s}">${timer(M.now - M.openFeed.s)}</p>
+        <div class="a-chips">
+          <span class="a-chip"><span class="L">E</span><b data-t="timer" data-from="${M.openFeed.s}">${timer(M.now - M.openFeed.s)}</b></span>
+          <span class="a-chip dim"><span class="L">D</span><b>0:00</b></span>
+        </div>
+        <p class="a-sub">começou às ${clock(M.openFeed.s)}</p>`;
+      thumb = `
+        <div class="a-sides">
+          <button class="a-side on"><b>${svg("pause")}</b><span>Pausar<small>lado esquerdo</small></span></button>
+          <button class="a-side"><b>D</b><span>Mudar<small>para o direito</small></span></button>
+        </div>
+        <button class="a-primary feed" data-go="awake">${svg("check")}Terminar mamada</button>
+        ${small}`;
+    }
+    const strip =
+      M.segs.map(([a, b, open]) => `<i class="${open ? "open" : ""}" style="left:${pct(a)}%;width:${pct(b - a)}%"></i>`).join("") +
+      M.feeds.map((e) => `<u style="left:${pct((e.s - DAY0) / MIN)}%"></u>`).join("") +
+      `<b style="left:${pct(M.nowMin)}%"></b>`;
+    return `
+      <div class="va">
+        ${statusBar(M)}
+        <header class="a-top">
+          <button class="a-baby"><span class="a-av">I</span><span><b>Isaac</b><small>5m 6d · sem. 23</small></span></button>
+          <div class="a-icons"><button aria-label="Brilho">${svg("bulb")}</button><button aria-label="Linha de tempo">${svg("bars")}</button></div>
+        </header>
+        <div class="a-today">
+          <div class="a-today-h"><span>Hoje</span><span class="a-stats">
+            <span>${svg("moon")}${dshort(M.sleepTotal)}</span>
+            <span>${svg("heart")}${M.feeds.length}</span>
+            <span>${svg("drops")}${M.diapers.length}</span>
+            <span>${svg("pill")}${M.meds.length}</span>
+          </span></div>
+          <div class="a-mini">${strip}</div>
+          <div class="a-mini-l"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
+        </div>
+        <section class="a-hero ${state}"><div class="a-glow"></div>${hero}</section>
+        <section class="a-thumb">${thumb}</section>
+      </div>`;
+  }
+
+  /* =====================================================================
+     B — Day journal
+     ===================================================================== */
+  function renderB(M) {
+    const PX = 44;
+    const y = (m) => (m / 60) * PX;
+    const H = y(1440);
+    const ny = y(M.nowMin);
+    let c = `<div class="b-future" style="top:${ny}px;height:${H - ny}px"></div><div class="b-axis"></div>`;
+    for (let h = 0; h <= 24; h++) c += `<div class="b-hour" style="top:${y(h * 60)}px">${pad(h)}</div><div class="b-rule" style="top:${y(h * 60)}px"></div>`;
+
+    for (let i = 0; i < M.sleeps.length; i++) {
+      const a = M.sleeps[i];
+      const b = M.sleeps[i + 1];
+      if (!a.e) continue;
+      const gEnd = b ? b.s : M.now;
+      const gap = gEnd - a.e;
+      if (gap < 40 * MIN) continue;
+      const top = y((a.e - DAY0) / MIN) + 4;
+      const h = y((gEnd - DAY0) / MIN) - top - 4;
+      const live = !b;
+      c += `<div class="b-wake ${live ? "live" : ""}" style="top:${top}px;height:${h}px"><span>${live ? "acordado há" : "acordado"}<b ${live ? `data-t="dshort" data-from="${a.e}"` : ""}>${dshort(gap)}</b></span></div>`;
+    }
+
+    for (const e of M.sleeps) {
+      const m0 = Math.max(0, (e.s - DAY0) / MIN);
+      const m1 = Math.min(1440, ((e.e ?? M.now) - DAY0) / MIN);
+      if (m1 <= m0) continue;
+      const top = y(m0);
+      const h = y(m1) - top;
+      const hr = new Date(e.s).getHours();
+      const name = hr >= 19 || hr < 7 ? "Noite" : "Soneca";
+      const full = (e.e ?? M.now) - e.s;
+      let inner = "";
+      let cls = "b-sleep k-sleep";
+      if (e.s < DAY0) cls += " edge";
+      if (!e.e) { cls += " open short"; inner = `<b class="one">A dormir · <span data-t="timer" data-from="${e.s}" style="display:inline;opacity:1">${timer(full)}</span></b>`; }
+      else if (h >= 40) inner = `<b>${name} · ${dshort(full)}</b><span>${clock(e.s)} – ${clock(e.e)}</span>`;
+      else if (h >= 16) { cls += " short"; inner = `<b class="one">${name} · ${dshort(full)}</b>`; }
+      c += `<div class="${cls}" style="top:${top}px;height:${h}px">${inner}</div>`;
+    }
+
+    const evs = [
+      ...M.feeds.map((e) => ({ t: e.s, k: "breast", e })),
+      ...M.diapers.map((e) => ({ t: e.at, k: "diaper", e })),
+      ...M.meds.map((e) => ({ t: e.at, k: "medicine", e })),
+    ].sort((a, b) => a.t - b.t);
+    let last = -Infinity;
+    for (const ev of evs) {
+      const yy = y((ev.t - DAY0) / MIN);
+      const top = Math.max(yy - 14, last + 4);
+      last = top + 28;
+      let label;
+      if (ev.k === "breast") {
+        label = ev.e.e
+          ? `Mamada <b>${L(ev.e.side)}</b> · ${dshort(ev.e.e - ev.e.s)}`
+          : `A mamar <b>${L(ev.e.side)}</b> · <span data-t="timer" data-from="${ev.e.s}">${timer(M.now - ev.e.s)}</span>`;
+      } else if (ev.k === "diaper") label = `Fralda · ${ev.e.c}`;
+      else label = `${ev.e.name} · ${ev.e.amount}`;
+      c += `<i class="b-pin k-${ev.k}" style="top:${yy}px"></i><div class="b-ev k-${ev.k} ${ev.e.e === null ? "open" : ""}" style="top:${top}px"><time>${clock(ev.t)}</time><span class="dot">${svg(KIND_ICON[ev.k])}</span><span class="txt">${label}</span></div>`;
+    }
+    c += `<div class="b-now" style="top:${ny}px"><span>${clock(M.now)}</span></div>`;
+
+    const dayTotal = (segs) => segs.reduce((t, [a, b]) => t + b - a, 0);
+    const week =
+      WEEK.map((d) => `<button class="b-day"><small>${d.wd}</small><b>${d.d}</b><i style="width:${Math.min(80, (dayTotal(d.segs) / 960) * 80)}%"></i></button>`).join("") +
+      `<button class="b-day on"><small>seg</small><b>28</b><i style="width:${Math.min(80, (dayTotal(M.segs) / 960) * 80)}%"></i></button>`;
+
+    let live = "";
+    if (state === "sleep") {
+      live = `<div class="b-live k-sleep"><span class="ic">${svg("moon")}</span><div class="grow"><b>A dormir · <span data-t="timer" data-from="${M.openSleep.s}">${timer(M.now - M.openSleep.s)}</span></b><small>adormeceu às ${clock(M.openSleep.s)}</small></div><button data-go="awake">${svg("sun")}Acordou</button></div>`;
+    } else if (state === "feed") {
+      live = `<div class="b-live k-breast"><span class="ic">${svg("heart")}</span><div class="grow"><b>A mamar · E <span data-t="timer" data-from="${M.openFeed.s}">${timer(M.now - M.openFeed.s)}</span></b><small>D 0:00 · desde ${clock(M.openFeed.s)}</small></div><button class="ghost">D ${svg("play")}</button><button data-go="awake">Terminar</button></div>`;
+    }
+
+    const q = [
+      ["sleep", "Sono", "iniciar agora", "", "sleep"],
+      ["breast", "Mamada E", "lado esquerdo", M.nextSide === "L" ? "próximo" : "", "feed"],
+      ["breast", "Mamada D", "lado direito", M.nextSide === "R" ? "próximo" : "", "feed"],
+      ["diaper", "Fralda", "molhada, suja", "", ""],
+      ["medicine", "Vitamina D", "repetir 2 gotas", "", ""],
+      ["health", "Saúde", "consulta, febre", "", ""],
+    ];
+    const sheetHTML = q
+      .map(([k, t, s, em, go]) => `<button class="b-q k-${k}" ${go ? `data-go="${go}"` : ""}><span class="dot">${svg(KIND_ICON[k])}</span><span>${t}<small>${s}</small></span>${em ? `<em>${em}</em>` : ""}</button>`)
+      .join("");
+
+    return `
+      <div class="vb ${sheet ? "sheet" : ""}">
+        ${statusBar(M)}
+        <header class="b-head">
+          <div class="b-meta"><small>Isaac · 5 meses e 6 dias · semana 23</small><span class="b-av">I</span></div>
+          <h1>Segunda, <em>28 set.</em><span class="b-today">Hoje</span></h1>
+        </header>
+        <nav class="b-week">${week}</nav>
+        <section class="b-sum">
+          <div class="k-sleep"><b>${dshort(M.sleepTotal)}</b><span><i class="k"></i>sono · ${M.sleeps.length} vezes</span></div>
+          <div class="k-breast"><b>${M.feeds.length}</b><span><i class="k"></i>mamadas · ${dshort(M.left + M.right)}</span></div>
+          <div class="k-diaper"><b>${M.diapers.length}</b><span><i class="k"></i>fraldas</span></div>
+        </section>
+        ${live}
+        <section class="b-tl"><div class="b-canvas" style="height:${H}px">${c}</div></section>
+        <button class="b-fab" aria-label="Registar">${svg("plus")}</button>
+        <nav class="b-tabs">
+          <button class="on">${svg("calendar")}Dia</button>
+          <button>${svg("bars")}Semana</button>
+          <button>${svg("chart")}Estatísticas</button>
+          <button>${svg("user")}Conta</button>
+        </nav>
+        <div class="b-sheet-bg"></div>
+        <div class="b-sheet"><div class="b-grab"></div><h3>Registar</h3><p>Toque uma vez. Ajuste a hora depois, se for preciso.</p><div class="b-qgrid">${sheetHTML}</div></div>
+      </div>`;
+  }
+
+  /* =====================================================================
+     C — Rhythm board
+     ===================================================================== */
+  function renderC(M) {
+    const c = 80;
+    const r = 62;
+    const P = (m, rr) => { const a = (m / 1440) * Math.PI * 2 - Math.PI / 2; return [c + rr * Math.cos(a), c + rr * Math.sin(a)]; };
+    const arc = (m0, m1, rr) => {
+      const [x0, y0] = P(m0, rr);
+      const [x1, y1] = P(m1, rr);
+      return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${rr} ${rr} 0 ${m1 - m0 > 720 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+    };
+    const dot = (m, rr, rad, cls) => { const [x, y] = P(m, rr); return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${rad}" class="${cls}"/>`; };
+    let g = `<circle cx="${c}" cy="${c}" r="${r}" class="d-track"/><path d="${arc(0, M.nowMin, r)}" class="d-past"/>`;
+    g += M.segs.map(([a, b, open]) => `<path d="${arc(a, Math.max(b, a + 1), r)}" class="d-sleep ${open ? "open" : ""}"/>`).join("");
+    g += M.feeds.map((e) => dot((e.s - DAY0) / MIN, 75, 3.2, `d-feed ${e.e ? "" : "open"}`)).join("");
+    g += M.diapers.map((e) => dot((e.at - DAY0) / MIN, 48, 2.6, "d-diaper")).join("");
+    g += M.meds.map((e) => dot((e.at - DAY0) / MIN, 48, 2.6, "d-med")).join("");
+    g += [[0, "0"], [360, "6"], [720, "12"], [1080, "18"]].map(([m, t]) => { const [x, y] = P(m, 37); return `<text x="${x}" y="${y}" class="d-lbl">${t}</text>`; }).join("");
+    const [nx, ny] = P(M.nowMin, r);
+    g += `<circle cx="${nx}" cy="${ny}" r="10" class="d-halo"/><circle cx="${nx}" cy="${ny}" r="5.5" class="d-now"/>`;
+    g += `<text x="${c}" y="${c - 2}" class="d-center sb-time">${clock(M.now)}</text><text x="${c}" y="${c + 13}" class="d-center-s">AGORA</text>`;
+
+    let st;
+    if (state === "awake") {
+      const awake = M.now - M.lastSleepEnd;
+      const gp = (v) => Math.min(100, (v / (180 * MIN)) * 100);
+      st = `
+        <small class="c-lbl">Acordado</small>
+        <b class="c-timer" data-t="hm" data-from="${M.lastSleepEnd}">${hm(awake)}</b>
+        <span class="c-sub">desde as ${clock(M.lastSleepEnd)}</span>
+        <div class="c-gauge"><i class="band" style="left:${gp(105 * MIN)}%;width:${gp(150 * MIN) - gp(105 * MIN)}%"></i><i class="mark" style="left:${gp(awake)}%"></i></div>
+        <span class="c-cap">janela típica aos 5 meses<br>1h45 – 2h30</span>
+        <span class="c-pill">${svg("moon")}sinais de sono?</span>`;
+    } else if (state === "sleep") {
+      st = `
+        <small class="c-lbl">A dormir</small>
+        <b class="c-timer" data-t="timer" data-from="${M.openSleep.s}">${timer(M.now - M.openSleep.s)}</b>
+        <span class="c-sub">desde as ${clock(M.openSleep.s)}</span>
+        <div class="c-mini"><span>${M.naps.length} sonecas · ${dshort(M.napTotal)}</span></div>`;
+    } else {
+      st = `
+        <small class="c-lbl">A mamar</small>
+        <b class="c-timer" data-t="timer" data-from="${M.openFeed.s}">${timer(M.now - M.openFeed.s)}</b>
+        <span class="c-sub">desde as ${clock(M.openFeed.s)}</span>
+        <div class="c-mini"><span class="on">E <b data-t="timer" data-from="${M.openFeed.s}">${timer(M.now - M.openFeed.s)}</b></span><span>D 0:00</span></div>`;
+    }
+
+    const sleepTile = state === "sleep"
+      ? `<article class="c-tile t-sleep tall">
+          <div class="c-th"><span class="ic">${svg("moon")}</span>Sono<span class="c-count">agora</span></div>
+          <div class="c-big" data-t="timer" data-from="${M.openSleep.s}">${timer(M.now - M.openSleep.s)}</div>
+          <div class="c-meta">desde as ${clock(M.openSleep.s)}</div>
+          <div class="c-foot"><span>hoje<br><b>${dshort(M.sleepTotal)}</b></span><button class="c-go live" data-go="awake" aria-label="Parar">${svg("stop")}</button></div>
+        </article>`
+      : `<article class="c-tile t-sleep tall">
+          <div class="c-th"><span class="ic">${svg("moon")}</span>Sono<span class="c-count">${M.sleeps.length}×</span></div>
+          <div class="c-big">${hm(M.sleepTotal).replace(/<small>min<\/small>/, "")}</div>
+          <div class="c-meta">hoje, contando a noite</div>
+          <div class="c-foot"><span>acordou<br><b data-t="ago" data-from="${M.lastSleepEnd}">${ago(M.now - M.lastSleepEnd)}</b></span><button class="c-go" data-go="sleep" aria-label="Iniciar">${svg("play")}</button></div>
+        </article>`;
+
+    const sd = (s) => {
+      if (state === "feed" && s === "L") return `<button class="c-sd on">${svg("pause")}<span data-t="timer" data-from="${M.openFeed.s}">${timer(M.now - M.openFeed.s)}</span><small>E · pausar</small></button>`;
+      if (state === "feed") return `<button class="c-sd"><span class="sm">D</span><small>mudar</small></button>`;
+      return `<button class="c-sd" data-go="feed">${M.nextSide === s ? "<em>próximo</em>" : ""}${L(s)}<small>${dshort(s === "L" ? M.left : M.right)} hoje</small></button>`;
+    };
+    const breastTile = `
+      <article class="c-tile t-breast tall">
+        <div class="c-th"><span class="ic">${svg("heart")}</span>Mamada<span class="c-count">${M.feeds.length}×</span></div>
+        <div class="c-sides">${sd("L")}${sd("R")}</div>
+        <div class="c-foot">${state === "feed"
+          ? `<span>começou<br><b>${clock(M.openFeed.s)}</b></span><button class="c-add" data-go="awake">${svg("check")}Fim</button>`
+          : `<span>última · ${L(M.lastFeed.side)}<br><b data-t="ago" data-from="${M.lastFeed.e}">${ago(M.now - M.lastFeed.e)}</b></span>`}</div>
+      </article>`;
+
+    const dayTotal = (segs) => segs.reduce((t, [a, b]) => t + b - a, 0);
+    const wrow = (wd, segs, feeds, today) => `
+      <div class="c-wrow ${today ? "today" : ""}"><span>${wd}</span><div class="c-wbar">
+        ${segs.map(([a, b]) => `<i style="left:${pct(a)}%;width:${pct(b - a)}%"></i>`).join("")}
+        ${feeds.map((m) => `<u style="left:${pct(m)}%"></u>`).join("")}
+        ${today ? `<span class="rest" style="left:${pct(M.nowMin)}%"></span><b style="left:${pct(M.nowMin)}%"></b>` : ""}
+      </div><span>${dshort(dayTotal(segs) * MIN)}</span></div>`;
+    const weekRows = WEEK.map((d) => wrow(d.wd, d.segs, d.feeds, false)).join("") + wrow("hoje", M.segs, M.feeds.map((e) => (e.s - DAY0) / MIN), true);
+
+    return `
+      <div class="vc">
+        ${statusBar(M)}
+        <header class="c-head">
+          <span class="c-av">I</span>
+          <div class="grow"><b>Isaac</b><small>5 meses · 6 dias · sem. 23</small></div>
+          <button aria-label="Calendário">${svg("calendar")}</button>
+        </header>
+        <div class="c-scroll">
+          <section class="c-dial"><svg class="dial" viewBox="0 0 160 160">${g}</svg><div class="c-state">${st}</div></section>
+          <section class="c-grid">
+            ${sleepTile}
+            ${breastTile}
+            <article class="c-tile t-diaper wide">
+              <div class="c-row"><div class="c-th"><span class="ic">${svg("drops")}</span>Fralda</div><span class="c-side-meta">${M.diapers.length} hoje · última <span data-t="ago" data-from="${M.lastDiaper.at}">${ago(M.now - M.lastDiaper.at)}</span></span></div>
+              <div class="c-chips"><button>${svg("plus")}Molhada</button><button>${svg("plus")}Suja</button><button>${svg("plus")}Ambas</button></div>
+            </article>
+            <article class="c-tile t-med">
+              <div class="c-th"><span class="ic">${svg("pill")}</span>Medicamento</div>
+              <h4>${M.med.name}</h4>
+              <div class="c-meta" style="margin-top:2px">${M.med.amount} · ${clock(M.med.at)}</div>
+              <div class="c-foot" style="margin-top:12px"><button class="c-add">${svg("repeat")}Repetir</button></div>
+            </article>
+            <article class="c-tile t-health">
+              <div class="c-th"><span class="ic">${svg("thermo")}</span>Saúde</div>
+              <h4>Consulta</h4>
+              <div class="c-meta" style="margin-top:2px">26 ago · há 33 dias</div>
+              <div class="c-foot" style="margin-top:12px"><button class="c-add">${svg("plus")}Novo</button></div>
+            </article>
+            <article class="c-tile t-week wide">
+              <div class="c-wtitle"><b>Ritmo · 7 dias</b><span>sono por dia</span></div>
+              ${weekRows}
+              <div class="c-wlegend"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
+            </article>
+          </section>
+        </div>
+        <nav class="c-nav">
+          <button class="on">${svg("home")}Início</button>
+          <button aria-label="Linha de tempo">${svg("bars")}</button>
+          <button aria-label="Estatísticas">${svg("chart")}</button>
+          <button aria-label="Conta">${svg("user")}</button>
+        </nav>
+      </div>`;
+  }
+
+  /* ---------- switcher ---------- */
+  const VARIANTS = [
+    { key: "A", name: "Night light", render: renderA },
+    { key: "B", name: "Day journal", render: renderB },
+    { key: "C", name: "Rhythm board", render: renderC },
+  ];
+  const STATES = ["awake", "sleep", "feed"];
+
+  function render() {
+    const v = VARIANTS.find((x) => x.key === variant) || VARIANTS[0];
+    variant = v.key;
+    if (!STATES.includes(state)) state = "awake";
+    const M = model();
+    $("#app").innerHTML = v.render(M);
+    $("#swKey").textContent = v.key;
+    $("#swName").textContent = v.name;
+    document.querySelectorAll(".sw-states button").forEach((b) => b.classList.toggle("on", b.dataset.s === state));
+    syncUrl();
+    if (variant === "B") {
+      const tl = $(".b-tl");
+      const now = $(".b-now");
+      if (tl && now) tl.scrollTop = now.offsetTop + 14 - tl.clientHeight * 0.6;
+    }
+  }
+
+  function syncUrl() {
+    const p = new URLSearchParams(location.search);
+    p.set("variant", variant);
+    p.set("state", state);
+    if (sheet) p.set("sheet", "1"); else p.delete("sheet");
+    history.replaceState(null, "", `?${p}`);
+  }
+
+  function tick() {
+    const now = nowMs();
+    document.querySelectorAll("[data-t]").forEach((el) => {
+      const v = now - Number(el.dataset.from);
+      if (el.dataset.t === "hm") el.innerHTML = hm(v);
+      else el.textContent = FMT[el.dataset.t](v);
+    });
+    document.querySelectorAll(".sb-time").forEach((el) => (el.textContent = clock(now)));
+  }
+
+  function step(dir) {
+    const i = VARIANTS.findIndex((v) => v.key === variant);
+    variant = VARIANTS[(i + dir + VARIANTS.length) % VARIANTS.length].key;
+    sheet = false;
+    render();
+  }
+
+  function fit() {
+    const s = SHOT || innerWidth <= 560 ? 1 : Math.min(1, (innerHeight - 116) / 844, (innerWidth - 40) / 390);
+    document.documentElement.style.setProperty("--s", s.toFixed(3));
+  }
+
+  $("#prev").onclick = () => step(-1);
+  $("#next").onclick = () => step(1);
+  document.querySelectorAll(".sw-states button").forEach((b) => (b.onclick = () => { state = b.dataset.s; sheet = false; render(); }));
+  addEventListener("keydown", (e) => {
+    if (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable]")) return;
+    if (e.key === "ArrowRight") step(1);
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (["1", "2", "3"].includes(e.key)) { state = STATES[Number(e.key) - 1]; sheet = false; render(); }
+  });
+  $("#app").addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) { state = go.dataset.go; sheet = false; render(); return; }
+    if (e.target.closest(".b-fab")) { sheet = true; $(".vb").classList.add("sheet"); syncUrl(); return; }
+    if (e.target.closest(".b-sheet-bg")) { sheet = false; $(".vb").classList.remove("sheet"); syncUrl(); }
+  });
+  addEventListener("resize", fit);
+  fit();
+  render();
+  if (!SHOT) setInterval(tick, 1000);
+</script>
+</body>
+</html>
