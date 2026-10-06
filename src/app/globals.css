@@ -123,6 +123,13 @@
       radial-gradient(ellipse 80% 50% at 50% -8%, oklch(0.4 0.06 280 / 0.45), transparent 70%);
     background-attachment: fixed;
   }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
   button,
   a {
     touch-action: manipulation;

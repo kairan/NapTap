@@ -384,46 +384,82 @@
   let sheet = params.has("sheet");
 
   /* ---------- sample day (src/daybook/sample.ts + a nap and three diapers) ---------- */
-  const T = (d, h, m, s = 0) => new Date(2026, 8, d, h, m, s).getTime();
+  const PT_WD = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const PT_WD_LONG = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const PT_MO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const TODAY0 = new Date();
+  TODAY0.setHours(0, 0, 0, 0);
+  const at = (dayOff, h, m, s = 0) => {
+    const d = new Date(TODAY0);
+    d.setDate(d.getDate() + dayOff);
+    d.setHours(h, m, s, 0);
+    return d.getTime();
+  };
   const MIN = 60000;
-  const DAY0 = T(28, 0, 0);
-  const NOW0 = T(28, 18, 40, 0);
+  const DAY0 = TODAY0.getTime();
+  const NOW_ANCHOR = new Date(TODAY0);
+  NOW_ANCHOR.setHours(18, 40, 0, 0);
+  const NOW0 = NOW_ANCHOR.getTime();
   const LOADED = Date.now();
   const nowMs = () => (SHOT ? NOW0 : NOW0 + (Date.now() - LOADED));
-
-  const BASE = [
-    { k: "sleep", s: T(27, 19, 48, 40), e: T(28, 2, 44, 10) },
-    { k: "breast", side: "L", s: T(28, 2, 46), e: T(28, 2, 56) },
-    { k: "sleep", s: T(28, 3, 4), e: T(28, 5, 8) },
-    { k: "breast", side: "R", s: T(28, 5, 10, 9), e: T(28, 5, 20) },
-    { k: "sleep", s: T(28, 5, 23, 40), e: T(28, 6, 58, 10) },
-    { k: "breast", side: "L", s: T(28, 7, 16), e: T(28, 7, 24, 33) },
-    { k: "diaper", at: T(28, 7, 30), c: "Molhada" },
-    { k: "sleep", s: T(28, 8, 47, 31), e: T(28, 9, 14) },
-    { k: "breast", side: "R", s: T(28, 9, 26, 3), e: T(28, 9, 34) },
-    { k: "breast", side: "L", s: T(28, 11, 12), e: T(28, 11, 19, 1) },
-    { k: "diaper", at: T(28, 11, 25), c: "Suja" },
-    { k: "sleep", s: T(28, 11, 40), e: T(28, 12, 22) },
-    { k: "breast", side: "R", s: T(28, 13, 22), e: T(28, 13, 29, 9) },
-    { k: "medicine", at: T(28, 13, 54), name: "Vitamina D", amount: "2 gotas" },
-    { k: "sleep", s: T(28, 14, 48), e: T(28, 16, 0) },
-    { k: "breast", side: "L", s: T(28, 16, 3), e: T(28, 16, 11, 50) },
-    { k: "diaper", at: T(28, 16, 20), c: "Molhada" },
-    { k: "breast", side: "R", s: T(28, 17, 51), e: T(28, 17, 56, 3) },
-  ];
-  const LIVE = {
-    sleep: { k: "sleep", s: T(28, 18, 12), e: null },
-    feed: { k: "breast", side: "L", s: T(28, 18, 31), e: null },
+  const todayTitle = () => {
+    const d = new Date(DAY0);
+    return `${PT_WD_LONG[d.getDay()]}, <em>${d.getDate()} ${PT_MO[d.getMonth()]}.</em>`;
   };
 
-  const WEEK = [
-    { d: 22, wd: "ter", segs: [[0, 150], [175, 300], [330, 425], [545, 590], [725, 800], [910, 965], [1165, 1440]] },
-    { d: 23, wd: "qua", segs: [[0, 170], [190, 310], [335, 410], [560, 600], [700, 790], [930, 975], [1180, 1440]] },
-    { d: 24, wd: "qui", segs: [[0, 140], [160, 290], [320, 430], [540, 575], [735, 815], [900, 950], [1150, 1440]] },
-    { d: 25, wd: "sex", segs: [[0, 160], [185, 305], [340, 415], [550, 610], [715, 785], [920, 980], [1175, 1440]] },
-    { d: 26, wd: "sáb", segs: [[0, 145], [170, 295], [325, 420], [565, 600], [740, 830], [935, 970], [1190, 1440]] },
-    { d: 27, wd: "dom", segs: [[0, 155], [180, 298], [328, 412], [555, 595], [720, 790], [910, 958], [1189, 1440]] },
-  ].map((d, i) => ({ ...d, feeds: [166, 314, 438, 606, 690, 818, 978, 1090].map((m) => m + ((i * 7) % 13) - 6) }));
+  const YESTERDAY = [
+    { k: "sleep", s: at(-1, 9, 10), e: at(-1, 10, 35) },
+    { k: "breast", side: "R", s: at(-1, 10, 40), e: at(-1, 10, 48) },
+    { k: "diaper", at: at(-1, 11, 5), c: "Molhada" },
+    { k: "sleep", s: at(-1, 12, 20), e: at(-1, 13, 45) },
+    { k: "breast", side: "L", s: at(-1, 13, 50), e: at(-1, 14, 2) },
+    { k: "breast", side: "R", s: at(-1, 17, 5), e: at(-1, 17, 12) },
+    { k: "diaper", at: at(-1, 17, 20), c: "Molhada e suja" },
+  ];
+
+  const BASE = YESTERDAY.concat([
+    { k: "sleep", s: at(-1, 19, 48, 40), e: at(0, 2, 44, 10) },
+    { k: "breast", side: "L", s: at(0, 2, 46), e: at(0, 2, 56) },
+    { k: "sleep", s: at(0, 3, 4), e: at(0, 5, 8) },
+    { k: "breast", side: "R", s: at(0, 5, 10, 9), e: at(0, 5, 20) },
+    { k: "sleep", s: at(0, 5, 23, 40), e: at(0, 6, 58, 10) },
+    { k: "breast", side: "L", s: at(0, 7, 16), e: at(0, 7, 24, 33) },
+    { k: "diaper", at: at(0, 7, 30), c: "Molhada" },
+    { k: "sleep", s: at(0, 8, 47, 31), e: at(0, 9, 14) },
+    { k: "breast", side: "R", s: at(0, 9, 26, 3), e: at(0, 9, 34) },
+    { k: "breast", side: "L", s: at(0, 11, 12), e: at(0, 11, 19, 1) },
+    { k: "diaper", at: at(0, 11, 25), c: "Suja" },
+    { k: "sleep", s: at(0, 11, 40), e: at(0, 12, 22) },
+    { k: "breast", side: "R", s: at(0, 13, 22), e: at(0, 13, 29, 9) },
+    { k: "medicine", at: at(0, 13, 54), name: "Vitamina D", amount: "2 gotas" },
+    { k: "sleep", s: at(0, 14, 48), e: at(0, 16, 0) },
+    { k: "breast", side: "L", s: at(0, 16, 3), e: at(0, 16, 11, 50) },
+    { k: "diaper", at: at(0, 16, 20), c: "Molhada" },
+    { k: "breast", side: "R", s: at(0, 17, 51), e: at(0, 17, 56, 3) },
+  ]);
+  const LIVE = {
+    sleep: { k: "sleep", s: at(0, 18, 12), e: null },
+    feed: { k: "breast", side: "L", s: at(0, 18, 31), e: null },
+  };
+
+  const WEEK_SEGS = [
+    [[0, 150], [175, 300], [330, 425], [545, 590], [725, 800], [910, 965], [1165, 1440]],
+    [[0, 170], [190, 310], [335, 410], [560, 600], [700, 790], [930, 975], [1180, 1440]],
+    [[0, 140], [160, 290], [320, 430], [540, 575], [735, 815], [900, 950], [1150, 1440]],
+    [[0, 160], [185, 305], [340, 415], [550, 610], [715, 785], [920, 980], [1175, 1440]],
+    [[0, 145], [170, 295], [325, 420], [565, 600], [740, 830], [935, 970], [1190, 1440]],
+    [[0, 155], [180, 298], [328, 412], [555, 595], [720, 790], [910, 958], [1189, 1440]],
+  ];
+  const WEEK = WEEK_SEGS.map((segs, i) => {
+    const d = new Date(TODAY0);
+    d.setDate(d.getDate() - (6 - i));
+    return {
+      d: d.getDate(),
+      wd: PT_WD[d.getDay()],
+      segs,
+      feeds: [166, 314, 438, 606, 690, 818, 978, 1090].map((m) => m + ((i * 7) % 13) - 6),
+    };
+  });
 
   /* ---------- formatting ---------- */
   const pad = (n) => String(n).padStart(2, "0");
@@ -664,7 +700,7 @@
         ${statusBar(M)}
         <header class="b-head">
           <div class="b-meta"><small>Isaac · 5 meses e 6 dias · semana 23</small><span class="b-av">I</span></div>
-          <h1>Segunda, <em>28 set.</em><span class="b-today">Hoje</span></h1>
+          <h1>${todayTitle()}<span class="b-today">Hoje</span></h1>
         </header>
         <nav class="b-week">${week}</nav>
         <section class="b-sum">

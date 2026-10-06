@@ -52,8 +52,8 @@ function renderWithApi(ui: ReactNode, api: DaybookApi): string {
 const homeHandlers = {
   onOpen: () => undefined,
   onEdit: () => undefined,
-  onPauseBreast: () => undefined,
-  onResumeBreast: () => undefined,
+  onStopSleep: () => undefined,
+  onStopBreast: () => undefined,
   onAvatar: () => undefined,
   onEditBirth: () => undefined,
 };
@@ -105,21 +105,24 @@ test("home header uses the green oklch color", () => {
   assert.match(html, /oklch\(0\.62_0\.14_145\)/);
 });
 
-test("home open left breast row shows inline stop and resume in Portuguese and English", () => {
+test("home open timers show a colored stop icon in Portuguese and English", () => {
   const breastStart = new Date(2026, 8, 28, 11, 59, 16);
-  const ptStore = startSide(emptyState(), "left", breastStart);
+  const breastStore = startSide(emptyState(), "left", breastStart);
+  const sleepStore = startSleep(breastStore, new Date(2026, 8, 28, 12, 0, 0));
   const pt = renderWithApi(
     <HomeScreen {...homeHandlers} />,
-    fakeApi({ store: ptStore }),
+    fakeApi({ store: sleepStore }),
   );
-  assert.match(pt, />Parar</);
-  assert.match(pt, />Retomar</);
+  assert.match(pt, /data-action="stop-timer" data-kind="sleep"/);
+  assert.match(pt, /data-action="stop-timer" data-kind="breast"/);
+  assert.match(pt, /daybook-timer-stop-sleep/);
+  assert.match(pt, /daybook-timer-stop-breast/);
+  assert.match(pt, /aria-label="Parar"/);
   const en = renderWithApi(
     <HomeScreen {...homeHandlers} />,
-    fakeApi({ store: { ...ptStore, locale: "en" } }),
+    fakeApi({ store: { ...sleepStore, locale: "en" } }),
   );
-  assert.match(en, />Stop</);
-  assert.match(en, />Resume</);
+  assert.match(en, /aria-label="Stop"/);
 });
 
 test("shell and home show English nav and copy while account keeps language names", () => {
@@ -244,7 +247,8 @@ test("medicine instant screen shows the form fields and no running timer copy", 
     <InstantScreen kind="medicine" onClose={() => undefined} />,
     fakeApi(),
   );
-  assert.match(html, /type="number"/);
+  assert.match(html, /inputMode="decimal"/);
+  assert.match(html, />Nome</);
   assert.match(html, /type="datetime-local"/);
   assert.match(html, /<textarea/);
   assert.match(html, />gotas</);

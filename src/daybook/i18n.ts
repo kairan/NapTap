@@ -45,6 +45,7 @@ export type MessageKey =
   | "card.ended"
   | "card.group"
   | "card.groupPick"
+  | "card.entryTitle"
   | "card.notes"
   | "card.attachments"
   | "card.time"
@@ -56,6 +57,12 @@ export type MessageKey =
   | "delete.remove"
   | "diaper.title"
   | "health.title"
+  | "form.nameHint"
+  | "form.titleHint"
+  | "form.medicineName"
+  | "form.medicineAmount"
+  | "form.healthTitle"
+  | "form.diaper"
   | "discard.title"
   | "discard.discard"
   | "discard.save"
@@ -114,6 +121,7 @@ const PT: Record<MessageKey, string> = {
   "card.ended": "Terminou",
   "card.group": "Grupo",
   "card.groupPick": "Seleccionar grupo",
+  "card.entryTitle": "Título",
   "card.notes": "Notas",
   "card.attachments": "Anexos",
   "card.time": "Hora",
@@ -125,6 +133,12 @@ const PT: Record<MessageKey, string> = {
   "delete.remove": "Remover",
   "diaper.title": "Fralda",
   "health.title": "Saúde",
+  "form.nameHint": "Vitamina D",
+  "form.titleHint": "Febre",
+  "form.medicineName": "Indica o nome.",
+  "form.medicineAmount": "Indica o montante.",
+  "form.healthTitle": "Indica um título.",
+  "form.diaper": "Escolhe Molhada, Suja ou Ambas.",
   "discard.title": "Alterações por guardar",
   "discard.discard": "Descartar",
   "discard.save": "Guardar",
@@ -184,6 +198,7 @@ const EN: Record<MessageKey, string> = {
   "card.ended": "Ended",
   "card.group": "Group",
   "card.groupPick": "Select group",
+  "card.entryTitle": "Title",
   "card.notes": "Notes",
   "card.attachments": "Attachments",
   "card.time": "Time",
@@ -195,6 +210,12 @@ const EN: Record<MessageKey, string> = {
   "delete.remove": "Remove",
   "diaper.title": "Diaper",
   "health.title": "Health",
+  "form.nameHint": "Vitamin D",
+  "form.titleHint": "Fever",
+  "form.medicineName": "Enter a name.",
+  "form.medicineAmount": "Enter an amount.",
+  "form.healthTitle": "Enter a title.",
+  "form.diaper": "Choose Wet, Dirty, or Both.",
   "discard.title": "Unsaved changes",
   "discard.discard": "Discard",
   "discard.save": "Save",

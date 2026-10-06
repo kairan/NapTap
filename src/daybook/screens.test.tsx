@@ -54,8 +54,8 @@ function renderWithApi(ui: ReactNode, api: DaybookApi): string {
 const homeHandlers = {
   onOpen: () => undefined,
   onEdit: () => undefined,
-  onPauseBreast: () => undefined,
-  onResumeBreast: () => undefined,
+  onStopSleep: () => undefined,
+  onStopBreast: () => undefined,
   onAvatar: () => undefined,
   onEditBirth: () => undefined,
 };

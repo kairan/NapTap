@@ -60,6 +60,31 @@
   height: 0.875rem;
 }
 
+.daybook-timer-stop {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.daybook-timer-stop:active {
+  transform: scale(0.94);
+}
+
+.daybook-timer-stop-sleep {
+  background: color-mix(in oklch, var(--daybook-sleep) 26%, transparent);
+  color: var(--daybook-sleep);
+}
+
+.daybook-timer-stop-breast {
+  background: color-mix(in oklch, var(--daybook-breast) 26%, transparent);
+  color: var(--daybook-breast);
+}
+
 .daybook-day-strip {
   background: #2a323b;
 }

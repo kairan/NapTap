@@ -17,6 +17,7 @@ import {
   sideTotals,
   startSide,
   startSleep,
+  stopBreast,
   stopSleep,
   updateInstant,
 } from "./log.ts";
@@ -29,6 +30,26 @@ function sleepEntry(state: ReturnType<typeof startSleep>): SleepEntry {
   assert.ok(entry);
   return entry;
 }
+
+test("startSleep still creates an entry when randomUUID is unavailable", () => {
+  const original = crypto.randomUUID;
+  Object.defineProperty(crypto, "randomUUID", {
+    configurable: true,
+    value: undefined,
+  });
+  try {
+    assert.equal(typeof crypto.randomUUID, "undefined");
+    const state = startSleep(emptyState(), now);
+    const sleep = openSleep(state);
+    assert.ok(sleep);
+    assert.match(sleep.id, /^[0-9a-z]+-[0-9a-z]+$/);
+  } finally {
+    Object.defineProperty(crypto, "randomUUID", {
+      configurable: true,
+      value: original,
+    });
+  }
+});
 
 test("startSleep creates one open sleep at now", () => {
   const state = startSleep(emptyState(), now);
@@ -56,6 +77,18 @@ test("stopSleep sets endedAt to now", () => {
   assert.equal(entry, null);
   const completed = stopped.entries[0] as SleepEntry;
   assert.equal(completed.endedAt, later.toISOString());
+});
+
+test("stopBreast closes the open run and sets endedAt", () => {
+  const started = startSide(emptyState(), "left", now);
+  const breast = openBreast(started);
+  assert.ok(breast);
+  const later = new Date(2026, 8, 28, 15, 0, 0);
+  const stopped = stopBreast(started, breast.id, later);
+  assert.equal(openBreast(stopped), null);
+  const completed = stopped.entries[0] as BreastEntry;
+  assert.ok(completed.endedAt);
+  assert.equal(completed.runs.every((run) => run.endedAt !== null), true);
 });
 
 test("saveTimed keeps the previous start when the new start is in the future", () => {

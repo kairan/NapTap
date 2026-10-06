@@ -16,8 +16,8 @@ import { babyInitial } from "./baby-initial.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
 import { t } from "./i18n.ts";
-import { activeSide } from "./log.ts";
-import type { ActivityKind, BreastEntry, Locale } from "./types.ts";
+import { HomeTimerStopButton } from "./home-timer-stop.tsx";
+import type { ActivityKind, Locale } from "./types.ts";
 import {
   ageLine,
   applyKindFilter,
@@ -55,15 +55,15 @@ function kindFilterLabel(locale: Locale, kind: ActivityKind) {
 export function HomeScreen({
   onOpen,
   onEdit,
-  onPauseBreast,
-  onResumeBreast,
+  onStopSleep,
+  onStopBreast,
   onAvatar,
   onEditBirth,
 }: {
   onOpen: (kind: ActivityKind) => void;
   onEdit: (id: string) => void;
-  onPauseBreast: () => void;
-  onResumeBreast: (side: "left" | "right") => void;
+  onStopSleep: (id: string) => void;
+  onStopBreast: (id: string) => void;
   onAvatar: () => void;
   onEditBirth: () => void;
 }) {
@@ -337,14 +337,6 @@ export function HomeScreen({
 
         <ul className="flex flex-col gap-2">
           {rows.map((row, index) => {
-            const breastEntry =
-              row.kind === "breast" && row.open
-                ? (entries.find(
-                    (entry) => entry.id === row.id && entry.kind === "breast",
-                  ) as BreastEntry | undefined)
-                : undefined;
-            const runningSide = breastEntry ? activeSide(breastEntry) : null;
-
             const body = (
               <>
                 <ActivityGlyph kind={row.kind} size="row" />
@@ -387,35 +379,19 @@ export function HomeScreen({
                 >
                   {body}
                 </button>
-                {breastEntry ? (
-                  <div className="flex shrink-0 gap-1">
-                    <button
-                      type="button"
-                      className="rounded-md border px-2 py-1 text-xs"
-                      onClick={() =>
-                        runningSide === "left"
-                          ? onPauseBreast()
-                          : onResumeBreast("left")
-                      }
-                    >
-                      {runningSide === "left"
-                        ? t(locale, "timer.stop")
-                        : t(locale, "timer.resume")}
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded-md border px-2 py-1 text-xs"
-                      onClick={() =>
-                        runningSide === "right"
-                          ? onPauseBreast()
-                          : onResumeBreast("right")
-                      }
-                    >
-                      {runningSide === "right"
-                        ? t(locale, "timer.stop")
-                        : t(locale, "timer.resume")}
-                    </button>
-                  </div>
+                {row.open && row.kind === "sleep" ? (
+                  <HomeTimerStopButton
+                    kind="sleep"
+                    label={t(locale, "timer.stop")}
+                    onClick={() => onStopSleep(row.id)}
+                  />
+                ) : null}
+                {row.open && row.kind === "breast" ? (
+                  <HomeTimerStopButton
+                    kind="breast"
+                    label={t(locale, "timer.stop")}
+                    onClick={() => onStopBreast(row.id)}
+                  />
                 ) : null}
               </li>
             );

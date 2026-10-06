@@ -132,6 +132,20 @@ function ReactiveSleep({ initial }: { initial: DaybookState }) {
   );
 }
 
+async function setControl(node: Element, value: string) {
+  const propsKey = Object.keys(node).find((key) => key.startsWith("__reactProps"));
+  assert.ok(propsKey);
+  await act(async () => {
+    reactProps(node)[propsKey].onChange?.({ target: { value } });
+  });
+}
+
+async function setField(container: ParentNode, field: string, value: string) {
+  const node = container.querySelector(`[data-field="${field}"]`);
+  assert.ok(node, field);
+  await setControl(node, value);
+}
+
 async function clickFirst(container: ParentNode, selector: string) {
   const target = container.querySelector(selector);
   assert.ok(target, `missing selector: ${selector}`);
@@ -427,34 +441,63 @@ test("instant trash stays on the card when commit fails", async () => {
   });
 });
 
-test("home inline resume on the right calls onResumeBreast", async () => {
+test("home stop icon on an open breast row calls onStopBreast", async () => {
   const breastStart = new Date(2026, 8, 28, 11, 59, 16);
   const store = startSide(emptyState(), "left", breastStart);
-  const resumed: ("left" | "right")[] = [];
+  let stoppedId = "";
   const { container, root } = await renderInteractive(
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={(side) => {
-        resumed.push(side);
+      onStopSleep={() => undefined}
+      onStopBreast={(id) => {
+        stoppedId = id;
       }}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
     makeApi(store).api,
   );
-  const buttons = [...container.querySelectorAll("li button")].map(
-    (button) => button.textContent?.trim() ?? "",
+  const stop = container.querySelector(
+    '[data-action="stop-timer"][data-kind="breast"]',
   );
-  const resumeIndex = buttons.indexOf("Retomar");
-  assert.ok(resumeIndex >= 0);
-  const resumeButton = container.querySelectorAll("li button")[resumeIndex];
-  assert.ok(resumeButton);
+  assert.ok(stop);
   await act(async () => {
-    (resumeButton as HTMLElement).click();
+    (stop as HTMLElement).click();
   });
-  assert.deepEqual(resumed, ["right"]);
+  assert.equal(stoppedId, store.entries[0]?.id);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("home stop icon on an open sleep row calls onStopSleep", async () => {
+  const sleepStart = new Date(2026, 8, 28, 11, 59, 16);
+  const store = startSleep(emptyState(), sleepStart);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  let stoppedId = "";
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onStopSleep={(id) => {
+        stoppedId = id;
+      }}
+      onStopBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    makeApi(store).api,
+  );
+  const stop = container.querySelector(
+    '[data-action="stop-timer"][data-kind="sleep"]',
+  );
+  assert.ok(stop);
+  await act(async () => {
+    (stop as HTMLElement).click();
+  });
+  assert.equal(stoppedId, sleep.id);
   await act(async () => {
     root.unmount();
   });
@@ -474,8 +517,8 @@ test("completed home row opens that entry", async () => {
       onEdit={(id) => {
         edited.push(id);
       }}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -560,8 +603,8 @@ test("open sleep row opens that entry", async () => {
       onEdit={(id) => {
         edited.push(id);
       }}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -585,8 +628,8 @@ test("home summary starts collapsed with header counts and expands the totals", 
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -629,8 +672,8 @@ async function renderSampleHome() {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -731,8 +774,8 @@ test("home avatar click calls onAvatar", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => {
         avatarClicked = true;
       }}
@@ -972,8 +1015,8 @@ test("prev-day moves to yesterday and hides the now mark", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -996,8 +1039,8 @@ test("next-day returns to today and restores the now mark", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1023,8 +1066,8 @@ test("next-day is disabled on today and prev-day at the earliest bound", async (
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1049,8 +1092,8 @@ test("today button returns to today after browsing back", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1073,8 +1116,8 @@ test("arrow left on the day strip moves back one day", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1103,8 +1146,8 @@ test("a horizontal swipe on the day strip changes the day", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1143,8 +1186,8 @@ test("a mostly vertical drag on the day strip does not change the day", async ()
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1182,8 +1225,8 @@ test("home rows reflect the browsed day", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1235,6 +1278,125 @@ test("timeline date picker jumps to that day and hides later days", async () => 
   assert.equal(container.querySelector('[data-day="2026-09-28"]'), null);
   assert.ok(container.querySelector('[data-day="2026-08-26"]'));
   assert.match(container.textContent ?? "", /Quarta, 26 ago\./);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+function strictCommit(harness: ReturnType<typeof makeApi>): DaybookApi {
+  return {
+    ...harness.api,
+    commit(recipe) {
+      const before = harness.getStore();
+      const next = recipe(before);
+      if (next === before) return false;
+      harness.api.commit(() => next);
+      return true;
+    },
+  };
+}
+
+test("Guardar stores a medicine dose written with a comma", async () => {
+  const harness = makeApi(emptyState());
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <InstantScreen
+      kind="medicine"
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    strictCommit(harness),
+  );
+  await setField(container, "medicine-name", "Vitamina D");
+  await setField(container, "medicine-amount", "2,5");
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  const entry = harness.getStore().entries[0];
+  assert.equal(entry?.kind, "medicine");
+  if (entry?.kind === "medicine") {
+    assert.equal(entry.name, "Vitamina D");
+    assert.equal(entry.amount, 2.5);
+    assert.equal(entry.unit, "drops");
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on saúde uses the note when the title is empty", async () => {
+  const harness = makeApi(emptyState());
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <InstantScreen
+      kind="health"
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    strictCommit(harness),
+  );
+  const notes = container.querySelector("textarea");
+  assert.ok(notes);
+  await setControl(notes, "Febre");
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  const entry = harness.getStore().entries[0];
+  assert.equal(entry?.kind, "health");
+  if (entry?.kind === "health") {
+    assert.equal(entry.title, "Febre");
+    assert.equal(entry.note, "");
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar on an empty medicine form stays open and says what is missing", async () => {
+  const harness = makeApi(emptyState());
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <InstantScreen
+      kind="medicine"
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    strictCommit(harness),
+  );
+  const save = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Guardar",
+  );
+  assert.ok(save);
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.equal(harness.getStore().entries.length, 0);
+  assert.match(container.textContent ?? "", /Indica o nome/);
+  await setField(container, "medicine-name", "Vitamina D");
+  assert.doesNotMatch(container.textContent ?? "", /Indica o nome/);
+  await setField(container, "medicine-amount", "2.");
+  await act(async () => {
+    (save as HTMLElement).click();
+  });
+  assert.equal(closed, false);
+  assert.equal(harness.getStore().entries.length, 0);
+  assert.match(container.textContent ?? "", /Indica o montante/);
+  await setField(container, "medicine-amount", "");
+  assert.doesNotMatch(container.textContent ?? "", /Indica o montante/);
   await act(async () => {
     root.unmount();
   });

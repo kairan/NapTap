@@ -1,3 +1,4 @@
+import { newId } from "../lib/entries.ts";
 import { isBirthDate, startOfDay } from "../lib/time.ts";
 import type {
   BabyProfile,
@@ -10,10 +11,6 @@ import type {
   SideRun,
   SleepEntry,
 } from "./types.ts";
-
-function newId(): string {
-  return crypto.randomUUID();
-}
 
 function trimNote(note: string): string {
   return note.trim().slice(0, 3000);
@@ -305,6 +302,25 @@ export function pauseBreast(
     entries: state.entries.map((entry) => {
       if (entry.id !== id || entry.kind !== "breast") return entry;
       return { ...entry, runs: pauseOpenRun(entry.runs, now) };
+    }),
+  };
+}
+
+export function stopBreast(
+  state: DaybookState,
+  id: string,
+  now: Date,
+): DaybookState {
+  return {
+    ...state,
+    entries: state.entries.map((entry) => {
+      if (entry.id !== id || entry.kind !== "breast" || entry.endedAt !== null) {
+        return entry;
+      }
+      const runs = pauseOpenRun(entry.runs, now);
+      const endedAt =
+        breastSessionEnd(entry.startedAt, runs, undefined, now) ?? now.toISOString();
+      return { ...entry, runs, endedAt };
     }),
   };
 }
