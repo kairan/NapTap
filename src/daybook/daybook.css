@@ -68,7 +68,6 @@
   width: 2rem;
   height: 2rem;
   border-radius: 9999px;
-  cursor: pointer;
   transition: transform 150ms ease, background-color 150ms ease;
 }
 
