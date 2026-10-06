@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { t } from "./i18n.ts";
+import { confirmDevSampleOverwrite, daybookHasUserData } from "./dev-sample.ts";
 import { sampleStateForNow } from "./sample.ts";
 import { setLocale } from "./log.ts";
 import type { Locale } from "./types.ts";
@@ -15,6 +16,11 @@ export function AccountScreen() {
     commit((state) => setLocale(state, next));
   }
 
+  function loadDevSample() {
+    if (daybookHasUserData(store) && !confirmDevSampleOverwrite(locale)) return;
+    commit(() => sampleStateForNow());
+  }
+
   const showDevSample = process.env.NODE_ENV === "development";
 
   return (
@@ -23,7 +29,7 @@ export function AccountScreen() {
         <Button
           type="button"
           variant="secondary"
-          onClick={() => commit(() => sampleStateForNow())}
+          onClick={loadDevSample}
         >
           Carregar dia de exemplo (hoje e ontem)
         </Button>

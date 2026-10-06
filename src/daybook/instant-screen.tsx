@@ -140,6 +140,9 @@ export function InstantScreen({
     const parsed = fromDatetimeLocal(atLocal);
     const at = parsed ? parsed.toISOString() : new Date(now).toISOString();
     const nowDate = new Date(now);
+    const nameTrim = name.trim();
+    const titleTrim = title.trim();
+    const noteTrim = note.trim();
     let draft;
     if (kind === "medicine") {
       const dose = parseAmount(amount);
@@ -149,11 +152,11 @@ export function InstantScreen({
       }
       draft = {
         kind: "medicine" as const,
-        name: name.trim() || note.trim(),
+        name: nameTrim || noteTrim,
         amount: dose,
         unit,
         at,
-        note,
+        note: nameTrim ? note : "",
       };
     } else if (kind === "diaper") {
       draft = {
@@ -165,9 +168,9 @@ export function InstantScreen({
     } else {
       draft = {
         kind: "health" as const,
-        title: title.trim() || note.trim(),
+        title: titleTrim || noteTrim,
         at,
-        note,
+        note: titleTrim ? note : "",
       };
     }
     const saved = commit((state) =>

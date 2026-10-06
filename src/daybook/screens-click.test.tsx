@@ -471,6 +471,38 @@ test("home stop icon on an open breast row calls onStopBreast", async () => {
   });
 });
 
+test("home stop icon on an open sleep row calls onStopSleep", async () => {
+  const sleepStart = new Date(2026, 8, 28, 11, 59, 16);
+  const store = startSleep(emptyState(), sleepStart);
+  const sleep = openSleep(store);
+  assert.ok(sleep);
+  let stoppedId = "";
+  const { container, root } = await renderInteractive(
+    <HomeScreen
+      onOpen={() => undefined}
+      onEdit={() => undefined}
+      onStopSleep={(id) => {
+        stoppedId = id;
+      }}
+      onStopBreast={() => undefined}
+      onAvatar={() => undefined}
+      onEditBirth={() => undefined}
+    />,
+    makeApi(store).api,
+  );
+  const stop = container.querySelector(
+    '[data-action="stop-timer"][data-kind="sleep"]',
+  );
+  assert.ok(stop);
+  await act(async () => {
+    (stop as HTMLElement).click();
+  });
+  assert.equal(stoppedId, sleep.id);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("completed home row opens that entry", async () => {
   const started = new Date(2026, 8, 28, 17, 46, 0);
   const stopped = new Date(2026, 8, 28, 17, 46, 47);
@@ -1325,7 +1357,7 @@ test("Guardar on saúde uses the note when the title is empty", async () => {
   assert.equal(entry?.kind, "health");
   if (entry?.kind === "health") {
     assert.equal(entry.title, "Febre");
-    assert.equal(entry.note, "Febre");
+    assert.equal(entry.note, "");
   }
   await act(async () => {
     root.unmount();

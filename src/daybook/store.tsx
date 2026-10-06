@@ -18,7 +18,12 @@ import {
   dismissLegacyHint as persistLegacyHintDismissed,
   shouldShowLegacyHint,
 } from "./legacy-hint.ts";
-import { devSampleFromUrl, stripDevSampleParam } from "./dev-sample.ts";
+import {
+  confirmDevSampleOverwrite,
+  daybookHasUserData,
+  devSampleFromUrl,
+  stripDevSampleParam,
+} from "./dev-sample.ts";
 import { loadDaybook, saveDaybook } from "./storage.ts";
 import type { DaybookState } from "./types.ts";
 
@@ -46,20 +51,24 @@ function legacyHintVisible(): boolean {
 function readMemory(): DaybookMemory {
   if (typeof window === "undefined") return SERVER_SNAPSHOT;
   if (!memory) {
-    let loaded = loadDaybook();
+    const loaded = loadDaybook();
     const devSample = devSampleFromUrl();
     if (devSample) {
-      const saved = saveDaybook(devSample);
-      loaded = { state: devSample, recovered: false };
       stripDevSampleParam();
-      memory = {
-        ready: true,
-        recovered: false,
-        store: devSample,
-        saveError: !saved,
-        showLegacyHint: legacyHintVisible(),
-      };
-      return memory;
+      const useSample =
+        !daybookHasUserData(loaded.state) ||
+        confirmDevSampleOverwrite(loaded.state.locale);
+      if (useSample) {
+        const saved = saveDaybook(devSample);
+        memory = {
+          ready: true,
+          recovered: false,
+          store: devSample,
+          saveError: !saved,
+          showLegacyHint: legacyHintVisible(),
+        };
+        return memory;
+      }
     }
     const showLegacyHint = legacyHintVisible();
     if (loaded.recovered) {
