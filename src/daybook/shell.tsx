@@ -8,7 +8,7 @@ import { BreastScreen } from "./breast-screen";
 import { HomeScreen } from "./home-screen";
 import { InstantScreen } from "./instant-screen";
 import { t } from "./i18n.ts";
-import { openBreast, pauseBreast, startSide } from "./log.ts";
+import { stopBreast, stopSleep } from "./log.ts";
 import { SleepScreen } from "./sleep-screen";
 import { TimelineScreen } from "./timeline-screen";
 import type { ActivityKind } from "./types.ts";
@@ -63,15 +63,12 @@ export function DaybookShell() {
   }
 
   const nowDate = new Date(now);
-  const breast = openBreast(store);
-
-  function onPauseBreast() {
-    if (!breast) return;
-    commit((state) => pauseBreast(state, breast.id, nowDate));
+  function onStopSleep(id: string) {
+    commit((state) => stopSleep(state, id, nowDate));
   }
 
-  function onResumeBreast(side: "left" | "right") {
-    commit((state) => startSide(state, side, nowDate));
+  function onStopBreast(id: string) {
+    commit((state) => stopBreast(state, id, nowDate));
   }
 
   function closeLogger() {
@@ -122,8 +119,8 @@ export function DaybookShell() {
         <HomeScreen
           onOpen={openKind}
           onEdit={openEntry}
-          onPauseBreast={onPauseBreast}
-          onResumeBreast={onResumeBreast}
+          onStopSleep={onStopSleep}
+          onStopBreast={onStopBreast}
           onAvatar={() => setBabyOpen(true)}
           onEditBirth={() => setBabyOpen(true)}
         />

@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { t } from "./i18n.ts";
+import { sampleStateForNow } from "./sample.ts";
 import { setLocale } from "./log.ts";
 import type { Locale } from "./types.ts";
 import { useDaybook } from "./store.tsx";
@@ -14,8 +15,19 @@ export function AccountScreen() {
     commit((state) => setLocale(state, next));
   }
 
+  const showDevSample = process.env.NODE_ENV === "development";
+
   return (
     <div className="daybook flex flex-col gap-3 p-4">
+      {showDevSample ? (
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => commit(() => sampleStateForNow())}
+        >
+          Carregar dia de exemplo (hoje e ontem)
+        </Button>
+      ) : null}
       <Button
         type="button"
         variant={locale === "pt" ? "default" : "outline"}

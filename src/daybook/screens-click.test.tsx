@@ -441,34 +441,31 @@ test("instant trash stays on the card when commit fails", async () => {
   });
 });
 
-test("home inline resume on the right calls onResumeBreast", async () => {
+test("home stop icon on an open breast row calls onStopBreast", async () => {
   const breastStart = new Date(2026, 8, 28, 11, 59, 16);
   const store = startSide(emptyState(), "left", breastStart);
-  const resumed: ("left" | "right")[] = [];
+  let stoppedId = "";
   const { container, root } = await renderInteractive(
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={(side) => {
-        resumed.push(side);
+      onStopSleep={() => undefined}
+      onStopBreast={(id) => {
+        stoppedId = id;
       }}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
     makeApi(store).api,
   );
-  const buttons = [...container.querySelectorAll("li button")].map(
-    (button) => button.textContent?.trim() ?? "",
+  const stop = container.querySelector(
+    '[data-action="stop-timer"][data-kind="breast"]',
   );
-  const resumeIndex = buttons.indexOf("Retomar");
-  assert.ok(resumeIndex >= 0);
-  const resumeButton = container.querySelectorAll("li button")[resumeIndex];
-  assert.ok(resumeButton);
+  assert.ok(stop);
   await act(async () => {
-    (resumeButton as HTMLElement).click();
+    (stop as HTMLElement).click();
   });
-  assert.deepEqual(resumed, ["right"]);
+  assert.equal(stoppedId, store.entries[0]?.id);
   await act(async () => {
     root.unmount();
   });
@@ -488,8 +485,8 @@ test("completed home row opens that entry", async () => {
       onEdit={(id) => {
         edited.push(id);
       }}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -574,8 +571,8 @@ test("open sleep row opens that entry", async () => {
       onEdit={(id) => {
         edited.push(id);
       }}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -599,8 +596,8 @@ test("home summary starts collapsed with header counts and expands the totals", 
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -643,8 +640,8 @@ async function renderSampleHome() {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -745,8 +742,8 @@ test("home avatar click calls onAvatar", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => {
         avatarClicked = true;
       }}
@@ -986,8 +983,8 @@ test("prev-day moves to yesterday and hides the now mark", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1010,8 +1007,8 @@ test("next-day returns to today and restores the now mark", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1037,8 +1034,8 @@ test("next-day is disabled on today and prev-day at the earliest bound", async (
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1063,8 +1060,8 @@ test("today button returns to today after browsing back", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1087,8 +1084,8 @@ test("arrow left on the day strip moves back one day", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1117,8 +1114,8 @@ test("a horizontal swipe on the day strip changes the day", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1157,8 +1154,8 @@ test("a mostly vertical drag on the day strip does not change the day", async ()
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,
@@ -1196,8 +1193,8 @@ test("home rows reflect the browsed day", async () => {
     <HomeScreen
       onOpen={() => undefined}
       onEdit={() => undefined}
-      onPauseBreast={() => undefined}
-      onResumeBreast={() => undefined}
+      onStopSleep={() => undefined}
+      onStopBreast={() => undefined}
       onAvatar={() => undefined}
       onEditBirth={() => undefined}
     />,

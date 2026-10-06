@@ -313,6 +313,25 @@ export function pauseBreast(
   };
 }
 
+export function stopBreast(
+  state: DaybookState,
+  id: string,
+  now: Date,
+): DaybookState {
+  return {
+    ...state,
+    entries: state.entries.map((entry) => {
+      if (entry.id !== id || entry.kind !== "breast" || entry.endedAt !== null) {
+        return entry;
+      }
+      const runs = pauseOpenRun(entry.runs, now);
+      const endedAt =
+        breastSessionEnd(entry.startedAt, runs, undefined, now) ?? now.toISOString();
+      return { ...entry, runs, endedAt };
+    }),
+  };
+}
+
 export function saveTimed(
   state: DaybookState,
   id: string,
