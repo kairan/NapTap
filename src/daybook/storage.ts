@@ -2,11 +2,13 @@ import { isBirthDate } from "../lib/time.ts";
 import type {
   BabyProfile,
   BreastEntry,
+  CustomEntry,
   DaybookEntry,
   DaybookState,
   DiaperCondition,
   DiaperEntry,
   DoseUnit,
+  EventType,
   HealthEntry,
   Locale,
   MedicineEntry,
@@ -14,6 +16,7 @@ import type {
   SideRun,
   SleepEntry,
 } from "./types.ts";
+import { isEventIcon } from "./types.ts";
 
 export const DAYBOOK_KEY = "naptap.daybook.v1";
 
@@ -26,6 +29,7 @@ export function emptyState(): DaybookState {
   return {
     locale: "pt",
     baby: { name: "", birthDate: null },
+    eventTypes: [],
     entries: [],
   };
 }
@@ -56,6 +60,7 @@ export function saveDaybook(
         version: 1 as const,
         locale: state.locale,
         baby: state.baby,
+        eventTypes: state.eventTypes,
         entries: state.entries,
       }),
     );
@@ -71,17 +76,19 @@ export function parseDaybook(value: unknown): DaybookState | null {
   if (value.entries !== undefined && !Array.isArray(value.entries)) return null;
   const locale = parseLocale(value.locale);
   const baby = parseBaby(value.baby);
+  const eventTypes = parseEventTypes(value.eventTypes);
+  const typeIds = new Set(eventTypes.map((type) => type.id));
   const seen = new Set<string>();
   const entries: DaybookEntry[] = [];
   if (Array.isArray(value.entries)) {
     for (const item of value.entries) {
-      const entry = parseEntry(item);
+      const entry = parseEntry(item, typeIds);
       if (!entry || seen.has(entry.id)) continue;
       seen.add(entry.id);
       entries.push(entry);
     }
   }
-  return { locale, baby, entries };
+  return { locale, baby, eventTypes, entries };
 }
 
 function parseLocale(value: unknown): Locale {
@@ -98,13 +105,30 @@ function parseBaby(value: unknown): BabyProfile {
   return { name, birthDate };
 }
 
-function parseEntry(value: unknown): DaybookEntry | null {
+function parseEventTypes(value: unknown): EventType[] {
+  if (!Array.isArray(value)) return [];
+  const types: EventType[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (types.length >= 12) break;
+    if (!isRecord(item) || !isId(item.id) || seen.has(item.id)) continue;
+    if (!isEventIcon(item.icon) || typeof item.name !== "string") continue;
+    const name = item.name.trim().slice(0, 40);
+    if (!name) continue;
+    seen.add(item.id);
+    types.push({ id: item.id, name, icon: item.icon, timed: item.timed === true });
+  }
+  return types;
+}
+
+function parseEntry(value: unknown, typeIds: Set<string>): DaybookEntry | null {
   if (!isRecord(value) || typeof value.kind !== "string") return null;
   if (value.kind === "sleep") return parseSleep(value);
   if (value.kind === "breast") return parseBreast(value);
   if (value.kind === "medicine") return parseMedicine(value);
   if (value.kind === "diaper") return parseDiaper(value);
   if (value.kind === "health") return parseHealth(value);
+  if (value.kind === "custom") return parseCustom(value, typeIds);
   return null;
 }
 
@@ -189,6 +213,35 @@ function parseDiaper(value: Record<string, unknown>): DiaperEntry | null {
     kind: "diaper",
     at: value.at,
     condition: value.condition,
+    note: noteOf(value.note),
+  };
+}
+
+function parseCustom(value: Record<string, unknown>, typeIds: Set<string>): CustomEntry | null {
+  if (!isId(value.id) || !isId(value.typeId) || !typeIds.has(value.typeId)) return null;
+  if (isIso(value.startedAt)) {
+    if (value.endedAt !== null && value.endedAt !== undefined && !isIso(value.endedAt)) {
+      return null;
+    }
+    const endedAt = isIso(value.endedAt) ? value.endedAt : null;
+    if (endedAt && Date.parse(endedAt) < Date.parse(value.startedAt)) return null;
+    return {
+      id: value.id,
+      kind: "custom",
+      mode: "timer",
+      typeId: value.typeId,
+      startedAt: value.startedAt,
+      endedAt,
+      note: noteOf(value.note),
+    };
+  }
+  if (!isIso(value.at)) return null;
+  return {
+    id: value.id,
+    kind: "custom",
+    mode: "instant",
+    typeId: value.typeId,
+    at: value.at,
     note: noteOf(value.note),
   };
 }

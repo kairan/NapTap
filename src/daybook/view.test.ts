@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
+  addEventType,
+  createCustomEntry,
+  startCustomTimer,
+  stopCustomTimer,
   createInstant,
   pauseBreast,
   saveTimed,
@@ -663,6 +667,60 @@ test("filterStripDay with medicine keeps only medicine marks", () => {
   assert.deepEqual(filtered.marks, [{ kind: "medicine", minute: 834, endMinute: null }]);
   assert.equal(filtered.key, day.key);
   assert.equal(filtered.weekday, day.weekday);
+});
+
+test("homeRows name a custom event with its type and the day strip marks it", () => {
+  const at = new Date(2026, 8, 28, 15, 10, 0);
+  const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  const typeId = withType.eventTypes[0]?.id;
+  assert.ok(typeId);
+  const state = createCustomEntry(
+    withType,
+    { typeId, at: at.toISOString(), note: "quente" },
+    at,
+  );
+  const row = homeRows(state.entries, at, at, "pt", state.eventTypes)[0];
+  assert.equal(row.kind, "custom");
+  assert.equal(row.typeId, typeId);
+  assert.equal(row.nameLabel, "Banho");
+  assert.equal(row.timeLabel, "15:10");
+  assert.equal(row.valueLabel, "quente");
+  const summary = daySummary(state.entries, at, at, "pt", state.eventTypes);
+  assert.deepEqual(summary, [
+    { kind: "custom", typeId, count: 1, totalLabel: "", detailLabel: "" },
+  ]);
+  const strip = stripDay(state.entries, at, at, "pt", state.eventTypes);
+  assert.equal(strip.marks.length, 1);
+  assert.equal(strip.marks[0]?.kind, "custom");
+  assert.equal(strip.marks[0]?.icon, "bath");
+  const hidden = filterStripDay(strip, ["sleep"]);
+  assert.deepEqual(hidden.marks, []);
+  const shown = filterStripDay(strip, [`custom:${typeId}`]);
+  assert.equal(shown.marks.length, 1);
+});
+
+test("a timed custom event shows as in progress and then as a duration", () => {
+  const start = new Date(2026, 8, 28, 15, 0, 0);
+  const end = new Date(2026, 8, 28, 15, 10, 0);
+  const withType = addEventType(emptyState(), { name: "Passeio", icon: "baby", timed: true });
+  const typeId = withType.eventTypes[0]?.id;
+  assert.ok(typeId);
+  const running = startCustomTimer(withType, typeId, start);
+  const openRow = homeRows(running.entries, start, start, "pt", running.eventTypes)[0];
+  assert.equal(openRow.open, true);
+  assert.equal(openRow.valueLabel, "Em curso");
+  assert.equal(openRow.nameLabel, "Passeio");
+  const entryId = running.entries[0]?.id;
+  assert.ok(entryId);
+  const stopped = stopCustomTimer(running, entryId, end);
+  const row = homeRows(stopped.entries, end, end, "pt", stopped.eventTypes)[0];
+  assert.equal(row.open, false);
+  assert.equal(row.valueLabel, "10min");
+  assert.equal(row.timeLabel, "15:00 - 15:10");
+  const summary = daySummary(stopped.entries, end, end, "pt", stopped.eventTypes);
+  assert.equal(summary[0]?.totalLabel, "10min");
+  const strip = stripDay(stopped.entries, end, end, "pt", stopped.eventTypes);
+  assert.equal(strip.marks[0]?.endMinute, 15 * 60 + 10);
 });
 
 test("stripDay returns an empty strip for a day with no entries", () => {

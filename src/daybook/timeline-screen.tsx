@@ -5,7 +5,7 @@ import { dayKey, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
 import { t } from "./i18n.ts";
-import type { ActivityKind, Locale } from "./types.ts";
+import type { ActivityKind, EventType, Locale } from "./types.ts";
 import {
   dateLine,
   dayBounds,
@@ -30,14 +30,18 @@ function kindFilterLabel(locale: Locale, kind: ActivityKind) {
   return t(locale, "health.title");
 }
 
+function customFilterKey(type: EventType) {
+  return `custom:${type.id}`;
+}
+
 export function TimelineScreen({
   filter,
   onFilter,
   pinnedDay,
   onPickDay,
 }: {
-  filter: ActivityKind | "all";
-  onFilter: (filter: ActivityKind | "all") => void;
+  filter: string;
+  onFilter: (filter: string) => void;
   pinnedDay: string | null;
   onPickDay: (dayKey: string | null) => void;
 }) {
@@ -52,11 +56,12 @@ export function TimelineScreen({
     filter,
     pinnedDay,
     locale,
+    store.eventTypes,
   );
   const nowMinute =
     (nowDate.getTime() - startOfDay(nowDate).getTime()) / 60_000;
 
-  function pickFilter(kind: ActivityKind) {
+  function pickFilter(kind: string) {
     onFilter(filter === kind ? "all" : kind);
   }
 
@@ -82,7 +87,7 @@ export function TimelineScreen({
           onChange={(event) => pickDay(event.target.value)}
         />
 
-        <div className="flex items-center gap-2 py-1">
+        <div className="flex items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             data-action="timeline-filter-clear"
@@ -115,6 +120,29 @@ export function TimelineScreen({
               <ActivityGlyph kind={kind} size="circle" />
             </button>
           ))}
+          {store.eventTypes.map((type) => {
+            const key = customFilterKey(type);
+            return (
+              <button
+                key={type.id}
+                type="button"
+                data-action="timeline-filter"
+                data-kind={key}
+                aria-label={type.name}
+                aria-pressed={filter === key}
+                className={`shrink-0 rounded-full outline-none transition-[box-shadow,transform,opacity] duration-200 active:scale-95 ${
+                  filter === "all" || filter === key ? "" : "opacity-40"
+                } ${
+                  filter === key
+                    ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                    : ""
+                }`}
+                onClick={() => pickFilter(key)}
+              >
+                <ActivityGlyph kind="custom" icon={type.icon} size="circle" />
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-col gap-6">
