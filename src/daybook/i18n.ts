@@ -78,6 +78,7 @@ export type MessageKey =
   | "eventType.duplicate"
   | "eventType.limit"
   | "eventType.remove"
+  | "eventType.removeConfirm"
   | "eventType.timer"
   | "eventType.icon.bottle"
   | "eventType.icon.bath"
@@ -167,6 +168,7 @@ const PT: Record<MessageKey, string> = {
   "eventType.duplicate": "Já existe um tipo com este nome.",
   "eventType.limit": "Já tem 12 tipos de evento.",
   "eventType.remove": "Remover",
+  "eventType.removeConfirm": "Remover este tipo e os seus registos?",
   "eventType.timer": "Precisa de temporizador",
   "eventType.icon.bottle": "Biberão",
   "eventType.icon.bath": "Banho",
@@ -257,6 +259,7 @@ const EN: Record<MessageKey, string> = {
   "eventType.duplicate": "A type with this name already exists.",
   "eventType.limit": "You already have 12 event types.",
   "eventType.remove": "Remove",
+  "eventType.removeConfirm": "Remove this type and its logged events?",
   "eventType.timer": "Needs a timer",
   "eventType.icon.bottle": "Bottle",
   "eventType.icon.bath": "Bath",

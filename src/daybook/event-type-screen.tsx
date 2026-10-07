@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ActivityGlyph } from "./activity-glyph";
-import { DiscardConfirm, LoggerShell, SaveButton } from "./edit-card";
+import { DeleteConfirm, DiscardConfirm, LoggerShell, SaveButton } from "./edit-card";
 import { t, type MessageKey } from "./i18n.ts";
 import { EVENT_TYPE_NAME_MAX, MAX_EVENT_TYPES, addEventType, removeEventType } from "./log.ts";
 import { EVENT_ICONS, type EventIcon } from "./types.ts";
@@ -24,6 +24,7 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
   const [icon, setIcon] = useState<EventIcon>("bottle");
   const [timed, setTimed] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [removeId, setRemoveId] = useState<string | null>(null);
   const trimmed = name.trim();
   const atLimit = store.eventTypes.length >= MAX_EVENT_TYPES;
   const duplicate =
@@ -53,8 +54,14 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
     onClose();
   }
 
-  function remove(id: string) {
-    commit((state) => removeEventType(state, id));
+  function requestRemove(id: string) {
+    setRemoveId(id);
+  }
+
+  function confirmRemove() {
+    if (!removeId) return;
+    commit((state) => removeEventType(state, removeId));
+    setRemoveId(null);
   }
 
   return (
@@ -137,7 +144,7 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
                   type="button"
                   className="text-sm text-white/70 underline-offset-4 hover:underline"
                   aria-label={`${t(locale, "eventType.remove")} ${type.name}`}
-                  onClick={() => remove(type.id)}
+                  onClick={() => requestRemove(type.id)}
                 >
                   {t(locale, "eventType.remove")}
                 </button>
@@ -159,6 +166,13 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
           setConfirmDiscard(false);
           onClose();
         }}
+      />
+      <DeleteConfirm
+        locale={locale}
+        open={removeId !== null}
+        title={t(locale, "eventType.removeConfirm")}
+        onKeep={() => setRemoveId(null)}
+        onRemove={confirmRemove}
       />
     </LoggerShell>
   );

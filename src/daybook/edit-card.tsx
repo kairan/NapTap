@@ -109,11 +109,13 @@ export function DeleteConfirm({
   open,
   onKeep,
   onRemove,
+  title,
 }: {
   locale: Locale;
   open: boolean;
   onKeep: () => void;
   onRemove: () => void;
+  title?: string;
 }) {
   if (!open) return null;
   return (
@@ -129,7 +131,7 @@ export function DeleteConfirm({
         className="w-full max-w-[280px] rounded-2xl bg-[#2a2f38] p-5 text-center text-white shadow-xl"
       >
         <h2 id="daybook-delete-title" className="text-lg font-semibold">
-          {t(locale, "delete.title")}
+          {title ?? t(locale, "delete.title")}
         </h2>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button

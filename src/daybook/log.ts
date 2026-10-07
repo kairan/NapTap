@@ -89,8 +89,8 @@ function isValidEnd(endedAt: string, startedAt: string, now: Date): boolean {
   return true;
 }
 
-function nextSleepTimes(
-  entry: SleepEntry,
+function nextIntervalTimes(
+  entry: { startedAt: string; endedAt: string | null },
   input: { startedAt: string; endedAt?: string },
   now: Date,
 ): { startedAt: string; endedAt: string | null } {
@@ -352,7 +352,7 @@ export function saveTimed(
       }
       const note = trimNote(input.note);
       if (entry.kind === "sleep") {
-        const times = nextSleepTimes(entry, input, now);
+        const times = nextIntervalTimes(entry, input, now);
         return { ...entry, note, ...times };
       }
       const nextStart = isValidStart(input.startedAt, now, entry.endedAt)
@@ -624,17 +624,7 @@ export function saveCustomTimer(
 ): DaybookState {
   const current = state.entries.find((entry) => entry.id === id);
   if (!current || current.kind !== "custom" || current.mode !== "timer") return state;
-  const times = nextSleepTimes(
-    {
-      id: current.id,
-      kind: "sleep",
-      startedAt: current.startedAt,
-      endedAt: current.endedAt,
-      note: current.note,
-    },
-    input,
-    now,
-  );
+  const times = nextIntervalTimes(current, input, now);
   return {
     ...state,
     entries: state.entries.map((entry) =>

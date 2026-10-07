@@ -5,7 +5,6 @@ import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/ti
 import { EVENT_ICON, EVENT_ICON_COLOR } from "./activity-glyph";
 import {
   ActivityMark,
-  AttachmentsRow,
   DetailCard,
   DetailRow,
   DiscardConfirm,
@@ -159,7 +158,6 @@ function CustomInstantScreen({
             counter={noteCounterLabel(note.length)}
             onChange={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
           />
-          <AttachmentsRow locale={locale} />
         </DetailCard>
         <SaveButton label={t(locale, "timer.save")} />
       </form>
@@ -190,10 +188,7 @@ function CustomTimerScreen({
       isTimerCustom(entry) && entry.typeId === typeId && entry.endedAt === null,
   );
   const [heldId, setHeldId] = useState<string | undefined>(entryId);
-  if (!entryId && open && heldId !== open.id) {
-    setHeldId(open.id);
-  }
-  const selectedId = entryId ?? heldId;
+  const selectedId = entryId ?? heldId ?? open?.id;
   const selected = selectedId
     ? store.entries.find(
         (entry): entry is Extract<CustomEntry, { mode: "timer" }> =>
@@ -205,6 +200,10 @@ function CustomTimerScreen({
 
   function start() {
     commit((state) => startCustomTimer(state, typeId, new Date(now)));
+  }
+
+  function holdId(id: string) {
+    if (!entryId) setHeldId(id);
   }
 
   if (!selected) {
@@ -238,6 +237,7 @@ function CustomTimerScreen({
       icon={eventType.icon}
       locale={locale}
       now={now}
+      onHoldId={holdId}
       onClose={onClose}
     />
   );
@@ -250,6 +250,7 @@ function CustomTimerForm({
   icon,
   locale,
   now,
+  onHoldId,
   onClose,
 }: {
   entry: Extract<CustomEntry, { mode: "timer" }>;
@@ -258,6 +259,7 @@ function CustomTimerForm({
   icon: EventIcon;
   locale: Locale;
   now: number;
+  onHoldId: (id: string) => void;
   onClose: () => void;
 }) {
   const { commit } = useDaybook();
@@ -293,6 +295,7 @@ function CustomTimerForm({
   }
 
   function stop() {
+    onHoldId(entry.id);
     commit((state) => stopCustomTimer(state, entry.id, nowDate));
   }
 
@@ -372,7 +375,6 @@ function CustomTimerForm({
             counter={noteCounterLabel(note.length)}
             onChange={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
           />
-          <AttachmentsRow locale={locale} />
         </DetailCard>
         <SaveButton label={t(locale, "timer.save")} />
       </form>

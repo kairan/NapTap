@@ -49,7 +49,7 @@ const CIRCLE_KINDS: ActivityKind[] = [
 
 function kindFilterLabel(locale: Locale, line: SummaryLine, eventTypes: EventType[]) {
   if (line.kind === "custom") {
-    return eventTypes.find((type) => type.id === line.typeId)?.name ?? "";
+    return eventTypes.find((type) => type.id === line.typeId)?.name ?? t(locale, "eventType.title");
   }
   if (line.kind === "sleep") return t(locale, "sleep.title");
   if (line.kind === "breast") return t(locale, "breast.title");

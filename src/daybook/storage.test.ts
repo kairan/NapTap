@@ -303,6 +303,46 @@ test("parseDaybook keeps a custom event type and drops an entry whose type is mi
   assert.equal(state.entries[0]?.kind, "custom");
 });
 
+test("parseDaybook drops custom entries whose shape disagrees with the type timer flag", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    eventTypes: [
+      { id: "type-bath", name: "Banho", icon: "bath", timed: false },
+      { id: "type-walk", name: "Passeio", icon: "baby", timed: true },
+    ],
+    entries: [
+      {
+        id: "instant-on-timed",
+        kind: "custom",
+        typeId: "type-walk",
+        at: "2026-09-28T16:00:00.000Z",
+        note: "",
+      },
+      {
+        id: "timer-on-instant",
+        kind: "custom",
+        typeId: "type-bath",
+        startedAt: "2026-09-28T16:00:00.000Z",
+        endedAt: "2026-09-28T16:30:00.000Z",
+        note: "",
+      },
+      {
+        id: "timer-ok",
+        kind: "custom",
+        typeId: "type-walk",
+        startedAt: "2026-09-28T17:00:00.000Z",
+        endedAt: null,
+        note: "",
+      },
+    ],
+  });
+  assert.ok(state);
+  assert.equal(state.entries.length, 1);
+  assert.equal(state.entries[0]?.id, "timer-ok");
+});
+
 test("saveDaybook round-trips a custom event type", () => {
   const memory = createStorage();
   const state: DaybookState = {

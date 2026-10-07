@@ -77,12 +77,12 @@ export function parseDaybook(value: unknown): DaybookState | null {
   const locale = parseLocale(value.locale);
   const baby = parseBaby(value.baby);
   const eventTypes = parseEventTypes(value.eventTypes);
-  const typeIds = new Set(eventTypes.map((type) => type.id));
+  const typesById = new Map(eventTypes.map((type) => [type.id, type]));
   const seen = new Set<string>();
   const entries: DaybookEntry[] = [];
   if (Array.isArray(value.entries)) {
     for (const item of value.entries) {
-      const entry = parseEntry(item, typeIds);
+      const entry = parseEntry(item, typesById);
       if (!entry || seen.has(entry.id)) continue;
       seen.add(entry.id);
       entries.push(entry);
@@ -121,14 +121,14 @@ function parseEventTypes(value: unknown): EventType[] {
   return types;
 }
 
-function parseEntry(value: unknown, typeIds: Set<string>): DaybookEntry | null {
+function parseEntry(value: unknown, typesById: Map<string, EventType>): DaybookEntry | null {
   if (!isRecord(value) || typeof value.kind !== "string") return null;
   if (value.kind === "sleep") return parseSleep(value);
   if (value.kind === "breast") return parseBreast(value);
   if (value.kind === "medicine") return parseMedicine(value);
   if (value.kind === "diaper") return parseDiaper(value);
   if (value.kind === "health") return parseHealth(value);
-  if (value.kind === "custom") return parseCustom(value, typeIds);
+  if (value.kind === "custom") return parseCustom(value, typesById);
   return null;
 }
 
@@ -217,9 +217,15 @@ function parseDiaper(value: Record<string, unknown>): DiaperEntry | null {
   };
 }
 
-function parseCustom(value: Record<string, unknown>, typeIds: Set<string>): CustomEntry | null {
-  if (!isId(value.id) || !isId(value.typeId) || !typeIds.has(value.typeId)) return null;
+function parseCustom(
+  value: Record<string, unknown>,
+  typesById: Map<string, EventType>,
+): CustomEntry | null {
+  if (!isId(value.id) || !isId(value.typeId)) return null;
+  const eventType = typesById.get(value.typeId);
+  if (!eventType) return null;
   if (isIso(value.startedAt)) {
+    if (!eventType.timed) return null;
     if (value.endedAt !== null && value.endedAt !== undefined && !isIso(value.endedAt)) {
       return null;
     }
@@ -235,7 +241,7 @@ function parseCustom(value: Record<string, unknown>, typeIds: Set<string>): Cust
       note: noteOf(value.note),
     };
   }
-  if (!isIso(value.at)) return null;
+  if (eventType.timed || !isIso(value.at)) return null;
   return {
     id: value.id,
     kind: "custom",
