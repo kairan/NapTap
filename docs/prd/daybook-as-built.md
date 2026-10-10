@@ -3,11 +3,11 @@
 | | |
 | --- | --- |
 | **Type** | As-built product requirements. It describes what the app does today, not what it should do next |
-| **Date** | 5 October 2026 |
-| **Source of truth** | `main` at `9ee2b8f` ("Merge pull request #6 … daybook-current") |
-| **Companion** | `daybook-redesign.md` in this folder proposes the redesign. This document is the baseline it builds on (`main` at `9ee2b8f`) |
+| **Date** | 5 October 2026 (amended 10 October 2026 for custom event types, glossary, and logger confirmations) |
+| **Source of truth** | Daybook at `/` as implemented in this repo (`GLOSSARY.md`, this file, and `src/daybook/`). The Daybook baseline *before* custom types was commit `9ee2b8f`. |
+| **Companion** | `daybook-redesign.md` in this folder proposes the redesign. Domain vocabulary for Daybook at `/` lives in `GLOSSARY.md` at the repo root |
 
-> The local branch `feat/daybook` is behind `main`. It still serves Daybook at `/daybook` and lacks day paging, the legacy banner, Vitest, CI, and the corrections in pull request #6 (a past-sleep form, delete confirmation, and the removed placeholder controls). Everything below describes `main`.
+> Everything below describes Daybook and Legacy NapTap as built on current `main` (route `/` for Daybook; `/daybook` redirects to `/`).
 
 ---
 
@@ -16,9 +16,10 @@
 - **NapTap is one Next.js app with two baby-care tools**, both saved only on the phone, with no account:
   - **Daybook** at `/` is the default and the main product.
   - **Legacy NapTap** at `/legacy` is the earlier tracker, kept for existing users.
-- **Daybook logs five activities:** sleep (timer), breastfeeding by side (timer with pause and resume), medicine, diaper, and health. It shows them on a day view and a multi-day timeline, in Portuguese (default) or English.
+- **Daybook logs five built-in activities:** sleep (timer), breastfeeding by side (timer with pause and resume), medicine, diaper, and health. Parents can also define up to **twelve custom event types** (instant or timer), each with a name and icon, shown as extra circles on Home.
+- **Daybook shows** a day view and a multi-day timeline, in Portuguese (default) or English.
 - **Its core promise is that nothing gets lost.** Changes are kept only after they are written to the phone's storage, a corrupt save is recovered with a notice, and Daybook never touches the legacy log.
-- **The code is well tested:** 259 automated tests, with CI running lint, typecheck, and tests on every pull request.
+- **The code is well tested:** 286 automated tests, with CI running lint, typecheck, and tests on every pull request.
 - **A sleep that already happened can be typed in** on the idle sleep screen, with a start and an end. Deleting an existing entry asks first.
 - **The home shows only controls that do something.** The bottom bar is Início, Linha de tempo, and Conta. Search, notifications, comments, download, groups, attachments, and the Statistics and Development tabs are not on screen.
 
@@ -33,10 +34,11 @@ Parents of a young baby need to remember when the baby last slept, fed, had medi
 A local-first web app that records the baby's day on the parent's phone:
 
 - **Timers** for sleep and breastfeeding, so the parent taps Start and Stop instead of doing time maths. Breastfeeding tracks left and right separately. A sleep that already finished can be entered with its start and end, without running the timer.
-- **Quick forms** for medicine, diaper, and health events.
+- **Quick forms** for medicine, diaper, and health events, and for **custom instant** types the parent defines.
+- **Optional custom timers** (for example bottle or bath) with the same start/stop pattern as sleep, one open timer per custom type.
 - **A home view of one day:** how long ago each activity last happened, a 24-hour strip of the day, totals, and the list of entries.
 - **A timeline** of day strips going back in time, filterable by activity.
-- **Portuguese (pt-PT) by default, with English available.** The choice persists.
+- **Portuguese (`pt`, default) with English (`en`) available.** The choice persists.
 - **Storage only on this phone,** with clear notices if saving fails or a saved log can't be read.
 
 ---
@@ -82,23 +84,38 @@ There is no in-app link from Daybook to the legacy app, except the one-time bann
 - **Notes:** every entry has a note of up to 3 000 characters, trimmed, with an on-screen counter (`n/3000`) on the editors that show the field. The past-sleep form does not show it, and the sleep it saves has an empty note.
 - **Sleep and breastfeeding can run at the same time.**
 
+### 2.1.1 Custom event types and entries
+
+| Concept | Behaviour | Limits |
+| --- | --- | --- |
+| Event type | Parent-defined label on Home (name, icon, timed or instant). Created from the dashed **Novo** circle | At most **12** types. Name required, up to **40** characters, **unique** (accent-insensitive). Six icons: bottle, bath, baby, solids, star, spark |
+| Custom entry (instant) | One point in time, optional note | Time defaults to now; a future time is replaced with now on save |
+| Custom entry (timer) | Start, end (empty while running), note | At most **one open timer per event type**. Timed custom entries can be open alongside sleep and breast |
+
+- **Managing types:** the **Novo tipo de evento** logger lists existing types with remove. Removing a type deletes **all** its custom entries after confirmation. A failed save leaves the remove dialog open, like entry delete.
+- **Logging:** tapping a custom circle opens that type's logger (timer or instant). Custom circles show the **type name only** (no "time since last" on Home).
+- **Day strip and timeline:** instant custom types appear as point marks; timed custom types appear as duration spans with the type's icon.
+- **Filters:** Home supports **multi-select** by built-in kind and by each custom type. Timeline supports **one** filter at a time among built-ins and custom types.
+- **Deleting custom entries:** trash on an existing custom instant or timer opens the same **remove from log?** dialog as built-in loggers; a failed save keeps the entry and leaves the dialog open. Trash on a new unsaved custom instant closes without saving.
+
 ### 2.2 Home screen (Início)
 
 From top to bottom:
 
 1. **Header:** a green bar with the baby's initial (or a person icon), which opens the baby dialog when tapped, and the baby's name. There is no search icon and no notification icon.
-2. **Activity circles:** one per activity, in the order sleep, breastfeeding, medicine, diaper, health. Tapping a circle opens that activity's logger and creates nothing. The label under each circle is 14 px (`text-sm`). It reads:
+2. **Activity circles:** the five built-ins in order sleep, breastfeeding, medicine, diaper, health, then **one circle per custom event type**, then the dashed **Novo** control to add a type. Tapping a built-in or custom circle opens that logger and creates nothing. Built-in labels use 14 px (`text-sm`); custom type names use 10 px. Built-in labels read:
    - **Sleep:** the running duration while a sleep is open (for example `1h 19min`). Otherwise the time since the last sleep ended (`há 2h 25min`).
    - **Breastfeeding:** while a session is open, the running side's total plus its letter (`44seg (E)`). Otherwise the time since the last session ended, plus the last side used (`há 43min (D)`).
    - **Medicine, diaper, health:** the time since the last entry.
    - **No entries:** no label.
+   - **Custom types:** the type name only (no ago label on the circle).
    - **Time format:** `há <1min`, `há 25min`, `há 2h 25min`, `há 4d 5h`, and in English `<1min ago`, `25min ago`, and so on.
 3. **Day selector:** previous and next arrows around a date line ("Hoje, segunda, 28 set.", "Ontem, …", or "Sábado, 26 set."). Tapping the date returns to today.
    - The range runs from the day of the first entry to today. You can't go past today.
    - Swiping left or right on the day strip (more than 40 px), or pressing the arrow keys while it has focus, also changes the day.
 4. **Day strip:** a 24-hour bar with labels at 2, 4, … 22 h and night shading.
    - Sleeps are drawn as bars. A sleep crossing midnight is split between the two days. Bars longer than 55 minutes, or still running, show a crib icon.
-   - Feeds are marks that span their duration. Medicine, diaper, and health are point marks.
+   - Breastfeeding marks appear on the **start day only** (duration is not split across midnight on the strip). Sleeps split across days; timed custom types use icon spans on each overlapping day. Medicine, diaper, health, and instant custom types are point marks.
    - A now line shows only on today.
 5. **"Previsões de sono" card:** a fixed sentence ("A hora da soneca segue a idade do bebé."). By design it shows no clock time and no countdown.
 6. **Age and day summary:**
@@ -112,7 +129,8 @@ From top to bottom:
        - **Medicine:** count, the summed amount if every dose uses the same unit, and the names.
        - **Diaper:** count.
        - **Health:** count and titles.
-   - **Filtering:** tapping chips or summary lines filters the list and the strip by activity. Several activities can be selected, and a selected activity shows a check mark.
+       - **Custom types:** count per type when present that day.
+   - **Filtering:** when birth date is set, tapping chips or summary lines filters the list and the strip by built-in kind or custom type. Several can be selected, and a selected line shows a check mark. With no birth date, only the age prompt is shown (no filter chips).
 7. **Entry list for the selected day:**
    - **What appears:** every entry that overlaps that day. Running sessions come first, then completed ones, newest start first.
    - **Each row shows:** an activity icon and a time or time range. Ranges get a date prefix if the entry started on another day ("27 set., 19:48 - 02:44").
@@ -124,7 +142,8 @@ From top to bottom:
      - **Diaper:** the condition.
      - **Health:** the title.
    - **Interactions:**
-     - An open breastfeeding row has inline Parar and Retomar buttons for each side.
+     - Open **sleep** or **breast** rows show inline **Parar**, which stops the sleep or **ends the breast session** (not side switch). **Retomar** and per-side controls are only in the breast logger.
+     - Open timed **custom** rows have no inline stop; use the logger.
      - Tapping a row opens its editor.
      - Rows have no comment icon and no download icon.
 8. **Bottom navigation:**
@@ -187,7 +206,7 @@ Going back from a logger with edits shows "Alterações por guardar" with two bu
 - **Day list:** one 24-hour strip per day, newest first, each with a date line.
 - **Which days appear:** days without entries are hidden, except the day currently in view.
 - **Date picker:** limited to the range from the first entry to today. Picking a day shows that day and the days before it.
-- **Filter:** one activity at a time (tap again or press X to clear). Activities not selected fade out.
+- **Filter:** one built-in activity or one custom type at a time (tap again or press X to clear). Kinds not selected fade out.
 - **Download:** there is no download control.
 
 ### 2.8 Account (Conta)
@@ -203,7 +222,7 @@ Going back from a logger with edits shows "Alterações por guardar" with two bu
 | Situation | What the parent sees |
 | --- | --- |
 | The saved log is unreadable or not valid | "O registo guardado não pôde ser lido e foi limpo neste telemóvel." The log restarts empty and the empty state is saved |
-| Saving fails (storage full, private mode, and so on) | "Não foi possível guardar neste telemóvel." The change is **not** applied on screen. A failed delete also leaves the confirm dialog open. The notice stays until a later write succeeds. A command that changes nothing does not clear it |
+| Saving fails (storage full, private mode, and so on) | "Não foi possível guardar neste telemóvel." The change is **not** applied on screen. A failed **entry** delete or **event-type** remove also leaves the confirm dialog open. The notice stays until a later write succeeds. A command that changes nothing does not clear it |
 | The legacy log has data and Daybook is still empty | A banner: "Este telemóvel ainda tem o registo NapTap antigo…", with "Abrir NapTap antigo" and "Fechar". Closing it is remembered |
 
 ### 2.10 Language
@@ -269,7 +288,7 @@ Kept unchanged for parents who used the earlier version. English only.
 20. As a breastfeeding parent, I want to start on the left or right side with one button, so that the side is recorded from the start.
 21. As a parent, I want switching sides to pause one side and start the other in the same session, so that one feed stays one entry.
 22. As a parent, I want to pause both sides without ending the feed, so that burping doesn't split the session.
-23. As a parent, I want to resume from the home list without opening the logger, so that I can keep feeding with one hand.
+23. As a parent, I want to stop an open breast session from the home list with **Parar**, so that I can end a feed with one hand. Resume/switch sides stays in the breast logger.
 24. As a parent, I want completed feeds to show the time on each side, so that I know how the feed was split.
 25. As a parent, I want the last side used shown next to "time since last feed", so that I know which side to offer next.
 26. As a parent, I want to adjust the pause of a finished feed, so that the session end matches reality.
@@ -284,37 +303,46 @@ Kept unchanged for parents who used the earlier version. English only.
 32. As a parent, I want a future time on an instant entry replaced with now, so that a slip can't create a future event.
 33. As a parent, I want an incomplete form to stay open on Guardar, so that I don't lose what I typed.
 
+### Custom event types
+
+34. As a parent, I want to add a custom type (name, icon, timer or instant) from Home, so that I can log things beyond the five built-ins.
+35. As a parent, I want at most twelve custom types, so that the home row stays usable.
+36. As a parent, I want duplicate type names rejected, so that two circles don't mean the same thing.
+37. As a parent, I want removing a type to remove its logged entries after I confirm, so that orphans don't clutter the log.
+38. As a parent, I want a timed custom type to behave like a small timer (start/stop, one open per type), so that I can track duration without a sleep logger.
+39. As a parent, I want custom types on the timeline filter and home summary like the built-ins, so that I can focus on one kind of care.
+
 ### Seeing the day
 
-34. As a parent, I want each activity circle to show how long ago it last happened, so that I can answer "when did the baby last eat?" quickly.
-35. As a parent, I want running sessions to show their live duration on the circles, so that I can see what's in progress.
-36. As a parent, I want a 24-hour strip of the day with sleep bars and event marks, so that I can see the day's shape.
-37. As a parent, I want a now line on today's strip, so that I know where we are in the day.
-38. As a parent, I want sleeps that cross midnight split correctly across both days, so that each day's total is right.
-39. As a parent, I want to page back to previous days with the arrows or by swiping, so that I can review yesterday.
-40. As a parent, I want to jump back to today by tapping the date, so that I'm never lost in history.
-41. As a parent, I want daily counts and totals per activity, including time per breast side, so that I can report numbers to the paediatrician.
-42. As a parent, I want to filter the day by one or more activities, so that I can focus on, say, only feeds.
-43. As a parent, I want running sessions at the top of the list, so that I can find them at once.
-44. As a parent, I want to tap any entry to open and edit it, so that corrections are easy.
+40. As a parent, I want each built-in activity circle to show how long ago it last happened (custom type circles show only the type name), so that I can answer "when did the baby last eat?" quickly.
+41. As a parent, I want running sessions to show their live duration on the circles, so that I can see what's in progress.
+42. As a parent, I want a 24-hour strip of the day with sleep bars and event marks, so that I can see the day's shape.
+43. As a parent, I want a now line on today's strip, so that I know where we are in the day.
+44. As a parent, I want sleeps that cross midnight split correctly across both days, so that each day's total is right.
+45. As a parent, I want to page back to previous days with the arrows or by swiping, so that I can review yesterday.
+46. As a parent, I want to jump back to today by tapping the date, so that I'm never lost in history.
+47. As a parent, I want daily counts and totals per activity, including time per breast side, so that I can report numbers to the paediatrician.
+48. As a parent, I want to filter the day by one or more activities, so that I can focus on, say, only feeds.
+49. As a parent, I want running sessions at the top of the list, so that I can find them at once.
+50. As a parent, I want to tap any entry to open and edit it, so that corrections are easy.
 
 ### History
 
-45. As a parent, I want a timeline of past days, newest first, so that I can compare days.
-46. As a parent, I want to filter the timeline by activity, so that I can see, for example, only medicine across days.
-47. As a parent, I want to jump to a specific date, so that I can find a particular day quickly.
-48. As a parent, I want empty days skipped, so that the timeline stays compact.
+51. As a parent, I want a timeline of past days, newest first, so that I can compare days.
+52. As a parent, I want to filter the timeline by activity, so that I can see, for example, only medicine across days.
+53. As a parent, I want to jump to a specific date, so that I can find a particular day quickly.
+54. As a parent, I want empty days skipped, so that the timeline stays compact.
 
 ### Trust and safety
 
-49. As a parent, I want my log to survive a page reload, so that closing the browser doesn't erase anything.
-50. As a parent, I want to be told when a save failed, and the change not applied, so that I never believe something was saved when it wasn't.
-51. As a parent, I want a failed delete to keep the entry and the confirm dialog, and to show the save notice, so that I can tell the removal did not happen.
-52. As a parent, I want an unreadable saved log reset with an explanation, so that the app keeps working instead of crashing.
-53. As a parent, I want to be asked whether to discard or save when I leave a form with changes, so that I don't lose edits by accident.
-54. As a parent, I want Back to close the delete question before it asks about unsaved edits, so that I can change my mind without leaving the logger.
-55. As a parent, I want a running timer to keep running when I close its screen, so that navigating never stops a sleep or a feed.
-56. As a parent who still uses the old app, I want Daybook never to change my old log, so that both histories stay intact.
+55. As a parent, I want my log to survive a page reload, so that closing the browser doesn't erase anything.
+56. As a parent, I want to be told when a save failed, and the change not applied, so that I never believe something was saved when it wasn't.
+57. As a parent, I want a failed delete to keep the entry and the confirm dialog, and to show the save notice, so that I can tell the removal did not happen.
+58. As a parent, I want an unreadable saved log reset with an explanation, so that the app keeps working instead of crashing.
+59. As a parent, I want to be asked whether to discard or save when I leave a form with changes, so that I don't lose edits by accident.
+60. As a parent, I want Back to close the delete question before it asks about unsaved edits, so that I can change my mind without leaving the logger.
+61. As a parent, I want a running timer to keep running when I close its screen, so that navigating never stops a sleep or a feed.
+62. As a parent who still uses the old app, I want Daybook never to change my old log, so that both histories stay intact.
 
 ---
 
@@ -330,18 +358,18 @@ Kept unchanged for parents who used the earlier version. English only.
 
 ### Daybook architecture
 
-The code is split into layers, each depending only on the layers above it:
+The code is split into layers; upper layers call into lower ones (types → log/view/storage → screens):
 
-1. **Types:** the state is `{ locale, baby, entries }`. Entries are a union of the five activities, and breastfeeding holds a list of side runs.
+1. **Types:** the state is `{ locale, baby, eventTypes, entries }`. Entries are a union of the five built-ins, plus **custom** (instant or timer, tied to an `eventType` id). Breastfeeding holds a list of side runs.
 2. **Time and copy:**
    - Hand-written formatters for clock times, durations (`1h 19min`, `7min 10seg`), "ago" labels, age, week of life, and date lines in both languages.
    - A typed message catalog keyed by message id, with pt and en versions.
-3. **Log commands:** pure functions that take the state and return the next state. They cover start/stop sleep, create a completed sleep, start side, continue side, pause breast, save timed, create/update instant, delete, save baby, and set locale.
+3. **Log commands:** pure functions that take the state and return the next state. They cover start/stop sleep, create a completed sleep, start side, continue side, pause breast, save timed, create/update instant, **add/remove event types**, **start/stop/save custom timers**, **create/update custom instant**, delete, save baby, and set locale.
    - Invalid input returns the **same** state object, which tells the caller "nothing changed".
 4. **View derivations:** pure functions that turn the state and the current time into everything the screens show. They cover circle labels, home rows, day summary, day strip, timeline days, the day range, and filters. Screens render these results and do no time maths themselves.
 5. **Storage:**
    - **Loading:** parses the saved JSON defensively. Rows with unknown kinds, duplicate ids, invalid times, an end before the start, or more than one running side are dropped. A missing language is read as `pt`.
-   - **Saving:** returns true or false instead of throwing. A new save is `version: 1`, `locale`, `baby`, and `entries`. It does not include `seed`.
+   - **Saving:** returns true or false instead of throwing. A new save is `version: 1`, `locale`, `baby`, `eventTypes`, and `entries`. It does not include `seed`.
    - **Older files:** a document that still has `seed` (including `isaac-2026-09-28`) still loads. The sample day is available to tests and is never loaded into a real user's log.
 6. **Commit after write:** a change is applied to memory only if the write succeeds. A failed write keeps the previous state and raises the save-error flag. A command that changes nothing doesn't write at all, and it does not clear an existing save-error flag. Only a successful write clears it.
 7. **Store:**
@@ -355,7 +383,7 @@ The code is split into layers, each depending only on the layers above it:
 
 ### Key product rules encoded in code
 
-- At most one open sleep, and at most one open breastfeeding session with at most one running side.
+- At most one open sleep, and at most one open breastfeeding session with at most one running side. At most one **open custom timer per event type**; several timed types may be open at once.
 - A finished sleep can be stored from a start and an end that are both at or before now, with the end not before the start, and only when no sleep is already open. That entry's note is empty.
 - An existing entry is removed only after the parent confirms and the write succeeds.
 - Durations are measured from timestamps, never counted up in a timer, so a reload or a sleeping phone doesn't lose time.
@@ -380,18 +408,19 @@ The code is split into layers, each depending only on the layers above it:
 
 | Area | Tests |
 | --- | --- |
-| Log commands (sleep, breastfeeding, instant, baby, locale, completed sleep) | 42 |
-| View derivations (labels, rows, summary, strips, timeline, filters) | 46 |
+| Log commands (sleep, breast, instant, custom types, baby, locale) | 50 |
+| View derivations (labels, rows, summary, strips, timeline, filters) | 49 |
 | Time and date formatting | 14 |
 | Catalog completeness and copy rules | 12 |
-| Storage parsing, failures, isolation from the legacy key, and the omitted seed | 17 |
+| Storage parsing, failures, isolation from the legacy key, and the omitted seed | 20 |
 | Commit after write | 4 |
 | Store | 6 |
 | Legacy banner rules | 6 |
 | Screens: render (pt and en strings, notices) | 18 + 16 |
-| Screens: clicks (loggers, back, trash, discard, inline resume, day paging, filters) | 34 |
+| Screens: clicks (loggers, back, trash, discard, day paging, filters, custom) | 45 |
 | Current-screen corrections (labels, delete, past sleep, removed controls) | 25 |
-| Legacy NapTap logic and clock | 10 + 9 |
+| Legacy NapTap logic and clock (`src/lib`) | 10 + 9 |
+| Dev sample guard | 2 |
 
 - **Specific rules pinned by tests:**
   - The prediction card has no clock time.
@@ -439,18 +468,16 @@ The code is split into layers, each depending only on the layers above it:
 - **Small nav labels:** the bottom-bar labels are 10 px. The circle captions, which answer "when did this last happen", are 14 px.
 - **Unused catalog keys:** Statistics, Development, Group, and Attachments remain in the message catalog and are not shown.
 - **Unused sample data:** a sample day for Isaac exists in the code and in the tests, and it is never loaded into a real user's log. New saves do not carry its `seed` identifier.
-- **Stale local branch:** `feat/daybook` should be retired in favour of `main`.
 
 ### Glossary
 
-| Term | Meaning |
+Canonical vocabulary for Daybook at `/` is in **`GLOSSARY.md`** at the repo root (built-ins, custom event types, screens, and notices). This PRD uses the same terms in prose.
+
+| Term | Meaning (short) |
 | --- | --- |
-| Entry | One logged item: a sleep, breastfeeding session, medicine, diaper, or health event |
-| Open / running | A sleep or breastfeeding session with no end yet |
-| Side run | One continuous stretch on one breast inside a breastfeeding session |
-| Pause | Time inside a breastfeeding session when neither side was running |
-| Day strip | The 24-hour horizontal bar showing a day's sleeps and events |
-| Instant entry | Medicine, diaper, or health: a single point in time, no timer |
+| Entry | One saved row: built-in kind or **custom** (see `GLOSSARY.md`) |
+| Event type | Parent-defined type for custom entries (not one of the five built-ins) |
+| Open / running | Timer entry with no end yet (sleep, breast, or timed custom per type) |
 | Commit after write | A change is applied on screen only after it is saved on the phone |
 
 ### References

@@ -110,6 +110,8 @@ test("logger titles and account language choices match the spec", () => {
   assert.equal(t("en", "breast.idleRight"), "(R) Start");
   assert.equal(t("pt", "timeline.title"), "Linha de tempo");
   assert.equal(t("en", "timeline.title"), "Timeline");
+  assert.equal(t("pt", "timeline.filterClear"), "Limpar filtro");
+  assert.equal(t("en", "timeline.filterClear"), "Clear filter");
   assert.equal(t("pt", "locale.portuguese"), "Português");
   assert.equal(t("en", "locale.portuguese"), "Português");
   assert.equal(t("pt", "locale.english"), "English");

@@ -35,6 +35,7 @@ export type MessageKey =
   | "breast.sideLeft"
   | "breast.sideRight"
   | "timeline.title"
+  | "timeline.filterClear"
   | "locale.portuguese"
   | "locale.english"
   | "unit.drops"
@@ -125,6 +126,7 @@ const PT: Record<MessageKey, string> = {
   "breast.sideLeft": "Esquerdo",
   "breast.sideRight": "Direito",
   "timeline.title": "Linha de tempo",
+  "timeline.filterClear": "Limpar filtro",
   "locale.portuguese": "Português",
   "locale.english": "English",
   "unit.drops": "gotas",
@@ -216,6 +218,7 @@ const EN: Record<MessageKey, string> = {
   "breast.sideLeft": "Left",
   "breast.sideRight": "Right",
   "timeline.title": "Timeline",
+  "timeline.filterClear": "Clear filter",
   "locale.portuguese": "Português",
   "locale.english": "English",
   "unit.drops": "drops",

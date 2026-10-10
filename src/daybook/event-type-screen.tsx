@@ -34,6 +34,10 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
     );
 
   function requestClose() {
+    if (removeId) {
+      setRemoveId(null);
+      return;
+    }
     if (trimmed) {
       setConfirmDiscard(true);
       return;
@@ -60,7 +64,8 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
 
   function confirmRemove() {
     if (!removeId) return;
-    commit((state) => removeEventType(state, removeId));
+    const saved = commit((state) => removeEventType(state, removeId));
+    if (!saved) return;
     setRemoveId(null);
   }
 

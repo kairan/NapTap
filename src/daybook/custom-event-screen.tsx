@@ -5,6 +5,7 @@ import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/ti
 import { EVENT_ICON, EVENT_ICON_COLOR } from "./activity-glyph";
 import {
   ActivityMark,
+  DeleteConfirm,
   DetailCard,
   DetailRow,
   DiscardConfirm,
@@ -83,6 +84,7 @@ function CustomInstantScreen({
   });
   const [note, setNote] = useState(() => existing?.note ?? "");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [initialAt] = useState(atLocal);
   const initialNote = existing?.note ?? "";
   const dirty = atLocal !== initialAt || note !== initialNote;
@@ -92,6 +94,10 @@ function CustomInstantScreen({
   if (!eventType) return null;
 
   function requestClose() {
+    if (confirmDelete) {
+      setConfirmDelete(false);
+      return;
+    }
     if (dirty) {
       setConfirmDiscard(true);
       return;
@@ -130,8 +136,14 @@ function CustomInstantScreen({
       onClose();
       return;
     }
+    setConfirmDelete(true);
+  }
+
+  function removeEntry() {
+    if (!entryId) return;
     const saved = commit((state) => deleteEntry(state, entryId));
     if (!saved) return;
+    setConfirmDelete(false);
     onClose();
   }
 
@@ -166,6 +178,12 @@ function CustomInstantScreen({
         open={confirmDiscard}
         onDiscard={onClose}
         onSave={saveAndClose}
+      />
+      <DeleteConfirm
+        locale={locale}
+        open={confirmDelete}
+        onKeep={() => setConfirmDelete(false)}
+        onRemove={removeEntry}
       />
     </LoggerShell>
   );
@@ -272,6 +290,7 @@ function CustomTimerForm({
     entry.endedAt ? toDatetimeLocal(new Date(entry.endedAt)) : "",
   );
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const initialStart = toDatetimeLocal(new Date(entry.startedAt));
   const initialEnd = entry.endedAt ? toDatetimeLocal(new Date(entry.endedAt)) : "";
   const dirty = note !== entry.note || startedAtLocal !== initialStart || endedAtLocal !== initialEnd;
@@ -287,6 +306,10 @@ function CustomTimerForm({
   const Icon = EVENT_ICON[icon];
 
   function requestClose() {
+    if (confirmDelete) {
+      setConfirmDelete(false);
+      return;
+    }
     if (dirty) {
       setConfirmDiscard(true);
       return;
@@ -300,8 +323,13 @@ function CustomTimerForm({
   }
 
   function trash() {
+    setConfirmDelete(true);
+  }
+
+  function removeEntry() {
     const saved = commit((state) => deleteEntry(state, entry.id));
     if (!saved) return;
+    setConfirmDelete(false);
     onClose();
   }
 
@@ -383,6 +411,12 @@ function CustomTimerForm({
         open={confirmDiscard}
         onDiscard={onClose}
         onSave={saveAndClose}
+      />
+      <DeleteConfirm
+        locale={locale}
+        open={confirmDelete}
+        onKeep={() => setConfirmDelete(false)}
+        onRemove={removeEntry}
       />
     </LoggerShell>
   );

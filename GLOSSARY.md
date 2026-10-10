@@ -1,0 +1,112 @@
+# Daybook
+
+The baby-care log at `/` on NapTap: one phone, no account, Portuguese or English. Parents use **Home**, **Timeline**, and **Account**, open **loggers** to record or edit, and everything lives in the **Daybook log** on this device.
+
+## Navigation
+
+| Term | Definition |
+| --- | --- |
+| **Bottom navigation** | Início (Home), Linha de tempo (Timeline), Conta (Account). Hidden while a logger is open. |
+| **Home** | Header (baby avatar and name), activity circles, day selector, day strip, sleep-predictions card, age and day summary, entry list for the selected day. |
+| **Timeline** | One 24-hour strip per day, newest first; optional filter to one built-in or custom type at a time. |
+| **Account** | Language choice (Portuguese or English). In development builds only, a control can load a sample day. Baby details are edited via the header or age line. |
+| **Baby dialog** | Name and birth date, from the header avatar or “set birth date” on Home. |
+| **Logger** | Full-screen sheet to log or edit a built-in activity, a custom type, or define a **new event type** (name, icon, timer or instant). Saving a new type closes the sheet. |
+
+## Home layout
+
+| Term | Definition |
+| --- | --- |
+| **Activity circle** | Opens a logger without creating an entry. Built-ins show live duration or “time since last”; custom types show only the type name. |
+| **Add event type** | Dashed **Novo** circle: define a new type (≤12 types, unique names ≤40 characters). |
+| **Day selector** | Previous / date line (tap for today) / next. From first entry’s day through today. Swipe the strip (>40px) or arrow keys when focused to change day. |
+| **Day strip** | 24-hour bar: sleep bars split at midnight; timed-custom spans on each day they touch; **breastfeeding only on the session start day**; instant entries as points; “now” line on today only. |
+| **Sleep predictions card** | Fixed copy on Home—no clock time or countdown. |
+| **Day summary** | Age or birth-date prompt; count chips; expandable totals (including per-breast and custom types when present). |
+| **Home activity filter** | With birth date set: tap chips or summary lines to filter list and strip (multi-select; none selected = all). No birth date → no filter chips. |
+| **Entry list** | Entries that **overlap** the selected day (breast overlap ≠ strip rules). Open timers first, then completed, newest start first. Inline **Parar** on open sleep and breast only (breast **Parar** ends the session). No inline stop for open custom timers. Sun/moon on finished sleeps when start is 07:00–18:59 local. |
+
+## Timeline layout
+
+| Term | Definition |
+| --- | --- |
+| **Timeline filter** | One built-in or custom type at a time; clear control resets to all. Other kinds fade on strips. |
+| **Pinned day** | Date picker limits the day list to that day and earlier days in range. |
+
+## The Daybook log
+
+| Term | Definition |
+| --- | --- |
+| **Daybook log** | Language, baby profile, event types, and all entries on this phone. |
+| **Entry** | One saved row: sleep, breast, medicine, diaper, health, or **custom** (linked to an event type). |
+| **Note** | Optional text on an entry, trimmed, max 3 000 characters. |
+| **Save** | Persist the log on this phone. On failure, UI keeps prior data and shows the save-failed notice. |
+
+## What parents log
+
+| Term | Definition |
+| --- | --- |
+| **Built-in activity** | Sleep, breastfeeding, medicine, diaper, or health—fixed kinds with their own circles and loggers. |
+| **Event type** | Parent-defined kind (e.g. bottle): name, icon, timer or instant. Removing a type deletes its custom entries (after confirm). |
+| **Custom entry** | Entry tied to one event type (instant or timer). |
+| **Timer entry** | Sleep, breast session, or timed custom: start + end; no end = **open**. |
+| **Instant entry** | Medicine, diaper, health, or instant custom: one point in time. |
+| **Open entry** | Timer with no end yet. ≤1 open sleep and ≤1 open breast globally; ≤1 open timer **per** custom type (several timed types may be open together). |
+| **Past sleep** | Finished sleep from start/end on idle sleep screen without live timer; note is empty. |
+
+## Sleep and breastfeeding
+
+| Term | Definition |
+| --- | --- |
+| **Sleep** | Timer entry for one sleep period. |
+| **Breastfeeding session** | One breast timer entry from first side start through completion (one or more side runs). |
+| **Side run** | One continuous left or right stint inside a session. |
+| **Pause** | Gap between side runs; not in session duration; editable on breast logger when no side runs. |
+| **Side** | Left or right (E/D in Portuguese, L/R in English). |
+
+## Medicine, diaper, and health
+
+| Term | Definition |
+| --- | --- |
+| **Medicine dose** | Instant: name (≤80 chars), amount above 0 and up to 10 000, unit drops or ml. |
+| **Diaper change** | Instant: wet, dirty, or both. |
+| **Health note** | Instant: title ≤80 characters. |
+
+## Baby and language
+
+| Term | Definition |
+| --- | --- |
+| **Baby profile** | Optional name (≤80 characters) and birth date for header and age line. |
+| **Week of life** | On age line when birth date is set (with months/days). |
+| **Locale** | `pt` (default first visit) or `en`; copy and date labels from the app catalog. |
+
+## Time
+
+| Term | Definition |
+| --- | --- |
+| **Calendar day** | Local date. Entries appear on every day they overlap (including sleep across midnight). |
+| **Selected day** | Day Home is showing; strip, summary, and list follow it. |
+| **Overlap** | Entry counts on a day if any part of its range (or instant time) falls there; open timers use “now” until stopped. |
+
+## Confirmations and notices
+
+| Term | Definition |
+| --- | --- |
+| **Discard changes dialog** | Unsaved logger edits: discard or save. Back closes delete confirm before discard prompt. |
+| **Delete entry dialog** | Before removing an entry: keep or remove. Failed save keeps entry and dialog open. |
+| **Remove event type dialog** | Before removing a type and its custom entries: keep or remove. Failed save keeps type and dialog open. |
+| **Recovered log notice** | Unreadable save cleared; empty log saved on this phone. |
+| **Save failed notice** | Write failed; change not applied. |
+| **Legacy hint banner** | When old NapTap log exists and Daybook is empty: link to legacy or dismiss (once). Not part of the Daybook log. |
+
+## Word choice (agents)
+
+Use the **Term** column in this file in issues, specs, and UI copy. Do not substitute:
+
+- **Entry** — not “event” for a stored row; not “activity” as a noun for one row
+- **Event type** — not for the five built-ins
+- **Built-in activity** — not “event type”
+- **Daybook** / **Daybook log** — not “database”, “sync”, or “commit” in user-facing text
+- **Save** — not “persist” or “upload”
+- **Logger** — not “modal” or “form route”
+- **Locale `pt` / `en`** — not “pt-PT” as a code label unless documenting storage literally
