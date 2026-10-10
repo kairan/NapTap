@@ -159,6 +159,23 @@ async function clickFirst(container: ParentNode, selector: string) {
   });
 }
 
+async function assertFailedRemoveKeepsDialog(container: ParentNode) {
+  await clickFirst(container, '[data-action="delete-remove"]');
+  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
+}
+
+async function assertBackClearsConfirmThenAsksDiscard(
+  container: ParentNode,
+  closed: boolean,
+) {
+  await clickFirst(container, '[aria-label="Back"]');
+  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.equal(closed, false);
+  await clickFirst(container, '[aria-label="Back"]');
+  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+}
+
 test("sleep back closes without committing and leaves the open sleep in the store", async () => {
   const start = new Date(2026, 8, 28, 10, 0, 0);
   const harness = makeApi(startSleep(emptyState(), start));
@@ -306,7 +323,7 @@ test("sleep trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
-  await clickFirst(container, '[data-action="delete-remove"]');
+  await assertFailedRemoveKeepsDialog(container);
   assert.equal(closed, false);
   assert.ok(openSleep(harness.getStore()));
   await act(async () => {
@@ -335,7 +352,7 @@ test("breast trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
-  await clickFirst(container, '[data-action="delete-remove"]');
+  await assertFailedRemoveKeepsDialog(container);
   assert.equal(closed, false);
   assert.ok(openBreast(harness.getStore()));
   await act(async () => {
@@ -438,7 +455,7 @@ test("instant trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
-  await clickFirst(container, '[data-action="delete-remove"]');
+  await assertFailedRemoveKeepsDialog(container);
   assert.equal(closed, false);
   assert.equal(harness.getStore().entries[0]?.id, entryId);
   await act(async () => {
@@ -1434,7 +1451,7 @@ test("timeline kind filter keeps only that kind on the strip", async () => {
   });
 });
 
-test("custom instant trash closes without committing on a new form", async () => {
+test("custom instant trash closes without saving on a new form", async () => {
   const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
   const typeId = withType.eventTypes[0]!.id;
   const harness = makeApi(withType);
@@ -1468,7 +1485,7 @@ test("custom instant trash closes without committing on a new form", async () =>
   });
 });
 
-test("custom instant trash stays on the card when commit fails", async () => {
+test("custom instant trash stays on the card when save fails", async () => {
   const at = new Date(2026, 8, 28, 14, 0, 0);
   const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
   const typeId = withType.eventTypes[0]!.id;
@@ -1501,16 +1518,15 @@ test("custom instant trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
-  await clickFirst(container, '[data-action="delete-remove"]');
+  await assertFailedRemoveKeepsDialog(container);
   assert.equal(closed, false);
   assert.equal(harness.getStore().entries[0]?.id, entryId);
-  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
   await act(async () => {
     root.unmount();
   });
 });
 
-test("custom timer trash stays on the card when commit fails", async () => {
+test("custom timer trash stays on the card when save fails", async () => {
   const start = new Date(2026, 8, 28, 15, 0, 0);
   const withType = addEventType(emptyState(), { name: "Passeio", icon: "baby", timed: true });
   const typeId = withType.eventTypes[0]!.id;
@@ -1539,16 +1555,15 @@ test("custom timer trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
-  await clickFirst(container, '[data-action="delete-remove"]');
+  await assertFailedRemoveKeepsDialog(container);
   assert.equal(closed, false);
   assert.equal(harness.getStore().entries[0]?.id, entryId);
-  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
   await act(async () => {
     root.unmount();
   });
 });
 
-test("event type remove stays in the dialog when commit fails", async () => {
+test("event type remove stays in the dialog when save fails", async () => {
   const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
   const harness = makeApi(withType);
   const api: DaybookApi = {
@@ -1566,9 +1581,8 @@ test("event type remove stays in the dialog when commit fails", async () => {
   await act(async () => {
     (remove as HTMLElement).click();
   });
-  await clickFirst(container, '[data-action="delete-remove"]');
+  await assertFailedRemoveKeepsDialog(container);
   assert.equal(harness.getStore().eventTypes.length, 1);
-  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
   await act(async () => {
     root.unmount();
   });
@@ -1640,12 +1654,7 @@ test("custom instant back closes delete confirm before discard", async () => {
     assert.ok(trash);
     (trash as HTMLElement).click();
   });
-  await clickFirst(container, '[aria-label="Back"]');
-  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
-  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
-  assert.equal(closed, false);
-  await clickFirst(container, '[aria-label="Back"]');
-  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  await assertBackClearsConfirmThenAsksDiscard(container, closed);
   await act(async () => {
     root.unmount();
   });
@@ -1671,12 +1680,7 @@ test("event type back closes remove confirm before discard", async () => {
   await act(async () => {
     (remove as HTMLElement).click();
   });
-  await clickFirst(container, '[aria-label="Back"]');
-  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
-  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
-  assert.equal(closed, false);
-  await clickFirst(container, '[aria-label="Back"]');
-  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  await assertBackClearsConfirmThenAsksDiscard(container, closed);
   await act(async () => {
     root.unmount();
   });

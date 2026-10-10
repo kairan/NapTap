@@ -24,7 +24,7 @@ The baby-care log at `/` on NapTap: one phone, no account, Portuguese or English
 | **Sleep predictions card** | Fixed copy on Home—no clock time or countdown. |
 | **Day summary** | Age or birth-date prompt; count chips; expandable totals (including per-breast and custom types when present). |
 | **Home activity filter** | With birth date set: tap chips or summary lines to filter list and strip (multi-select; none selected = all). No birth date → no filter chips. |
-| **Entry list** | Entries that **overlap** the selected day (breast overlap ≠ strip rules). Open timers first, then completed, newest start first. Inline **Parar** on open sleep and breast only (breast **Parar** ends the session). No inline stop for open custom timers. Sun/moon on finished sleeps when start is 07:00–18:59 local. |
+| **Entry list** | Entries that **overlap** the selected day (breast overlap ≠ strip rules). Open timers first, then completed, newest start first. Inline **Parar** on open sleep and breast only (breast **Parar** ends the session). No inline stop for open custom timers. Sun or moon on every sleep row, open or finished, from its start: sun at 07:00–18:59 local, moon otherwise. |
 
 ## Timeline layout
 

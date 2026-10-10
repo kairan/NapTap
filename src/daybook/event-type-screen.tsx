@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { ActivityGlyph } from "./activity-glyph";
 import { DeleteConfirm, DiscardConfirm, LoggerShell, SaveButton } from "./edit-card";
 import { t, type MessageKey } from "./i18n.ts";
+import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
 import { EVENT_TYPE_NAME_MAX, MAX_EVENT_TYPES, addEventType, removeEventType } from "./log.ts";
 import { EVENT_ICONS, type EventIcon } from "./types.ts";
 import { useDaybook } from "./store.tsx";
@@ -34,15 +35,13 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
     );
 
   function requestClose() {
-    if (removeId) {
-      setRemoveId(null);
-      return;
-    }
-    if (trimmed) {
-      setConfirmDiscard(true);
-      return;
-    }
-    onClose();
+    closeLogger({
+      confirmOpen: removeId !== null,
+      dismissConfirm: () => setRemoveId(null),
+      dirty: trimmed.length > 0,
+      askDiscard: () => setConfirmDiscard(true),
+      close: onClose,
+    });
   }
 
   function saveType(): boolean {
@@ -64,9 +63,9 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
 
   function confirmRemove() {
     if (!removeId) return;
-    const saved = commit((state) => removeEventType(state, removeId));
-    if (!saved) return;
-    setRemoveId(null);
+    afterSuccessfulSave(commit((state) => removeEventType(state, removeId)), () => {
+      setRemoveId(null);
+    });
   }
 
   return (

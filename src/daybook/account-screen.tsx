@@ -31,7 +31,7 @@ export function AccountScreen() {
           variant="secondary"
           onClick={loadDevSample}
         >
-          Carregar dia de exemplo (hoje e ontem)
+          {t(locale, "account.devSample")}
         </Button>
       ) : null}
       <Button

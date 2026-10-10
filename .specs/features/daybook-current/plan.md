@@ -7,7 +7,7 @@ Sources:
 
 ## Problem
 
-The current Daybook screens disagree with the record they are supposed to keep. The medicine name field is labelled "Grupo" / "Group" and uses a folder icon, so a parent can think it is a category. A finished sleep shows a "Pausa" row that always reads 0, although a sleep has no pause. Every save stamps `seed: "isaac-2026-09-28"` even though that sample day is never loaded into the parent's log. Trash deletes an existing entry immediately, while Legacy NapTap asks first. Logging a sleep that already happened means start it, stop it, then edit both times. The time since the last sleep or feed is drawn at 10 px under the activity circles. Search, notifications, comments, download, groups, attachments, plus, Estatísticas, and Desenvolvimento are on screen and do nothing.
+The current Daybook screens disagree with the record they are supposed to keep. The medicine name field is labelled "Grupo" / "Group" and uses a folder icon, so a parent can think it is a category. A finished sleep shows a "Pausa" row that always reads 0, although a sleep has no pause. Every save stamps `seed: "isaac-2026-09-28"` even though opening the app does not load that sample day into the parent's log. Trash deletes an existing entry immediately, while Legacy NapTap asks first. Logging a sleep that already happened means start it, stop it, then edit both times. The time since the last sleep or feed is drawn at 10 px under the activity circles. Search, notifications, comments, download, groups, attachments, plus, Estatísticas, and Desenvolvimento are on screen and do nothing.
 
 The as-built PRD records no support volume. The evidence is the behaviour named in that document's quirks section, checked against the current screens.
 
@@ -30,7 +30,7 @@ When this ships, those defects are gone and the current home, loggers, timeline,
 | --- | --- | --- | --- |
 | Medicine name copy | Portuguese "Nome", English "Name". The folder icon is not on that field | The stored field is the medicine's name. "Grupo" is the placeholder group control's word | n |
 | Sleep pause row | Removed from the sleep logger. The breast logger keeps its editable pause | A sleep entry has no pause. Breastfeeding pause is a real field | n |
-| Sample seed | New saves omit `seed`. A file that still has `seed` still loads. `sampleState()` stays available to tests and is not loaded for a real user | The quirk is that real saves carry the sample id. Load already ignores the field | n |
+| Sample seed | New saves omit `seed`. A file that still has `seed` still loads. `sampleState()` stays available to tests. Production builds do not load it into the parent's log. Development builds can load it from Account or `?sample` | The quirk is that real saves carry the sample id. Load already ignores the field | n |
 | Delete | A confirm dialog, then the existing immediate delete. No undo | The quirk compares Daybook with Legacy, which asks first | n |
 | Delete copy | pt "Remover este registo?", "Manter", "Remover". en "Remove this from the log?", "Keep", "Remove" | Same question Legacy asks, in both Daybook languages | n |
 | Past sleep | On the idle sleep screen, next to Iniciar: Começou defaults to now, Terminou starts empty, Guardar writes one completed sleep | The gap is the missing form, not a new screen | n |

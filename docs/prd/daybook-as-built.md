@@ -19,7 +19,7 @@
 - **Daybook logs five built-in activities:** sleep (timer), breastfeeding by side (timer with pause and resume), medicine, diaper, and health. Parents can also define up to **twelve custom event types** (instant or timer), each with a name and icon, shown as extra circles on Home.
 - **Daybook shows** a day view and a multi-day timeline, in Portuguese (default) or English.
 - **Its core promise is that nothing gets lost.** Changes are kept only after they are written to the phone's storage, a corrupt save is recovered with a notice, and Daybook never touches the legacy log.
-- **The code is well tested:** 286 automated tests, with CI running lint, typecheck, and tests on every pull request.
+- **The code is well tested:** 290 automated tests, with CI running lint, typecheck, and tests on every pull request.
 - **A sleep that already happened can be typed in** on the idle sleep screen, with a start and an end. Deleting an existing entry asks first.
 - **The home shows only controls that do something.** The bottom bar is Início, Linha de tempo, and Conta. Search, notifications, comments, download, groups, attachments, and the Statistics and Development tabs are not on screen.
 
@@ -34,7 +34,7 @@ Parents of a young baby need to remember when the baby last slept, fed, had medi
 A local-first web app that records the baby's day on the parent's phone:
 
 - **Timers** for sleep and breastfeeding, so the parent taps Start and Stop instead of doing time maths. Breastfeeding tracks left and right separately. A sleep that already finished can be entered with its start and end, without running the timer.
-- **Quick forms** for medicine, diaper, and health events, and for **custom instant** types the parent defines.
+- **Quick forms** for medicine, diaper, and health entries, and for **custom instant** types the parent defines.
 - **Optional custom timers** (for example bottle or bath) with the same start/stop pattern as sleep, one open timer per custom type.
 - **A home view of one day:** how long ago each activity last happened, a 24-hour strip of the day, totals, and the list of entries.
 - **A timeline** of day strips going back in time, filterable by activity.
@@ -134,7 +134,7 @@ From top to bottom:
 7. **Entry list for the selected day:**
    - **What appears:** every entry that overlaps that day. Running sessions come first, then completed ones, newest start first.
    - **Each row shows:** an activity icon and a time or time range. Ranges get a date prefix if the entry started on another day ("27 set., 19:48 - 02:44").
-   - **Sleeps** get a sun icon (start between 07:00 and 18:59) or a moon icon.
+   - **Sleeps**, including an open sleep, get a sun icon (start between 07:00 and 18:59) or a moon icon.
    - **Value by activity:**
      - **Sleep:** the duration.
      - **Breastfeeding:** the time per side, or "Em curso" while running.
@@ -206,7 +206,7 @@ Going back from a logger with edits shows "Alterações por guardar" with two bu
 - **Day list:** one 24-hour strip per day, newest first, each with a date line.
 - **Which days appear:** days without entries are hidden, except the day currently in view.
 - **Date picker:** limited to the range from the first entry to today. Picking a day shows that day and the days before it.
-- **Filter:** one built-in activity or one custom type at a time (tap again or press X to clear). Kinds not selected fade out.
+- **Filter:** one built-in activity or one custom type at a time (tap again, or the clear control, to reset). The clear control is named "Limpar filtro" / "Clear filter". Kinds not selected fade out.
 - **Download:** there is no download control.
 
 ### 2.8 Account (Conta)
@@ -216,18 +216,19 @@ Going back from a logger with edits shows "Alterações por guardar" with two bu
   - A first visit is Portuguese, even if the browser is in English.
   - The page's language attribute follows the choice while Daybook is open.
 - **Baby profile:** edited from the header avatar, or from the "Definir nascimento" line on the home. The dialog asks for a name and a date of birth. A future date is ignored and the previous one is kept.
+- **Development builds only:** a button loads a sample day for today and yesterday ("Carregar dia de exemplo (hoje e ontem)" / "Load sample day (today and yesterday)"). If the log already has entries, a name, or a birth date, the browser asks before replacing it. A `?sample` address does the same load, with the same confirm when the log already has data. Production builds do not show the button and do not load the sample.
 
 ### 2.9 Notices
 
 | Situation | What the parent sees |
 | --- | --- |
 | The saved log is unreadable or not valid | "O registo guardado não pôde ser lido e foi limpo neste telemóvel." The log restarts empty and the empty state is saved |
-| Saving fails (storage full, private mode, and so on) | "Não foi possível guardar neste telemóvel." The change is **not** applied on screen. A failed **entry** delete or **event-type** remove also leaves the confirm dialog open. The notice stays until a later write succeeds. A command that changes nothing does not clear it |
+| Saving fails (storage full, private mode, and so on) | "Não foi possível guardar neste telemóvel." The change is **not** applied on screen. A failed **entry** delete or **event type** remove also leaves the confirm dialog open. The notice stays until a later write succeeds. A command that changes nothing does not clear it |
 | The legacy log has data and Daybook is still empty | A banner: "Este telemóvel ainda tem o registo NapTap antigo…", with "Abrir NapTap antigo" and "Fechar". Closing it is remembered |
 
 ### 2.10 Language
 
-- **Every visible string comes from one catalog with pt and en versions.** That covers navigation, timer verbs, notices, the past-sleep error, the delete and discard dialogs, side names and letters, units, form labels, dates, and weekdays. The catalog still has unused keys for Statistics, Development, Group, and Attachments.
+- **Every visible string comes from one catalog with pt and en versions.** That covers navigation, timer verbs, notices, the past-sleep error, the delete and discard dialogs, the timeline clear control, the development sample-day button and its confirm, side names and letters, units, form labels, dates, and weekdays. The catalog still has unused keys for Statistics, Development, Group, and Attachments.
 - **Side letters:** E/D in Portuguese, L/R in English.
 - **Dates:** written by hand in each language ("28 set." / "28 Sep."), not taken from the browser's locale.
 
@@ -298,9 +299,9 @@ Kept unchanged for parents who used the earlier version. English only.
 27. As a parent, I want to log a medicine with name, amount, and unit (drops or ml), so that I have an accurate dosing record.
 28. As a parent, I want medicine amounts outside 0–10 000 rejected, so that a typo doesn't become a dangerous record.
 29. As a parent, I want to log a diaper as wet, dirty, or both, so that I can track output.
-30. As a parent, I want to log a health event with a title, such as "Consulta", so that appointments and symptoms sit alongside sleep and feeds.
+30. As a parent, I want to log a health entry with a title, such as "Consulta", so that appointments and symptoms sit alongside sleep and feeds.
 31. As a parent, I want to back-date instant entries with the time field, so that I can log something after the fact.
-32. As a parent, I want a future time on an instant entry replaced with now, so that a slip can't create a future event.
+32. As a parent, I want a future time on an instant entry replaced with now, so that a slip can't create a future entry.
 33. As a parent, I want an incomplete form to stay open on Guardar, so that I don't lose what I typed.
 
 ### Custom event types
@@ -316,7 +317,7 @@ Kept unchanged for parents who used the earlier version. English only.
 
 40. As a parent, I want each built-in activity circle to show how long ago it last happened (custom type circles show only the type name), so that I can answer "when did the baby last eat?" quickly.
 41. As a parent, I want running sessions to show their live duration on the circles, so that I can see what's in progress.
-42. As a parent, I want a 24-hour strip of the day with sleep bars and event marks, so that I can see the day's shape.
+42. As a parent, I want a 24-hour strip of the day with sleep bars and entry marks, so that I can see the day's shape.
 43. As a parent, I want a now line on today's strip, so that I know where we are in the day.
 44. As a parent, I want sleeps that cross midnight split correctly across both days, so that each day's total is right.
 45. As a parent, I want to page back to previous days with the arrows or by swiping, so that I can review yesterday.
@@ -370,7 +371,7 @@ The code is split into layers; upper layers call into lower ones (types → log/
 5. **Storage:**
    - **Loading:** parses the saved JSON defensively. Rows with unknown kinds, duplicate ids, invalid times, an end before the start, or more than one running side are dropped. A missing language is read as `pt`.
    - **Saving:** returns true or false instead of throwing. A new save is `version: 1`, `locale`, `baby`, `eventTypes`, and `entries`. It does not include `seed`.
-   - **Older files:** a document that still has `seed` (including `isaac-2026-09-28`) still loads. The sample day is available to tests and is never loaded into a real user's log.
+   - **Older files:** a document that still has `seed` (including `isaac-2026-09-28`) still loads. The sample day is available to tests. Development builds can load it from Account or from `?sample` (after a confirm when the log already has data). Production builds do not load it into the parent's log.
 6. **Commit after write:** a change is applied to memory only if the write succeeds. A failed write keeps the previous state and raises the save-error flag. A command that changes nothing doesn't write at all, and it does not clear an existing save-error flag. Only a successful write clears it.
 7. **Store:**
    - A single in-memory snapshot, exposed through React's external-store hook.
@@ -414,6 +415,7 @@ The code is split into layers; upper layers call into lower ones (types → log/
 | Catalog completeness and copy rules | 12 |
 | Storage parsing, failures, isolation from the legacy key, and the omitted seed | 20 |
 | Commit after write | 4 |
+| Logger close (confirm before discard; follow-up only after a successful save) | 4 |
 | Store | 6 |
 | Legacy banner rules | 6 |
 | Screens: render (pt and en strings, notices) | 18 + 16 |
@@ -468,7 +470,7 @@ The code is split into layers; upper layers call into lower ones (types → log/
 - **No undo after Remover.** The confirm dialog can be dismissed with Manter, and Back closes it first, but a successful delete cannot be undone.
 - **Small nav labels:** the bottom-bar labels are 10 px. The circle captions, which answer "when did this last happen", are 14 px.
 - **Unused catalog keys:** Statistics, Development, Group, and Attachments remain in the message catalog and are not shown.
-- **Unused sample data:** a sample day for Isaac exists in the code and in the tests, and it is never loaded into a real user's log. New saves do not carry its `seed` identifier.
+- **Sample day:** a sample day for Isaac exists in the code and in the tests. Development builds can load it from Account or `?sample`. Production builds do not. New saves do not carry its `seed` identifier.
 
 ### Glossary
 

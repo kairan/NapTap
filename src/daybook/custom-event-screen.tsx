@@ -20,6 +20,7 @@ import {
 } from "./edit-card";
 import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
 import { t } from "./i18n.ts";
+import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
 import {
   createCustomEntry,
   deleteEntry,
@@ -94,15 +95,13 @@ function CustomInstantScreen({
   if (!eventType) return null;
 
   function requestClose() {
-    if (confirmDelete) {
-      setConfirmDelete(false);
-      return;
-    }
-    if (dirty) {
-      setConfirmDiscard(true);
-      return;
-    }
-    onClose();
+    closeLogger({
+      confirmOpen: confirmDelete,
+      dismissConfirm: () => setConfirmDelete(false),
+      dirty,
+      askDiscard: () => setConfirmDiscard(true),
+      close: onClose,
+    });
   }
 
   function saveDraft(): boolean {
@@ -141,10 +140,10 @@ function CustomInstantScreen({
 
   function removeEntry() {
     if (!entryId) return;
-    const saved = commit((state) => deleteEntry(state, entryId));
-    if (!saved) return;
-    setConfirmDelete(false);
-    onClose();
+    afterSuccessfulSave(commit((state) => deleteEntry(state, entryId)), () => {
+      setConfirmDelete(false);
+      onClose();
+    });
   }
 
   const Icon = EVENT_ICON[eventType.icon];
@@ -306,15 +305,13 @@ function CustomTimerForm({
   const Icon = EVENT_ICON[icon];
 
   function requestClose() {
-    if (confirmDelete) {
-      setConfirmDelete(false);
-      return;
-    }
-    if (dirty) {
-      setConfirmDiscard(true);
-      return;
-    }
-    onClose();
+    closeLogger({
+      confirmOpen: confirmDelete,
+      dismissConfirm: () => setConfirmDelete(false),
+      dirty,
+      askDiscard: () => setConfirmDiscard(true),
+      close: onClose,
+    });
   }
 
   function stop() {
@@ -327,10 +324,10 @@ function CustomTimerForm({
   }
 
   function removeEntry() {
-    const saved = commit((state) => deleteEntry(state, entry.id));
-    if (!saved) return;
-    setConfirmDelete(false);
-    onClose();
+    afterSuccessfulSave(commit((state) => deleteEntry(state, entry.id)), () => {
+      setConfirmDelete(false);
+      onClose();
+    });
   }
 
   function saveDraft(): boolean {

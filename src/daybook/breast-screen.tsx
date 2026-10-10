@@ -20,6 +20,7 @@ import {
   rowIcons,
 } from "./edit-card";
 import { sideLetter, t } from "./i18n.ts";
+import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
 import {
   activeSide,
   continueSide,
@@ -74,15 +75,13 @@ function BreastSessionForm({
     (pauseEdit?.key === runsKey && pauseEdit.ms !== frozenPauseMs);
 
   function requestClose() {
-    if (confirmDelete) {
-      setConfirmDelete(false);
-      return;
-    }
-    if (dirty) {
-      setConfirmDiscard(true);
-      return;
-    }
-    onClose();
+    closeLogger({
+      confirmOpen: confirmDelete,
+      dismissConfirm: () => setConfirmDelete(false),
+      dirty,
+      askDiscard: () => setConfirmDiscard(true),
+      close: onClose,
+    });
   }
 
   function onSide(side: Side) {
@@ -98,10 +97,10 @@ function BreastSessionForm({
   }
 
   function removeBreast() {
-    const saved = commit((state) => deleteEntry(state, breast.id));
-    if (!saved) return;
-    setConfirmDelete(false);
-    onClose();
+    afterSuccessfulSave(commit((state) => deleteEntry(state, breast.id)), () => {
+      setConfirmDelete(false);
+      onClose();
+    });
   }
 
   function saveDraft(): boolean {
