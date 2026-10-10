@@ -427,6 +427,7 @@ The code is split into layers; upper layers call into lower ones (types → log/
   - Tapping the sleep circle opens the logger and does not add an entry.
   - Daybook never writes `naptap.v1`.
   - A sleep crossing midnight is split per day.
+  - A breast session crossing midnight appears on the start day's strip only but still overlaps both days in the home list.
   - Medicine amounts that are `NaN`, 0, negative, or above 10 000 are rejected.
   - The medicine name field reads "Nome" / "Name", not "Grupo" / "Group".
   - A finished sleep has no pause row. A paused breast session still has an editable one.
