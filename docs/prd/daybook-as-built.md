@@ -167,7 +167,7 @@ From top to bottom:
 - **Completed:** "Terminou: há …", the duration, and editable "Começou" and "Terminou". There is no Pausa row. Sleeps have no pauses.
 - **Time validation on an existing sleep:** a start in the future, or after the end, is rejected and the previous time is kept. The same goes for an end in the future or before the start.
 - **Trash:** asks "Remover este registo?" with Manter and Remover (English: "Remove this from the log?", Keep, Remove). Manter leaves the sleep and the logger open. Remover deletes it and closes the logger when the write succeeds. If the write fails, the sleep stays, the dialog stays open, and the save-failed notice appears.
-- **Back:** while the delete dialog is open, Back closes that dialog and leaves the logger open. A later Back asks about unsaved edits when there are any.
+- **Back:** while the delete dialog is open, Back closes that dialog and leaves the logger open. A later Back asks about unsaved edits when there are any. If the discard dialog is already open, Back closes it and stays on the logger.
 - **Not on this screen:** group, attachments, and plus.
 
 ### 2.4 Breastfeeding logger
@@ -199,7 +199,7 @@ From top to bottom:
 
 ### 2.6 Leaving a logger with unsaved changes
 
-Going back from a logger with edits shows "Alterações por guardar" with two buttons, Descartar and Guardar. Without edits, the logger closes straight away. That includes the past-sleep form once its start or end has been changed. While a delete dialog is open, Back closes the dialog first and does not ask about edits yet. Running timers always stay running when the logger closes.
+Going back from a logger with edits shows "Alterações por guardar" with two buttons, Descartar and Guardar. Without edits, the logger closes straight away. That includes the past-sleep form once its start or end has been changed. While a delete dialog is open, Back closes the dialog first and does not ask about edits yet. If the discard dialog is already open, Back closes it and stays on the logger instead of asking again. Running timers always stay running when the logger closes.
 
 ### 2.7 Timeline (Linha de tempo)
 
@@ -341,7 +341,7 @@ Kept unchanged for parents who used the earlier version. English only.
 57. As a parent, I want a failed delete to keep the entry and the confirm dialog, and to show the save notice, so that I can tell the removal did not happen.
 58. As a parent, I want an unreadable saved log reset with an explanation, so that the app keeps working instead of crashing.
 59. As a parent, I want to be asked whether to discard or save when I leave a form with changes, so that I don't lose edits by accident.
-60. As a parent, I want Back to close the delete question before it asks about unsaved edits, so that I can change my mind without leaving the logger.
+60. As a parent, I want Back to close the topmost confirm (delete or remove first, then an already-open discard) and leave me on the logger, so that I can change my mind without tapping a dialog button.
 61. As a parent, I want a running timer to keep running when I close its screen, so that navigating never stops a sleep or a feed.
 62. As a parent who still uses the old app, I want Daybook never to change my old log, so that both histories stay intact.
 
@@ -415,11 +415,11 @@ The code is split into layers; upper layers call into lower ones (types → log/
 | Catalog completeness and copy rules | 12 |
 | Storage parsing, failures, isolation from the legacy key, and the omitted seed | 20 |
 | Commit after write | 4 |
-| Logger close (confirm before discard; follow-up only after a successful save) | 4 |
+| Logger close (topmost confirm, then discard, then close; follow-up only after a successful save) | 6 |
 | Store | 6 |
 | Legacy banner rules | 6 |
 | Screens: render (pt and en strings, notices) | 18 + 16 |
-| Screens: clicks (loggers, back, trash, discard, day paging, filters, custom) | 45 |
+| Screens: clicks (loggers, back, trash, discard, day paging, filters, custom) | 50 |
 | Current-screen corrections (labels, delete, past sleep, removed controls) | 25 |
 | Legacy NapTap logic and clock (`src/lib`) | 10 + 9 |
 | Dev sample guard | 2 |

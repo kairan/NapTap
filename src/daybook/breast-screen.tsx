@@ -76,8 +76,10 @@ function BreastSessionForm({
 
   function requestClose() {
     closeLogger({
-      confirmOpen: confirmDelete,
-      dismissConfirm: () => setConfirmDelete(false),
+      confirms: [
+        { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
+        { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
+      ],
       dirty,
       askDiscard: () => setConfirmDiscard(true),
       close: onClose,

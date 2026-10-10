@@ -347,6 +347,9 @@ test("back closes delete confirm before discard", async () => {
   await click(container, '[aria-label="Back"]');
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
   assert.equal(closed, false);
+  await click(container, '[aria-label="Back"]');
+  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.equal(closed, false);
   await act(async () => {
     root.unmount();
   });
@@ -515,6 +518,11 @@ test("back on a changed past sleep asks before closing", async () => {
   await setLocal(container, "past-sleep-end", "2026-09-28T11:00");
   await click(container, '[aria-label="Back"]');
   assert.equal(closed, false);
+  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  await click(container, '[aria-label="Back"]');
+  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.equal(closed, false);
+  await click(container, '[aria-label="Back"]');
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
   await click(container, '[data-action="discard-leave"]');
   assert.equal(closed, true);

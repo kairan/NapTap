@@ -36,8 +36,10 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
 
   function requestClose() {
     closeLogger({
-      confirmOpen: removeId !== null,
-      dismissConfirm: () => setRemoveId(null),
+      confirms: [
+        { open: removeId !== null, dismiss: () => setRemoveId(null) },
+        { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
+      ],
       dirty: trimmed.length > 0,
       askDiscard: () => setConfirmDiscard(true),
       close: onClose,

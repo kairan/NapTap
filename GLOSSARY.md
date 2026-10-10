@@ -92,7 +92,7 @@ The baby-care log at `/` on NapTap: one phone, no account, Portuguese or English
 
 | Term | Definition |
 | --- | --- |
-| **Discard changes dialog** | Unsaved logger edits: discard or save. Back closes delete confirm before discard prompt. |
+| **Discard changes dialog** | Unsaved logger edits: discard or save. Back closes the topmost confirm (delete/remove first, then an open discard) and stays on the logger. |
 | **Delete entry dialog** | Before removing an entry: keep or remove. Failed save keeps entry and dialog open. |
 | **Remove event type dialog** | Before removing a type and its custom entries: keep or remove. Failed save keeps type and dialog open. |
 | **Recovered log notice** | Unreadable save cleared; empty log saved on this phone. |

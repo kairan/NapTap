@@ -1,12 +1,17 @@
+export type LoggerConfirm = {
+  open: boolean;
+  dismiss: () => void;
+};
+
 export function closeLogger(input: {
-  confirmOpen: boolean;
-  dismissConfirm: () => void;
+  confirms: readonly LoggerConfirm[];
   dirty: boolean;
   askDiscard: () => void;
   close: () => void;
 }): void {
-  if (input.confirmOpen) {
-    input.dismissConfirm();
+  const openConfirm = input.confirms.find((confirm) => confirm.open);
+  if (openConfirm) {
+    openConfirm.dismiss();
     return;
   }
   if (input.dirty) {

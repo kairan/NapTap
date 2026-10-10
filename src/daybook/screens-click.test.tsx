@@ -176,6 +176,17 @@ async function assertBackClearsConfirmThenAsksDiscard(
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
 }
 
+async function assertBackDismissesOpenDiscard(
+  container: ParentNode,
+  closed: boolean,
+) {
+  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  await clickFirst(container, '[aria-label="Back"]');
+  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.equal(closed, false);
+}
+
 test("sleep back closes without committing and leaves the open sleep in the store", async () => {
   const start = new Date(2026, 8, 28, 10, 0, 0);
   const harness = makeApi(startSleep(emptyState(), start));
@@ -1655,6 +1666,7 @@ test("custom instant back closes delete confirm before discard", async () => {
     (trash as HTMLElement).click();
   });
   await assertBackClearsConfirmThenAsksDiscard(container, closed);
+  await assertBackDismissesOpenDiscard(container, closed);
   await act(async () => {
     root.unmount();
   });
@@ -1681,6 +1693,157 @@ test("event type back closes remove confirm before discard", async () => {
     (remove as HTMLElement).click();
   });
   await assertBackClearsConfirmThenAsksDiscard(container, closed);
+  await assertBackDismissesOpenDiscard(container, closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep back closes delete confirm before discard", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <SleepScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const noteField = container.querySelector("textarea");
+  assert.ok(noteField);
+  await setControl(noteField, "late nap");
+  await act(async () => {
+    const trash = container.querySelector('[data-action="trash"]');
+    assert.ok(trash);
+    (trash as HTMLElement).click();
+  });
+  await assertBackClearsConfirmThenAsksDiscard(container, closed);
+  await assertBackDismissesOpenDiscard(container, closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("breast back closes delete confirm before discard", async () => {
+  const start = new Date(2026, 8, 28, 11, 0, 0);
+  const harness = makeApi(startSide(emptyState(), "left", start));
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <BreastScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const noteField = container.querySelector("textarea");
+  assert.ok(noteField);
+  await setControl(noteField, "left longer");
+  await act(async () => {
+    const trash = container.querySelector('[data-action="trash"]');
+    assert.ok(trash);
+    (trash as HTMLElement).click();
+  });
+  await assertBackClearsConfirmThenAsksDiscard(container, closed);
+  await assertBackDismissesOpenDiscard(container, closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("instant back closes delete confirm before discard", async () => {
+  const at = new Date(2026, 8, 28, 13, 53, 0);
+  const store = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 2,
+      unit: "drops",
+      at: at.toISOString(),
+      note: "",
+    },
+    at,
+  );
+  const entryId = store.entries[0]!.id;
+  const harness = makeApi(store);
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <InstantScreen
+      kind="medicine"
+      entryId={entryId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const noteField = container.querySelector("textarea");
+  assert.ok(noteField);
+  await setControl(noteField, "with food");
+  await act(async () => {
+    const trash = container.querySelector('[data-action="trash"]');
+    assert.ok(trash);
+    (trash as HTMLElement).click();
+  });
+  await assertBackClearsConfirmThenAsksDiscard(container, closed);
+  await assertBackDismissesOpenDiscard(container, closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("custom timer back closes delete confirm before discard", async () => {
+  const start = new Date(2026, 8, 28, 15, 0, 0);
+  const withType = addEventType(emptyState(), { name: "Passeio", icon: "baby", timed: true });
+  const typeId = withType.eventTypes[0]!.id;
+  const running = startCustomTimer(withType, typeId, start);
+  const entryId = running.entries[0]!.id;
+  const harness = makeApi(running);
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <CustomEventScreen
+      typeId={typeId}
+      entryId={entryId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const noteField = container.querySelector("textarea");
+  assert.ok(noteField);
+  await setControl(noteField, "park loop");
+  await act(async () => {
+    const trash = container.querySelector('[data-action="trash"]');
+    assert.ok(trash);
+    (trash as HTMLElement).click();
+  });
+  await assertBackClearsConfirmThenAsksDiscard(container, closed);
+  await assertBackDismissesOpenDiscard(container, closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("past sleep back dismisses an open discard sheet", async () => {
+  const harness = makeApi(emptyState());
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <SleepScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const endField = container.querySelector("#past-sleep-end");
+  assert.ok(endField);
+  await setControl(endField, "2026-09-28T11:00");
+  await clickFirst(container, '[aria-label="Back"]');
+  await assertBackDismissesOpenDiscard(container, closed);
   await act(async () => {
     root.unmount();
   });
