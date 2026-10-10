@@ -1247,7 +1247,7 @@ function StatefulTimeline({
   initialFilter?: ActivityKind | "all";
   initialPinned?: string | null;
 }) {
-  const [filter, setFilter] = useState<ActivityKind | "all">(initialFilter);
+  const [filter, setFilter] = useState<string>(initialFilter);
   const [pinnedDay, setPinnedDay] = useState<string | null>(initialPinned);
   return (
     <TimelineScreen

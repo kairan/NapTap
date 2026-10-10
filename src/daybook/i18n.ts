@@ -71,7 +71,21 @@ export type MessageKey =
   | "day.previous"
   | "day.next"
   | "day.goToday"
-  | "day.strip";
+  | "day.strip"
+  | "eventType.add"
+  | "eventType.title"
+  | "eventType.name"
+  | "eventType.duplicate"
+  | "eventType.limit"
+  | "eventType.remove"
+  | "eventType.removeConfirm"
+  | "eventType.timer"
+  | "eventType.icon.bottle"
+  | "eventType.icon.bath"
+  | "eventType.icon.baby"
+  | "eventType.icon.solids"
+  | "eventType.icon.star"
+  | "eventType.icon.spark";
 
 const PT: Record<MessageKey, string> = {
   "nav.home": "Início",
@@ -148,6 +162,20 @@ const PT: Record<MessageKey, string> = {
   "day.next": "Dia seguinte",
   "day.goToday": "Ir para hoje",
   "day.strip": "Dia",
+  "eventType.add": "Novo",
+  "eventType.title": "Novo tipo de evento",
+  "eventType.name": "Nome",
+  "eventType.duplicate": "Já existe um tipo com este nome.",
+  "eventType.limit": "Já tem 12 tipos de evento.",
+  "eventType.remove": "Remover",
+  "eventType.removeConfirm": "Remover este tipo e os seus registos?",
+  "eventType.timer": "Precisa de temporizador",
+  "eventType.icon.bottle": "Biberão",
+  "eventType.icon.bath": "Banho",
+  "eventType.icon.baby": "Bebé",
+  "eventType.icon.solids": "Sólidos",
+  "eventType.icon.star": "Estrela",
+  "eventType.icon.spark": "Brilho",
 };
 
 const EN: Record<MessageKey, string> = {
@@ -225,6 +253,20 @@ const EN: Record<MessageKey, string> = {
   "day.next": "Next day",
   "day.goToday": "Go to today",
   "day.strip": "Day",
+  "eventType.add": "New",
+  "eventType.title": "New event type",
+  "eventType.name": "Name",
+  "eventType.duplicate": "A type with this name already exists.",
+  "eventType.limit": "You already have 12 event types.",
+  "eventType.remove": "Remove",
+  "eventType.removeConfirm": "Remove this type and its logged events?",
+  "eventType.timer": "Needs a timer",
+  "eventType.icon.bottle": "Bottle",
+  "eventType.icon.bath": "Bath",
+  "eventType.icon.baby": "Baby",
+  "eventType.icon.solids": "Solids",
+  "eventType.icon.star": "Star",
+  "eventType.icon.spark": "Spark",
 };
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = {

@@ -39,6 +39,7 @@ test("emptyState returns Portuguese defaults", () => {
   assert.deepEqual(emptyState(), {
     locale: "pt",
     baby: { name: "", birthDate: null },
+    eventTypes: [],
     entries: [],
   });
 });
@@ -209,6 +210,7 @@ test("saveDaybook stores the daybook payload", () => {
   const state: DaybookState = {
     locale: "en",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
+    eventTypes: [],
     entries: [],
   };
   assert.equal(saveDaybook(state, storageApi(memory)), true);
@@ -235,6 +237,7 @@ test("saveDaybook writes only the daybook key on success", () => {
   const state: DaybookState = {
     locale: "en",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
+    eventTypes: [],
     entries: [],
   };
   assert.equal(saveDaybook(state, storageApi(memory, { setItem: (key) => setKeys.push(key) })), true);
@@ -248,6 +251,7 @@ test("loadDaybook round-trips a saved English locale", () => {
   const state: DaybookState = {
     locale: "en",
     baby: { name: "", birthDate: null },
+    eventTypes: [],
     entries: [],
   };
   assert.equal(saveDaybook(state, storageApi(memory)), true);
@@ -262,6 +266,104 @@ test("loadDaybook never reads naptap.v1 when the daybook key is missing", () => 
   loadDaybook(storageApi(memory, { getItem: (key) => getKeys.push(key) }));
   assert.deepEqual(getKeys, [DAYBOOK_KEY]);
   assert.ok(!getKeys.includes("naptap.v1"));
+});
+
+test("parseDaybook keeps a custom event type and drops an entry whose type is missing", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    eventTypes: [
+      { id: "type-bath", name: "  Banho  ", icon: "bath" },
+      { id: "type-bad", name: "Nope", icon: "rocket" },
+      { id: "type-bath", name: "Duplicate", icon: "star" },
+    ],
+    entries: [
+      {
+        id: "custom-1",
+        kind: "custom",
+        typeId: "type-bath",
+        at: "2026-09-28T16:00:00.000Z",
+        note: "warm",
+      },
+      {
+        id: "custom-2",
+        kind: "custom",
+        typeId: "missing",
+        at: "2026-09-28T17:00:00.000Z",
+        note: "",
+      },
+    ],
+  });
+  assert.ok(state);
+  assert.deepEqual(state.eventTypes, [
+    { id: "type-bath", name: "Banho", icon: "bath", timed: false },
+  ]);
+  assert.equal(state.entries.length, 1);
+  assert.equal(state.entries[0]?.kind, "custom");
+});
+
+test("parseDaybook drops custom entries whose shape disagrees with the type timer flag", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    eventTypes: [
+      { id: "type-bath", name: "Banho", icon: "bath", timed: false },
+      { id: "type-walk", name: "Passeio", icon: "baby", timed: true },
+    ],
+    entries: [
+      {
+        id: "instant-on-timed",
+        kind: "custom",
+        typeId: "type-walk",
+        at: "2026-09-28T16:00:00.000Z",
+        note: "",
+      },
+      {
+        id: "timer-on-instant",
+        kind: "custom",
+        typeId: "type-bath",
+        startedAt: "2026-09-28T16:00:00.000Z",
+        endedAt: "2026-09-28T16:30:00.000Z",
+        note: "",
+      },
+      {
+        id: "timer-ok",
+        kind: "custom",
+        typeId: "type-walk",
+        startedAt: "2026-09-28T17:00:00.000Z",
+        endedAt: null,
+        note: "",
+      },
+    ],
+  });
+  assert.ok(state);
+  assert.equal(state.entries.length, 1);
+  assert.equal(state.entries[0]?.id, "timer-ok");
+});
+
+test("saveDaybook round-trips a custom event type", () => {
+  const memory = createStorage();
+  const state: DaybookState = {
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    eventTypes: [{ id: "type-bath", name: "Banho", icon: "bath", timed: false }],
+    entries: [
+      {
+        id: "custom-1",
+        kind: "custom",
+        mode: "instant",
+        typeId: "type-bath",
+        at: "2026-09-28T16:00:00.000Z",
+        note: "",
+      },
+    ],
+  };
+  assert.equal(saveDaybook(state, storageApi(memory)), true);
+  const loaded = loadDaybook(storageApi(memory));
+  assert.deepEqual(loaded.state.eventTypes, state.eventTypes);
+  assert.deepEqual(loaded.state.entries, state.entries);
 });
 
 test("loadDaybook defaults to Portuguese even when the browser language is English", () => {

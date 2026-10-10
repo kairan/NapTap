@@ -189,6 +189,7 @@ function buildSampleState(anchor: Date, options: SampleOptions = {}): DaybookSta
   return {
     locale: "pt",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
+    eventTypes: [],
     entries,
   };
 }

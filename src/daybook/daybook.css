@@ -4,6 +4,12 @@
   --daybook-medicine: oklch(0.64 0.2 25);
   --daybook-diaper: oklch(0.7 0.11 195);
   --daybook-health: oklch(0.72 0.12 40);
+  --daybook-icon-bottle: #7eb6e0;
+  --daybook-icon-bath: #5ec4d4;
+  --daybook-icon-baby: #e3a15a;
+  --daybook-icon-solids: #e08a4f;
+  --daybook-icon-star: #e2c15a;
+  --daybook-icon-spark: #b794f6;
 }
 
 .daybook .daybook-glyph-sleep {
@@ -29,6 +35,40 @@
 .daybook .daybook-glyph-health {
   background: color-mix(in oklch, var(--daybook-health) 26%, transparent);
   color: var(--daybook-health);
+}
+
+.daybook .daybook-glyph-icon-bottle,
+.daybook .daybook-glyph-icon-bath,
+.daybook .daybook-glyph-icon-baby,
+.daybook .daybook-glyph-icon-solids,
+.daybook .daybook-glyph-icon-star,
+.daybook .daybook-glyph-icon-spark {
+  background: color-mix(in srgb, var(--tone) 26%, transparent);
+  color: var(--tone);
+}
+
+.daybook .daybook-glyph-icon-bottle {
+  --tone: var(--daybook-icon-bottle);
+}
+
+.daybook .daybook-glyph-icon-bath {
+  --tone: var(--daybook-icon-bath);
+}
+
+.daybook .daybook-glyph-icon-baby {
+  --tone: var(--daybook-icon-baby);
+}
+
+.daybook .daybook-glyph-icon-solids {
+  --tone: var(--daybook-icon-solids);
+}
+
+.daybook .daybook-glyph-icon-star {
+  --tone: var(--daybook-icon-star);
+}
+
+.daybook .daybook-glyph-icon-spark {
+  --tone: var(--daybook-icon-spark);
 }
 
 .daybook-glyph {
@@ -126,6 +166,33 @@
   border-top-right-radius: 0;
 }
 
+.daybook .daybook-strip-custom {
+  z-index: 2;
+  height: 1.85rem;
+  min-width: 0.42rem;
+  border: 1.5px solid currentColor;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.daybook .daybook-strip-custom.is-open {
+  min-width: 1.45rem;
+  border-style: dashed;
+  background: transparent;
+}
+
+.daybook .daybook-strip-custom.from-edge {
+  border-left: 0;
+  border-bottom-left-radius: 0;
+  border-top-left-radius: 0;
+}
+
+.daybook .daybook-strip-custom.to-edge {
+  border-right: 0;
+  border-bottom-right-radius: 0;
+  border-top-right-radius: 0;
+}
+
 .daybook .daybook-strip-breast {
   z-index: 2;
   height: 1.85rem;
@@ -153,6 +220,30 @@
 
 .daybook .daybook-strip-mark-health {
   color: #f0a04a;
+}
+
+.daybook .daybook-strip-mark-icon-bottle {
+  color: var(--daybook-icon-bottle);
+}
+
+.daybook .daybook-strip-mark-icon-bath {
+  color: var(--daybook-icon-bath);
+}
+
+.daybook .daybook-strip-mark-icon-baby {
+  color: var(--daybook-icon-baby);
+}
+
+.daybook .daybook-strip-mark-icon-solids {
+  color: var(--daybook-icon-solids);
+}
+
+.daybook .daybook-strip-mark-icon-star {
+  color: var(--daybook-icon-star);
+}
+
+.daybook .daybook-strip-mark-icon-spark {
+  color: var(--daybook-icon-spark);
 }
 
 .daybook .daybook-strip-now {
@@ -194,6 +285,7 @@
 
 .daybook .daybook-strip-bar-sleep,
 .daybook .daybook-strip-breast,
+.daybook .daybook-strip-custom,
 .daybook .daybook-strip-mark {
   animation: daybook-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -294,6 +386,7 @@
   .daybook-rise,
   .daybook .daybook-strip-bar-sleep,
   .daybook .daybook-strip-breast,
+  .daybook .daybook-strip-custom,
   .daybook .daybook-strip-mark,
   .daybook .daybook-strip-now {
     animation: none;

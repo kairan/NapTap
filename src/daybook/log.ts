@@ -6,11 +6,24 @@ import type {
   DaybookState,
   DiaperCondition,
   DoseUnit,
+  EventIcon,
   Locale,
   Side,
   SideRun,
   SleepEntry,
 } from "./types.ts";
+import { isEventIcon } from "./types.ts";
+
+export const MAX_EVENT_TYPES = 12;
+export const EVENT_TYPE_NAME_MAX = 40;
+
+function eventTypeName(value: string): string {
+  return value.trim().slice(0, EVENT_TYPE_NAME_MAX);
+}
+
+function sameEventTypeName(left: string, right: string): boolean {
+  return left.localeCompare(right, undefined, { sensitivity: "accent" }) === 0;
+}
 
 function trimNote(note: string): string {
   return note.trim().slice(0, 3000);
@@ -76,8 +89,8 @@ function isValidEnd(endedAt: string, startedAt: string, now: Date): boolean {
   return true;
 }
 
-function nextSleepTimes(
-  entry: SleepEntry,
+function nextIntervalTimes(
+  entry: { startedAt: string; endedAt: string | null },
   input: { startedAt: string; endedAt?: string },
   now: Date,
 ): { startedAt: string; endedAt: string | null } {
@@ -339,7 +352,7 @@ export function saveTimed(
       }
       const note = trimNote(input.note);
       if (entry.kind === "sleep") {
-        const times = nextSleepTimes(entry, input, now);
+        const times = nextIntervalTimes(entry, input, now);
         return { ...entry, note, ...times };
       }
       const nextStart = isValidStart(input.startedAt, now, entry.endedAt)
@@ -502,4 +515,145 @@ export function saveBaby(
 
 export function setLocale(state: DaybookState, locale: Locale): DaybookState {
   return { ...state, locale };
+}
+
+export function addEventType(
+  state: DaybookState,
+  input: { name: string; icon: EventIcon; timed?: boolean },
+): DaybookState {
+  const name = eventTypeName(input.name);
+  if (!name || !isEventIcon(input.icon)) return state;
+  if (state.eventTypes.length >= MAX_EVENT_TYPES) return state;
+  if (state.eventTypes.some((type) => sameEventTypeName(type.name, name))) return state;
+  return {
+    ...state,
+    eventTypes: [
+      ...state.eventTypes,
+      { id: newId(), name, icon: input.icon, timed: input.timed === true },
+    ],
+  };
+}
+
+export function removeEventType(state: DaybookState, id: string): DaybookState {
+  if (!state.eventTypes.some((type) => type.id === id)) return state;
+  return {
+    ...state,
+    eventTypes: state.eventTypes.filter((type) => type.id !== id),
+    entries: state.entries.filter((entry) => entry.kind !== "custom" || entry.typeId !== id),
+  };
+}
+
+export function createCustomEntry(
+  state: DaybookState,
+  draft: { typeId: string; at: string; note: string },
+  now: Date,
+): DaybookState {
+  const type = state.eventTypes.find((item) => item.id === draft.typeId);
+  if (!type || type.timed) return state;
+  return {
+    ...state,
+    entries: [
+      ...state.entries,
+      {
+        id: newId(),
+        kind: "custom",
+        mode: "instant",
+        typeId: draft.typeId,
+        at: instantAt(draft.at, now),
+        note: trimNote(draft.note),
+      },
+    ],
+  };
+}
+
+export function startCustomTimer(
+  state: DaybookState,
+  typeId: string,
+  now: Date,
+): DaybookState {
+  const type = state.eventTypes.find((item) => item.id === typeId);
+  if (!type?.timed) return state;
+  const alreadyOpen = state.entries.some(
+    (entry) =>
+      entry.kind === "custom" &&
+      entry.mode === "timer" &&
+      entry.typeId === typeId &&
+      entry.endedAt === null,
+  );
+  if (alreadyOpen) return state;
+  return {
+    ...state,
+    entries: [
+      ...state.entries,
+      {
+        id: newId(),
+        kind: "custom",
+        mode: "timer",
+        typeId,
+        startedAt: now.toISOString(),
+        endedAt: null,
+        note: "",
+      },
+    ],
+  };
+}
+
+export function stopCustomTimer(
+  state: DaybookState,
+  id: string,
+  now: Date,
+): DaybookState {
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === id &&
+      entry.kind === "custom" &&
+      entry.mode === "timer" &&
+      entry.endedAt === null
+        ? { ...entry, endedAt: now.toISOString() }
+        : entry,
+    ),
+  };
+}
+
+export function saveCustomTimer(
+  state: DaybookState,
+  id: string,
+  input: { note: string; startedAt: string; endedAt?: string },
+  now: Date,
+): DaybookState {
+  const current = state.entries.find((entry) => entry.id === id);
+  if (!current || current.kind !== "custom" || current.mode !== "timer") return state;
+  const times = nextIntervalTimes(current, input, now);
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === id && entry.kind === "custom" && entry.mode === "timer"
+        ? { ...entry, note: trimNote(input.note), ...times }
+        : entry,
+    ),
+  };
+}
+
+export function updateCustomEntry(
+  state: DaybookState,
+  id: string,
+  draft: { at: string; note: string },
+  now: Date,
+): DaybookState {
+  const current = state.entries.find((entry) => entry.id === id);
+  if (!current || current.kind !== "custom" || current.mode !== "instant") return state;
+  if (!state.eventTypes.some((type) => type.id === current.typeId)) return state;
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === id && entry.kind === "custom" && entry.mode === "instant"
+        ? {
+            ...entry,
+            at: instantAt(draft.at, now),
+            note: trimNote(draft.note),
+          }
+        : entry,
+    ),
+  };
 }

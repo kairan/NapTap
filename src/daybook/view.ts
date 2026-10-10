@@ -16,12 +16,14 @@ import type {
   BabyProfile,
   BreastEntry,
   DaybookEntry,
+  EventType,
   Locale,
 } from "./types.ts";
 
 export type HomeRow = {
   id: string;
-  kind: ActivityKind;
+  kind: ActivityKind | "custom";
+  typeId?: string;
   open: boolean;
   timeLabel: string;
   valueLabel: string;
@@ -31,7 +33,8 @@ export type HomeRow = {
 };
 
 export type SummaryLine = {
-  kind: ActivityKind;
+  kind: ActivityKind | "custom";
+  typeId?: string;
   count: number;
   totalLabel: string;
   detailLabel: string;
@@ -46,9 +49,12 @@ export type StripBar = {
 };
 
 export type StripMark = {
-  kind: ActivityKind;
+  kind: ActivityKind | "custom";
+  typeId?: string;
+  icon?: EventType["icon"];
   minute: number;
   endMinute: number | null;
+  open?: boolean;
 };
 
 export type StripDay = {
@@ -87,20 +93,28 @@ const EN_WEEKDAYS = [
 ];
 
 function entryStart(entry: DaybookEntry): Date {
-  if (entry.kind === "medicine" || entry.kind === "diaper" || entry.kind === "health") {
-    return new Date(entry.at);
+  if (entry.kind === "sleep" || entry.kind === "breast") {
+    return new Date(entry.startedAt);
   }
-  return new Date(entry.startedAt);
+  if (entry.kind === "custom" && entry.mode === "timer") {
+    return new Date(entry.startedAt);
+  }
+  return new Date(entry.at);
 }
 
 function entryEndMs(entry: DaybookEntry, now: Date): number {
-  if (entry.kind === "sleep" || entry.kind === "breast") {
+  if (
+    entry.kind === "sleep" ||
+    entry.kind === "breast" ||
+    (entry.kind === "custom" && entry.mode === "timer")
+  ) {
     return entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
   }
   return Date.parse(entry.at);
 }
 
 function isOpen(entry: DaybookEntry): boolean {
+  if (entry.kind === "custom") return entry.mode === "timer" && entry.endedAt === null;
   return (entry.kind === "sleep" || entry.kind === "breast") && entry.endedAt === null;
 }
 
@@ -123,6 +137,34 @@ function formatTimeRange(start: Date, end: Date, day: Date, locale: Locale): str
   const endText = formatClock(end);
   if (isSameDay(start, day)) return `${formatClock(start)} - ${endText}`;
   return `${formatDayStamp(start, locale)}, ${formatClock(start)} - ${endText}`;
+}
+
+function customTimerMark(
+  entry: Extract<DaybookEntry, { kind: "custom"; mode: "timer" }>,
+  day: Date,
+  now: Date,
+  eventTypes: EventType[],
+): StripMark | null {
+  const dayStart = startOfDay(day).getTime();
+  const dayEnd = dayStart + 86_400_000;
+  const rawStart = Date.parse(entry.startedAt);
+  const rawEnd = entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
+  if (rawEnd <= dayStart || rawStart >= dayEnd) return null;
+  const startMs = Math.max(rawStart, dayStart);
+  const endMs = Math.min(rawEnd, dayEnd);
+  if (endMs <= startMs) return null;
+  const open =
+    entry.endedAt === null &&
+    now.getTime() >= dayStart &&
+    now.getTime() < dayEnd;
+  return {
+    kind: "custom",
+    typeId: entry.typeId,
+    icon: eventTypes.find((type) => type.id === entry.typeId)?.icon ?? "star",
+    minute: (startMs - dayStart) / 60_000,
+    endMinute: (endMs - dayStart) / 60_000,
+    ...(open ? { open: true } : {}),
+  };
 }
 
 function weekdayLabel(day: Date, locale: Locale): string {
@@ -213,6 +255,7 @@ function buildStripDay(
   entries: DaybookEntry[],
   now: Date,
   locale: Locale,
+  eventTypes: EventType[],
 ): StripDay {
   const day = parseDayKey(key);
   const bars: StripBar[] = [];
@@ -225,6 +268,11 @@ function buildStripDay(
       bars.push(...sleepBarsForDay(entry, day, now));
       continue;
     }
+    if (entry.kind === "custom" && entry.mode === "timer") {
+      const mark = customTimerMark(entry, day, now, eventTypes);
+      if (mark) marks.push(mark);
+      continue;
+    }
     const start = entryStart(entry);
     if (!isSameDay(start, day)) continue;
     const minute = (start.getTime() - dayStart.getTime()) / 60_000;
@@ -234,6 +282,16 @@ function buildStripDay(
         kind: "breast",
         minute,
         endMinute: Math.max(minute, (endMs - dayStart.getTime()) / 60_000),
+      });
+      continue;
+    }
+    if (entry.kind === "custom") {
+      marks.push({
+        kind: "custom",
+        typeId: entry.typeId,
+        icon: eventTypes.find((type) => type.id === entry.typeId)?.icon ?? "star",
+        minute,
+        endMinute: null,
       });
       continue;
     }
@@ -319,7 +377,7 @@ export function todayCounts(
   for (const kind of KIND_ORDER) counts.set(kind, 0);
   for (const entry of entries) {
     const start = entryStart(entry);
-    if (!isSameDay(start, now)) continue;
+    if (!isSameDay(start, now) || entry.kind === "custom") continue;
     counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1);
   }
   return KIND_ORDER.flatMap((kind) => {
@@ -333,16 +391,17 @@ export function homeRows(
   day: Date,
   now: Date,
   locale: Locale,
+  eventTypes: EventType[] = [],
 ): HomeRow[] {
   const visible = entries.filter((entry) => onDay(entry, day, now));
   const openRows = visible
     .filter(isOpen)
     .sort((a, b) => entryStart(b).getTime() - entryStart(a).getTime())
-    .map((entry) => toHomeRow(entry, day, now, locale));
+    .map((entry) => toHomeRow(entry, day, now, locale, eventTypes));
   const completedRows = visible
     .filter((entry) => !isOpen(entry))
     .sort((a, b) => entryStart(b).getTime() - entryStart(a).getTime())
-    .map((entry) => toHomeRow(entry, day, now, locale));
+    .map((entry) => toHomeRow(entry, day, now, locale, eventTypes));
   return [...openRows, ...completedRows];
 }
 
@@ -351,9 +410,10 @@ export function daySummary(
   day: Date,
   now: Date,
   locale: Locale,
+  eventTypes: EventType[] = [],
 ): SummaryLine[] {
   const visible = entries.filter((entry) => onDay(entry, day, now));
-  return KIND_ORDER.flatMap((kind): SummaryLine[] => {
+  const builtIn = KIND_ORDER.flatMap((kind): SummaryLine[] => {
     const ofKind = visible.filter((entry) => entry.kind === kind);
     if (ofKind.length === 0) return [];
     if (kind === "sleep") {
@@ -434,9 +494,47 @@ export function daySummary(
       },
     ];
   });
+  const custom = eventTypes.flatMap((type): SummaryLine[] => {
+    const ofType = visible.filter(
+      (entry) => entry.kind === "custom" && entry.typeId === type.id,
+    );
+    if (ofType.length === 0) return [];
+    if (!type.timed) {
+      return [
+        {
+          kind: "custom",
+          typeId: type.id,
+          count: ofType.length,
+          totalLabel: "",
+          detailLabel: "",
+        },
+      ];
+    }
+    const total = ofType.reduce((sum, entry) => {
+      if (entry.kind !== "custom" || entry.mode !== "timer") return sum;
+      const end = entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
+      return sum + Math.max(0, end - Date.parse(entry.startedAt));
+    }, 0);
+    return [
+      {
+        kind: "custom",
+        typeId: type.id,
+        count: ofType.length,
+        totalLabel: formatSummaryDuration(total),
+        detailLabel: "",
+      },
+    ];
+  });
+  return [...builtIn, ...custom];
 }
 
-function toHomeRow(entry: DaybookEntry, day: Date, now: Date, locale: Locale): HomeRow {
+function toHomeRow(
+  entry: DaybookEntry,
+  day: Date,
+  now: Date,
+  locale: Locale,
+  eventTypes: EventType[],
+): HomeRow {
   const start = entryStart(entry);
   if (entry.kind === "sleep") {
     const end = entry.endedAt ? new Date(entry.endedAt) : now;
@@ -494,13 +592,43 @@ function toHomeRow(entry: DaybookEntry, day: Date, now: Date, locale: Locale): H
       night: false,
     };
   }
+  if (entry.kind === "health") {
+    return {
+      id: entry.id,
+      kind: entry.kind,
+      open: false,
+      timeLabel: formatClock(start),
+      valueLabel: "",
+      nameLabel: entry.title,
+      sun: false,
+      night: false,
+    };
+  }
+  const nameLabel = eventTypes.find((type) => type.id === entry.typeId)?.name ?? "";
+  if (entry.mode === "timer") {
+    const end = entry.endedAt ? new Date(entry.endedAt) : null;
+    return {
+      id: entry.id,
+      kind: "custom",
+      typeId: entry.typeId,
+      open: entry.endedAt === null,
+      timeLabel: end ? formatTimeRange(start, end, day, locale) : formatClock(start),
+      valueLabel: entry.endedAt
+        ? formatDuration(end!.getTime() - start.getTime(), locale)
+        : t(locale, "timer.inProgress"),
+      nameLabel,
+      sun: false,
+      night: false,
+    };
+  }
   return {
     id: entry.id,
-    kind: entry.kind,
+    kind: "custom",
+    typeId: entry.typeId,
     open: false,
     timeLabel: formatClock(start),
-    valueLabel: "",
-    nameLabel: entry.title,
+    valueLabel: entry.note,
+    nameLabel,
     sun: false,
     night: false,
   };
@@ -511,35 +639,35 @@ export function stripDay(
   day: Date,
   now: Date,
   locale: Locale,
+  eventTypes: EventType[] = [],
 ): StripDay {
-  return buildStripDay(dayKey(day), entries, now, locale);
+  return buildStripDay(dayKey(day), entries, now, locale, eventTypes);
 }
 
-export function toggleKindFilter(
-  selected: ActivityKind[],
-  kind: ActivityKind,
-): ActivityKind[] {
+export function kindFilterKey(item: { kind: string; typeId?: string }): string {
+  if (item.kind === "custom" && item.typeId) return `custom:${item.typeId}`;
+  return item.kind;
+}
+
+export function toggleKindFilter(selected: readonly string[], kind: string): string[] {
   if (selected.length === 0) return [kind];
-  if (selected.includes(kind)) return selected.filter((k) => k !== kind);
+  if (selected.includes(kind)) return selected.filter((item) => item !== kind);
   return [...selected, kind];
 }
 
-export function kindFilterActive(
-  selected: ActivityKind[],
-  kind: ActivityKind,
-): boolean {
+export function kindFilterActive(selected: readonly string[], kind: string): boolean {
   return selected.length === 0 || selected.includes(kind);
 }
 
-export function applyKindFilter<T extends { kind: ActivityKind }>(
+export function applyKindFilter<T extends { kind: string; typeId?: string }>(
   items: T[],
-  selected: ActivityKind[],
+  selected: readonly string[],
 ): T[] {
   if (selected.length === 0) return items;
-  return items.filter((item) => selected.includes(item.kind));
+  return items.filter((item) => selected.includes(kindFilterKey(item)));
 }
 
-export function filterStripDay(day: StripDay, selected: ActivityKind[]): StripDay {
+export function filterStripDay(day: StripDay, selected: readonly string[]): StripDay {
   if (selected.length === 0) return day;
   return {
     ...day,
@@ -573,9 +701,10 @@ export function dayBounds(
 export function timelineDays(
   entries: DaybookEntry[],
   now: Date,
-  filter: ActivityKind | "all",
+  filter: string,
   pinnedDay: string | null,
   locale: Locale = "pt",
+  eventTypes: EventType[] = [],
 ): StripDay[] {
   const todayKey = dayKey(now);
   const focusKey =
@@ -585,7 +714,11 @@ export function timelineDays(
   keys.add(focusKey);
   for (const entry of entries) {
     keys.add(dayKey(entryStart(entry)));
-    if (entry.kind === "sleep" || entry.kind === "breast") {
+    if (
+      entry.kind === "sleep" ||
+      entry.kind === "breast" ||
+      (entry.kind === "custom" && entry.mode === "timer")
+    ) {
       const end = entry.endedAt ? new Date(entry.endedAt) : now;
       keys.add(dayKey(end));
     }
@@ -595,7 +728,9 @@ export function timelineDays(
     .sort((a, b) => parseDayKey(b).getTime() - parseDayKey(a).getTime());
   const selected = filter === "all" ? [] : [filter];
   return sortedKeys
-    .map((key) => filterStripDay(buildStripDay(key, entries, now, locale), selected))
+    .map((key) =>
+      filterStripDay(buildStripDay(key, entries, now, locale, eventTypes), selected),
+    )
     .filter(
       (day) =>
         day.key === focusKey || day.bars.length > 0 || day.marks.length > 0,

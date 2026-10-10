@@ -1,5 +1,6 @@
 import { Droplets, Moon, Pill, Sun, Thermometer } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { EVENT_ICON } from "./activity-glyph";
 import type { StripBar, StripDay, StripMark } from "./view";
 
 const STRIP_HOURS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
@@ -139,13 +140,41 @@ export function DayStrip({
           />
         ))}
 
+        {day.marks
+          .filter((mark) => mark.kind === "custom" && mark.endMinute !== null)
+          .map((mark, index) => {
+            const Icon = EVENT_ICON[mark.icon ?? "star"];
+            const length = (mark.endMinute ?? mark.minute) - mark.minute;
+            const edge =
+              mark.minute <= 0 ? " from-edge" : (mark.endMinute ?? 0) >= 1440 ? " to-edge" : "";
+            return (
+              <div
+                key={`${day.key}-custom-span-${index}`}
+                className={`daybook-strip-custom daybook-strip-mark-icon-${mark.icon ?? "star"} absolute bottom-1.5 flex items-center justify-center${
+                  mark.open ? " is-open" : ""
+                }${edge}`}
+                style={{
+                  left: minutePercent(mark.minute),
+                  width: minutePercent(Math.max(length, 0)),
+                  animationDelay: drawDelay(mark.minute),
+                }}
+              >
+                {mark.open || length >= 55 ? <Icon className="size-3.5" aria-hidden="true" /> : null}
+              </div>
+            );
+          })}
+
         {points.map((mark, index) => {
-          const Icon = POINT_ICON[mark.kind];
+          const Icon = mark.kind === "custom" ? EVENT_ICON[mark.icon ?? "star"] : POINT_ICON[mark.kind];
           if (!Icon) return null;
+          const tone =
+            mark.kind === "custom"
+              ? `daybook-strip-mark-icon-${mark.icon ?? "star"}`
+              : `daybook-strip-mark-${mark.kind}`;
           return (
             <div
               key={`${day.key}-mark-${index}`}
-              className={`daybook-strip-mark daybook-strip-mark-${mark.kind} absolute top-1 -translate-x-1/2`}
+              className={`daybook-strip-mark ${tone} absolute top-1 -translate-x-1/2`}
               style={{
                 left: minutePercent(mark.minute),
                 animationDelay: drawDelay(mark.minute),

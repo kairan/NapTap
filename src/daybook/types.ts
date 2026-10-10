@@ -4,6 +4,13 @@ export type ActivityKind = "sleep" | "breast" | "medicine" | "diaper" | "health"
 export type DiaperCondition = "wet" | "dirty" | "both";
 export type DoseUnit = "drops" | "ml";
 
+export const EVENT_ICONS = ["bottle", "bath", "baby", "solids", "star", "spark"] as const;
+export type EventIcon = (typeof EVENT_ICONS)[number];
+
+export function isEventIcon(value: unknown): value is EventIcon {
+  return typeof value === "string" && (EVENT_ICONS as readonly string[]).includes(value);
+}
+
 export type BabyProfile = {
   name: string;
   birthDate: string | null;
@@ -58,15 +65,43 @@ export type HealthEntry = {
   note: string;
 };
 
+export type EventType = {
+  id: string;
+  name: string;
+  icon: EventIcon;
+  timed: boolean;
+};
+
+export type CustomEntry =
+  | {
+      id: string;
+      kind: "custom";
+      mode: "instant";
+      typeId: string;
+      at: string;
+      note: string;
+    }
+  | {
+      id: string;
+      kind: "custom";
+      mode: "timer";
+      typeId: string;
+      startedAt: string;
+      endedAt: string | null;
+      note: string;
+    };
+
 export type DaybookEntry =
   | SleepEntry
   | BreastEntry
   | MedicineEntry
   | DiaperEntry
-  | HealthEntry;
+  | HealthEntry
+  | CustomEntry;
 
 export type DaybookState = {
   locale: Locale;
   baby: BabyProfile;
+  eventTypes: EventType[];
   entries: DaybookEntry[];
 };

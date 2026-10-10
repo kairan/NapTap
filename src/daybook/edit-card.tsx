@@ -1,7 +1,10 @@
 import {
   ArrowLeft,
+  Camera,
   Clock,
   Flag,
+  Image as ImageIcon,
+  ImagePlus,
   MessageSquare,
   Pause,
   Timer,
@@ -106,11 +109,13 @@ export function DeleteConfirm({
   open,
   onKeep,
   onRemove,
+  title,
 }: {
   locale: Locale;
   open: boolean;
   onKeep: () => void;
   onRemove: () => void;
+  title?: string;
 }) {
   if (!open) return null;
   return (
@@ -126,7 +131,7 @@ export function DeleteConfirm({
         className="w-full max-w-[280px] rounded-2xl bg-[#2a2f38] p-5 text-center text-white shadow-xl"
       >
         <h2 id="daybook-delete-title" className="text-lg font-semibold">
-          {t(locale, "delete.title")}
+          {title ?? t(locale, "delete.title")}
         </h2>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button
@@ -367,11 +372,25 @@ export function NotesBlock({
   );
 }
 
-export function SaveButton({ label }: { label: string }) {
+export function AttachmentsRow({ locale }: { locale: Locale }) {
+  return (
+    <div data-inert="true" className="flex items-center gap-3 py-3">
+      <ImageIcon className="size-4 shrink-0 text-white/55" aria-hidden="true" />
+      <span className="text-sm text-white/80">{t(locale, "card.attachments")}</span>
+      <span className="ml-auto flex items-center gap-3 text-white/80">
+        <ImagePlus className="size-5" aria-hidden="true" />
+        <Camera className="size-5" aria-hidden="true" />
+      </span>
+    </div>
+  );
+}
+
+export function SaveButton({ label, disabled = false }: { label: string; disabled?: boolean }) {
   return (
     <button
       type="submit"
-      className="mt-6 w-full rounded-full bg-[#3b8fd4] py-3.5 text-base font-medium text-white"
+      disabled={disabled}
+      className="mt-6 w-full rounded-full bg-[#3b8fd4] py-3.5 text-base font-medium text-white disabled:opacity-40"
     >
       {label}
     </button>

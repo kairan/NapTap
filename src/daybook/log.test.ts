@@ -3,7 +3,9 @@ import { test } from "vitest";
 import { emptyState } from "./storage.ts";
 import {
   activeSide,
+  addEventType,
   createCompletedSleep,
+  createCustomEntry,
   createInstant,
   deleteEntry,
   openBreast,
@@ -11,7 +13,10 @@ import {
   continueSide,
   pauseBreast,
   pauseDurationMs,
+  removeEventType,
   saveBaby,
+  startCustomTimer,
+  stopCustomTimer,
   saveTimed,
   setLocale,
   sideTotals,
@@ -19,6 +24,7 @@ import {
   startSleep,
   stopBreast,
   stopSleep,
+  updateCustomEntry,
   updateInstant,
 } from "./log.ts";
 import type { BreastEntry, MedicineEntry, SleepEntry } from "./types.ts";
@@ -651,4 +657,89 @@ test("setLocale stores English", () => {
 test("setLocale stores Portuguese", () => {
   const state = setLocale({ ...emptyState(), locale: "en" }, "pt");
   assert.equal(state.locale, "pt");
+});
+
+test("addEventType stores a trimmed name and icon", () => {
+  const state = addEventType(emptyState(), { name: "  Banho  ", icon: "bath" });
+  assert.equal(state.eventTypes.length, 1);
+  assert.equal(state.eventTypes[0]?.name, "Banho");
+  assert.equal(state.eventTypes[0]?.icon, "bath");
+  assert.equal(state.eventTypes[0]?.timed, false);
+});
+
+test("addEventType can mark a type as needing a timer", () => {
+  const state = addEventType(emptyState(), { name: "Passeio", icon: "baby", timed: true });
+  assert.equal(state.eventTypes[0]?.timed, true);
+});
+
+test("addEventType rejects a blank name and a duplicate name", () => {
+  const named = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  assert.equal(addEventType(emptyState(), { name: "   ", icon: "bath" }).eventTypes.length, 0);
+  assert.equal(addEventType(named, { name: "banho", icon: "star" }), named);
+});
+
+test("createCustomEntry logs an event for a saved type and rejects an unknown type", () => {
+  const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  const typeId = withType.eventTypes[0]?.id;
+  assert.ok(typeId);
+  const logged = createCustomEntry(
+    withType,
+    { typeId, at: today.toISOString(), note: "  warm  " },
+    today,
+  );
+  const entry = logged.entries[0];
+  assert.equal(entry?.kind, "custom");
+  if (entry?.kind !== "custom") return;
+  assert.equal(entry.typeId, typeId);
+  assert.equal(entry.note, "warm");
+  assert.equal(
+    createCustomEntry(emptyState(), { typeId: "missing", at: today.toISOString(), note: "" }, today)
+      .entries.length,
+    0,
+  );
+});
+
+test("updateCustomEntry changes the note and removeEventType drops the type and its events", () => {
+  const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  const typeId = withType.eventTypes[0]?.id;
+  assert.ok(typeId);
+  const logged = createCustomEntry(
+    withType,
+    { typeId, at: today.toISOString(), note: "" },
+    today,
+  );
+  const id = logged.entries[0]?.id;
+  assert.ok(id);
+  const updated = updateCustomEntry(logged, id, { at: today.toISOString(), note: "done" }, today);
+  const entry = updated.entries[0];
+  assert.equal(entry?.kind, "custom");
+  if (entry?.kind === "custom") assert.equal(entry.note, "done");
+  const removed = removeEventType(updated, typeId);
+  assert.equal(removed.eventTypes.length, 0);
+  assert.equal(removed.entries.length, 0);
+});
+
+test("startCustomTimer opens one running entry and stopCustomTimer ends it", () => {
+  const withType = addEventType(emptyState(), { name: "Passeio", icon: "baby", timed: true });
+  const typeId = withType.eventTypes[0]?.id;
+  assert.ok(typeId);
+  const started = startCustomTimer(withType, typeId, today);
+  assert.equal(startCustomTimer(started, typeId, today), started);
+  const entry = started.entries[0];
+  assert.equal(entry?.kind, "custom");
+  if (entry?.kind !== "custom" || entry.mode !== "timer") return;
+  assert.equal(entry.endedAt, null);
+  const later = new Date(today.getTime() + 60_000);
+  const stopped = stopCustomTimer(started, entry.id, later);
+  const done = stopped.entries[0];
+  if (done?.kind !== "custom" || done.mode !== "timer") {
+    assert.fail("expected a timer entry");
+  }
+  assert.equal(done.endedAt, later.toISOString());
+  assert.equal(
+    createCustomEntry(withType, { typeId, at: today.toISOString(), note: "" }, today).entries.length,
+    0,
+  );
+  const empty = emptyState();
+  assert.equal(startCustomTimer(empty, typeId, today), empty);
 });

@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock,
   Moon,
+  Plus,
   Sun,
   User,
 } from "lucide-react";
@@ -17,7 +18,7 @@ import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
 import { t } from "./i18n.ts";
 import { HomeTimerStopButton } from "./home-timer-stop.tsx";
-import type { ActivityKind, Locale } from "./types.ts";
+import type { ActivityKind, EventType, Locale } from "./types.ts";
 import {
   ageLine,
   applyKindFilter,
@@ -28,11 +29,13 @@ import {
   filterStripDay,
   homeRows,
   kindFilterActive,
+  kindFilterKey,
   parseDayKey,
   predictionCopy,
   shiftDay,
   stripDay,
   toggleKindFilter,
+  type SummaryLine,
 } from "./view.ts";
 import { useDaybook } from "./store.tsx";
 
@@ -44,12 +47,33 @@ const CIRCLE_KINDS: ActivityKind[] = [
   "health",
 ];
 
-function kindFilterLabel(locale: Locale, kind: ActivityKind) {
-  if (kind === "sleep") return t(locale, "sleep.title");
-  if (kind === "breast") return t(locale, "breast.title");
-  if (kind === "medicine") return t(locale, "medicine.title");
-  if (kind === "diaper") return t(locale, "diaper.title");
+function kindFilterLabel(locale: Locale, line: SummaryLine, eventTypes: EventType[]) {
+  if (line.kind === "custom") {
+    return eventTypes.find((type) => type.id === line.typeId)?.name ?? t(locale, "eventType.title");
+  }
+  if (line.kind === "sleep") return t(locale, "sleep.title");
+  if (line.kind === "breast") return t(locale, "breast.title");
+  if (line.kind === "medicine") return t(locale, "medicine.title");
+  if (line.kind === "diaper") return t(locale, "diaper.title");
   return t(locale, "health.title");
+}
+
+function RowGlyph({
+  kind,
+  typeId,
+  eventTypes,
+  size,
+}: {
+  kind: ActivityKind | "custom";
+  typeId?: string;
+  eventTypes: EventType[];
+  size: "circle" | "row";
+}) {
+  if (kind === "custom") {
+    const icon = eventTypes.find((type) => type.id === typeId)?.icon ?? "star";
+    return <ActivityGlyph kind="custom" icon={icon} size={size} />;
+  }
+  return <ActivityGlyph kind={kind} size={size} />;
 }
 
 export function HomeScreen({
@@ -59,6 +83,8 @@ export function HomeScreen({
   onStopBreast,
   onAvatar,
   onEditBirth,
+  onAddType,
+  onOpenCustom,
 }: {
   onOpen: (kind: ActivityKind) => void;
   onEdit: (id: string) => void;
@@ -66,15 +92,17 @@ export function HomeScreen({
   onStopBreast: (id: string) => void;
   onAvatar: () => void;
   onEditBirth: () => void;
+  onAddType?: () => void;
+  onOpenCustom?: (typeId: string) => void;
 }) {
   const { store, now } = useDaybook();
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const [kindFilter, setKindFilter] = useState<ActivityKind[]>([]);
+  const [kindFilter, setKindFilter] = useState<string[]>([]);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const locale = store.locale;
   const nowDate = new Date(now);
-  const { baby, entries } = store;
+  const { baby, entries, eventTypes } = store;
   const bounds = dayBounds(entries, nowDate);
   const activeKey = focusKey ?? bounds.last;
   const focusDate = parseDayKey(activeKey);
@@ -84,13 +112,13 @@ export function HomeScreen({
   const age = ageLine(baby, focusDate, locale);
   const emptyAge = age === t(locale, "age.setBirthDate");
   const prediction = predictionCopy(locale);
-  const summary = daySummary(entries, focusDate, nowDate, locale);
+  const summary = daySummary(entries, focusDate, nowDate, locale, eventTypes);
   const rows = applyKindFilter(
-    homeRows(entries, focusDate, nowDate, locale),
+    homeRows(entries, focusDate, nowDate, locale, eventTypes),
     kindFilter,
   );
   const strip = filterStripDay(
-    stripDay(entries, focusDate, nowDate, locale),
+    stripDay(entries, focusDate, nowDate, locale, eventTypes),
     kindFilter,
   );
   const nowMinute =
@@ -157,14 +185,14 @@ export function HomeScreen({
       </header>
 
       <div className="flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-4">
-        <div className="flex justify-between gap-2">
+        <div className="flex items-start justify-between gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {CIRCLE_KINDS.map((kind) => {
             const label = circleLabel(entries, kind, nowDate, locale);
             return (
               <button
                 key={kind}
                 type="button"
-                className="flex flex-col items-center gap-1 transition-transform duration-150 active:scale-95"
+                className="flex shrink-0 flex-col items-center gap-1 transition-transform duration-150 active:scale-95"
                 onClick={() => onOpen(kind)}
               >
                 <ActivityGlyph kind={kind} size="circle" />
@@ -176,6 +204,36 @@ export function HomeScreen({
               </button>
             );
           })}
+          {eventTypes.map((type) => (
+            <button
+              key={type.id}
+              type="button"
+              data-action="open-event-type"
+              data-type-id={type.id}
+              aria-label={type.name}
+              className="flex shrink-0 flex-col items-center gap-1 transition-transform duration-150 active:scale-95"
+              onClick={() => onOpenCustom?.(type.id)}
+            >
+              <ActivityGlyph kind="custom" icon={type.icon} size="circle" />
+              <span className="max-w-[4.5rem] truncate text-center text-[10px] text-muted-foreground">
+                {type.name}
+              </span>
+            </button>
+          ))}
+          <button
+            type="button"
+            data-action="add-event-type"
+            aria-label={t(locale, "eventType.title")}
+            className="flex shrink-0 flex-col items-center gap-1 text-muted-foreground transition-transform duration-150 active:scale-95"
+            onClick={() => onAddType?.()}
+          >
+            <span className="flex size-10 items-center justify-center rounded-full border border-dashed border-current">
+              <Plus className="size-4" aria-hidden="true" />
+            </span>
+            <span className="max-w-[4.5rem] truncate text-center text-[10px]">
+              {t(locale, "eventType.add")}
+            </span>
+          </button>
         </div>
 
         <div className="flex items-center gap-1">
@@ -247,24 +305,30 @@ export function HomeScreen({
             <div className="flex items-center gap-2 px-3 py-2">
               <div className="flex min-w-0 items-center gap-2">
                 {summary.map((line) => {
-                  const active = kindFilterActive(kindFilter, line.kind);
+                  const key = kindFilterKey(line);
+                  const active = kindFilterActive(kindFilter, key);
                   return (
                     <button
-                      key={line.kind}
+                      key={key}
                       type="button"
                       data-action="filter-kind"
-                      data-kind={line.kind}
+                      data-kind={key}
                       data-filter-place="header"
                       aria-pressed={active}
-                      aria-label={kindFilterLabel(locale, line.kind)}
+                      aria-label={kindFilterLabel(locale, line, eventTypes)}
                       className={`flex shrink-0 items-center gap-1 outline-none ${
                         active ? "" : "opacity-40"
                       }`}
                       onClick={() =>
-                        setKindFilter((current) => toggleKindFilter(current, line.kind))
+                        setKindFilter((current) => toggleKindFilter(current, key))
                       }
                     >
-                      <ActivityGlyph kind={line.kind} size="row" />
+                      <RowGlyph
+                        kind={line.kind}
+                        typeId={line.typeId}
+                        eventTypes={eventTypes}
+                        size="row"
+                      />
                       <span className="tabular-nums text-sm">{line.count}</span>
                     </button>
                   );
@@ -296,23 +360,29 @@ export function HomeScreen({
                 className="flex min-h-0 flex-col overflow-hidden"
               >
                 {summary.map((line) => {
-                  const active = kindFilterActive(kindFilter, line.kind);
+                  const key = kindFilterKey(line);
+                  const active = kindFilterActive(kindFilter, key);
                   return (
-                    <li key={line.kind}>
+                    <li key={key}>
                       <button
                         type="button"
                         data-action="filter-kind"
-                        data-kind={line.kind}
+                        data-kind={key}
                         aria-pressed={active}
-                        aria-label={kindFilterLabel(locale, line.kind)}
+                        aria-label={kindFilterLabel(locale, line, eventTypes)}
                         className={`flex w-full items-center gap-3 px-3 py-2 text-sm text-left ${
                           active ? "" : "opacity-40"
                         }`}
                         onClick={() =>
-                          setKindFilter((current) => toggleKindFilter(current, line.kind))
+                          setKindFilter((current) => toggleKindFilter(current, key))
                         }
                       >
-                        <ActivityGlyph kind={line.kind} size="row" />
+                        <RowGlyph
+                          kind={line.kind}
+                          typeId={line.typeId}
+                          eventTypes={eventTypes}
+                          size="row"
+                        />
                         <span className="tabular-nums">{line.count}</span>
                         {line.totalLabel ? <span>{line.totalLabel}</span> : null}
                         {line.detailLabel ? (
@@ -339,7 +409,12 @@ export function HomeScreen({
           {rows.map((row, index) => {
             const body = (
               <>
-                <ActivityGlyph kind={row.kind} size="row" />
+                <RowGlyph
+                  kind={row.kind}
+                  typeId={row.typeId}
+                  eventTypes={eventTypes}
+                  size="row"
+                />
                 <div className="min-w-0 flex-1">
                   {row.nameLabel ? (
                     <p className="truncate text-sm font-medium">{row.nameLabel}</p>
@@ -355,7 +430,10 @@ export function HomeScreen({
                   </div>
                   {row.valueLabel ? (
                     <div className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-                      {row.kind === "sleep" || row.kind === "breast" ? (
+                      {row.kind === "sleep" ||
+                      row.kind === "breast" ||
+                      (row.kind === "custom" &&
+                        eventTypes.some((type) => type.id === row.typeId && type.timed)) ? (
                         <Clock className="size-3.5 shrink-0" aria-hidden="true" />
                       ) : null}
                       <span>{row.valueLabel}</span>
