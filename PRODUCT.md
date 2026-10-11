@@ -1,0 +1,67 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+One parent for now, one baby for now, on this phone. The parent checks the day and logs the next thing with one hand, at any hour, including the middle of the night.
+
+## Product Purpose
+
+Daybook is the baby-care log at `/` on NapTap. It keeps sleep, feeds, medicine, diapers, health, and parent-defined event types on the device. Success means the parent can see the day and the current state, record the next care action, and trust that a failed save left the log unchanged.
+
+## Positioning
+
+The history lives on this phone. There is no account and no cloud copy. A failed write does not change what is already saved.
+
+## Operating Context
+
+The parent uses a phone, often with one hand, in ordinary daylight and in a dark room. The app is Portuguese (pt-PT) by default and English in full, including breast sides (E/D and L/R). Corrections, notes, and back-dating stay in the full-screen loggers. Many days at once stay on Timeline. The Isaac sample day in `design/explore/` is demonstration data for mocks and tests, not the parent's log.
+
+## Capabilities and Constraints
+
+Confirmed on `main` today, and kept by the redesign:
+
+- Built-in activities: sleep, breastfeeding by side, medicine, diaper, health.
+- Up to twelve custom event types (instant or timer).
+- Daybook saves under `naptap.daybook.v1`. Legacy NapTap at `/legacy` saves under `naptap.v1`. Daybook does not write that key.
+- Memory changes only after the local write succeeds.
+- No predicted clock time and no countdown.
+
+Confirmed for the redesign on 11 October 2026:
+
+- Início shows a typical wake-window hint: elapsed time awake against a band for the baby's age. The hint never states a clock time. Until the real ranges arrive, the band is the legacy typical duration plus or minus 15 minutes. That width is temporary.
+- The night sky is on only while a sleep is open. There is no manual light/dark control.
+- Timeline stays as the multi-day screen after the Dia tab exists.
+
+Undecided, and out of this redesign: a second baby, a second parent, accounts, and sync.
+
+## Brand Commitments
+
+The product name is NapTap. The app at `/` is Daybook.
+
+Voice is plain pt-PT and plain English. New labels ship in both.
+
+Binding direction, chosen 11 October 2026: new screens share the Sky system in `design/explore/index.html?variant=E`. Início is that home. Dia uses the day-journal layout in `?variant=B` on the same system. The paper-board home is not the direction.
+
+## Evidence on Hand
+
+- `docs/prd/daybook-as-built.md` and `GLOSSARY.md` record the app on `main`.
+- `design/explore/` holds the Sky and Day journal mocks. They are not wired into the Next.js app.
+- There are no usage numbers, testimonials, or support records in the repo. Do not invent them.
+
+## Product Principles
+
+- Check the day and log the next thing, one-handed, at any hour.
+- The phone's log is the product. A failed save changes nothing.
+- Guidance is a typical range for the baby's age, never a predicted clock time.
+- One parent and one baby until that decision changes.
+- Portuguese and English stay complete together.
+
+## Accessibility & Inclusion
+
+Targets are large enough for one thumb. Text on the night sky stays readable. A formal standard beyond that was not set.

@@ -166,4 +166,37 @@ test("day navigation labels match Portuguese and English", () => {
   assert.equal(t("en", "day.goToday"), "Go to today");
   assert.equal(t("pt", "day.strip"), "Dia");
   assert.equal(t("en", "day.strip"), "Day");
+  assert.equal(t("pt", "day.seeAll"), "Ver o dia todo");
+  assert.equal(t("en", "day.seeAll"), "See the whole day");
+});
+
+test("sky undo and quick-form labels match Portuguese and English", () => {
+  assert.equal(t("pt", "notice.logged"), "Registado");
+  assert.equal(t("en", "notice.logged"), "Logged");
+  assert.equal(t("pt", "notice.undo"), "Desfazer");
+  assert.equal(t("en", "notice.undo"), "Undo");
+  assert.equal(t("pt", "action.fullForm"), "Formulário");
+  assert.equal(t("en", "action.fullForm"), "Form");
+  assert.equal(t("pt", "stats.average"), "média");
+  assert.equal(t("en", "stats.average"), "average");
+});
+
+test("sky live state and action labels match Portuguese and English", () => {
+  assert.equal(t("pt", "state.awake"), "Acordado");
+  assert.equal(t("en", "state.awake"), "Awake");
+  assert.equal(t("pt", "hint.typical"), "típico");
+  assert.equal(t("en", "hint.typical"), "typical");
+  assert.equal(t("pt", "action.sleep"), "Dormir");
+  assert.equal(t("en", "action.sleep"), "Sleep");
+  assert.equal(t("pt", "action.woke"), "Acordou");
+  assert.equal(t("en", "action.woke"), "Woke up");
+});
+
+test("journal labels match Portuguese and English", () => {
+  assert.equal(t("pt", "journal.nap"), "Soneca");
+  assert.equal(t("en", "journal.nap"), "Nap");
+  assert.equal(t("pt", "journal.night"), "Noite");
+  assert.equal(t("en", "journal.night"), "Night");
+  assert.equal(t("pt", "journal.awakeFor"), "acordado há");
+  assert.equal(t("en", "journal.awakeFor"), "awake for");
 });

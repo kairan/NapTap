@@ -226,6 +226,15 @@ Going back from a logger with edits shows "Alterações por guardar" with two bu
 | Saving fails (storage full, private mode, and so on) | "Não foi possível guardar neste telemóvel." The change is **not** applied on screen. A failed **entry** delete or **event type** remove also leaves the confirm dialog open. The notice stays until a later write succeeds. A command that changes nothing does not clear it |
 | The legacy log has data and Daybook is still empty | A banner: "Este telemóvel ainda tem o registo NapTap antigo…", with "Abrir NapTap antigo" and "Fechar". Closing it is remembered |
 
+### 2.11 Sky (`/sky`)
+
+Experimental Daybook shell (default tab **Dia**). Bottom navigation: **Início**, **Dia**, **Linha de tempo**, **Estatísticas**, **Conta**.
+
+- **Início** one-tap writes sleep start/stop, breast side, end feed, diaper condition, and repeat medicine (same name, amount, and unit as the latest dose at or before now). A five-second **Desfazer** bar appears after a successful one-tap except when medicine has no prior dose (the medicine logger opens instead). Failed saves show the existing save-failed notice and change nothing.
+- **Formulário** on sleep, breast, diaper, and medicine, plus health, custom types, and **Novo**, open loggers only (no entry until the parent saves).
+- **Estatísticas** shows a seven-day sleep chart (feeds and diapers as marks), per-day sleep totals, and average sleep when any day has sleep.
+- **Home** at `/` is unchanged: activity circles still create nothing until **Iniciar** or **Guardar**.
+
 ### 2.10 Language
 
 - **Every visible string comes from one catalog with pt and en versions.** That covers navigation, timer verbs, notices, the past-sleep error, the delete and discard dialogs, the timeline clear control, the development sample-day button and its confirm, side names and letters, units, form labels, dates, and weekdays. The catalog still has unused keys for Statistics, Development, Group, and Attachments.

@@ -1,0 +1,422 @@
+"use client";
+
+import { useState } from "react";
+import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
+import { ActivityGlyph } from "./activity-glyph";
+import { babyInitial } from "./baby-initial.ts";
+import { dayJournal } from "./journal-layout.ts";
+import { t } from "./i18n.ts";
+import type { JournalEventKind, JournalEventRow } from "./journal-layout.ts";
+import type { LoggerTarget } from "./sky-logger.ts";
+import { nowState } from "./now-state.ts";
+import type { QuickAction } from "./quick-log.ts";
+import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
+import { useDaybook } from "./store.tsx";
+import type { ActivityKind, EventIcon, Locale } from "./types.ts";
+import type { EventType } from "./types.ts";
+import { ageLine, dateLine, parseDayKey } from "./view.ts";
+
+const HOUR_PX = 44;
+
+const PT_WEEKDAY = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const EN_WEEKDAY = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+type DiaScreenProps = {
+  day: Date;
+  onEdit: (id: string) => void;
+  onOpenLogger: (target: LoggerTarget) => void;
+  onAvatar: () => void;
+  onSelectDay: (key: string) => void;
+  onQuickLog: (action: QuickAction) => void;
+};
+
+function y(minute: number): number {
+  return (minute / 60) * HOUR_PX;
+}
+
+function placeEvents(rows: readonly JournalEventRow[]) {
+  const placed: { row: JournalEventRow; pin: number; top: number }[] = [];
+  let lastBottom = -Infinity;
+  for (const row of [...rows].sort((a, b) => a.minute - b.minute)) {
+    const pin = y(row.minute);
+    const top = Math.max(pin - 14, lastBottom + 4);
+    lastBottom = top + 28;
+    placed.push({ row, pin, top });
+  }
+  return placed;
+}
+
+function eventTitle(
+  kind: JournalEventKind,
+  typeId: string | undefined,
+  locale: Locale,
+  eventTypes: readonly EventType[],
+): string {
+  if (kind === "breast") return t(locale, "breast.title");
+  if (kind === "diaper") return t(locale, "diaper.title");
+  if (kind === "medicine") return t(locale, "medicine.title");
+  if (kind === "health") return t(locale, "health.title");
+  const custom = eventTypes.find((item) => item.id === typeId);
+  return custom?.name ?? t(locale, "eventType.add");
+}
+
+function journalTitle(day: Date, now: Date, locale: Locale): { title: string; today: boolean } {
+  const line = dateLine(day, now, locale);
+  const todayLabel = t(locale, "date.today");
+  if (isSameDay(day, now) && line.startsWith(`${todayLabel},`)) {
+    return { title: line.slice(todayLabel.length + 1).trim(), today: true };
+  }
+  return { title: line, today: false };
+}
+
+export function DiaScreen({
+  day,
+  onEdit,
+  onOpenLogger,
+  onAvatar,
+  onSelectDay,
+  onQuickLog,
+}: DiaScreenProps) {
+  const { store, now } = useDaybook();
+  const locale = store.locale;
+  const nowDate = new Date(now);
+  const journal = dayJournal(store.entries, day, nowDate);
+  const state = nowState(store.entries, nowDate);
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const activeKey = dayKey(day);
+  const weekday = locale === "pt" ? PT_WEEKDAY : EN_WEEKDAY;
+  const maxWeekSleep = Math.max(...journal.week.map((item) => item.sleepMs), 0);
+  const initial = babyInitial(store.baby.name);
+  const dayStart = startOfDay(day);
+  const trackHeight = y(1440);
+  const heading = journalTitle(day, nowDate, locale);
+  const trimmedName = store.baby.name.trim();
+
+  function sleepBlockLabel(label: "soneca" | "noite"): string {
+    return label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night");
+  }
+
+  function sleepAriaName(block: (typeof journal.sleepBlocks)[number]): string {
+    const label = sleepBlockLabel(block.label);
+    const start = new Date(dayStart.getTime() + block.startMinute * 60_000);
+    if (block.open) {
+      return `${label}, ${formatClock(start)}, ${t(locale, "timer.inProgress")}`;
+    }
+    const end = new Date(dayStart.getTime() + block.endMinute * 60_000);
+    return `${label}, ${formatClock(start)} – ${formatClock(end)}`;
+  }
+
+  function openKind(kind: ActivityKind) {
+    onOpenLogger({ kind, editId: null });
+    setChooserOpen(false);
+  }
+
+  const placedEvents = placeEvents(journal.eventRows);
+
+  const live =
+    state.kind === "sleeping" || state.kind === "feeding"
+      ? {
+          kind: state.kind,
+          elapsed: formatDuration(state.elapsedMs, locale),
+          since: formatClock(new Date(state.since)),
+          label: t(locale, state.kind === "feeding" ? "action.end" : "action.woke"),
+          action:
+            state.kind === "feeding"
+              ? ({ type: "end-feed" } as const)
+              : ({ type: "stop-sleep" } as const),
+          title: state.kind === "feeding" ? t(locale, "state.feeding") : t(locale, "state.sleeping"),
+        }
+      : null;
+
+  return (
+    <div className={`sky-journal${chooserOpen ? " is-open-sheet" : ""}`}>
+      <header className="sky-b-head">
+        <div className="sky-b-meta">
+          <small>
+            {[trimmedName, ageLine(store.baby, nowDate, locale)].filter(Boolean).join(" · ")}
+          </small>
+          <button
+            type="button"
+            className="sky-b-av"
+            aria-label={trimmedName || t(locale, "nav.account")}
+            onClick={onAvatar}
+          >
+            {initial ?? "·"}
+          </button>
+        </div>
+        <h1>
+          {heading.title}
+          {heading.today ? <span className="sky-b-today">{t(locale, "date.today")}</span> : null}
+        </h1>
+      </header>
+
+      <div className="sky-b-week" role="group" aria-label={t(locale, "day.strip")}>
+        {journal.week.map((weekDay) => {
+          const d = parseDayKey(weekDay.key);
+          const pressed = weekDay.key === activeKey;
+          const bar =
+            maxWeekSleep > 0 ? Math.min(72, Math.round((weekDay.sleepMs / maxWeekSleep) * 72)) : 0;
+          return (
+            <button
+              key={weekDay.key}
+              type="button"
+              aria-pressed={pressed}
+              className={pressed ? "sky-b-day is-on" : "sky-b-day"}
+              onClick={() => onSelectDay(weekDay.key)}
+            >
+              <small>{weekday[d.getDay()]}</small>
+              <b>{d.getDate()}</b>
+              {weekDay.sleepMs > 0 ? <i style={{ width: `${bar}%` }} aria-hidden="true" /> : null}
+            </button>
+          );
+        })}
+      </div>
+
+      <section className="sky-sum">
+        <div className="sky-k-sleep">
+          <b>{formatSummaryDuration(journal.totals.sleepMs)}</b>
+          <span>
+            <i className="sky-dot" aria-hidden="true" />
+            {journal.totals.sleepCount} {t(locale, "sleep.title")}
+          </span>
+        </div>
+        <div className="sky-k-breast">
+          <b>{journal.totals.feedCount}</b>
+          <span>
+            <i className="sky-dot" aria-hidden="true" />
+            {formatSummaryDuration(journal.totals.feedMs)}
+          </span>
+        </div>
+        <div className="sky-k-diaper">
+          <b>{journal.totals.diaperCount}</b>
+          <span>
+            <i className="sky-dot" aria-hidden="true" />
+            {t(locale, "diaper.title")}
+          </span>
+        </div>
+      </section>
+
+      {live ? (
+        <div className={`sky-live ${live.kind === "feeding" ? "sky-k-breast" : "sky-k-sleep"}`}>
+          <span className="sky-live-ic">
+            <ActivityGlyph kind={live.kind === "feeding" ? "breast" : "sleep"} size="row" />
+          </span>
+          <div className="sky-live-copy">
+            <b>
+              {live.title} · {live.elapsed}
+            </b>
+            <small>
+              {t(locale, "state.since")} {live.since}
+            </small>
+          </div>
+          <button type="button" onClick={() => onQuickLog(live.action)}>
+            {live.label}
+          </button>
+        </div>
+      ) : null}
+
+      <div className="sky-tl">
+        <div className="sky-canvas" style={{ height: trackHeight }} data-testid="sky-track">
+          {Array.from({ length: 25 }, (_, hour) => (
+            <div key={hour}>
+              <div className="sky-hour" style={{ top: y(hour * 60) }}>
+                {String(hour).padStart(2, "0")}
+              </div>
+              <div className="sky-rule" style={{ top: y(hour * 60) }} />
+            </div>
+          ))}
+          <div className="sky-axis" />
+          {journal.now ? (
+            <div
+              className="sky-future"
+              style={{
+                top: y(journal.now.minute),
+                height: Math.max(0, trackHeight - y(journal.now.minute)),
+              }}
+            />
+          ) : null}
+
+          {journal.awakeGaps.map((gap, index) => {
+            const gapMs = (gap.endMinute - gap.startMinute) * 60_000;
+            const top = y(gap.startMinute) + 4;
+            const height = Math.max(18, y(gap.endMinute) - top - 4);
+            return (
+              <div
+                key={`gap-${index}`}
+                className={gap.toNow ? "sky-wake is-live" : "sky-wake"}
+                style={{ top, height }}
+                data-gap-tonow={gap.toNow ? "true" : "false"}
+              >
+                {gap.toNow ? (
+                  <span>
+                    {t(locale, "journal.awakeFor")}
+                    <b>{formatSummaryDuration(gapMs)}</b>
+                  </span>
+                ) : (
+                  <b>{formatSummaryDuration(gapMs)}</b>
+                )}
+              </div>
+            );
+          })}
+
+          {journal.sleepBlocks.map((block) => {
+            const top = y(block.startMinute);
+            const height = Math.max(16, y(block.endMinute) - top);
+            const start = new Date(dayStart.getTime() + block.startMinute * 60_000);
+            const end = new Date(dayStart.getTime() + block.endMinute * 60_000);
+            const spanMs = (block.endMinute - block.startMinute) * 60_000;
+            const short = height < 40;
+            return (
+              <button
+                key={block.id}
+                type="button"
+                data-entry-id={block.id}
+                className={[
+                  "sky-sleep",
+                  "sky-k-sleep",
+                  block.open ? "is-open" : "",
+                  block.startMinute === 0 ? "is-edge" : "",
+                  short ? "is-short" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                style={{ top, height }}
+                aria-label={sleepAriaName(block)}
+                onClick={() => onEdit(block.id)}
+              >
+                <b>
+                  {sleepBlockLabel(block.label)}
+                  {spanMs > 0 ? ` · ${formatSummaryDuration(spanMs)}` : ""}
+                </b>
+                {block.open ? (
+                  <span>{t(locale, "timer.inProgress")}</span>
+                ) : short ? null : (
+                  <span>
+                    {formatClock(start)} – {formatClock(end)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
+          {placedEvents.map(({ row, pin, top }) => {
+            const at = new Date(dayStart.getTime() + row.minute * 60_000);
+            const icon: EventIcon =
+              row.kind === "custom"
+                ? (store.eventTypes.find((type) => type.id === row.typeId)?.icon ?? "star")
+                : "star";
+            return (
+              <div key={row.id}>
+                <span
+                  className={`sky-pin sky-k-${row.kind}`}
+                  style={{ top: pin }}
+                  aria-hidden="true"
+                />
+                <button
+                  type="button"
+                  data-entry-id={row.id}
+                  className={`sky-ev sky-k-${row.kind}${row.open ? " is-open" : ""}`}
+                  style={{ top }}
+                  onClick={() => onEdit(row.id)}
+                >
+                  <time>{formatClock(at)}</time>
+                  <span className="sky-ev-ic">
+                    {row.kind === "custom" ? (
+                      <ActivityGlyph kind="custom" icon={icon} size="row" />
+                    ) : (
+                      <ActivityGlyph kind={row.kind} size="row" />
+                    )}
+                  </span>
+                  <span className="sky-ev-txt">
+                    {eventTitle(row.kind, row.typeId, locale, store.eventTypes)}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+
+          {journal.now ? (
+            <div className="sky-now" style={{ top: y(journal.now.minute) }} aria-hidden="true">
+              <span>{formatClock(nowDate)}</span>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="sky-fab"
+        aria-label={t(locale, "journal.add")}
+        aria-expanded={chooserOpen}
+        onClick={() => setChooserOpen((open) => !open)}
+      >
+        <svg viewBox="0 0 24 24" className="sky-fab-icon" aria-hidden="true">
+          <path
+            d="M12 5v14M5 12h14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+
+      {chooserOpen ? (
+        <>
+          <div className="sky-sheet-bg" onClick={() => setChooserOpen(false)} />
+          <div className="sky-sheet" role="menu">
+            <div className="sky-grab" />
+            <h2>{t(locale, "journal.add")}</h2>
+            <div className="sky-qgrid">
+              {(["sleep", "breast", "diaper", "medicine", "health"] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  role="menuitem"
+                  className={`sky-qcard sky-k-${kind}`}
+                  onClick={() => openKind(kind)}
+                >
+                  <span className="sky-qcard-ic">
+                    <ActivityGlyph kind={kind} size="row" />
+                  </span>
+                  <span>{t(locale, `${kind}.title` as "sleep.title")}</span>
+                </button>
+              ))}
+              {store.eventTypes.map((type) => (
+                <button
+                  key={type.id}
+                  type="button"
+                  role="menuitem"
+                  className="sky-qcard sky-k-custom"
+                  onClick={() => {
+                    onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
+                    setChooserOpen(false);
+                  }}
+                >
+                  <span className="sky-qcard-ic">
+                    <ActivityGlyph kind="custom" icon={type.icon} size="row" />
+                  </span>
+                  <span>{type.name}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                role="menuitem"
+                className="sky-qcard sky-k-custom"
+                onClick={() => {
+                  onOpenLogger({ kind: "new-type" });
+                  setChooserOpen(false);
+                }}
+              >
+                <span className="sky-qcard-ic">
+                  <ActivityGlyph kind="custom" icon="star" size="row" />
+                </span>
+                <span>{t(locale, "eventType.add")}</span>
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}

@@ -12,6 +12,7 @@ The baby-care log at `/` on NapTap: one phone, no account, Portuguese or English
 | **Account** | Language choice (Portuguese or English). In development builds only, a control can load a sample day. Baby details are edited via the header or age line. |
 | **Baby dialog** | Name and birth date, from the header avatar or “set birth date” on Home. |
 | **Logger** | Full-screen sheet to log or edit a built-in activity, a custom type, or define a **new event type** (name, icon, timer or instant). Saving a new type closes the sheet. |
+| **Sky** | Redesign at `/sky`: bottom navigation Início, Dia, Linha de tempo, Estatísticas, Conta (default tab Dia). **Início** one-tap logs sleep start/stop, breast side, end feed, diaper condition, and repeat medicine, with **Desfazer** undo. Health, custom types, and **Formulário** controls still open the logger only. **Home** at `/` is unchanged (circles open loggers without creating entries until Iniciar or Guardar). |
 
 ## Home layout
 

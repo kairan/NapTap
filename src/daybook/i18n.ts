@@ -22,6 +22,10 @@ export type MessageKey =
   | "notice.legacyHint"
   | "notice.legacyOpen"
   | "notice.legacyDismiss"
+  | "notice.logged"
+  | "notice.undo"
+  | "stats.average"
+  | "action.fullForm"
   | "age.label"
   | "age.weekAbbrev"
   | "age.setBirthDate"
@@ -88,7 +92,23 @@ export type MessageKey =
   | "eventType.icon.baby"
   | "eventType.icon.solids"
   | "eventType.icon.star"
-  | "eventType.icon.spark";
+  | "eventType.icon.spark"
+  | "journal.nap"
+  | "journal.night"
+  | "journal.awakeFor"
+  | "journal.add"
+  | "hint.typical"
+  | "day.seeAll"
+  | "breast.next"
+  | "state.awake"
+  | "state.sleeping"
+  | "state.feeding"
+  | "state.since"
+  | "state.neutral"
+  | "state.lastFeed"
+  | "action.sleep"
+  | "action.woke"
+  | "action.end";
 
 const PT: Record<MessageKey, string> = {
   "nav.home": "Início",
@@ -114,6 +134,10 @@ const PT: Record<MessageKey, string> = {
     "Este telemóvel ainda tem o registo NapTap antigo. O Daybook guarda um registo separado.",
   "notice.legacyOpen": "Abrir NapTap antigo",
   "notice.legacyDismiss": "Fechar",
+  "notice.logged": "Registado",
+  "notice.undo": "Desfazer",
+  "stats.average": "média",
+  "action.fullForm": "Formulário",
   "age.label": "Idade",
   "age.weekAbbrev": "Sem.",
   "age.setBirthDate": "Definir nascimento",
@@ -182,6 +206,22 @@ const PT: Record<MessageKey, string> = {
   "eventType.icon.solids": "Sólidos",
   "eventType.icon.star": "Estrela",
   "eventType.icon.spark": "Brilho",
+  "journal.nap": "Soneca",
+  "journal.night": "Noite",
+  "journal.awakeFor": "acordado há",
+  "journal.add": "Registar",
+  "hint.typical": "típico",
+  "day.seeAll": "Ver o dia todo",
+  "breast.next": "próximo",
+  "state.awake": "Acordado",
+  "state.sleeping": "A dormir",
+  "state.feeding": "A mamar",
+  "state.since": "desde as",
+  "state.neutral": "Sem sono registado",
+  "state.lastFeed": "última mamada há",
+  "action.sleep": "Dormir",
+  "action.woke": "Acordou",
+  "action.end": "Terminar",
 };
 
 const EN: Record<MessageKey, string> = {
@@ -208,6 +248,10 @@ const EN: Record<MessageKey, string> = {
     "This phone still has your previous NapTap log. Daybook keeps a separate log.",
   "notice.legacyOpen": "Open legacy NapTap",
   "notice.legacyDismiss": "Dismiss",
+  "notice.logged": "Logged",
+  "notice.undo": "Undo",
+  "stats.average": "average",
+  "action.fullForm": "Form",
   "age.label": "Age",
   "age.weekAbbrev": "Wk.",
   "age.setBirthDate": "Set birth date",
@@ -276,6 +320,22 @@ const EN: Record<MessageKey, string> = {
   "eventType.icon.solids": "Solids",
   "eventType.icon.star": "Star",
   "eventType.icon.spark": "Spark",
+  "journal.nap": "Nap",
+  "journal.night": "Night",
+  "journal.awakeFor": "awake for",
+  "journal.add": "Log",
+  "hint.typical": "typical",
+  "day.seeAll": "See the whole day",
+  "breast.next": "next",
+  "state.awake": "Awake",
+  "state.sleeping": "Asleep",
+  "state.feeding": "Feeding",
+  "state.since": "since",
+  "state.neutral": "No sleep logged",
+  "state.lastFeed": "last feed",
+  "action.sleep": "Sleep",
+  "action.woke": "Woke up",
+  "action.end": "End",
 };
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
