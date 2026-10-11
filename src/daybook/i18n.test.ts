@@ -110,10 +110,24 @@ test("logger titles and account language choices match the spec", () => {
   assert.equal(t("en", "breast.idleRight"), "(R) Start");
   assert.equal(t("pt", "timeline.title"), "Linha de tempo");
   assert.equal(t("en", "timeline.title"), "Timeline");
+  assert.equal(t("pt", "timeline.filterClear"), "Limpar filtro");
+  assert.equal(t("en", "timeline.filterClear"), "Clear filter");
   assert.equal(t("pt", "locale.portuguese"), "Português");
   assert.equal(t("en", "locale.portuguese"), "Português");
   assert.equal(t("pt", "locale.english"), "English");
   assert.equal(t("en", "locale.english"), "English");
+  assert.equal(t("pt", "account.devSample"), "Carregar dia de exemplo (hoje e ontem)");
+  assert.equal(t("en", "account.devSample"), "Load sample day (today and yesterday)");
+  assert.equal(
+    t("pt", "account.devSampleConfirm"),
+    "Isto substitui todos os dados locais do diário. Continuar?",
+  );
+  assert.equal(
+    t("en", "account.devSampleConfirm"),
+    "This replaces all local daybook data. Continue?",
+  );
+  assert.equal(t("pt", "eventType.removeConfirm"), "Remover este tipo e os seus registos?");
+  assert.equal(t("en", "eventType.removeConfirm"), "Remove this type and its logged entries?");
 });
 
 test("medicine units match the spec", () => {

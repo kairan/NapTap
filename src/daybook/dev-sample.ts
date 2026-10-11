@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { sampleStateForNow } from "./sample.ts";
 import type { DaybookState, Locale } from "./types.ts";
 
@@ -10,11 +11,7 @@ export function daybookHasUserData(state: DaybookState): boolean {
 }
 
 export function confirmDevSampleOverwrite(locale: Locale): boolean {
-  const message =
-    locale === "pt"
-      ? "Isto substitui todos os dados locais do diário. Continuar?"
-      : "This replaces all local daybook data. Continue?";
-  return window.confirm(message);
+  return window.confirm(t(locale, "account.devSampleConfirm"));
 }
 
 export function devSampleFromUrl(): DaybookState | null {

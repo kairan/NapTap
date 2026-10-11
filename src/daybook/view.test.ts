@@ -526,6 +526,25 @@ test("timelineDays clip a sleep that crosses midnight per local day", () => {
   assert.equal(secondDay?.bars[0].open, false);
 });
 
+test("a breast session crossing midnight appears on the start day strip only but overlaps both days in the list", () => {
+  const start = new Date(2026, 8, 27, 23, 0, 0);
+  const end = new Date(2026, 8, 28, 2, 0, 0);
+  let state = startSide(emptyState(), "left", start);
+  const breast = state.entries.find((entry) => entry.kind === "breast");
+  assert.ok(breast);
+  state = pauseBreast(state, breast.id, end);
+  state = saveTimed(state, breast.id, { note: "", startedAt: breast.startedAt }, end);
+  const days = timelineDays(state.entries, end, "all", null);
+  const startDay = days.find((day) => day.key === "2026-09-27");
+  const endDay = days.find((day) => day.key === "2026-09-28");
+  assert.equal(startDay?.marks.some((mark) => mark.kind === "breast"), true);
+  assert.equal(endDay?.marks.some((mark) => mark.kind === "breast"), false);
+  const startDayBrowse = new Date(2026, 8, 27, 12, 0);
+  const endDayBrowse = new Date(2026, 8, 28, 12, 0);
+  assert.equal(homeRows(state.entries, startDayBrowse, end, "pt").some((row) => row.kind === "breast"), true);
+  assert.equal(homeRows(state.entries, endDayBrowse, end, "pt").some((row) => row.kind === "breast"), true);
+});
+
 test("the Isaac strip keeps crib sleeps, breast spans, and a point dose", () => {
   const now = new Date(2026, 8, 28, 18, 9, 0);
   const day = timelineDays(sampleState().entries, now, "all", null, "pt").find(

@@ -5,6 +5,7 @@ import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/ti
 import { EVENT_ICON, EVENT_ICON_COLOR } from "./activity-glyph";
 import {
   ActivityMark,
+  DeleteConfirm,
   DetailCard,
   DetailRow,
   DiscardConfirm,
@@ -19,6 +20,7 @@ import {
 } from "./edit-card";
 import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
 import { t } from "./i18n.ts";
+import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
 import {
   createCustomEntry,
   deleteEntry,
@@ -83,6 +85,7 @@ function CustomInstantScreen({
   });
   const [note, setNote] = useState(() => existing?.note ?? "");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [initialAt] = useState(atLocal);
   const initialNote = existing?.note ?? "";
   const dirty = atLocal !== initialAt || note !== initialNote;
@@ -92,11 +95,15 @@ function CustomInstantScreen({
   if (!eventType) return null;
 
   function requestClose() {
-    if (dirty) {
-      setConfirmDiscard(true);
-      return;
-    }
-    onClose();
+    closeLogger({
+      confirms: [
+        { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
+        { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
+      ],
+      dirty,
+      askDiscard: () => setConfirmDiscard(true),
+      close: onClose,
+    });
   }
 
   function saveDraft(): boolean {
@@ -130,9 +137,15 @@ function CustomInstantScreen({
       onClose();
       return;
     }
-    const saved = commit((state) => deleteEntry(state, entryId));
-    if (!saved) return;
-    onClose();
+    setConfirmDelete(true);
+  }
+
+  function removeEntry() {
+    if (!entryId) return;
+    afterSuccessfulSave(commit((state) => deleteEntry(state, entryId)), () => {
+      setConfirmDelete(false);
+      onClose();
+    });
   }
 
   const Icon = EVENT_ICON[eventType.icon];
@@ -166,6 +179,12 @@ function CustomInstantScreen({
         open={confirmDiscard}
         onDiscard={onClose}
         onSave={saveAndClose}
+      />
+      <DeleteConfirm
+        locale={locale}
+        open={confirmDelete}
+        onKeep={() => setConfirmDelete(false)}
+        onRemove={removeEntry}
       />
     </LoggerShell>
   );
@@ -272,6 +291,7 @@ function CustomTimerForm({
     entry.endedAt ? toDatetimeLocal(new Date(entry.endedAt)) : "",
   );
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const initialStart = toDatetimeLocal(new Date(entry.startedAt));
   const initialEnd = entry.endedAt ? toDatetimeLocal(new Date(entry.endedAt)) : "";
   const dirty = note !== entry.note || startedAtLocal !== initialStart || endedAtLocal !== initialEnd;
@@ -287,11 +307,15 @@ function CustomTimerForm({
   const Icon = EVENT_ICON[icon];
 
   function requestClose() {
-    if (dirty) {
-      setConfirmDiscard(true);
-      return;
-    }
-    onClose();
+    closeLogger({
+      confirms: [
+        { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
+        { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
+      ],
+      dirty,
+      askDiscard: () => setConfirmDiscard(true),
+      close: onClose,
+    });
   }
 
   function stop() {
@@ -300,9 +324,14 @@ function CustomTimerForm({
   }
 
   function trash() {
-    const saved = commit((state) => deleteEntry(state, entry.id));
-    if (!saved) return;
-    onClose();
+    setConfirmDelete(true);
+  }
+
+  function removeEntry() {
+    afterSuccessfulSave(commit((state) => deleteEntry(state, entry.id)), () => {
+      setConfirmDelete(false);
+      onClose();
+    });
   }
 
   function saveDraft(): boolean {
@@ -383,6 +412,12 @@ function CustomTimerForm({
         open={confirmDiscard}
         onDiscard={onClose}
         onSave={saveAndClose}
+      />
+      <DeleteConfirm
+        locale={locale}
+        open={confirmDelete}
+        onKeep={() => setConfirmDelete(false)}
+        onRemove={removeEntry}
       />
     </LoggerShell>
   );

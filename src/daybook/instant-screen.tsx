@@ -20,6 +20,7 @@ import {
 } from "./edit-card";
 import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
 import { t, type MessageKey } from "./i18n.ts";
+import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
 import { createInstant, deleteEntry, updateInstant } from "./log.ts";
 import type { DiaperCondition, DoseUnit } from "./types.ts";
 import { formatAgo } from "./time.ts";
@@ -109,15 +110,15 @@ export function InstantScreen({
   }
 
   function requestClose() {
-    if (confirmDelete) {
-      setConfirmDelete(false);
-      return;
-    }
-    if (dirty) {
-      setConfirmDiscard(true);
-      return;
-    }
-    onClose();
+    closeLogger({
+      confirms: [
+        { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
+        { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
+      ],
+      dirty,
+      askDiscard: () => setConfirmDiscard(true),
+      close: onClose,
+    });
   }
 
   function missingField(): MessageKey | null {
@@ -204,10 +205,10 @@ export function InstantScreen({
 
   function removeEntry() {
     if (!entryId) return;
-    const saved = commit((state) => deleteEntry(state, entryId));
-    if (!saved) return;
-    setConfirmDelete(false);
-    onClose();
+    afterSuccessfulSave(commit((state) => deleteEntry(state, entryId)), () => {
+      setConfirmDelete(false);
+      onClose();
+    });
   }
 
   const mark =

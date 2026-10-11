@@ -19,6 +19,7 @@ import {
   rowIcons,
 } from "./edit-card";
 import { t } from "./i18n.ts";
+import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
 import {
   createCompletedSleep,
   deleteEntry,
@@ -72,15 +73,15 @@ function SleepRunningForm({
     : `${t(locale, "card.ended")}: ${formatAgo(now - Date.parse(sleep.endedAt!), locale)}`;
 
   function requestClose() {
-    if (confirmDelete) {
-      setConfirmDelete(false);
-      return;
-    }
-    if (dirty) {
-      setConfirmDiscard(true);
-      return;
-    }
-    onClose();
+    closeLogger({
+      confirms: [
+        { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
+        { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
+      ],
+      dirty,
+      askDiscard: () => setConfirmDiscard(true),
+      close: onClose,
+    });
   }
 
   function stop() {
@@ -92,10 +93,10 @@ function SleepRunningForm({
   }
 
   function removeSleep() {
-    const saved = commit((state) => deleteEntry(state, sleep.id));
-    if (!saved) return;
-    setConfirmDelete(false);
-    onClose();
+    afterSuccessfulSave(commit((state) => deleteEntry(state, sleep.id)), () => {
+      setConfirmDelete(false);
+      onClose();
+    });
   }
 
   function saveDraft(): boolean {
@@ -258,11 +259,14 @@ export function SleepScreen({
   }
 
   function requestPastClose() {
-    if (pastStart !== pastStartBaseline || pastEnd !== "") {
-      setConfirmPastDiscard(true);
-      return;
-    }
-    onClose();
+    closeLogger({
+      confirms: [
+        { open: confirmPastDiscard, dismiss: () => setConfirmPastDiscard(false) },
+      ],
+      dirty: pastStart !== pastStartBaseline || pastEnd !== "",
+      askDiscard: () => setConfirmPastDiscard(true),
+      close: onClose,
+    });
   }
 
   if (!sleep) {

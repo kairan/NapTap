@@ -1,3 +1,39 @@
+.daybook-logger {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.daybook-logger-header {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+}
+
+.daybook-logger-header [aria-label="Back"] {
+  position: relative;
+  z-index: 60;
+  min-width: 2rem;
+  min-height: 2rem;
+}
+
+.daybook-logger-body {
+  position: relative;
+  display: flex;
+  min-height: 12rem;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.daybook-logger-confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+}
+
 .daybook {
   --daybook-sleep: oklch(0.72 0.16 145);
   --daybook-breast: oklch(0.74 0.14 350);

@@ -93,7 +93,7 @@ export function TimelineScreen({
             data-action="timeline-filter-clear"
             className="flex size-9 items-center justify-center rounded-full border transition-transform duration-150 active:scale-95 outline-none"
             onClick={() => onFilter("all")}
-            aria-label="Clear filter"
+            aria-label={t(locale, "timeline.filterClear")}
             aria-pressed={filter === "all"}
           >
             <X className="size-4" aria-hidden="true" />

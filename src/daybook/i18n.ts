@@ -35,8 +35,11 @@ export type MessageKey =
   | "breast.sideLeft"
   | "breast.sideRight"
   | "timeline.title"
+  | "timeline.filterClear"
   | "locale.portuguese"
   | "locale.english"
+  | "account.devSample"
+  | "account.devSampleConfirm"
   | "unit.drops"
   | "unit.ml"
   | "card.duration"
@@ -125,8 +128,11 @@ const PT: Record<MessageKey, string> = {
   "breast.sideLeft": "Esquerdo",
   "breast.sideRight": "Direito",
   "timeline.title": "Linha de tempo",
+  "timeline.filterClear": "Limpar filtro",
   "locale.portuguese": "Português",
   "locale.english": "English",
+  "account.devSample": "Carregar dia de exemplo (hoje e ontem)",
+  "account.devSampleConfirm": "Isto substitui todos os dados locais do diário. Continuar?",
   "unit.drops": "gotas",
   "unit.ml": "ml",
   "card.duration": "Duração",
@@ -216,8 +222,11 @@ const EN: Record<MessageKey, string> = {
   "breast.sideLeft": "Left",
   "breast.sideRight": "Right",
   "timeline.title": "Timeline",
+  "timeline.filterClear": "Clear filter",
   "locale.portuguese": "Português",
   "locale.english": "English",
+  "account.devSample": "Load sample day (today and yesterday)",
+  "account.devSampleConfirm": "This replaces all local daybook data. Continue?",
   "unit.drops": "drops",
   "unit.ml": "ml",
   "card.duration": "Duration",
@@ -259,7 +268,7 @@ const EN: Record<MessageKey, string> = {
   "eventType.duplicate": "A type with this name already exists.",
   "eventType.limit": "You already have 12 event types.",
   "eventType.remove": "Remove",
-  "eventType.removeConfirm": "Remove this type and its logged events?",
+  "eventType.removeConfirm": "Remove this type and its logged entries?",
   "eventType.timer": "Needs a timer",
   "eventType.icon.bottle": "Bottle",
   "eventType.icon.bath": "Bath",

@@ -39,8 +39,11 @@ export function LoggerShell({
   const name = store.baby.name.trim();
 
   return (
-    <div className="daybook flex min-h-0 flex-1 flex-col bg-[#14171c]">
-      <header className="flex items-center gap-3 bg-[oklch(0.62_0.14_145)] px-3 py-3 text-white">
+    <div className="daybook daybook-logger flex min-h-0 flex-1 flex-col bg-[#14171c]">
+      <header
+        data-logger-chrome="header"
+        className="daybook-logger-header relative z-[60] flex items-center gap-3 bg-[oklch(0.62_0.14_145)] px-3 py-3 text-white"
+      >
         <button type="button" className="p-1" onClick={onClose} aria-label="Back">
           <ArrowLeft className="size-5" aria-hidden="true" />
         </button>
@@ -49,7 +52,9 @@ export function LoggerShell({
         </span>
         <p className="min-w-0 flex-1 truncate font-medium">{name || "\u00a0"}</p>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6">{children}</div>
+      <div className="daybook-logger-body relative flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6">
+        {children}
+      </div>
     </div>
   );
 }
@@ -68,7 +73,8 @@ export function DiscardConfirm({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-8"
+      data-logger-chrome="confirm"
+      className="daybook-logger-confirm absolute inset-0 z-50 flex items-center justify-center bg-black/55 px-8"
       role="presentation"
     >
       <div
@@ -120,7 +126,8 @@ export function DeleteConfirm({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-8"
+      data-logger-chrome="confirm"
+      className="daybook-logger-confirm absolute inset-0 z-50 flex items-center justify-center bg-black/55 px-8"
       role="presentation"
     >
       <div

@@ -11,20 +11,27 @@ Object.assign(globalThis, {
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { act, useRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BreastScreen } from "@/daybook/breast-screen";
+import { CustomEventScreen } from "@/daybook/custom-event-screen";
+import { EventTypeScreen } from "@/daybook/event-type-screen";
 import { HomeScreen } from "@/daybook/home-screen";
 import { sampleState } from "@/daybook/sample.ts";
 import { InstantScreen } from "@/daybook/instant-screen";
 import {
   activeSide,
+  addEventType,
+  createCustomEntry,
   createInstant,
   openBreast,
   openSleep,
   pauseBreast,
+  startCustomTimer,
   startSide,
   startSleep,
   stopSleep,
@@ -38,6 +45,13 @@ import {
   type DaybookApi,
 } from "@/daybook/store.tsx";
 import type { ActivityKind, DaybookState } from "@/daybook/types.ts";
+
+const loggerChrome = document.createElement("style");
+loggerChrome.textContent = readFileSync(
+  path.join(process.cwd(), "src/daybook/daybook.css"),
+  "utf8",
+);
+document.head.appendChild(loggerChrome);
 
 const mondayMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
 
@@ -81,6 +95,9 @@ async function renderInteractive(
   api: DaybookApi,
 ): Promise<{ container: HTMLDivElement; root: Root }> {
   const container = document.createElement("div");
+  container.style.width = "390px";
+  container.style.height = "844px";
+  container.style.position = "relative";
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () => {
@@ -152,6 +169,79 @@ async function clickFirst(container: ParentNode, selector: string) {
   await act(async () => {
     (target as HTMLElement).click();
   });
+}
+
+async function assertFailedRemoveKeepsDialog(container: ParentNode) {
+  await clickFirst(container, '[data-action="delete-remove"]');
+  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
+}
+
+// Happy-dom applies stylesheets but has no layout engine (rects stay 0×0, so
+// elementFromPoint cannot run). Playwright exists only for design/explore/shoot.sh,
+// not the Vitest suite. Pin computed stacking from daybook.css instead: a
+// full-viewport fixed dimmer, or a header z-index at or below the confirm,
+// fails this check. If layout appears later, elementFromPoint also runs.
+function assertBackIsHitTarget(container: ParentNode) {
+  const header = container.querySelector('[data-logger-chrome="header"]');
+  const confirm = container.querySelector('[data-logger-chrome="confirm"]');
+  const back = container.querySelector('[aria-label="Back"]');
+  assert.ok(header instanceof HTMLElement, "missing logger header");
+  assert.ok(confirm instanceof HTMLElement, "missing logger confirm");
+  assert.ok(back instanceof HTMLElement, "missing Back");
+  assert.equal(header.contains(confirm), false);
+  assert.equal(confirm.contains(back), false);
+  assert.match(header.className, /daybook-logger-header/);
+  assert.match(confirm.className, /daybook-logger-confirm/);
+  assert.doesNotMatch(confirm.className, /\bfixed\b/);
+  const headerStyle = window.getComputedStyle(header);
+  const confirmStyle = window.getComputedStyle(confirm);
+  assert.equal(confirmStyle.position, "absolute");
+  assert.ok(
+    Number(headerStyle.zIndex) > Number(confirmStyle.zIndex),
+    `header z-index ${headerStyle.zIndex} must beat confirm ${confirmStyle.zIndex}`,
+  );
+  const rect = back.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0) {
+    const hit = document.elementFromPoint(
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+    );
+    assert.ok(hit, "elementFromPoint missed Back");
+    assert.equal(
+      hit.closest('[aria-label="Back"]'),
+      back,
+      `Back covered by ${hit.outerHTML.slice(0, 160)}`,
+    );
+  }
+}
+
+async function assertBackClearsConfirmThenAsksDiscard(
+  container: ParentNode,
+  getClosed: () => boolean,
+) {
+  assertBackIsHitTarget(container);
+  await clickFirst(container, '[aria-label="Back"]');
+  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.equal(getClosed(), false);
+  await clickFirst(container, '[aria-label="Back"]');
+  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  assert.equal(getClosed(), false);
+}
+
+async function assertBackDismissesOpenDiscard(
+  container: ParentNode,
+  getClosed: () => boolean,
+) {
+  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  assertBackIsHitTarget(container);
+  await clickFirst(container, '[aria-label="Back"]');
+  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.equal(getClosed(), false);
+  await clickFirst(container, '[aria-label="Back"]');
+  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  assert.equal(getClosed(), false);
 }
 
 test("sleep back closes without committing and leaves the open sleep in the store", async () => {
@@ -301,7 +391,7 @@ test("sleep trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
-  await clickFirst(container, '[data-action="delete-remove"]');
+  await assertFailedRemoveKeepsDialog(container);
   assert.equal(closed, false);
   assert.ok(openSleep(harness.getStore()));
   await act(async () => {
@@ -330,7 +420,7 @@ test("breast trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
-  await clickFirst(container, '[data-action="delete-remove"]');
+  await assertFailedRemoveKeepsDialog(container);
   assert.equal(closed, false);
   assert.ok(openBreast(harness.getStore()));
   await act(async () => {
@@ -433,7 +523,7 @@ test("instant trash stays on the card when commit fails", async () => {
   await act(async () => {
     (trash as HTMLElement).click();
   });
-  await clickFirst(container, '[data-action="delete-remove"]');
+  await assertFailedRemoveKeepsDialog(container);
   assert.equal(closed, false);
   assert.equal(harness.getStore().entries[0]?.id, entryId);
   await act(async () => {
@@ -1424,6 +1514,393 @@ test("timeline kind filter keeps only that kind on the strip", async () => {
   await clickFirst(container, '[data-action="timeline-filter-clear"]');
   assert.ok(container.querySelector(".daybook-strip-breast"));
   assert.ok(container.querySelector(".daybook-strip-mark-medicine"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("custom instant trash closes without saving on a new form", async () => {
+  const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  const typeId = withType.eventTypes[0]!.id;
+  const harness = makeApi(withType);
+  let closed = false;
+  let commits = 0;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit(recipe) {
+      commits += 1;
+      return harness.api.commit(recipe);
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <CustomEventScreen
+      typeId={typeId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.equal(closed, true);
+  assert.equal(commits, 0);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("custom instant trash stays on the card when save fails", async () => {
+  const at = new Date(2026, 8, 28, 14, 0, 0);
+  const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  const typeId = withType.eventTypes[0]!.id;
+  const logged = createCustomEntry(
+    withType,
+    { typeId, at: at.toISOString(), note: "" },
+    at,
+  );
+  const entryId = logged.entries[0]!.id;
+  const harness = makeApi(logged);
+  let closed = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit() {
+      return false;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <CustomEventScreen
+      typeId={typeId}
+      entryId={entryId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  await assertFailedRemoveKeepsDialog(container);
+  assert.equal(closed, false);
+  assert.equal(harness.getStore().entries[0]?.id, entryId);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("custom timer trash stays on the card when save fails", async () => {
+  const start = new Date(2026, 8, 28, 15, 0, 0);
+  const withType = addEventType(emptyState(), { name: "Passeio", icon: "baby", timed: true });
+  const typeId = withType.eventTypes[0]!.id;
+  const running = startCustomTimer(withType, typeId, start);
+  const entryId = running.entries[0]!.id;
+  const harness = makeApi(running);
+  let closed = false;
+  const api: DaybookApi = {
+    ...harness.api,
+    commit() {
+      return false;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <CustomEventScreen
+      typeId={typeId}
+      entryId={entryId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  await assertFailedRemoveKeepsDialog(container);
+  assert.equal(closed, false);
+  assert.equal(harness.getStore().entries[0]?.id, entryId);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("event type remove stays in the dialog when save fails", async () => {
+  const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  const harness = makeApi(withType);
+  const api: DaybookApi = {
+    ...harness.api,
+    commit() {
+      return false;
+    },
+  };
+  const { container, root } = await renderInteractive(
+    <EventTypeScreen onClose={() => undefined} />,
+    api,
+  );
+  const remove = container.querySelector('[aria-label="Remover Banho"]');
+  assert.ok(remove);
+  await act(async () => {
+    (remove as HTMLElement).click();
+  });
+  await assertFailedRemoveKeepsDialog(container);
+  assert.equal(harness.getStore().eventTypes.length, 1);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("custom instant trash confirms then removes and closes", async () => {
+  const at = new Date(2026, 8, 28, 14, 0, 0);
+  const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  const typeId = withType.eventTypes[0]!.id;
+  const logged = createCustomEntry(
+    withType,
+    { typeId, at: at.toISOString(), note: "" },
+    at,
+  );
+  const entryId = logged.entries[0]!.id;
+  const harness = makeApi(logged);
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <CustomEventScreen
+      typeId={typeId}
+      entryId={entryId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const trash = container.querySelector('[data-action="trash"]');
+  assert.ok(trash);
+  await act(async () => {
+    (trash as HTMLElement).click();
+  });
+  assert.match(container.textContent ?? "", /Remover este registo\?/);
+  await clickFirst(container, '[data-action="delete-remove"]');
+  assert.equal(closed, true);
+  assert.equal(harness.getStore().entries.length, 0);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("custom instant back closes delete confirm before discard", async () => {
+  const at = new Date(2026, 8, 28, 14, 0, 0);
+  const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  const typeId = withType.eventTypes[0]!.id;
+  const logged = createCustomEntry(
+    withType,
+    { typeId, at: at.toISOString(), note: "warm" },
+    at,
+  );
+  const entryId = logged.entries[0]!.id;
+  const harness = makeApi(logged);
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <CustomEventScreen
+      typeId={typeId}
+      entryId={entryId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const noteField = container.querySelector("textarea");
+  assert.ok(noteField);
+  await setControl(noteField, "warm bath");
+  await act(async () => {
+    const trash = container.querySelector('[data-action="trash"]');
+    assert.ok(trash);
+    (trash as HTMLElement).click();
+  });
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("event type back closes remove confirm before discard", async () => {
+  const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  const harness = makeApi(withType);
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <EventTypeScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const nameInput = container.querySelector("#event-type-name");
+  assert.ok(nameInput);
+  await setControl(nameInput, "Sol");
+  const remove = container.querySelector('[aria-label="Remover Banho"]');
+  assert.ok(remove);
+  await act(async () => {
+    (remove as HTMLElement).click();
+  });
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("sleep back closes delete confirm before discard", async () => {
+  const start = new Date(2026, 8, 28, 10, 0, 0);
+  const harness = makeApi(startSleep(emptyState(), start));
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <SleepScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const noteField = container.querySelector("textarea");
+  assert.ok(noteField);
+  await setControl(noteField, "late nap");
+  await act(async () => {
+    const trash = container.querySelector('[data-action="trash"]');
+    assert.ok(trash);
+    (trash as HTMLElement).click();
+  });
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("breast back closes delete confirm before discard", async () => {
+  const start = new Date(2026, 8, 28, 11, 0, 0);
+  const harness = makeApi(startSide(emptyState(), "left", start));
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <BreastScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const noteField = container.querySelector("textarea");
+  assert.ok(noteField);
+  await setControl(noteField, "left longer");
+  await act(async () => {
+    const trash = container.querySelector('[data-action="trash"]');
+    assert.ok(trash);
+    (trash as HTMLElement).click();
+  });
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("instant back closes delete confirm before discard", async () => {
+  const at = new Date(2026, 8, 28, 13, 53, 0);
+  const store = createInstant(
+    emptyState(),
+    {
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 2,
+      unit: "drops",
+      at: at.toISOString(),
+      note: "",
+    },
+    at,
+  );
+  const entryId = store.entries[0]!.id;
+  const harness = makeApi(store);
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <InstantScreen
+      kind="medicine"
+      entryId={entryId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const noteField = container.querySelector("textarea");
+  assert.ok(noteField);
+  await setControl(noteField, "with food");
+  await act(async () => {
+    const trash = container.querySelector('[data-action="trash"]');
+    assert.ok(trash);
+    (trash as HTMLElement).click();
+  });
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("custom timer back closes delete confirm before discard", async () => {
+  const start = new Date(2026, 8, 28, 15, 0, 0);
+  const withType = addEventType(emptyState(), { name: "Passeio", icon: "baby", timed: true });
+  const typeId = withType.eventTypes[0]!.id;
+  const running = startCustomTimer(withType, typeId, start);
+  const entryId = running.entries[0]!.id;
+  const harness = makeApi(running);
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <CustomEventScreen
+      typeId={typeId}
+      entryId={entryId}
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const noteField = container.querySelector("textarea");
+  assert.ok(noteField);
+  await setControl(noteField, "park loop");
+  await act(async () => {
+    const trash = container.querySelector('[data-action="trash"]');
+    assert.ok(trash);
+    (trash as HTMLElement).click();
+  });
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("past sleep back dismisses an open discard sheet", async () => {
+  const harness = makeApi(emptyState());
+  let closed = false;
+  const { container, root } = await renderInteractive(
+    <SleepScreen
+      onClose={() => {
+        closed = true;
+      }}
+    />,
+    harness.api,
+  );
+  const endField = container.querySelector("#past-sleep-end");
+  assert.ok(endField);
+  await setControl(endField, "2026-09-28T11:00");
+  await clickFirst(container, '[aria-label="Back"]');
+  await assertBackDismissesOpenDiscard(container, () => closed);
   await act(async () => {
     root.unmount();
   });
