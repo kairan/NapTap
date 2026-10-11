@@ -11,6 +11,8 @@ Object.assign(globalThis, {
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { act, useRef, useState, type ReactNode } from "react";
@@ -43,6 +45,13 @@ import {
   type DaybookApi,
 } from "@/daybook/store.tsx";
 import type { ActivityKind, DaybookState } from "@/daybook/types.ts";
+
+const loggerChrome = document.createElement("style");
+loggerChrome.textContent = readFileSync(
+  path.join(process.cwd(), "src/daybook/daybook.css"),
+  "utf8",
+);
+document.head.appendChild(loggerChrome);
 
 const mondayMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
 
@@ -86,6 +95,9 @@ async function renderInteractive(
   api: DaybookApi,
 ): Promise<{ container: HTMLDivElement; root: Root }> {
   const container = document.createElement("div");
+  container.style.width = "390px";
+  container.style.height = "844px";
+  container.style.position = "relative";
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () => {
@@ -164,27 +176,72 @@ async function assertFailedRemoveKeepsDialog(container: ParentNode) {
   assert.ok(container.querySelector('[data-action="delete-confirm"]'));
 }
 
+// Happy-dom applies stylesheets but has no layout engine (rects stay 0×0, so
+// elementFromPoint cannot run). Playwright exists only for design/explore/shoot.sh,
+// not the Vitest suite. Pin computed stacking from daybook.css instead: a
+// full-viewport fixed dimmer, or a header z-index at or below the confirm,
+// fails this check. If layout appears later, elementFromPoint also runs.
+function assertBackIsHitTarget(container: ParentNode) {
+  const header = container.querySelector('[data-logger-chrome="header"]');
+  const confirm = container.querySelector('[data-logger-chrome="confirm"]');
+  const back = container.querySelector('[aria-label="Back"]');
+  assert.ok(header instanceof HTMLElement, "missing logger header");
+  assert.ok(confirm instanceof HTMLElement, "missing logger confirm");
+  assert.ok(back instanceof HTMLElement, "missing Back");
+  assert.equal(header.contains(confirm), false);
+  assert.equal(confirm.contains(back), false);
+  assert.match(header.className, /daybook-logger-header/);
+  assert.match(confirm.className, /daybook-logger-confirm/);
+  assert.doesNotMatch(confirm.className, /\bfixed\b/);
+  const headerStyle = window.getComputedStyle(header);
+  const confirmStyle = window.getComputedStyle(confirm);
+  assert.equal(confirmStyle.position, "absolute");
+  assert.ok(
+    Number(headerStyle.zIndex) > Number(confirmStyle.zIndex),
+    `header z-index ${headerStyle.zIndex} must beat confirm ${confirmStyle.zIndex}`,
+  );
+  const rect = back.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0) {
+    const hit = document.elementFromPoint(
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+    );
+    assert.ok(hit, "elementFromPoint missed Back");
+    assert.equal(
+      hit.closest('[aria-label="Back"]'),
+      back,
+      `Back covered by ${hit.outerHTML.slice(0, 160)}`,
+    );
+  }
+}
+
 async function assertBackClearsConfirmThenAsksDiscard(
   container: ParentNode,
-  closed: boolean,
+  getClosed: () => boolean,
 ) {
+  assertBackIsHitTarget(container);
   await clickFirst(container, '[aria-label="Back"]');
   assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
   assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
-  assert.equal(closed, false);
+  assert.equal(getClosed(), false);
   await clickFirst(container, '[aria-label="Back"]');
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  assert.equal(getClosed(), false);
 }
 
 async function assertBackDismissesOpenDiscard(
   container: ParentNode,
-  closed: boolean,
+  getClosed: () => boolean,
 ) {
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  assertBackIsHitTarget(container);
   await clickFirst(container, '[aria-label="Back"]');
   assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
   assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
-  assert.equal(closed, false);
+  assert.equal(getClosed(), false);
+  await clickFirst(container, '[aria-label="Back"]');
+  assert.ok(container.querySelector('[data-action="discard-leave"]'));
+  assert.equal(getClosed(), false);
 }
 
 test("sleep back closes without committing and leaves the open sleep in the store", async () => {
@@ -1665,8 +1722,8 @@ test("custom instant back closes delete confirm before discard", async () => {
     assert.ok(trash);
     (trash as HTMLElement).click();
   });
-  await assertBackClearsConfirmThenAsksDiscard(container, closed);
-  await assertBackDismissesOpenDiscard(container, closed);
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
   await act(async () => {
     root.unmount();
   });
@@ -1692,8 +1749,8 @@ test("event type back closes remove confirm before discard", async () => {
   await act(async () => {
     (remove as HTMLElement).click();
   });
-  await assertBackClearsConfirmThenAsksDiscard(container, closed);
-  await assertBackDismissesOpenDiscard(container, closed);
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
   await act(async () => {
     root.unmount();
   });
@@ -1719,8 +1776,8 @@ test("sleep back closes delete confirm before discard", async () => {
     assert.ok(trash);
     (trash as HTMLElement).click();
   });
-  await assertBackClearsConfirmThenAsksDiscard(container, closed);
-  await assertBackDismissesOpenDiscard(container, closed);
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
   await act(async () => {
     root.unmount();
   });
@@ -1746,8 +1803,8 @@ test("breast back closes delete confirm before discard", async () => {
     assert.ok(trash);
     (trash as HTMLElement).click();
   });
-  await assertBackClearsConfirmThenAsksDiscard(container, closed);
-  await assertBackDismissesOpenDiscard(container, closed);
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
   await act(async () => {
     root.unmount();
   });
@@ -1788,8 +1845,8 @@ test("instant back closes delete confirm before discard", async () => {
     assert.ok(trash);
     (trash as HTMLElement).click();
   });
-  await assertBackClearsConfirmThenAsksDiscard(container, closed);
-  await assertBackDismissesOpenDiscard(container, closed);
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
   await act(async () => {
     root.unmount();
   });
@@ -1821,8 +1878,8 @@ test("custom timer back closes delete confirm before discard", async () => {
     assert.ok(trash);
     (trash as HTMLElement).click();
   });
-  await assertBackClearsConfirmThenAsksDiscard(container, closed);
-  await assertBackDismissesOpenDiscard(container, closed);
+  await assertBackClearsConfirmThenAsksDiscard(container, () => closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
   await act(async () => {
     root.unmount();
   });
@@ -1843,7 +1900,7 @@ test("past sleep back dismisses an open discard sheet", async () => {
   assert.ok(endField);
   await setControl(endField, "2026-09-28T11:00");
   await clickFirst(container, '[aria-label="Back"]');
-  await assertBackDismissesOpenDiscard(container, closed);
+  await assertBackDismissesOpenDiscard(container, () => closed);
   await act(async () => {
     root.unmount();
   });

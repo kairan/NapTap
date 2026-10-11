@@ -19,7 +19,7 @@
 - **Daybook logs five built-in activities:** sleep (timer), breastfeeding by side (timer with pause and resume), medicine, diaper, and health. Parents can also define up to **twelve custom event types** (instant or timer), each with a name and icon, shown as extra circles on Home.
 - **Daybook shows** a day view and a multi-day timeline, in Portuguese (default) or English.
 - **Its core promise is that nothing gets lost.** Changes are kept only after they are written to the phone's storage, a corrupt save is recovered with a notice, and Daybook never touches the legacy log.
-- **The code is well tested:** 290 automated tests, with CI running lint, typecheck, and tests on every pull request.
+- **The code is well tested:** 297 automated tests, with CI running lint, typecheck, and tests on every pull request.
 - **A sleep that already happened can be typed in** on the idle sleep screen, with a start and an end. Deleting an existing entry asks first.
 - **The home shows only controls that do something.** The bottom bar is Início, Linha de tempo, and Conta. Search, notifications, comments, download, groups, attachments, and the Statistics and Development tabs are not on screen.
 
@@ -167,7 +167,7 @@ From top to bottom:
 - **Completed:** "Terminou: há …", the duration, and editable "Começou" and "Terminou". There is no Pausa row. Sleeps have no pauses.
 - **Time validation on an existing sleep:** a start in the future, or after the end, is rejected and the previous time is kept. The same goes for an end in the future or before the start.
 - **Trash:** asks "Remover este registo?" with Manter and Remover (English: "Remove this from the log?", Keep, Remove). Manter leaves the sleep and the logger open. Remover deletes it and closes the logger when the write succeeds. If the write fails, the sleep stays, the dialog stays open, and the save-failed notice appears.
-- **Back:** while the delete dialog is open, Back closes that dialog and leaves the logger open. A later Back asks about unsaved edits when there are any. If the discard dialog is already open, Back closes it and stays on the logger.
+- **Back:** the header Back button stays tappable above the confirm dimmer. While the delete dialog is open, Back closes that dialog and leaves the logger open. A later Back asks about unsaved edits when there are any. If the discard dialog is already open, Back closes it and stays on the logger.
 - **Not on this screen:** group, attachments, and plus.
 
 ### 2.4 Breastfeeding logger
@@ -199,7 +199,7 @@ From top to bottom:
 
 ### 2.6 Leaving a logger with unsaved changes
 
-Going back from a logger with edits shows "Alterações por guardar" with two buttons, Descartar and Guardar. Without edits, the logger closes straight away. That includes the past-sleep form once its start or end has been changed. While a delete dialog is open, Back closes the dialog first and does not ask about edits yet. If the discard dialog is already open, Back closes it and stays on the logger instead of asking again. Running timers always stay running when the logger closes.
+Going back from a logger with edits shows "Alterações por guardar" with two buttons, Descartar and Guardar. Without edits, the logger closes straight away. That includes the past-sleep form once its start or end has been changed. Header Back stays above the confirm dimmer so it can dismiss the topmost sheet. While a delete dialog is open, Back closes the dialog first and does not ask about edits yet. If the discard dialog is already open, Back closes it and stays on the logger instead of asking again. Running timers always stay running when the logger closes.
 
 ### 2.7 Timeline (Linha de tempo)
 
