@@ -14,7 +14,7 @@ import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 import type { ActivityKind, EventIcon, Locale } from "./types.ts";
 import type { EventType } from "./types.ts";
-import { ageLine, dateLine, parseDayKey } from "./view.ts";
+import { ageLineLong, dateLine, parseDayKey } from "./view.ts";
 
 const HOUR_PX = 44;
 
@@ -133,7 +133,7 @@ export function DiaScreen({
       <header className="sky-b-head">
         <div className="sky-b-meta">
           <small>
-            {[trimmedName, ageLine(store.baby, nowDate, locale)].filter(Boolean).join(" · ")}
+            {[trimmedName, ageLineLong(store.baby, nowDate, locale)].filter(Boolean).join(" · ")}
           </small>
           <button
             type="button"
@@ -374,12 +374,13 @@ export function DiaScreen({
                   type="button"
                   role="menuitem"
                   className={`sky-qcard sky-k-${kind}`}
+                  aria-label={t(locale, `${kind}.title` as "sleep.title")}
                   onClick={() => openKind(kind)}
                 >
                   <span className="sky-qcard-ic">
                     <ActivityGlyph kind={kind} size="row" />
                   </span>
-                  <span>{t(locale, `${kind}.title` as "sleep.title")}</span>
+                  <span>{t(locale, `orb.${kind}` as "orb.sleep")}</span>
                 </button>
               ))}
               {store.eventTypes.map((type) => (

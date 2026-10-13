@@ -9,11 +9,11 @@ import { BreastScreen } from "./breast-screen";
 import { CustomEventScreen } from "./custom-event-screen";
 import { DiaScreen } from "./dia-screen";
 import { EventTypeScreen } from "./event-type-screen";
+import { skyAppearance } from "./appearance.ts";
 import { applyQuickUndo, quickLog, type QuickAction, type QuickUndo } from "./quick-log.ts";
 import { InicioScreen } from "./inicio-screen";
 import { InstantScreen } from "./instant-screen";
 import { t } from "./i18n.ts";
-import { openSleep } from "./log.ts";
 import { SleepScreen } from "./sleep-screen";
 import { SkyStatsScreen } from "./sky-stats-screen";
 import { TimelineScreen } from "./timeline-screen";
@@ -43,7 +43,7 @@ export function SkyShell() {
     commit,
   } = useDaybook();
   const locale = store.locale;
-  const [tab, setTab] = useState<Tab>("dia");
+  const [tab, setTab] = useState<Tab>("inicio");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [logger, setLogger] = useState<LoggerTarget | null>(null);
   const [babyOpen, setBabyOpen] = useState(false);
@@ -131,7 +131,7 @@ export function SkyShell() {
   const nowDate = new Date(now);
   const todayStart = startOfDay(nowDate);
   const diaDay = selectedDay ? parseDayKey(selectedDay) : todayStart;
-  const nightMode = openSleep(store) !== null;
+  const sky = skyAppearance(store.entries, nowDate, store.skyTheme);
 
   function closeLogger() {
     if (!logger || closing) return;
@@ -226,7 +226,7 @@ export function SkyShell() {
     if (tab === "statistics") {
       return <SkyStatsScreen />;
     }
-    return <AccountScreen />;
+    return <AccountScreen showSkyTheme />;
   }
 
   const dockInset = !logger && tab !== "inicio" && tab !== "dia";
@@ -234,9 +234,7 @@ export function SkyShell() {
   return (
     <main
       data-app="sky"
-      className={`daybook sky relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-1 flex-col ${
-        nightMode ? "sky-night" : "sky-day"
-      }`}
+      className={`daybook sky relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-1 flex-col sky-${sky}`}
     >
       {recovered ? (
         <p className="sky-muted px-4 pt-3 text-center text-xs">

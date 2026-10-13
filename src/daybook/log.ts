@@ -10,6 +10,7 @@ import type {
   Locale,
   Side,
   SideRun,
+  SkyTheme,
   SleepEntry,
 } from "./types.ts";
 import { isEventIcon } from "./types.ts";
@@ -515,6 +516,11 @@ export function saveBaby(
 
 export function setLocale(state: DaybookState, locale: Locale): DaybookState {
   return { ...state, locale };
+}
+
+export function setSkyTheme(state: DaybookState, skyTheme: SkyTheme): DaybookState {
+  if (state.skyTheme === skyTheme) return state;
+  return { ...state, skyTheme };
 }
 
 export function addEventType(

@@ -38,6 +38,7 @@ function storageApi(
 test("emptyState returns Portuguese defaults", () => {
   assert.deepEqual(emptyState(), {
     locale: "pt",
+    skyTheme: "auto",
     baby: { name: "", birthDate: null },
     eventTypes: [],
     entries: [],
@@ -209,6 +210,7 @@ test("saveDaybook stores the daybook payload", () => {
   const memory = createStorage();
   const state: DaybookState = {
     locale: "en",
+    skyTheme: "auto",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
     eventTypes: [],
     entries: [],
@@ -236,6 +238,7 @@ test("saveDaybook writes only the daybook key on success", () => {
   const setKeys: string[] = [];
   const state: DaybookState = {
     locale: "en",
+    skyTheme: "auto",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
     eventTypes: [],
     entries: [],
@@ -250,6 +253,7 @@ test("loadDaybook round-trips a saved English locale", () => {
   const memory = createStorage();
   const state: DaybookState = {
     locale: "en",
+    skyTheme: "auto",
     baby: { name: "", birthDate: null },
     eventTypes: [],
     entries: [],
@@ -347,6 +351,7 @@ test("saveDaybook round-trips a custom event type", () => {
   const memory = createStorage();
   const state: DaybookState = {
     locale: "pt",
+    skyTheme: "auto",
     baby: { name: "", birthDate: null },
     eventTypes: [{ id: "type-bath", name: "Banho", icon: "bath", timed: false }],
     entries: [
@@ -382,4 +387,13 @@ test("loadDaybook defaults to Portuguese even when the browser language is Engli
       value: originalNavigator,
     });
   }
+});
+
+test("sky theme round-trips, and a missing or unknown theme loads as auto", () => {
+  const memory = createStorage();
+  const api = storageApi(memory);
+  assert.equal(saveDaybook({ ...emptyState(), skyTheme: "dusk" }, api), true);
+  assert.equal(loadDaybook(api).state.skyTheme, "dusk");
+  assert.equal(parseDaybook({ version: 1, entries: [] })?.skyTheme, "auto");
+  assert.equal(parseDaybook({ version: 1, skyTheme: "neon", entries: [] })?.skyTheme, "auto");
 });

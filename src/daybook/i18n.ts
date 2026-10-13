@@ -42,6 +42,13 @@ export type MessageKey =
   | "timeline.filterClear"
   | "locale.portuguese"
   | "locale.english"
+  | "sky.theme"
+  | "sky.theme.auto"
+  | "sky.theme.autoHint"
+  | "sky.theme.dawn"
+  | "sky.theme.day"
+  | "sky.theme.dusk"
+  | "sky.theme.night"
   | "account.devSample"
   | "account.devSampleConfirm"
   | "unit.drops"
@@ -98,6 +105,14 @@ export type MessageKey =
   | "journal.awakeFor"
   | "journal.add"
   | "hint.typical"
+  | "hint.wakeAtAge"
+  | "card.wasAwake"
+  | "age.monthsPhrase"
+  | "orb.sleep"
+  | "orb.breast"
+  | "orb.diaper"
+  | "orb.medicine"
+  | "orb.health"
   | "day.seeAll"
   | "breast.next"
   | "state.awake"
@@ -155,6 +170,13 @@ const PT: Record<MessageKey, string> = {
   "timeline.filterClear": "Limpar filtro",
   "locale.portuguese": "Português",
   "locale.english": "English",
+  "sky.theme": "Céu",
+  "sky.theme.auto": "Pela hora do dia",
+  "sky.theme.autoHint": "Muda com a hora e escurece enquanto o bebé dorme.",
+  "sky.theme.dawn": "Amanhecer",
+  "sky.theme.day": "Dia",
+  "sky.theme.dusk": "Entardecer",
+  "sky.theme.night": "Noite",
   "account.devSample": "Carregar dia de exemplo (hoje e ontem)",
   "account.devSampleConfirm": "Isto substitui todos os dados locais do diário. Continuar?",
   "unit.drops": "gotas",
@@ -211,6 +233,14 @@ const PT: Record<MessageKey, string> = {
   "journal.awakeFor": "acordado há",
   "journal.add": "Registar",
   "hint.typical": "típico",
+  "hint.wakeAtAge": "Aos {age}, o típico é {min} – {max} acordado.",
+  "card.wasAwake": "Esteve acordado {time} antes desta soneca.",
+  "age.monthsPhrase": "{n} meses",
+  "orb.sleep": "Sono",
+  "orb.breast": "Mamada",
+  "orb.diaper": "Fralda",
+  "orb.medicine": "Remédio",
+  "orb.health": "Saúde",
   "day.seeAll": "Ver o dia todo",
   "breast.next": "próximo",
   "state.awake": "Acordado",
@@ -269,6 +299,13 @@ const EN: Record<MessageKey, string> = {
   "timeline.filterClear": "Clear filter",
   "locale.portuguese": "Português",
   "locale.english": "English",
+  "sky.theme": "Sky",
+  "sky.theme.auto": "By time of day",
+  "sky.theme.autoHint": "Changes with the hour and dims while the baby sleeps.",
+  "sky.theme.dawn": "Dawn",
+  "sky.theme.day": "Day",
+  "sky.theme.dusk": "Dusk",
+  "sky.theme.night": "Night",
   "account.devSample": "Load sample day (today and yesterday)",
   "account.devSampleConfirm": "This replaces all local daybook data. Continue?",
   "unit.drops": "drops",
@@ -325,6 +362,14 @@ const EN: Record<MessageKey, string> = {
   "journal.awakeFor": "awake for",
   "journal.add": "Log",
   "hint.typical": "typical",
+  "hint.wakeAtAge": "At {age}, typical is {min} – {max} awake.",
+  "card.wasAwake": "Was awake for {time} before this sleep.",
+  "age.monthsPhrase": "{n} months",
+  "orb.sleep": "Sleep",
+  "orb.breast": "Feed",
+  "orb.diaper": "Diaper",
+  "orb.medicine": "Medicine",
+  "orb.health": "Health",
   "day.seeAll": "See the whole day",
   "breast.next": "next",
   "state.awake": "Awake",

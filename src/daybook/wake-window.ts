@@ -13,6 +13,23 @@ export type WakeWindowHint =
       place: "before" | "inside" | "after";
     };
 
+// How long the baby was awake before an open sleep: from the end of the sleep
+// before it to the open sleep's start. Null with no earlier finished sleep.
+export function awakeBeforeSleepMs(
+  entries: readonly DaybookEntry[],
+  sleepStartedAt: string,
+): number | null {
+  const startMs = Date.parse(sleepStartedAt);
+  let prevEndMs: number | null = null;
+  for (const entry of entries) {
+    if (entry.kind !== "sleep" || entry.endedAt === null) continue;
+    const endMs = Date.parse(entry.endedAt);
+    if (endMs > startMs) continue;
+    if (prevEndMs === null || endMs > prevEndMs) prevEndMs = endMs;
+  }
+  return prevEndMs === null ? null : startMs - prevEndMs;
+}
+
 const FIFTEEN_MIN_MS = 15 * 60 * 1000;
 
 export function wakeWindowHint(

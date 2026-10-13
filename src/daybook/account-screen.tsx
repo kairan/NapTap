@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { t } from "./i18n.ts";
 import { confirmDevSampleOverwrite, daybookHasUserData } from "./dev-sample.ts";
 import { sampleStateForNow } from "./sample.ts";
-import { setLocale } from "./log.ts";
-import type { Locale } from "./types.ts";
+import { setLocale, setSkyTheme } from "./log.ts";
+import { SKY_THEMES, type Locale } from "./types.ts";
 import { useDaybook } from "./store.tsx";
 
-export function AccountScreen() {
+export function AccountScreen({ showSkyTheme = false }: { showSkyTheme?: boolean }) {
   const { store, commit } = useDaybook();
   const locale = store.locale;
 
@@ -48,6 +48,24 @@ export function AccountScreen() {
       >
         {t(locale, "locale.english")}
       </Button>
+      {showSkyTheme ? (
+        <fieldset className="sky-theme sky-glass" data-testid="sky-theme">
+          <legend>{t(locale, "sky.theme")}</legend>
+          {SKY_THEMES.map((theme) => (
+            <button
+              key={theme}
+              type="button"
+              className="sky-theme-opt"
+              aria-pressed={store.skyTheme === theme}
+              onClick={() => commit((state) => setSkyTheme(state, theme))}
+            >
+              <span className={`sky-theme-swatch sky-theme-swatch-${theme}`} aria-hidden="true" />
+              <span>{t(locale, `sky.theme.${theme}`)}</span>
+            </button>
+          ))}
+          <p className="sky-muted">{t(locale, "sky.theme.autoHint")}</p>
+        </fieldset>
+      ) : null}
     </div>
   );
 }

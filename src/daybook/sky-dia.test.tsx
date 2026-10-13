@@ -64,6 +64,13 @@ async function renderSky(initial: DaybookState): Promise<{
       />,
     );
   });
+  const dia = [...container.querySelectorAll("nav button")].find(
+    (button) => button.textContent?.trim() === "Dia",
+  );
+  assert.ok(dia);
+  await act(async () => {
+    (dia as HTMLElement).click();
+  });
   return { container, root, getStore };
 }
 
@@ -220,6 +227,28 @@ test("Início Ver o dia todo returns to today Dia heading", async () => {
   const heading = container.querySelector("h1");
   assert.ok(heading);
   assert.match(heading.textContent ?? "", /Hoje/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the + sheet lists every kind with short labels and full accessible names, plus Novo", async () => {
+  const { container, root } = await renderSky(emptyState());
+  const fab = container.querySelector("button.sky-fab") as HTMLElement | null;
+  assert.ok(fab);
+  await act(async () => {
+    fab.click();
+  });
+  assert.ok(container.querySelector(".sky-journal.is-open-sheet"));
+  const items = [...container.querySelectorAll('.sky-sheet [role="menuitem"]')];
+  assert.deepEqual(
+    items.map((item) => item.textContent?.trim()),
+    ["Sono", "Mamada", "Fralda", "Remédio", "Saúde", "Novo"],
+  );
+  assert.deepEqual(
+    items.slice(0, 5).map((item) => item.getAttribute("aria-label")),
+    ["A dormir", "Amamentação", "Fralda", "Medicamentos", "Saúde"],
+  );
   await act(async () => {
     root.unmount();
   });

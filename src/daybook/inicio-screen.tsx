@@ -1,22 +1,31 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Moon } from "lucide-react";
 import { startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
 import { dayJournal } from "./journal-layout.ts";
 import type { JournalEventKind } from "./journal-layout.ts";
 import { sideLetter, t } from "./i18n.ts";
+import { activeSide, openBreast, sideTotals } from "./log.ts";
 import { nowState, type NowState } from "./now-state.ts";
 import { nextBreastSide } from "./next-side.ts";
 import type { QuickAction } from "./quick-log.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { SunPath, sunAnchor } from "./sun-path.tsx";
-import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
+import {
+  ageParts,
+  formatClock,
+  formatDuration,
+  formatLiveDuration,
+  formatSummaryDuration,
+} from "./time.ts";
 import { useDaybook } from "./store.tsx";
-import type { ActivityKind, EventType, Locale } from "./types.ts";
-import { ageLine } from "./view.ts";
-import { wakeWindowHint } from "./wake-window.ts";
+import type { ActivityKind, DaybookEntry, EventType, Locale } from "./types.ts";
+import { ageLineLong, homeRows } from "./view.ts";
+import { awakeBeforeSleepMs, wakeWindowHint, type WakeWindowHint } from "./wake-window.ts";
 
 type InicioScreenProps = {
   onSeeDay: () => void;
@@ -55,6 +64,14 @@ function eventTitle(
   return custom?.name ?? t(locale, "eventType.add");
 }
 
+function breastRowTitle(entry: Extract<DaybookEntry, { kind: "breast" }>, locale: Locale): string {
+  const lastRun = entry.runs[entry.runs.length - 1];
+  const side = lastRun?.side;
+  const base = t(locale, "orb.breast");
+  if (!side) return base;
+  return `${base} · ${sideLetter(side, locale)}`;
+}
+
 function primaryQuickAction(state: NowState): {
   labelKey: "action.sleep" | "action.woke" | "action.end";
   action: QuickAction;
@@ -90,18 +107,109 @@ function statusAriaLabel(state: NowState, locale: Locale): string {
   return `${word}, ${formatDuration(state.elapsedMs, locale)}`;
 }
 
-function hintText(hint: ReturnType<typeof wakeWindowHint>, locale: Locale): string | null {
-  if (hint.kind === "hint") {
-    const typical = t(locale, "hint.typical");
-    const min = formatSummaryDuration(hint.bandMinMs);
-    const max = formatSummaryDuration(hint.bandMaxMs);
-    return `${min} – ${max} ${typical}`;
+function ageMonthsPhrase(birthDate: string, now: Date, locale: Locale): string {
+  const parts = ageParts(birthDate, now);
+  if (!parts) return "";
+  return t(locale, "age.monthsPhrase").replace("{n}", String(parts.months));
+}
+
+function hintText(
+  hint: ReturnType<typeof wakeWindowHint>,
+  birthDate: string | null,
+  now: Date,
+  locale: Locale,
+): string | null {
+  if (hint.kind !== "hint") return null;
+  const age = birthDate ? ageMonthsPhrase(birthDate, now, locale) : "";
+  const min = formatSummaryDuration(hint.bandMinMs);
+  const max = formatSummaryDuration(hint.bandMaxMs);
+  return t(locale, "hint.wakeAtAge")
+    .replace("{age}", age)
+    .replace("{min}", min)
+    .replace("{max}", max);
+}
+
+// Where time awake sits against the typical band. Decorative: the sentence beside it
+// carries the numbers, and it never names a clock time or counts down.
+function WakeGauge({ hint }: { hint: Extract<WakeWindowHint, { kind: "hint" }> }) {
+  const scaleMax = Math.max(hint.bandMaxMs * 1.4, hint.elapsedMs * 1.05);
+  const pct = (ms: number) => `${Math.min(100, (ms / scaleMax) * 100)}%`;
+  return (
+    <div className="sky-gauge" aria-hidden="true" data-place={hint.place} data-testid="sky-gauge">
+      <i
+        className="sky-gauge-band"
+        style={{ left: pct(hint.bandMinMs), width: `calc(${pct(hint.bandMaxMs)} - ${pct(hint.bandMinMs)})` }}
+      />
+      <i className="sky-gauge-fill" style={{ width: pct(hint.elapsedMs) }} />
+      <b className="sky-gauge-mark" style={{ left: pct(hint.elapsedMs) }} />
+    </div>
+  );
+}
+
+function recentValueLabel(
+  entry: DaybookEntry | undefined,
+  rowValue: string,
+  now: Date,
+  locale: Locale,
+): string {
+  if (!entry) return rowValue;
+  if (entry.kind === "sleep" && entry.endedAt === null) {
+    return formatDuration(now.getTime() - Date.parse(entry.startedAt), locale);
   }
-  return null;
+  if (entry.kind === "breast" && entry.endedAt === null) {
+    const side = activeSide(entry);
+    if (side) {
+      const totals = sideTotals(entry, now);
+      return formatSummaryDuration(totals[side]);
+    }
+    return "";
+  }
+  if (entry.kind === "breast") {
+    // The title already names the side; the mock shows only the time.
+    const totals = sideTotals(entry, now);
+    return formatSummaryDuration(totals.left + totals.right);
+  }
+  return rowValue;
+}
+
+// The orb row scrolls sideways. A mouse wheel moves it too, and data-more-start /
+// data-more-end mark the edges that hide orbs so the CSS can fade them.
+function useSideScroll(itemCount: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const mark = () => {
+      const max = row.scrollWidth - row.clientWidth;
+      row.toggleAttribute("data-more-start", row.scrollLeft > 1);
+      row.toggleAttribute("data-more-end", row.scrollLeft < max - 1);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      const max = row.scrollWidth - row.clientWidth;
+      if (max <= 0) return;
+      // At either end, let the page scroll instead.
+      if (event.deltaY < 0 ? row.scrollLeft <= 0 : row.scrollLeft >= max - 1) return;
+      event.preventDefault();
+      const step = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      row.scrollLeft = Math.max(0, Math.min(max, row.scrollLeft + step));
+    };
+    mark();
+    row.addEventListener("scroll", mark, { passive: true });
+    row.addEventListener("wheel", onWheel, { passive: false });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(mark);
+    observer?.observe(row);
+    return () => {
+      row.removeEventListener("scroll", mark);
+      row.removeEventListener("wheel", onWheel);
+      observer?.disconnect();
+    };
+  }, [itemCount]);
+  return ref;
 }
 
 function LiveDuration({ ms }: { ms: number }) {
-  const parts = formatSummaryDuration(ms).split(/(\d+)/);
+  const parts = formatLiveDuration(ms).split(/(\d+)/);
   return (
     <b className="sky-live-num">
       {parts.map((part, index) =>
@@ -125,11 +233,35 @@ export function InicioScreen({
   const journal = dayJournal(store.entries, today, nowDate);
   const state = nowState(store.entries, nowDate);
   const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate);
-  const nextSide = nextBreastSide(store.entries);
+  const nextSide = nextBreastSide(store.entries) ?? "left";
   const trimmedName = store.baby.name.trim();
   const initial = babyInitial(store.baby.name);
   const primary = primaryQuickAction(state);
-  const hintCopy = hintText(hint, locale);
+  const hintCopy = hintText(hint, store.baby.birthDate, nowDate, locale);
+  const diaperPanelId = useId();
+  const [diaperOpen, setDiaperOpen] = useState(false);
+  const quickRow = useSideScroll(store.eventTypes.length);
+
+  useEffect(() => {
+    if (!diaperOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDiaperOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [diaperOpen]);
+
+  function logDiaper(condition: "wet" | "dirty" | "both") {
+    onQuickLog({ type: "diaper", condition });
+    setDiaperOpen(false);
+  }
+
+  const rowValues = new Map(
+    homeRows(store.entries, today, nowDate, locale, store.eventTypes).map((row) => [
+      row.id,
+      row.valueLabel,
+    ]),
+  );
 
   const recent = (() => {
     const items: {
@@ -138,22 +270,35 @@ export function InicioScreen({
       title: string;
       kind: JournalEventKind | "sleep";
       glyph: ReactNode;
+      value: string;
     }[] = [];
     for (const block of journal.sleepBlocks) {
+      const entry = store.entries.find((item) => item.id === block.id);
       items.push({
         id: block.id,
         minute: block.startMinute,
         title: block.label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night"),
         kind: "sleep",
         glyph: <ActivityGlyph kind="sleep" size="row" />,
+        value: recentValueLabel(
+          entry,
+          rowValues.get(block.id) ?? "",
+          nowDate,
+          locale,
+        ),
       });
     }
     for (const row of journal.eventRows) {
       const kind = row.kind;
+      const entry = store.entries.find((item) => item.id === row.id);
+      let title = eventTitle(kind, row.typeId, locale, store.eventTypes);
+      if (entry?.kind === "breast") {
+        title = breastRowTitle(entry, locale);
+      }
       items.push({
         id: row.id,
         minute: row.minute,
-        title: eventTitle(kind, row.typeId, locale, store.eventTypes),
+        title,
         kind,
         glyph:
           kind === "custom"
@@ -162,11 +307,22 @@ export function InicioScreen({
                 return <ActivityGlyph kind="custom" icon={icon} size="row" />;
               })()
             : <ActivityGlyph kind={kind as ActivityKind} size="row" />,
+        value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
       });
     }
     items.sort((a, b) => b.minute - a.minute);
     return items.slice(0, 3);
   })();
+
+  const openFeed = state.kind === "feeding" ? openBreast(store) : null;
+  const feedTotals = openFeed ? sideTotals(openFeed, nowDate) : null;
+  const wasAwakeMs =
+    state.kind === "sleeping" ? awakeBeforeSleepMs(store.entries, state.since) : null;
+  const feedSide = state.kind === "feeding" ? state.side : null;
+  const lastFeedSide =
+    openFeed?.runs[openFeed.runs.length - 1]?.side ?? nextSide;
+  const resumeSide = feedSide ?? lastFeedSide;
+  const otherFeedSide = resumeSide === "left" ? "right" : "left";
 
   return (
     <div className="sky-home">
@@ -187,7 +343,7 @@ export function InicioScreen({
       <header className="sky-top">
         <div>
           <h1>{trimmedName || "\u00a0"}</h1>
-          <small>{ageLine(store.baby, nowDate, locale)}</small>
+          <small>{ageLineLong(store.baby, nowDate, locale)}</small>
         </div>
         <button
           type="button"
@@ -230,142 +386,204 @@ export function InicioScreen({
             </button>
           ) : hintCopy ? (
             <p className="sky-hint" data-testid="sky-hint">
-              {hintCopy}
+              <Moon aria-hidden="true" size={16} strokeWidth={2} />
+              <span>{hintCopy}</span>
+            </p>
+          ) : null}
+          {hint.kind === "hint" ? <WakeGauge hint={hint} /> : null}
+          {state.kind === "sleeping" && wasAwakeMs !== null ? (
+            <p className="sky-hint" data-testid="sky-was-awake">
+              <Moon aria-hidden="true" size={16} strokeWidth={2} />
+              <span>
+                {t(locale, "card.wasAwake").replace("{time}", formatSummaryDuration(wasAwakeMs))}
+              </span>
+            </p>
+          ) : null}
+          {state.kind === "feeding" && feedTotals ? (
+            <p className="sky-hint sky-tabular" data-testid="sky-feed-sides">
+              <ActivityGlyph kind="breast" size="row" />
+              <span>
+                {sideLetter("left", locale)} {formatSummaryDuration(feedTotals.left)} ·{" "}
+                {sideLetter("right", locale)} {formatSummaryDuration(feedTotals.right)}
+              </span>
             </p>
           ) : null}
 
-          <div className="sky-acts">
-            <button
-              type="button"
-              className="sky-btn sky-btn-pri"
-              onClick={() => onQuickLog(primary.action)}
-            >
-              {t(locale, primary.labelKey)}
-            </button>
-            {(["left", "right"] as const).map((side) => {
-              const letter = sideLetter(side, locale);
-              const next = nextSide === side;
-              return (
+          {state.kind === "feeding" ? (
+            <div className="sky-acts sky-acts-3">
+              {feedSide ? (
                 <button
-                  key={side}
                   type="button"
-                  className="sky-btn"
-                  onClick={() => onQuickLog({ type: "start-side", side })}
+                  className="sky-btn sky-btn-pri"
+                  onClick={() => onQuickLog({ type: "pause-feed" })}
                 >
-                  {letter}
-                  {next ? (
-                    <>
-                      {" "}
-                      <em>{t(locale, "breast.next")}</em>
-                    </>
-                  ) : null}
+                  {t(locale, "timer.stop")} {sideLetter(feedSide, locale)}
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="sky-acts sky-acts-3">
-            {(["wet", "dirty", "both"] as const).map((condition) => (
+              ) : (
+                <button
+                  type="button"
+                  className="sky-btn sky-btn-pri"
+                  onClick={() => onQuickLog({ type: "start-side", side: resumeSide })}
+                >
+                  {sideLetter(resumeSide, locale)} ▶
+                </button>
+              )}
               <button
-                key={condition}
                 type="button"
                 className="sky-btn"
-                onClick={() => onQuickLog({ type: "diaper", condition })}
+                onClick={() => onQuickLog({ type: "start-side", side: otherFeedSide })}
               >
-                {t(locale, `diaper.${condition}`)}
+                {sideLetter(otherFeedSide, locale)} ▶
               </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="sky-form-link"
-            data-action="open-form-medicine"
-            onClick={() => onOpenLogger({ kind: "medicine", editId: null })}
-          >
-            {t(locale, "action.fullForm")}
-          </button>
+              <button
+                type="button"
+                className="sky-btn"
+                onClick={() => onQuickLog({ type: "end-feed" })}
+              >
+                {t(locale, "action.end")}
+              </button>
+            </div>
+          ) : (
+            <div className="sky-acts">
+              <button
+                type="button"
+                className="sky-btn sky-btn-pri"
+                onClick={() => onQuickLog(primary.action)}
+              >
+                {t(locale, primary.labelKey)}
+              </button>
+              <button
+                type="button"
+                className="sky-btn"
+                onClick={() => onQuickLog({ type: "start-side", side: nextSide })}
+              >
+                {t(locale, "orb.breast")} {sideLetter(nextSide, locale)}
+                <>
+                  {" "}
+                  <em>{t(locale, "breast.next")}</em>
+                </>
+              </button>
+            </div>
+          )}
         </section>
 
-        <section className="sky-quick">
-          <button
-            type="button"
-            className="sky-q sky-k-sleep"
-            data-action="open-form-sleep"
-            onClick={() => onOpenLogger({ kind: "sleep", editId: null })}
-          >
-            <span className="sky-q-orb">
-              <ActivityGlyph kind="sleep" size="row" />
-            </span>
-            <span className="sky-q-label">{t(locale, "sleep.title")}</span>
-          </button>
-          <button
-            type="button"
-            className="sky-q sky-k-breast"
-            data-action="open-form-breast"
-            aria-label={`${t(locale, "breast.title")}, ${t(locale, "action.fullForm")}`}
-            onClick={() => onOpenLogger({ kind: "breast", editId: null })}
-          >
-            <span className="sky-q-orb">
-              <ActivityGlyph kind="breast" size="row" />
-            </span>
-            <span className="sky-q-label">{t(locale, "breast.title")}</span>
-          </button>
-          <button
-            type="button"
-            className="sky-q sky-k-diaper"
-            data-action="open-form-diaper"
-            aria-label={`${t(locale, "diaper.title")}, ${t(locale, "action.fullForm")}`}
-            onClick={() => onOpenLogger({ kind: "diaper", editId: null })}
-          >
-            <span className="sky-q-orb">
-              <ActivityGlyph kind="diaper" size="row" />
-            </span>
-            <span className="sky-q-label">{t(locale, "diaper.title")}</span>
-          </button>
-          <button
-            type="button"
-            className="sky-q sky-k-medicine"
-            onClick={() => onQuickLog({ type: "medicine" })}
-          >
-            <span className="sky-q-orb">
-              <ActivityGlyph kind="medicine" size="row" />
-            </span>
-            <span className="sky-q-label">{t(locale, "medicine.title")}</span>
-          </button>
-          <button
-            type="button"
-            className="sky-q sky-k-health"
-            onClick={() => onOpenLogger({ kind: "health", editId: null })}
-          >
-            <span className="sky-q-orb">
-              <ActivityGlyph kind="health" size="row" />
-            </span>
-            <span className="sky-q-label">{t(locale, "health.title")}</span>
-          </button>
-          {store.eventTypes.map((type) => (
+        <section className="sky-quick-wrap">
+          <div className="sky-quick" ref={quickRow}>
             <button
-              key={type.id}
               type="button"
-              className="sky-q sky-k-custom"
-              onClick={() => onOpenLogger({ kind: "custom", typeId: type.id, editId: null })}
+              className="sky-q sky-k-sleep"
+              data-action="open-form-sleep"
+              aria-label={`${t(locale, "sleep.title")}, ${t(locale, "action.fullForm")}`}
+              onClick={() => onOpenLogger({ kind: "sleep", editId: null })}
             >
               <span className="sky-q-orb">
-                <ActivityGlyph kind="custom" icon={type.icon} size="row" />
+                <ActivityGlyph kind="sleep" size="row" />
               </span>
-              <span className="sky-q-label">{type.name}</span>
+              <span className="sky-q-label">{t(locale, "orb.sleep")}</span>
             </button>
-          ))}
-          <button
-            type="button"
-            className="sky-q sky-k-custom"
-            onClick={() => onOpenLogger({ kind: "new-type" })}
-          >
-            <span className="sky-q-orb">
-              <ActivityGlyph kind="custom" icon="star" size="row" />
-            </span>
-            <span className="sky-q-label">{t(locale, "eventType.add")}</span>
-          </button>
+            <button
+              type="button"
+              className="sky-q sky-k-breast"
+              data-action="open-form-breast"
+              aria-label={`${t(locale, "breast.title")}, ${t(locale, "action.fullForm")}`}
+              onClick={() => onOpenLogger({ kind: "breast", editId: null })}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="breast" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.breast")}</span>
+            </button>
+            <button
+              type="button"
+              className="sky-q sky-k-diaper"
+              data-testid="sky-orb-diaper"
+              aria-expanded={diaperOpen}
+              aria-controls={diaperPanelId}
+              aria-label={t(locale, "diaper.title")}
+              onClick={() => setDiaperOpen((open) => !open)}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="diaper" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.diaper")}</span>
+            </button>
+            <button
+              type="button"
+              className="sky-q sky-k-medicine"
+              aria-label={t(locale, "medicine.title")}
+              onClick={() => onQuickLog({ type: "medicine" })}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="medicine" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.medicine")}</span>
+            </button>
+            <button
+              type="button"
+              className="sky-q sky-k-health"
+              aria-label={t(locale, "health.title")}
+              onClick={() => onOpenLogger({ kind: "health", editId: null })}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="health" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.health")}</span>
+            </button>
+            {store.eventTypes.map((type) => (
+              <button
+                key={type.id}
+                type="button"
+                className="sky-q sky-k-custom"
+                onClick={() => onOpenLogger({ kind: "custom", typeId: type.id, editId: null })}
+              >
+                <span className="sky-q-orb">
+                  <ActivityGlyph kind="custom" icon={type.icon} size="row" />
+                </span>
+                <span className="sky-q-label">{type.name}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              className="sky-q sky-k-custom"
+              onClick={() => onOpenLogger({ kind: "new-type" })}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="custom" icon="star" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "eventType.add")}</span>
+            </button>
+          </div>
+
+          {diaperOpen ? (
+            <div
+              id={diaperPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-diaper-panel"
+            >
+              <div className="sky-diaper-acts">
+                {(["wet", "dirty", "both"] as const).map((condition) => (
+                  <button
+                    key={condition}
+                    type="button"
+                    className="sky-btn"
+                    onClick={() => logDiaper(condition)}
+                  >
+                    {t(locale, `diaper.${condition}`)}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() => {
+                  setDiaperOpen(false);
+                  onOpenLogger({ kind: "diaper", editId: null });
+                }}
+              >
+                {t(locale, "action.fullForm")}
+              </button>
+            </div>
+          ) : null}
         </section>
 
         <section className="sky-glass sky-list">
@@ -383,6 +601,7 @@ export function InicioScreen({
                   {item.title}
                   <small className="sky-tabular">{formatClock(at)}</small>
                 </span>
+                {item.value ? <span className="sky-li-val">{item.value}</span> : null}
               </button>
             );
           })}

@@ -313,6 +313,17 @@ export function ageLine(baby: BabyProfile, now: Date, locale: Locale): string {
   return `${t(locale, "age.label")}: ${parts.months}m ${parts.days}d (${t(locale, "age.weekAbbrev")} ${week})`;
 }
 
+export function ageLineLong(baby: BabyProfile, now: Date, locale: Locale): string {
+  if (!baby.birthDate) return t(locale, "age.setBirthDate");
+  const parts = ageParts(baby.birthDate, now);
+  if (!parts) return t(locale, "age.setBirthDate");
+  const week = weekOfLife(baby.birthDate, now);
+  if (locale === "pt") {
+    return `${parts.months} meses e ${parts.days} dias · semana ${week}`;
+  }
+  return `${parts.months} months ${parts.days} days · week ${week}`;
+}
+
 export function circleLabel(
   entries: DaybookEntry[],
   kind: ActivityKind,

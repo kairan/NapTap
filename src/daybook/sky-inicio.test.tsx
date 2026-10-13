@@ -137,6 +137,7 @@ test("awake after completed sleep shows live state, typical hint, and Dormir sta
   assert.ok(hint);
   const hintText = hint.textContent ?? "";
   assert.match(hintText, /típico/);
+  assert.match(hintText, /5 meses/);
   assert.match(hintText, /1h 45min/);
   assert.match(hintText, /2h 15min/);
   assert.doesNotMatch(hintText, /\d{1,2}:\d{2}/);
@@ -204,7 +205,7 @@ test("breast quick action shows próximo and next side letter", async () => {
   await openInicio(container);
   const nextRight = [...container.querySelectorAll("button")].find(
     (button) =>
-      (button.textContent ?? "").includes("D") &&
+      (button.textContent ?? "").includes("Mamada D") &&
       (button.textContent ?? "").includes("próximo"),
   );
   assert.ok(nextRight);
@@ -248,5 +249,150 @@ test("Ver o dia todo still opens Dia on today", async () => {
   assert.match(heading.textContent ?? "", /Hoje/);
   await act(async () => {
     root.unmount();
+  });
+});
+
+test("Fralda orb toggles diaper panel; Molhada logs and closes panel", async () => {
+  const { container, root, getStore } = await renderSky(emptyState());
+  await openInicio(container);
+  const orb = container.querySelector('[data-testid="sky-orb-diaper"]');
+  assert.ok(orb);
+  assert.equal(orb.getAttribute("aria-expanded"), "false");
+  await act(async () => {
+    (orb as HTMLElement).click();
+  });
+  assert.equal(orb.getAttribute("aria-expanded"), "true");
+  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]'));
+  const wet = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Molhada",
+  );
+  assert.ok(wet);
+  await act(async () => {
+    (wet as HTMLElement).click();
+  });
+  assert.equal(getStore().entries.filter((e) => e.kind === "diaper").length, 1);
+  assert.equal(container.querySelector('[data-testid="sky-diaper-panel"]'), null);
+  assert.equal(orb.getAttribute("aria-expanded"), "false");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("orb labels are short while aria-labels stay full catalog phrases", async () => {
+  const { container, root } = await renderSky(emptyState());
+  await openInicio(container);
+  const sleepOrb = container.querySelector('[data-action="open-form-sleep"]');
+  assert.ok(sleepOrb);
+  assert.match(sleepOrb.textContent ?? "", /Sono/);
+  assert.equal(
+    sleepOrb.getAttribute("aria-label"),
+    `${t("pt", "sleep.title")}, ${t("pt", "action.fullForm")}`,
+  );
+  const breastOrb = container.querySelector('[data-action="open-form-breast"]');
+  assert.ok(breastOrb);
+  assert.match(breastOrb.textContent ?? "", /Mamada/);
+  assert.equal(
+    breastOrb.getAttribute("aria-label"),
+    `${t("pt", "breast.title")}, ${t("pt", "action.fullForm")}`,
+  );
+  const diaperOrb = container.querySelector('[data-testid="sky-orb-diaper"]');
+  assert.ok(diaperOrb);
+  assert.match(diaperOrb.textContent ?? "", /Fralda/);
+  assert.equal(diaperOrb.getAttribute("aria-label"), t("pt", "diaper.title"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("/sky opens on Início", async () => {
+  const { container, root } = await renderSky(emptyState());
+  const current = container.querySelector('nav button[aria-current="page"]');
+  assert.ok(current);
+  assert.equal(current.textContent?.trim(), "Início");
+  assert.ok(container.querySelector(".sky-arc"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Conta on /sky picks a sky theme that pins the background and is saved", async () => {
+  const { container, root, getStore } = await renderSky(emptyState());
+  const conta = [...container.querySelectorAll("nav button")].find(
+    (button) => button.textContent?.trim() === "Conta",
+  );
+  assert.ok(conta);
+  await act(async () => {
+    (conta as HTMLElement).click();
+  });
+  const picker = container.querySelector('[data-testid="sky-theme"]');
+  assert.ok(picker);
+  const options = [...picker.querySelectorAll("button")];
+  assert.deepEqual(
+    options.map((button) => button.textContent?.trim()),
+    ["Pela hora do dia", "Amanhecer", "Dia", "Entardecer", "Noite"],
+  );
+  assert.equal(options[0].getAttribute("aria-pressed"), "true");
+  await act(async () => {
+    options[4].click();
+  });
+  assert.equal(getStore().skyTheme, "night");
+  assert.match(mainEl(container).className, /sky-night/);
+  assert.equal(options[4].getAttribute("aria-pressed"), "true");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the orb row turns a vertical wheel into sideways scroll and marks hidden edges", async () => {
+  const { container, root } = await renderSky(emptyState());
+  const row = container.querySelector(".sky-quick") as HTMLElement | null;
+  assert.ok(row);
+  Object.defineProperty(row, "scrollWidth", { configurable: true, value: 600 });
+  Object.defineProperty(row, "clientWidth", { configurable: true, value: 358 });
+  row.dispatchEvent(new Event("scroll"));
+  assert.ok(row.hasAttribute("data-more-end"));
+  assert.ok(!row.hasAttribute("data-more-start"));
+
+  const down = new WheelEvent("wheel", { deltaY: 100, cancelable: true });
+  row.dispatchEvent(down);
+  assert.equal(down.defaultPrevented, true);
+  assert.equal(row.scrollLeft, 100);
+  row.dispatchEvent(new Event("scroll"));
+  assert.ok(row.hasAttribute("data-more-start"));
+
+  row.scrollLeft = 242;
+  const pastEnd = new WheelEvent("wheel", { deltaY: 100, cancelable: true });
+  row.dispatchEvent(pastEnd);
+  assert.equal(pastEnd.defaultPrevented, false, "at the end the page scrolls instead");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the card shows a gauge when awake, was-awake when asleep, and side times when feeding", async () => {
+  const awake = {
+    ...emptyState(),
+    baby: { name: "Isaac", birthDate: "2026-04-28" },
+    entries: [sleepEntry("s1", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 10, 0, 0))],
+  };
+  const a = await renderSky(awake);
+  assert.ok(a.container.querySelector('[data-testid="sky-gauge"]'));
+  assert.ok(a.container.querySelector('[data-testid="sky-hint"]'));
+  await act(async () => {
+    a.root.unmount();
+  });
+
+  const asleep = {
+    ...awake,
+    entries: [...awake.entries, { ...sleepEntry("s2", new Date(2026, 8, 28, 11, 0, 0), null) }],
+  };
+  const s = await renderSky(asleep);
+  assert.equal(s.container.querySelector('[data-testid="sky-gauge"]'), null);
+  assert.match(
+    s.container.querySelector('[data-testid="sky-was-awake"]')?.textContent ?? "",
+    /1h/,
+  );
+  await act(async () => {
+    s.root.unmount();
   });
 });

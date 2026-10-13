@@ -14,9 +14,10 @@ import type {
   MedicineEntry,
   Side,
   SideRun,
+  SkyTheme,
   SleepEntry,
 } from "./types.ts";
-import { isEventIcon } from "./types.ts";
+import { isEventIcon, SKY_THEMES } from "./types.ts";
 
 export const DAYBOOK_KEY = "naptap.daybook.v1";
 
@@ -28,6 +29,7 @@ type StorageLike = {
 export function emptyState(): DaybookState {
   return {
     locale: "pt",
+    skyTheme: "auto",
     baby: { name: "", birthDate: null },
     eventTypes: [],
     entries: [],
@@ -59,6 +61,7 @@ export function saveDaybook(
       JSON.stringify({
         version: 1 as const,
         locale: state.locale,
+        skyTheme: state.skyTheme,
         baby: state.baby,
         eventTypes: state.eventTypes,
         entries: state.entries,
@@ -75,6 +78,7 @@ export function parseDaybook(value: unknown): DaybookState | null {
   if (value.version !== undefined && value.version !== 1) return null;
   if (value.entries !== undefined && !Array.isArray(value.entries)) return null;
   const locale = parseLocale(value.locale);
+  const skyTheme = parseSkyTheme(value.skyTheme);
   const baby = parseBaby(value.baby);
   const eventTypes = parseEventTypes(value.eventTypes);
   const typesById = new Map(eventTypes.map((type) => [type.id, type]));
@@ -88,11 +92,15 @@ export function parseDaybook(value: unknown): DaybookState | null {
       entries.push(entry);
     }
   }
-  return { locale, baby, eventTypes, entries };
+  return { locale, skyTheme, baby, eventTypes, entries };
 }
 
 function parseLocale(value: unknown): Locale {
   return value === "en" ? "en" : "pt";
+}
+
+function parseSkyTheme(value: unknown): SkyTheme {
+  return SKY_THEMES.find((theme) => theme === value) ?? "auto";
 }
 
 function parseBaby(value: unknown): BabyProfile {

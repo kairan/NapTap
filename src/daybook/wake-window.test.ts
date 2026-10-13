@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { DaybookEntry } from "./types.ts";
-import { wakeWindowHint } from "./wake-window.ts";
+import { awakeBeforeSleepMs, wakeWindowHint } from "./wake-window.ts";
 
 function d(
   year: number,
@@ -106,4 +106,13 @@ test("no entries, birth date set → yield", () => {
   const now = d(2026, 8, 28, 12, 0);
   const hint = wakeWindowHint([], "2026-04-28", now);
   assert.deepEqual(hint, { kind: "yield" });
+});
+
+test("awakeBeforeSleepMs measures from the previous finished sleep to the open one", () => {
+  const entries: DaybookEntry[] = [
+    { id: "a", kind: "sleep", startedAt: "2026-09-28T08:00:00.000Z", endedAt: "2026-09-28T09:00:00.000Z", note: "" },
+    { id: "b", kind: "sleep", startedAt: "2026-09-28T11:12:00.000Z", endedAt: null, note: "" },
+  ];
+  assert.equal(awakeBeforeSleepMs(entries, "2026-09-28T11:12:00.000Z"), (2 * 60 + 12) * 60_000);
+  assert.equal(awakeBeforeSleepMs([entries[1]], "2026-09-28T11:12:00.000Z"), null);
 });

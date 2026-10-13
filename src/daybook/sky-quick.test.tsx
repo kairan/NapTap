@@ -122,6 +122,15 @@ async function openInicio(container: ParentNode): Promise<void> {
   });
 }
 
+async function openDiaperPanel(container: ParentNode): Promise<void> {
+  const orb = container.querySelector('[data-testid="sky-orb-diaper"]');
+  assert.ok(orb);
+  await act(async () => {
+    (orb as HTMLElement).click();
+  });
+  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]'));
+}
+
 function diaperCount(state: DaybookState): number {
   return state.entries.filter((entry) => entry.kind === "diaper").length;
 }
@@ -133,6 +142,7 @@ afterEach(() => {
 test("wet diaper quick log shows undo and undo removes entry", async () => {
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
+  await openDiaperPanel(container);
   const wet = [...container.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === "Molhada",
   );
@@ -162,6 +172,7 @@ test("undo status clears after five seconds", async () => {
   vi.useFakeTimers();
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
+  await openDiaperPanel(container);
   const wet = [...container.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === "Molhada",
   );
@@ -182,16 +193,11 @@ test("undo status clears after five seconds", async () => {
 test("breast E then D keeps one session with left ended and right open", async () => {
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
-  const eBtn = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "E",
-  );
-  const dBtn = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "D",
+  const eBtn = [...container.querySelectorAll("button")].find((button) =>
+    (button.textContent ?? "").includes("Mamada E"),
   );
   assert.ok(eBtn);
-  assert.ok(dBtn);
-  assert.doesNotMatch(eBtn.textContent ?? "", /próximo/);
-  assert.doesNotMatch(dBtn.textContent ?? "", /próximo/);
+  assert.match(eBtn.textContent ?? "", /próximo/);
   await act(async () => {
     (eBtn as HTMLElement).click();
   });
@@ -200,8 +206,12 @@ test("breast E then D keeps one session with left ended and right open", async (
   const leftRun = open.runs.find((run) => !run.endedAt);
   assert.ok(leftRun);
   assert.equal(leftRun.side, "left");
+  const switchRight = [...container.querySelectorAll("button")].find((button) =>
+    (button.textContent ?? "").includes("D ▶"),
+  );
+  assert.ok(switchRight);
   await act(async () => {
-    (dBtn as HTMLElement).click();
+    (switchRight as HTMLElement).click();
   });
   assert.equal(getStore().entries.filter((e) => e.kind === "breast").length, 1);
   open = openBreast(getStore());
@@ -235,15 +245,14 @@ test("completed left-only session marks D as próximo not E", async () => {
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
   await openInicio(container);
-  const eBtn = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "E",
+  const eBtn = [...container.querySelectorAll("button")].find((button) =>
+    (button.textContent ?? "").includes("Mamada E"),
   );
   const dBtn = [...container.querySelectorAll("button")].find((button) =>
-    /^D\b/.test(button.textContent?.trim() ?? ""),
+    (button.textContent ?? "").includes("Mamada D"),
   );
-  assert.ok(eBtn);
+  assert.equal(eBtn, undefined);
   assert.ok(dBtn);
-  assert.doesNotMatch(eBtn.textContent ?? "", /próximo/);
   assert.match(dBtn.textContent ?? "", /próximo/);
   await act(async () => {
     root.unmount();
@@ -266,9 +275,10 @@ test("medicine quick log duplicates latest dose and undo removes only the new on
   });
   await openInicio(container);
   const med = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === t("pt", "medicine.title"),
+    (button) => button.textContent?.trim() === t("pt", "orb.medicine"),
   );
   assert.ok(med);
+  assert.equal(med.getAttribute("aria-label"), t("pt", "medicine.title"));
   await act(async () => {
     (med as HTMLElement).click();
   });
@@ -295,7 +305,7 @@ test("medicine quick log without prior opens logger and adds no entry", async ()
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
   const med = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === t("pt", "medicine.title"),
+    (button) => button.textContent?.trim() === t("pt", "orb.medicine"),
   );
   assert.ok(med);
   await act(async () => {
@@ -320,6 +330,7 @@ test("failed commit shows save failed and does not add diaper", async () => {
     },
   });
   await openInicio(container);
+  await openDiaperPanel(container);
   const wet = [...container.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === "Molhada",
   );

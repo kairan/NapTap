@@ -3,6 +3,7 @@ import {
   deleteEntry,
   openBreast,
   openSleep,
+  pauseBreast,
   startSide,
   startSleep,
   stopBreast,
@@ -15,6 +16,7 @@ export type QuickAction =
   | { type: "stop-sleep" }
   | { type: "start-side"; side: "left" | "right" }
   | { type: "end-feed" }
+  | { type: "pause-feed" }
   | { type: "diaper"; condition: "wet" | "dirty" | "both" }
   | { type: "medicine" };
 
@@ -133,6 +135,18 @@ export function quickLog(
       if (!open) return unchanged(state);
       const entry = snapshotEntry(open);
       const next = stopBreast(state, open.id, now);
+      return {
+        state: next,
+        undo: { kind: "replace", entry },
+        openLogger: null,
+      };
+    }
+    case "pause-feed": {
+      const open = openBreast(state);
+      if (!open) return unchanged(state);
+      const entry = snapshotEntry(open);
+      const next = pauseBreast(state, open.id, now);
+      if (next === state) return unchanged(state);
       return {
         state: next,
         undo: { kind: "replace", entry },
