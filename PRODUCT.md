@@ -35,7 +35,7 @@ Confirmed on `main` today, and kept by the redesign:
 Confirmed for the redesign on 11 October 2026:
 
 - Início shows a typical wake-window hint: elapsed time awake against a band for the baby's age. The hint never states a clock time. Until the real ranges arrive, the band is the legacy typical duration plus or minus 15 minutes. That width is temporary.
-- The night sky is on only while a sleep is open. There is no manual light/dark control.
+- The sky follows the local clock: dawn 06:00, day 09:00, dusk 17:00, night 21:00. An open sleep turns on the dim night sky at any hour. Conta on `/sky` can pin one sky instead (Amanhecer, Dia, Entardecer, Noite); "Pela hora do dia" is the default. A pinned sky stays put even while a sleep is open. (Changed 13 October 2026; before, only an open sleep selected night and there was no control.)
 - Timeline stays as the multi-day screen after the Dia tab exists.
 
 Undecided, and out of this redesign: a second baby, a second parent, accounts, and sync.
