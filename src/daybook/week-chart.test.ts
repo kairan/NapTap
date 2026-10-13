@@ -76,6 +76,23 @@ test("averageSleepMs ignores days with zero sleep", () => {
   assert.equal(chart.averageSleepMs, 5_400_000);
 });
 
+test("averageSleepMs counts a logged day that has no sleep", () => {
+  const now = d(2026, 8, 28, 15, 0);
+  const entries: DaybookEntry[] = [
+    sleep("s1", d(2026, 8, 27, 23, 0), d(2026, 8, 28, 2, 0)),
+    {
+      id: "dp",
+      kind: "diaper",
+      condition: "wet",
+      at: d(2026, 8, 26, 9, 0).toISOString(),
+      note: "",
+    },
+  ];
+  const chart = weekChart(entries, now);
+  // 2026-09-27 holds 1h of the night, 2026-09-28 holds 2h, and 09-26 is logged with none.
+  assert.equal(chart.averageSleepMs, (3_600_000 + 7_200_000) / 3);
+});
+
 test("diaper and breast minutes on the correct day; no sleep → null average", () => {
   const now = d(2026, 8, 28, 15, 0);
   const entries: DaybookEntry[] = [

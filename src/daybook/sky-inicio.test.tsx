@@ -396,3 +396,66 @@ test("the card shows a gauge when awake, was-awake when asleep, and side times w
     s.root.unmount();
   });
 });
+
+test("a night that began yesterday keeps its real start and shows only today's slice", async () => {
+  const entries = [
+    sleepEntry(
+      "night",
+      new Date(2026, 8, 27, 22, 0, 0),
+      new Date(2026, 8, 28, 7, 0, 0),
+    ),
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  await openInicio(container);
+  const row = container.querySelector(".sky-li");
+  assert.ok(row);
+  assert.match(row.textContent ?? "", /22:00/);
+  assert.doesNotMatch(row.textContent ?? "", /00:00/);
+  assert.match(row.querySelector(".sky-li-val")?.textContent ?? "", /^7h$/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a recent medicine row names the drug, not the generic title", async () => {
+  const entries: DaybookEntry[] = [
+    {
+      id: "med",
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 5,
+      unit: "drops",
+      at: new Date(2026, 8, 28, 9, 0, 0).toISOString(),
+      note: "",
+    },
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  await openInicio(container);
+  assert.match(container.querySelector(".sky-li")?.textContent ?? "", /Vitamina D/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a feed over an open sleep keeps Acordou on the card", async () => {
+  const entries: DaybookEntry[] = [
+    sleepEntry("sleep-open", new Date(2026, 8, 28, 10, 0, 0), null),
+    {
+      id: "feed-open",
+      kind: "breast",
+      startedAt: new Date(2026, 8, 28, 11, 30, 0).toISOString(),
+      endedAt: null,
+      runs: [{ side: "left", startedAt: new Date(2026, 8, 28, 11, 30, 0).toISOString(), endedAt: null }],
+      note: "",
+    },
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  await openInicio(container);
+  const still = container.querySelector('[data-testid="sky-still-asleep"]');
+  assert.ok(still);
+  assert.match(still.textContent ?? "", /10:00/);
+  assert.match(still.querySelector("button")?.textContent ?? "", /Acordou/);
+  await act(async () => {
+    root.unmount();
+  });
+});

@@ -240,7 +240,7 @@ test("the + sheet lists every kind with short labels and full accessible names, 
     fab.click();
   });
   assert.ok(container.querySelector(".sky-journal.is-open-sheet"));
-  const items = [...container.querySelectorAll('.sky-sheet [role="menuitem"]')];
+  const items = [...container.querySelectorAll(".sky-sheet button")];
   assert.deepEqual(
     items.map((item) => item.textContent?.trim()),
     ["Sono", "Mamada", "Fralda", "Remédio", "Saúde", "Novo"],
@@ -249,6 +249,103 @@ test("the + sheet lists every kind with short labels and full accessible names, 
     items.slice(0, 5).map((item) => item.getAttribute("aria-label")),
     ["A dormir", "Amamentação", "Fralda", "Medicamentos", "Saúde"],
   );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the + sheet is a modal dialog: focus moves in, Escape closes it, tabs leave the tab order", async () => {
+  const { container, root } = await renderSky(emptyState());
+  const fab = container.querySelector("button.sky-fab") as HTMLElement | null;
+  assert.ok(fab);
+  await act(async () => {
+    fab.click();
+  });
+  const sheet = container.querySelector(".sky-sheet");
+  assert.ok(sheet);
+  assert.equal(sheet.getAttribute("role"), "dialog");
+  assert.equal(sheet.getAttribute("aria-modal"), "true");
+  assert.ok(sheet.contains(document.activeElement));
+  assert.equal(getComputedStyle(container.querySelector(".sky-nav") as Element).visibility, "hidden");
+  await act(async () => {
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+  });
+  assert.equal(container.querySelector(".sky-sheet"), null);
+  assert.equal(document.activeElement, fab);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("another day's journal has no live banner, and the strip steps back to today", async () => {
+  const entries = [
+    sleepEntry("sleep-27", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 27, 21, 0, 0)),
+    sleepEntry("sleep-open", new Date(2026, 8, 28, 14, 0, 0), null),
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  assert.ok(container.querySelector(".sky-live"));
+  const weekButtons = () => [
+    ...container.querySelectorAll('[role="group"][aria-label="Dia"] button'),
+  ];
+  await act(async () => {
+    (weekButtons()[5] as HTMLElement).click();
+  });
+  assert.equal(container.querySelector(".sky-live"), null);
+  // Today is still the last day of the strip.
+  assert.equal(weekButtons().length, 7);
+  await act(async () => {
+    (weekButtons()[6] as HTMLElement).click();
+  });
+  assert.ok(container.querySelector(".sky-live"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("event pins have an accessible name with the time and what happened", async () => {
+  const entries: DaybookEntry[] = [
+    {
+      id: "med-1",
+      kind: "medicine",
+      name: "Vitamina D",
+      amount: 5,
+      unit: "drops",
+      at: new Date(2026, 8, 28, 9, 30, 0).toISOString(),
+      note: "",
+    },
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  const pin = container.querySelector('[data-entry-id="med-1"]');
+  assert.ok(pin);
+  assert.equal(pin.getAttribute("aria-label"), "09:30 Vitamina D");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a feed over an open sleep keeps a wake banner that ends the sleep", async () => {
+  const entries: DaybookEntry[] = [
+    sleepEntry("sleep-open", new Date(2026, 8, 28, 13, 0, 0), null),
+    {
+      id: "feed-open",
+      kind: "breast",
+      startedAt: new Date(2026, 8, 28, 14, 30, 0).toISOString(),
+      endedAt: null,
+      runs: [{ side: "left", startedAt: new Date(2026, 8, 28, 14, 30, 0).toISOString(), endedAt: null }],
+      note: "",
+    },
+  ];
+  const { container, root, getStore } = await renderSky({ ...emptyState(), entries });
+  assert.equal(container.querySelectorAll(".sky-live").length, 2);
+  const wake = container.querySelector(".sky-live.sky-k-sleep button");
+  assert.ok(wake);
+  await act(async () => {
+    (wake as HTMLElement).click();
+  });
+  const slept = getStore().entries.find((entry) => entry.id === "sleep-open");
+  assert.ok(slept && slept.kind === "sleep" && slept.endedAt !== null);
+  const feed = getStore().entries.find((entry) => entry.id === "feed-open");
+  assert.ok(feed && feed.kind === "breast" && feed.endedAt === null);
   await act(async () => {
     root.unmount();
   });

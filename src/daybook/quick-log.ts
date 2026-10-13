@@ -9,7 +9,7 @@ import {
   stopBreast,
   stopSleep,
 } from "./log.ts";
-import type { DaybookEntry, DaybookState, MedicineEntry } from "./types.ts";
+import type { DaybookEntry, DaybookState, DoseUnit, MedicineEntry } from "./types.ts";
 
 export type QuickAction =
   | { type: "start-sleep" }
@@ -28,6 +28,8 @@ export type QuickLogResult = {
   state: DaybookState;
   undo: QuickUndo | null;
   openLogger: "medicine" | null;
+  // The dose a medicine tap wrote, so the toast can name it during the undo window.
+  dose: { name: string; amount: number; unit: DoseUnit } | null;
 };
 
 function snapshotEntry<T extends DaybookEntry>(entry: T): T {
@@ -38,7 +40,7 @@ function unchanged(
   state: DaybookState,
   openLogger: QuickLogResult["openLogger"] = null,
 ): QuickLogResult {
-  return { state, undo: null, openLogger };
+  return { state, undo: null, openLogger, dose: null };
 }
 
 function newEntryId(before: DaybookState, after: DaybookState): string | null {
@@ -97,6 +99,7 @@ export function quickLog(
         state: next,
         undo: { kind: "delete", id: sleep.id },
         openLogger: null,
+        dose: null,
       };
     }
     case "stop-sleep": {
@@ -108,6 +111,7 @@ export function quickLog(
         state: next,
         undo: { kind: "replace", entry },
         openLogger: null,
+        dose: null,
       };
     }
     case "start-side": {
@@ -119,6 +123,7 @@ export function quickLog(
           state: next,
           undo: id ? { kind: "delete", id } : null,
           openLogger: null,
+        dose: null,
         };
       }
       const entry = snapshotEntry(open);
@@ -128,6 +133,7 @@ export function quickLog(
         state: next,
         undo: { kind: "replace", entry },
         openLogger: null,
+        dose: null,
       };
     }
     case "end-feed": {
@@ -139,6 +145,7 @@ export function quickLog(
         state: next,
         undo: { kind: "replace", entry },
         openLogger: null,
+        dose: null,
       };
     }
     case "pause-feed": {
@@ -151,6 +158,7 @@ export function quickLog(
         state: next,
         undo: { kind: "replace", entry },
         openLogger: null,
+        dose: null,
       };
     }
     case "diaper": {
@@ -170,6 +178,7 @@ export function quickLog(
         state: next,
         undo: { kind: "delete", id },
         openLogger: null,
+        dose: null,
       };
     }
     case "medicine": {
@@ -195,6 +204,7 @@ export function quickLog(
         state: next,
         undo: { kind: "delete", id },
         openLogger: null,
+        dose: { name: prior.name, amount: prior.amount, unit: prior.unit },
       };
     }
     default:

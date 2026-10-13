@@ -289,6 +289,11 @@ test("medicine quick log duplicates latest dose and undo removes only the new on
   assert.equal(newest.name, "Vit");
   assert.equal(newest.amount, 5);
   assert.equal(newest.unit, "drops");
+  // The toast names the drug and dose, so a repeat can be checked before undo expires.
+  assert.match(
+    container.querySelector('[data-testid="sky-undo"]')?.textContent ?? "",
+    /Vit 5 gotas/,
+  );
   const undoBtn = container.querySelector('[data-testid="sky-undo"] button');
   assert.ok(undoBtn);
   await act(async () => {
@@ -402,6 +407,61 @@ test("statistics week chart shows sleep span, average, and today column", async 
   const todayCol = container.querySelector('[data-today="true"]');
   assert.ok(todayCol);
   assert.equal(todayCol.getAttribute("data-day"), "2026-09-28");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Desfazer stays up when the undo write fails", async () => {
+  let writes = 0;
+  const { container, root } = await renderSky(emptyState(), {
+    commit(recipe) {
+      writes += 1;
+      if (writes > 1) return false;
+      recipe(emptyState());
+      return true;
+    },
+  });
+  await openInicio(container);
+  await openDiaperPanel(container);
+  const wet = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Molhada",
+  );
+  assert.ok(wet);
+  await act(async () => {
+    (wet as HTMLElement).click();
+  });
+  const undoBtn = container.querySelector('[data-testid="sky-undo"] button');
+  assert.ok(undoBtn);
+  await act(async () => {
+    (undoBtn as HTMLElement).click();
+  });
+  assert.ok(container.querySelector('[data-testid="sky-undo"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("opening an entry drops the pending Desfazer so it cannot overwrite the edit", async () => {
+  vi.useFakeTimers();
+  const { container, root } = await renderSky(emptyState());
+  await openInicio(container);
+  await openDiaperPanel(container);
+  const wet = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Molhada",
+  );
+  assert.ok(wet);
+  await act(async () => {
+    (wet as HTMLElement).click();
+  });
+  assert.ok(container.querySelector('[data-testid="sky-undo"]'));
+  const row = container.querySelector(".sky-li");
+  assert.ok(row);
+  await act(async () => {
+    (row as HTMLElement).click();
+  });
+  // Back on Início after the form closes, there is nothing left to undo.
+  assert.equal(container.querySelector('[data-testid="sky-undo"]'), null);
   await act(async () => {
     root.unmount();
   });

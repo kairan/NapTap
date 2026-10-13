@@ -49,11 +49,19 @@ export function weekChart(entries: readonly DaybookEntry[], now: Date): WeekChar
     };
   });
 
-  const sleepTotals = days.map((column) => column.sleepMs).filter((ms) => ms > 0);
+  // A day with feeds or diapers but no sleep is a logged day, so it pulls the average
+  // down. A day with nothing logged is a gap in the log and stays out.
+  const loggedDays = days.filter(
+    (column) =>
+      column.sleepMs > 0 ||
+      column.sleepBlocks.length > 0 ||
+      column.feedMinutes.length > 0 ||
+      column.diaperMinutes.length > 0,
+  );
   const averageSleepMs =
-    sleepTotals.length === 0
+    loggedDays.length === 0 || loggedDays.every((column) => column.sleepMs === 0)
       ? null
-      : sleepTotals.reduce((sum, ms) => sum + ms, 0) / sleepTotals.length;
+      : loggedDays.reduce((sum, column) => sum + column.sleepMs, 0) / loggedDays.length;
 
   return { days, averageSleepMs };
 }

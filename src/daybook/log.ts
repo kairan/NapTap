@@ -3,6 +3,7 @@ import { isBirthDate, startOfDay } from "../lib/time.ts";
 import type {
   BabyProfile,
   BreastEntry,
+  DaybookEntry,
   DaybookState,
   DiaperCondition,
   DoseUnit,
@@ -119,18 +120,31 @@ function nextIntervalTimes(
   return { startedAt: entry.startedAt, endedAt: entry.endedAt };
 }
 
-export function openSleep(state: DaybookState): SleepEntry | null {
-  for (const entry of state.entries) {
-    if (entry.kind === "sleep" && entry.endedAt === null) return entry;
+// When a hand-edited log holds more than one open entry, the latest start is the one
+// the now card shows, so it is also the one stop, undo and quick-log act on.
+function latestOpen<T extends SleepEntry | BreastEntry>(
+  entries: readonly DaybookEntry[],
+  kind: T["kind"],
+): T | null {
+  let chosen: T | null = null;
+  let chosenStartMs = -Infinity;
+  for (const entry of entries) {
+    if (entry.kind !== kind || entry.endedAt !== null) continue;
+    const startedMs = Date.parse(entry.startedAt);
+    if (chosen === null || startedMs > chosenStartMs) {
+      chosen = entry as T;
+      chosenStartMs = startedMs;
+    }
   }
-  return null;
+  return chosen;
+}
+
+export function openSleep(state: DaybookState): SleepEntry | null {
+  return latestOpen<SleepEntry>(state.entries, "sleep");
 }
 
 export function openBreast(state: DaybookState): BreastEntry | null {
-  for (const entry of state.entries) {
-    if (entry.kind === "breast" && entry.endedAt === null) return entry;
-  }
-  return null;
+  return latestOpen<BreastEntry>(state.entries, "breast");
 }
 
 export function activeSide(entry: BreastEntry): Side | null {

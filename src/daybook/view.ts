@@ -207,7 +207,7 @@ function breastSideLabel(entry: BreastEntry, locale: Locale): string {
   return `${t(locale, "breast.sideLeft")}: ${left}`;
 }
 
-function medicineValueLabel(
+export function medicineValueLabel(
   amount: number,
   unit: "drops" | "ml",
   locale: Locale,

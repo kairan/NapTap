@@ -306,7 +306,7 @@ test("day totals use clipped sleep and start-day feeds and diapers", () => {
   assert.equal(j27.totals.sleepMs, 3_600_000);
 });
 
-test("week has seven keys ending on selected day; empty days zero sleep", () => {
+test("week has seven keys ending today while the selected day is inside it; empty days zero sleep", () => {
   const entries = [
     sleep("s", d(2026, 8, 28, 10, 0), d(2026, 8, 28, 11, 0)),
   ];
@@ -314,11 +314,18 @@ test("week has seven keys ending on selected day; empty days zero sleep", () => 
   const now = d(2026, 8, 29);
   const journal = dayJournal(entries, day, now);
   assert.equal(journal.week.length, 7);
-  assert.equal(journal.week[6].key, "2026-09-28");
-  assert.equal(journal.week[0].key, "2026-09-22");
-  assert.equal(journal.week[5].sleepMs, 0);
-  assert.equal(journal.week[6].sleepMs, journal.totals.sleepMs);
+  // Yesterday is selected and today is still in the strip, so the parent can step back.
+  assert.equal(journal.week[6].key, "2026-09-29");
+  assert.equal(journal.week[0].key, "2026-09-23");
+  assert.equal(journal.week[5].key, "2026-09-28");
+  assert.equal(journal.week[5].sleepMs, journal.totals.sleepMs);
+  assert.equal(journal.week[6].sleepMs, 0);
   assert.equal(journal.totals.sleepMs, 3_600_000);
+});
+
+test("a selected day older than the last week ends its own window", () => {
+  const journal = dayJournal([], d(2026, 8, 10), d(2026, 8, 29));
+  assert.equal(journal.week[6].key, "2026-09-10");
 });
 
 test("today awake gaps: toNow after last sleep, omitted when short, none during open sleep", () => {

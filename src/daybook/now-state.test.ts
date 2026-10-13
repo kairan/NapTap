@@ -97,7 +97,8 @@ test("open breast with open left run → feeding, side left", () => {
   const state = nowState(entries, now);
   assert.equal(state.kind, "feeding");
   if (state.kind !== "feeding") return;
-  assert.equal(state.since, sessionStart.toISOString());
+  // `since` starts the clock `elapsedMs` measures: the running side, not the session.
+  assert.equal(state.since, runStart.toISOString());
   assert.equal(state.side, "left");
   assert.equal(state.paused, false);
   assert.equal(state.elapsedMs, 12 * 60_000);
@@ -158,6 +159,7 @@ test("open breast paused after finished left run → paused, elapsed from last r
   assert.equal(state.side, null);
   assert.equal(state.paused, true);
   assert.equal(state.elapsedMs, 4 * 60_000);
+  assert.equal(state.since, runEnd.toISOString());
 });
 
 test("open sleep and open breast → feeding wins", () => {
@@ -181,6 +183,24 @@ test("open sleep and open breast → feeding wins", () => {
   ];
   const state = nowState(entries, now);
   assert.equal(state.kind, "feeding");
+  if (state.kind !== "feeding") return;
+  // The sleep under the feed stays reachable, with its own start.
+  assert.equal(state.sleepingSince, d(2026, 8, 27, 23, 0).toISOString());
+});
+
+test("feeding without an open sleep has no sleepingSince", () => {
+  const entries: DaybookEntry[] = [
+    {
+      id: "b1",
+      kind: "breast",
+      startedAt: d(2026, 8, 28, 14, 0).toISOString(),
+      endedAt: null,
+      runs: [{ side: "left", startedAt: d(2026, 8, 28, 15, 0).toISOString(), endedAt: null }],
+      note: "",
+    },
+  ];
+  const state = nowState(entries, d(2026, 8, 28, 15, 12));
+  assert.equal(state.kind === "feeding" && state.sleepingSince, null);
 });
 
 test("completed feed and sleep, now awake → sinceLastFeedMs from feed end", () => {

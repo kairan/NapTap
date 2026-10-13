@@ -234,7 +234,7 @@ const PT: Record<MessageKey, string> = {
   "journal.add": "Registar",
   "hint.typical": "típico",
   "hint.wakeAtAge": "Aos {age}, o típico é {min} – {max} acordado.",
-  "card.wasAwake": "Esteve acordado {time} antes desta soneca.",
+  "card.wasAwake": "Esteve acordado {time} antes de adormecer.",
   "age.monthsPhrase": "{n} meses",
   "orb.sleep": "Sono",
   "orb.breast": "Mamada",

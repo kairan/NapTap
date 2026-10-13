@@ -1,13 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Moon } from "lucide-react";
 import { startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
 import { dayJournal } from "./journal-layout.ts";
 import type { JournalEventKind } from "./journal-layout.ts";
+import { eventRowTitle } from "./event-title.ts";
 import { sideLetter, t } from "./i18n.ts";
 import { activeSide, openBreast, sideTotals } from "./log.ts";
 import { nowState, type NowState } from "./now-state.ts";
@@ -23,7 +24,7 @@ import {
   formatSummaryDuration,
 } from "./time.ts";
 import { useDaybook } from "./store.tsx";
-import type { ActivityKind, DaybookEntry, EventType, Locale } from "./types.ts";
+import type { ActivityKind, DaybookEntry, Locale } from "./types.ts";
 import { ageLineLong, homeRows } from "./view.ts";
 import { awakeBeforeSleepMs, wakeWindowHint, type WakeWindowHint } from "./wake-window.ts";
 
@@ -49,28 +50,6 @@ const STARS = (() => {
     scale: Number((0.6 + rnd() * 0.9).toFixed(2)),
   }));
 })();
-
-function eventTitle(
-  kind: JournalEventKind,
-  typeId: string | undefined,
-  locale: Locale,
-  eventTypes: readonly EventType[],
-): string {
-  if (kind === "breast") return t(locale, "breast.title");
-  if (kind === "diaper") return t(locale, "diaper.title");
-  if (kind === "medicine") return t(locale, "medicine.title");
-  if (kind === "health") return t(locale, "health.title");
-  const custom = eventTypes.find((item) => item.id === typeId);
-  return custom?.name ?? t(locale, "eventType.add");
-}
-
-function breastRowTitle(entry: Extract<DaybookEntry, { kind: "breast" }>, locale: Locale): string {
-  const lastRun = entry.runs[entry.runs.length - 1];
-  const side = lastRun?.side;
-  const base = t(locale, "orb.breast");
-  if (!side) return base;
-  return `${base} · ${sideLetter(side, locale)}`;
-}
 
 function primaryQuickAction(state: NowState): {
   labelKey: "action.sleep" | "action.woke" | "action.end";
@@ -230,7 +209,12 @@ export function InicioScreen({
   const locale = store.locale;
   const nowDate = new Date(now);
   const today = startOfDay(nowDate);
-  const journal = dayJournal(store.entries, today, nowDate);
+  // The journal only changes when the log or the minute does, not on every one-second tick.
+  const minute = Math.floor(now / 60_000);
+  const journal = useMemo(() => {
+    const at = new Date(minute * 60_000);
+    return dayJournal(store.entries, startOfDay(at), at);
+  }, [store.entries, minute]);
   const state = nowState(store.entries, nowDate);
   const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate);
   const nextSide = nextBreastSide(store.entries) ?? "left";
@@ -267,6 +251,7 @@ export function InicioScreen({
     const items: {
       id: string;
       minute: number;
+      at: Date;
       title: string;
       kind: JournalEventKind | "sleep";
       glyph: ReactNode;
@@ -274,30 +259,34 @@ export function InicioScreen({
     }[] = [];
     for (const block of journal.sleepBlocks) {
       const entry = store.entries.find((item) => item.id === block.id);
+      // A night that began yesterday is clipped to midnight in the journal. The row
+      // keeps its real start and, like Dia, counts only the part that falls today.
+      const carriedOver =
+        entry?.kind === "sleep" && Date.parse(entry.startedAt) < today.getTime();
+      const clippedMs = (block.endMinute - block.startMinute) * 60_000;
       items.push({
         id: block.id,
         minute: block.startMinute,
+        at:
+          carriedOver && entry
+            ? new Date(entry.startedAt)
+            : new Date(today.getTime() + block.startMinute * 60_000),
         title: block.label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night"),
         kind: "sleep",
         glyph: <ActivityGlyph kind="sleep" size="row" />,
-        value: recentValueLabel(
-          entry,
-          rowValues.get(block.id) ?? "",
-          nowDate,
-          locale,
-        ),
+        value: carriedOver
+          ? formatSummaryDuration(clippedMs)
+          : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
       });
     }
     for (const row of journal.eventRows) {
       const kind = row.kind;
       const entry = store.entries.find((item) => item.id === row.id);
-      let title = eventTitle(kind, row.typeId, locale, store.eventTypes);
-      if (entry?.kind === "breast") {
-        title = breastRowTitle(entry, locale);
-      }
+      const title = eventRowTitle(entry, kind, row.typeId, locale, store.eventTypes);
       items.push({
         id: row.id,
         minute: row.minute,
+        at: new Date(today.getTime() + row.minute * 60_000),
         title,
         kind,
         glyph:
@@ -465,6 +454,24 @@ export function InicioScreen({
               </button>
             </div>
           )}
+          {state.kind === "feeding" && state.sleepingSince ? (
+            <div className="sky-still-asleep" data-testid="sky-still-asleep">
+              <p className="sky-hint">
+                <Moon aria-hidden="true" size={16} strokeWidth={2} />
+                <span>
+                  {t(locale, "state.sleeping")} {t(locale, "state.since")}{" "}
+                  {formatClock(new Date(state.sleepingSince))}
+                </span>
+              </p>
+              <button
+                type="button"
+                className="sky-btn"
+                onClick={() => onQuickLog({ type: "stop-sleep" })}
+              >
+                {t(locale, "action.woke")}
+              </button>
+            </div>
+          ) : null}
         </section>
 
         <section className="sky-quick-wrap">
@@ -587,9 +594,7 @@ export function InicioScreen({
         </section>
 
         <section className="sky-glass sky-list">
-          {recent.map((item) => {
-            const at = new Date(today.getTime() + item.minute * 60_000);
-            return (
+          {recent.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -599,12 +604,11 @@ export function InicioScreen({
                 <span className="sky-li-ic">{item.glyph}</span>
                 <span className="sky-li-grow">
                   {item.title}
-                  <small className="sky-tabular">{formatClock(at)}</small>
+                  <small className="sky-tabular">{formatClock(item.at)}</small>
                 </span>
                 {item.value ? <span className="sky-li-val">{item.value}</span> : null}
               </button>
-            );
-          })}
+          ))}
           <button type="button" className="sky-more" onClick={onSeeDay}>
             {t(locale, "day.seeAll")}
           </button>

@@ -10,7 +10,13 @@ import { CustomEventScreen } from "./custom-event-screen";
 import { DiaScreen } from "./dia-screen";
 import { EventTypeScreen } from "./event-type-screen";
 import { skyAppearance } from "./appearance.ts";
-import { applyQuickUndo, quickLog, type QuickAction, type QuickUndo } from "./quick-log.ts";
+import {
+  applyQuickUndo,
+  quickLog,
+  type QuickAction,
+  type QuickLogResult,
+  type QuickUndo,
+} from "./quick-log.ts";
 import { InicioScreen } from "./inicio-screen";
 import { InstantScreen } from "./instant-screen";
 import { t } from "./i18n.ts";
@@ -19,7 +25,7 @@ import { SkyStatsScreen } from "./sky-stats-screen";
 import { TimelineScreen } from "./timeline-screen";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { useDaybook } from "./store.tsx";
-import { parseDayKey } from "./view.ts";
+import { medicineValueLabel, parseDayKey } from "./view.ts";
 
 type Tab = "inicio" | "dia" | "timeline" | "statistics" | "account";
 
@@ -52,7 +58,10 @@ export function SkyShell() {
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [pendingUndo, setPendingUndo] = useState<QuickUndo | null>(null);
+  const [pendingUndo, setPendingUndo] = useState<{
+    undo: QuickUndo;
+    detail: string | null;
+  } | null>(null);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -74,9 +83,9 @@ export function SkyShell() {
     undoTimer.current = null;
   }
 
-  function showUndo(undo: QuickUndo) {
+  function showUndo(undo: QuickUndo, detail: string | null) {
     clearUndoTimer();
-    setPendingUndo(undo);
+    setPendingUndo({ undo, detail });
     undoTimer.current = setTimeout(() => {
       undoTimer.current = null;
       setPendingUndo(null);
@@ -91,10 +100,12 @@ export function SkyShell() {
   function runQuickLog(action: QuickAction) {
     const nowDate = new Date(now);
     let undo: QuickUndo | null = null;
+    let dose: QuickLogResult["dose"] = null;
     let openMedicineLogger = false;
     const ok = commit((state) => {
       const result = quickLog(state, action, nowDate);
       undo = result.undo;
+      dose = result.dose;
       openMedicineLogger = result.openLogger === "medicine";
       return result.state;
     });
@@ -105,7 +116,13 @@ export function SkyShell() {
     }
     if (!ok) return;
     if (undo) {
-      showUndo(undo);
+      const written = dose as QuickLogResult["dose"];
+      showUndo(
+        undo,
+        written
+          ? `${written.name.trim()} ${medicineValueLabel(written.amount, written.unit, locale)}`.trim()
+          : null,
+      );
     } else {
       dismissUndo();
     }
@@ -113,9 +130,9 @@ export function SkyShell() {
 
   function applyUndo() {
     if (!pendingUndo) return;
-    const undo = pendingUndo;
-    dismissUndo();
-    commit((state) => applyQuickUndo(state, undo));
+    const { undo } = pendingUndo;
+    // Keep the toast up when the write fails, so the mis-tap can still be undone.
+    if (commit((state) => applyQuickUndo(state, undo))) dismissUndo();
   }
 
   function clearCloseTimer() {
@@ -144,6 +161,9 @@ export function SkyShell() {
   }
 
   function openLogger(next: LoggerTarget) {
+    // The undo only knows the entry as the tap left it. Once a form can change it, it
+    // would delete or overwrite the edit.
+    dismissUndo();
     clearCloseTimer();
     setClosing(false);
     setLogger(next);
@@ -287,7 +307,10 @@ export function SkyShell() {
 
       {logger ? null : pendingUndo ? (
         <div className="sky-undo sky-glass" role="status" data-testid="sky-undo">
-          <span>{t(locale, "notice.logged")}</span>
+          <span>
+            {t(locale, "notice.logged")}
+            {pendingUndo.detail ? ` · ${pendingUndo.detail}` : ""}
+          </span>
           <button
             type="button"
             className="min-h-[44px] shrink-0 underline underline-offset-2"

@@ -42,11 +42,10 @@ export function SkyStatsScreen() {
                 {day.sleepBlocks.map((block, index) => (
                   <div
                     key={`${day.key}-sleep-${index}`}
-                    className="absolute inset-x-0 rounded-sm"
+                    className="sky-stat-sleep absolute inset-x-0 rounded-sm"
                     style={{
                       top: `${(block.startMinute / TRACK_MINUTES) * 100}%`,
                       height: `${((block.endMinute - block.startMinute) / TRACK_MINUTES) * 100}%`,
-                      backgroundColor: "#3a46b0",
                       minHeight: block.endMinute > block.startMinute ? 2 : 0,
                     }}
                   />
@@ -54,21 +53,15 @@ export function SkyStatsScreen() {
                 {day.feedMinutes.map((minute, index) => (
                   <span
                     key={`${day.key}-feed-${index}`}
-                    className="absolute left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full"
-                    style={{
-                      top: `${(minute / TRACK_MINUTES) * 100}%`,
-                      backgroundColor: "#ffb3cf",
-                    }}
+                    className="sky-stat-feed absolute left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full"
+                    style={{ top: `${(minute / TRACK_MINUTES) * 100}%` }}
                   />
                 ))}
                 {day.diaperMinutes.map((minute, index) => (
                   <span
                     key={`${day.key}-diaper-${index}`}
-                    className="absolute left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full"
-                    style={{
-                      top: `${(minute / TRACK_MINUTES) * 100}%`,
-                      backgroundColor: "#8fe8dc",
-                    }}
+                    className="sky-stat-diaper absolute left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full"
+                    style={{ top: `${(minute / TRACK_MINUTES) * 100}%` }}
                   />
                 ))}
               </div>

@@ -1,19 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
+import { eventRowTitle } from "./event-title.ts";
 import { dayJournal } from "./journal-layout.ts";
 import { t } from "./i18n.ts";
-import type { JournalEventKind, JournalEventRow } from "./journal-layout.ts";
+import type { JournalEventRow } from "./journal-layout.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
 import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 import type { ActivityKind, EventIcon, Locale } from "./types.ts";
-import type { EventType } from "./types.ts";
 import { ageLineLong, dateLine, parseDayKey } from "./view.ts";
 
 const HOUR_PX = 44;
@@ -46,20 +46,6 @@ function placeEvents(rows: readonly JournalEventRow[]) {
   return placed;
 }
 
-function eventTitle(
-  kind: JournalEventKind,
-  typeId: string | undefined,
-  locale: Locale,
-  eventTypes: readonly EventType[],
-): string {
-  if (kind === "breast") return t(locale, "breast.title");
-  if (kind === "diaper") return t(locale, "diaper.title");
-  if (kind === "medicine") return t(locale, "medicine.title");
-  if (kind === "health") return t(locale, "health.title");
-  const custom = eventTypes.find((item) => item.id === typeId);
-  return custom?.name ?? t(locale, "eventType.add");
-}
-
 function journalTitle(day: Date, now: Date, locale: Locale): { title: string; today: boolean } {
   const line = dateLine(day, now, locale);
   const todayLabel = t(locale, "date.today");
@@ -80,10 +66,33 @@ export function DiaScreen({
   const { store, now } = useDaybook();
   const locale = store.locale;
   const nowDate = new Date(now);
-  const journal = dayJournal(store.entries, day, nowDate);
+  // The journal only changes when the log, the day or the minute does, not on every tick.
+  const activeKey = dayKey(day);
+  const minute = Math.floor(now / 60_000);
+  const journal = useMemo(
+    () => dayJournal(store.entries, parseDayKey(activeKey), new Date(minute * 60_000)),
+    [store.entries, activeKey, minute],
+  );
   const state = nowState(store.entries, nowDate);
   const [chooserOpen, setChooserOpen] = useState(false);
-  const activeKey = dayKey(day);
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  // The add sheet is a modal: focus moves into it, Escape closes it, and focus goes back
+  // to the + that opened it.
+  useEffect(() => {
+    if (!chooserOpen) return;
+    const fab = fabRef.current;
+    sheetRef.current?.querySelector<HTMLElement>("button")?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setChooserOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      fab?.focus();
+    };
+  }, [chooserOpen]);
   const weekday = locale === "pt" ? PT_WEEKDAY : EN_WEEKDAY;
   const maxWeekSleep = Math.max(...journal.week.map((item) => item.sleepMs), 0);
   const initial = babyInitial(store.baby.name);
@@ -113,20 +122,48 @@ export function DiaScreen({
 
   const placedEvents = placeEvents(journal.eventRows);
 
-  const live =
-    state.kind === "sleeping" || state.kind === "feeding"
-      ? {
-          kind: state.kind,
-          elapsed: formatDuration(state.elapsedMs, locale),
-          since: formatClock(new Date(state.since)),
-          label: t(locale, state.kind === "feeding" ? "action.end" : "action.woke"),
-          action:
-            state.kind === "feeding"
-              ? ({ type: "end-feed" } as const)
-              : ({ type: "stop-sleep" } as const),
-          title: state.kind === "feeding" ? t(locale, "state.feeding") : t(locale, "state.sleeping"),
-        }
-      : null;
+  // The live sessions belong to today. On another day they would sit above that day's
+  // blocks, and Acordou / Terminar would still end today's entry.
+  const showLive = isSameDay(day, nowDate);
+  type Live = {
+    kind: "sleeping" | "feeding";
+    elapsed: string;
+    since: string;
+    label: string;
+    action: QuickAction;
+    title: string;
+  };
+  const lives: Live[] = [];
+  if (showLive && state.kind === "feeding") {
+    lives.push({
+      kind: "feeding",
+      elapsed: formatDuration(state.elapsedMs, locale),
+      since: formatClock(new Date(state.since)),
+      label: t(locale, "action.end"),
+      action: { type: "end-feed" },
+      title: t(locale, "state.feeding"),
+    });
+    if (state.sleepingSince) {
+      const sleepingSince = Date.parse(state.sleepingSince);
+      lives.push({
+        kind: "sleeping",
+        elapsed: formatDuration(Math.max(0, nowDate.getTime() - sleepingSince), locale),
+        since: formatClock(new Date(state.sleepingSince)),
+        label: t(locale, "action.woke"),
+        action: { type: "stop-sleep" },
+        title: t(locale, "state.sleeping"),
+      });
+    }
+  } else if (showLive && state.kind === "sleeping") {
+    lives.push({
+      kind: "sleeping",
+      elapsed: formatDuration(state.elapsedMs, locale),
+      since: formatClock(new Date(state.since)),
+      label: t(locale, "action.woke"),
+      action: { type: "stop-sleep" },
+      title: t(locale, "state.sleeping"),
+    });
+  }
 
   return (
     <div className={`sky-journal${chooserOpen ? " is-open-sheet" : ""}`}>
@@ -196,8 +233,11 @@ export function DiaScreen({
         </div>
       </section>
 
-      {live ? (
-        <div className={`sky-live ${live.kind === "feeding" ? "sky-k-breast" : "sky-k-sleep"}`}>
+      {lives.map((live) => (
+        <div
+          key={live.kind}
+          className={`sky-live ${live.kind === "feeding" ? "sky-k-breast" : "sky-k-sleep"}`}
+        >
           <span className="sky-live-ic">
             <ActivityGlyph kind={live.kind === "feeding" ? "breast" : "sleep"} size="row" />
           </span>
@@ -213,7 +253,7 @@ export function DiaScreen({
             {live.label}
           </button>
         </div>
-      ) : null}
+      ))}
 
       <div className="sky-tl">
         <div className="sky-canvas" style={{ height: trackHeight }} data-testid="sky-track">
@@ -305,6 +345,13 @@ export function DiaScreen({
               row.kind === "custom"
                 ? (store.eventTypes.find((type) => type.id === row.typeId)?.icon ?? "star")
                 : "star";
+            const title = eventRowTitle(
+              store.entries.find((item) => item.id === row.id),
+              row.kind,
+              row.typeId,
+              locale,
+              store.eventTypes,
+            );
             return (
               <div key={row.id}>
                 <span
@@ -317,6 +364,7 @@ export function DiaScreen({
                   data-entry-id={row.id}
                   className={`sky-ev sky-k-${row.kind}${row.open ? " is-open" : ""}`}
                   style={{ top }}
+                  aria-label={`${formatClock(at)} ${title}`}
                   onClick={() => onEdit(row.id)}
                 >
                   <time>{formatClock(at)}</time>
@@ -327,9 +375,7 @@ export function DiaScreen({
                       <ActivityGlyph kind={row.kind} size="row" />
                     )}
                   </span>
-                  <span className="sky-ev-txt">
-                    {eventTitle(row.kind, row.typeId, locale, store.eventTypes)}
-                  </span>
+                  <span className="sky-ev-txt">{title}</span>
                 </button>
               </div>
             );
@@ -345,6 +391,7 @@ export function DiaScreen({
 
       <button
         type="button"
+        ref={fabRef}
         className="sky-fab"
         aria-label={t(locale, "journal.add")}
         aria-expanded={chooserOpen}
@@ -364,7 +411,13 @@ export function DiaScreen({
       {chooserOpen ? (
         <>
           <div className="sky-sheet-bg" onClick={() => setChooserOpen(false)} />
-          <div className="sky-sheet" role="menu">
+          <div
+            className="sky-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t(locale, "journal.add")}
+            ref={sheetRef}
+          >
             <div className="sky-grab" />
             <h2>{t(locale, "journal.add")}</h2>
             <div className="sky-qgrid">
@@ -372,7 +425,6 @@ export function DiaScreen({
                 <button
                   key={kind}
                   type="button"
-                  role="menuitem"
                   className={`sky-qcard sky-k-${kind}`}
                   aria-label={t(locale, `${kind}.title` as "sleep.title")}
                   onClick={() => openKind(kind)}
@@ -387,7 +439,6 @@ export function DiaScreen({
                 <button
                   key={type.id}
                   type="button"
-                  role="menuitem"
                   className="sky-qcard sky-k-custom"
                   onClick={() => {
                     onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
@@ -402,7 +453,6 @@ export function DiaScreen({
               ))}
               <button
                 type="button"
-                role="menuitem"
                 className="sky-qcard sky-k-custom"
                 onClick={() => {
                   onOpenLogger({ kind: "new-type" });

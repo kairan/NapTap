@@ -385,6 +385,20 @@
   grid-template-columns: 1fr 1fr 1fr;
 }
 
+/* A sleep still open under a feed: its own line, so the wake control stays in reach. */
+.sky-still-asleep {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sky-still-asleep .sky-btn {
+  height: 44px;
+  padding: 0 16px;
+}
+
 .sky-btn {
   position: relative;
   height: 54px;
@@ -1037,7 +1051,7 @@
   padding: 0 14px;
   border-radius: 12px;
   background: #fff;
-  color: var(--c);
+  color: #2b1f4d;
   font-weight: 600;
   font-size: 13px;
   flex-shrink: 0;
@@ -1423,6 +1437,8 @@
 .sky:has(.is-open-sheet) .sky-nav {
   opacity: 0;
   pointer-events: none;
+  /* Keeps the five tabs out of the tab order and the accessibility tree too. */
+  visibility: hidden;
 }
 
 .sky-qcard {
@@ -1482,6 +1498,25 @@
 
 .sky.sky-night button.sky-sleep.is-open {
   color: #2b1f4d;
+}
+
+/* Chart marks read these, so a themed sky can restyle them without touching the screen. */
+.sky {
+  --stat-sleep: #3a46b0;
+  --stat-feed: #ffb3cf;
+  --stat-diaper: #8fe8dc;
+}
+
+.sky .sky-stat-sleep {
+  background-color: var(--stat-sleep);
+}
+
+.sky .sky-stat-feed {
+  background-color: var(--stat-feed);
+}
+
+.sky .sky-stat-diaper {
+  background-color: var(--stat-diaper);
 }
 
 .sky .sky-stats-track {
