@@ -104,7 +104,7 @@ function ReactiveSky({
 
 async function openInicio(container: ParentNode): Promise<void> {
   const inicio = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Início",
+    (button) => button.textContent?.trim() === "Hoje",
   );
   assert.ok(inicio);
   await act(async () => {
@@ -344,7 +344,7 @@ test("/sky opens on Início", async () => {
   const { container, root } = await renderSky(emptyState());
   const current = container.querySelector('nav button[aria-current="page"]');
   assert.ok(current);
-  assert.equal(current.textContent?.trim(), "Início");
+  assert.equal(current.textContent?.trim(), "Hoje");
   assert.ok(container.querySelector(".sky-arc"));
   await act(async () => {
     root.unmount();

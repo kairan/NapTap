@@ -70,11 +70,11 @@ A sleep that crosses midnight is clipped to the selected day. The other part bel
 
 ### Tabs
 
-Order: **Início**, **Dia**, **Linha de tempo**, **Conta**. **Estatísticas** is inserted before Conta when that tab ships. The bar is hidden while a logger is open.
+On `/sky` the bar has three tabs, as in mock E: **Hoje**, **Dia**, **Conta**. The bar is hidden while a logger is open. Inside Dia a segmented control (**Dia**, **Semana**, **Estatísticas**) reaches the other two screens, so the bar stays short enough for one line per label at 360 px.
 
-Linha de tempo keeps its job: many days, one filter, a pinned day. Dia does not replace it.
+The multi-day screen (Linha de tempo, shown as **Semana** inside Dia) keeps its job: many days, one filter, a pinned day. Dia does not replace it.
 
-Desenvolvimento, search, the bell, comment, download, group, attachments, and plus stay absent. B's Semana tab is not in this release.
+Desenvolvimento, search, the bell, comment, download, group, attachments, and plus stay absent. B's week journal is not in this release; Semana here is the multi-day timeline.
 
 ### Night
 
@@ -105,7 +105,7 @@ The redesign is its own App Router page. It does not replace the current home wh
 | `/` | Current Daybook. `src/app/(home)/page.tsx`. Unchanged by the first slices. |
 | `/legacy` | Legacy NapTap. Unchanged. |
 | `/daybook` | Keeps redirecting to `/`. |
-| `/sky` | The new page. `src/app/sky/page.tsx`. Início, Dia, Linha de tempo, and later Estatísticas live here. |
+| `/sky` | The new page. `src/app/sky/page.tsx`. Hoje, Dia (with Semana and Estatísticas inside it), and Conta live here. |
 
 `/sky` and `/` read and write the same `naptap.daybook.v1` log. A save on one page is the log on the other. Sky colours stay on the `/sky` root, so `/` and `/legacy` keep their current look. Opening `/` does not link to `/sky`. The parent reaches the new page by its URL until a later cutover makes `/sky` the home.
 
@@ -282,7 +282,7 @@ Gates: lint, typecheck, and tests in CI.
 - Bottle and solid feeds as new built-ins. A parent can still add a custom type.
 - Clock times, countdowns, or notifications in any prediction.
 - Desenvolvimento, search, the bell, and the other chrome PR #6 removed.
-- A Semana tab.
+- B's week journal (a Semana journal view). The multi-day timeline is reachable as Semana inside Dia.
 - The paper-board home, and a paper Dia next to a Sky Início.
 - Removing Linha de tempo.
 - A manual light/dark control, or an appearance field in the save.
@@ -295,7 +295,7 @@ Gates: lint, typecheck, and tests in CI.
 ## Risks
 
 - A mis-tap in the dark. Undo, and a clear próximo mark, are the mitigation. Destructive actions stay out of the one-tap set.
-- Five tabs once Statistics ships (Início, Dia, Linha de tempo, Estatísticas, Conta). Accessible names stay the catalog phrases. Visible tab text may be shorter if the full phrase does not fit at 390 px.
+- Five tabs did not fit (Linha de tempo wrapped). `/sky` ships three tabs and moves the week list and statistics into Dia.
 - The hint read as medical advice. Copy says "típico".
 - A sparse week for a new log. Empty columns stay empty.
 - The hour grid lost on a photographic sky. The canvas has its own panel.

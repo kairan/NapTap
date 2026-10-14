@@ -14,7 +14,7 @@ import {
 } from "./view.ts";
 import { useDaybook } from "./store.tsx";
 
-const FILTER_KINDS: ActivityKind[] = [
+export const FILTER_KINDS: ActivityKind[] = [
   "sleep",
   "breast",
   "medicine",
@@ -22,7 +22,7 @@ const FILTER_KINDS: ActivityKind[] = [
   "health",
 ];
 
-function kindFilterLabel(locale: Locale, kind: ActivityKind) {
+export function kindFilterLabel(locale: Locale, kind: ActivityKind) {
   if (kind === "sleep") return t(locale, "sleep.title");
   if (kind === "breast") return t(locale, "breast.title");
   if (kind === "medicine") return t(locale, "medicine.title");
@@ -30,7 +30,7 @@ function kindFilterLabel(locale: Locale, kind: ActivityKind) {
   return t(locale, "health.title");
 }
 
-function customFilterKey(type: EventType) {
+export function customFilterKey(type: EventType) {
   return `custom:${type.id}`;
 }
 
