@@ -208,7 +208,7 @@ test("paused breast pause is a duration input that does not grow with the clock"
   assert.match(html, /id="breast-pause"/);
   assert.match(html, /type="time"/);
   assert.match(html, /value="00:00:00"/);
-  assert.match(html, />44seg</);
+  assert.match(html, />44 s</);
   assert.doesNotMatch(html, />10min</);
 });
 
@@ -237,7 +237,7 @@ test("finished sleep screen shows start and end datetimes", () => {
   );
   assert.match(html, />Começou</);
   assert.match(html, />Terminou</);
-  assert.match(html, />47seg</);
+  assert.match(html, />47 s</);
   assert.equal(html.match(/type="datetime-local"/g)?.length, 2);
   assert.match(html, /value="2026-09-28T17:14"/);
 });

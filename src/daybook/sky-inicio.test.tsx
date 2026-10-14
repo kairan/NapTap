@@ -143,7 +143,7 @@ test("awake after completed sleep shows live state, typical hint, and Dormir sta
   assert.doesNotMatch(hintText, /\d{1,2}:\d{2}/);
   const countBefore = getStore().entries.length;
   const dormir = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Dormir",
+    (button) => button.textContent?.trim() === "Dormir agora",
   );
   assert.ok(dormir);
   await act(async () => {
@@ -365,7 +365,7 @@ test("Conta on /sky picks a sky theme that pins the background and is saved", as
   const options = [...picker.querySelectorAll("button")];
   assert.deepEqual(
     options.map((button) => button.textContent?.trim()),
-    ["Pela hora do dia", "Amanhecer", "Dia", "Entardecer", "Noite"],
+    ["Pela hora do dia", "Amanhecer", "Pleno dia", "Entardecer", "Noite"],
   );
   assert.equal(options[0].getAttribute("aria-pressed"), "true");
   await act(async () => {

@@ -123,7 +123,8 @@ test("tapping an entry opens the Sky edit page, not the classic logger", async (
   assert.equal(container.querySelector(".daybook-logger"), null);
   assert.equal(container.querySelector('[data-logger-chrome="header"]'), null);
   assert.equal(button(container, "Conta"), null);
-  assert.match(container.textContent ?? "", /A dormir/);
+  assert.match(container.textContent ?? "", /Soneca/);
+  assert.doesNotMatch(container.querySelector("h1")?.textContent ?? "", /A dormir/);
   assert.match(container.textContent ?? "", /1h/);
   await act(async () => {
     root.unmount();
@@ -190,6 +191,7 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
   await click(container.querySelector('button[aria-label="Remover registo"]'));
   assert.ok(container.querySelector('[data-action="delete-confirm"]'));
+  assert.match(container.textContent ?? "", /Remover a soneca das 10:00\?/);
   await click(container.querySelector('[data-action="delete-keep"]'));
   assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
   assert.equal(getStore().entries.length, 1);
@@ -251,7 +253,7 @@ test("a medicine dose needs a name and an amount before it saves", async () => {
   const { container, root, getStore } = await openEntry([medicine]);
   await type(container.querySelector("#medicine-amount"), "");
   await click(button(container, "Guardar"));
-  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /montante/);
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /Indica a dose/);
   await type(container.querySelector("#medicine-amount"), "3");
   assert.equal(container.querySelector('[role="alert"]'), null);
   await type(container.querySelector("#medicine-name"), "Paracetamol");

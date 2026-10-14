@@ -33,6 +33,7 @@ export function EditFrame({
   save,
   quietSave = false,
   remove,
+  removeTitle,
   onClose,
   children,
 }: {
@@ -51,6 +52,8 @@ export function EditFrame({
   quietSave?: boolean;
   /** Null while the entry does not exist yet: there is nothing to remove. */
   remove: (() => boolean) | null;
+  /** The remove question naming the entry, such as "Remover a mamada das 16:03?". */
+  removeTitle?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -158,7 +161,7 @@ export function EditFrame({
       {confirmDelete && remove ? (
         <Confirm
           name="delete"
-          title={t(locale, "delete.title")}
+          title={removeTitle ?? t(locale, "delete.title")}
           secondary={t(locale, "delete.keep")}
           primary={t(locale, "delete.remove")}
           onSecondary={() => setConfirmDelete(false)}

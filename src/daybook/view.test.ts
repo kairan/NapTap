@@ -109,11 +109,11 @@ test("circleLabel shows a running breast side under sixty seconds", () => {
   const state = startSide(emptyState(), "left", start);
   assert.equal(
     circleLabel(entriesFrom(state), "breast", monday, "pt"),
-    "44seg (E)",
+    "44 s (E)",
   );
   assert.equal(
     circleLabel(entriesFrom(state), "breast", monday, "en"),
-    "44sec (L)",
+    "44 sec (L)",
   );
 });
 
@@ -147,8 +147,8 @@ test("circleLabel keeps an open paused breast instead of an older completed feed
   );
   assert.ok(open);
   state = pauseBreast(state, open.id, monday);
-  assert.equal(circleLabel(entriesFrom(state), "breast", monday, "pt"), "44seg (E)");
-  assert.equal(circleLabel(entriesFrom(state), "breast", monday, "en"), "44sec (L)");
+  assert.equal(circleLabel(entriesFrom(state), "breast", monday, "pt"), "44 s (E)");
+  assert.equal(circleLabel(entriesFrom(state), "breast", monday, "en"), "44 sec (L)");
 });
 
 test("dateLine matches the spec on Monday 28 Sep 2026", () => {
@@ -307,8 +307,8 @@ test("homeRows show a completed right-only breast session", () => {
   state = pauseBreast(state, breast.id, end);
   state = saveTimed(state, breast.id, { note: "", startedAt: breast.startedAt }, end);
   const row = homeRows(state.entries, end, end, "pt")[0];
-  assert.equal(row.valueLabel, "Direito: 7min 10seg");
-  assert.equal(homeRows(state.entries, end, end, "en")[0].valueLabel, "Right: 7min 10sec");
+  assert.equal(row.valueLabel, "Direito: 7min 10 s");
+  assert.equal(homeRows(state.entries, end, end, "en")[0].valueLabel, "Right: 7min 10 sec");
 });
 
 test("homeRows show a dirty diaper row from the spec", () => {
@@ -499,7 +499,7 @@ test("the Isaac day summary matches the expanded home", () => {
   assert.equal(summary[2].detailLabel, "Vitamina D");
   const rows = homeRows(state.entries, now, now, "pt");
   assert.equal(rows.some((row) => row.timeLabel === "17:51 - 17:56"), true);
-  assert.equal(rows.some((row) => row.valueLabel === "Direito: 5min 3seg"), true);
+  assert.equal(rows.some((row) => row.valueLabel === "Direito: 5min 3 s"), true);
   assert.equal(rows.some((row) => row.timeLabel === "27 set., 19:48 - 02:44"), true);
   assert.equal(rows.some((row) => row.night && row.timeLabel.includes("05:23")), true);
   assert.equal(rows.some((row) => row.sun && row.timeLabel.includes("08:47")), true);

@@ -53,7 +53,7 @@ export type DayJournal = {
 
 const MIN_AWAKE_GAP_MINUTES = 40;
 
-function sleepLabelFromStartedAt(startedAt: string): JournalSleepLabel {
+export function sleepLabelFromStartedAt(startedAt: string): JournalSleepLabel {
   const hour = new Date(startedAt).getHours();
   if (hour >= 7 && hour <= 18) return "soneca";
   return "noite";
