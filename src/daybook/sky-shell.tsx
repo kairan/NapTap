@@ -20,6 +20,7 @@ import {
 import { InicioScreen } from "./inicio-screen";
 import { InstantScreen } from "./instant-screen";
 import { t } from "./i18n.ts";
+import { SkyEditScreen } from "./sky-edit-screen";
 import { SleepScreen } from "./sleep-screen";
 import { SkyStatsScreen } from "./sky-stats-screen";
 import { TimelineScreen } from "./timeline-screen";
@@ -180,6 +181,11 @@ export function SkyShell() {
   }
 
   function renderBody() {
+    // An entry that already exists opens in the Sky edit page. Starting something new
+    // still goes through the classic loggers below.
+    if (logger && logger.kind !== "new-type" && logger.editId) {
+      return <SkyEditScreen entryId={logger.editId} onClose={closeLogger} />;
+    }
     if (logger?.kind === "sleep") {
       return <SleepScreen entryId={logger.editId ?? undefined} onClose={closeLogger} />;
     }

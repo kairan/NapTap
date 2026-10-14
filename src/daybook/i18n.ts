@@ -123,7 +123,9 @@ export type MessageKey =
   | "state.lastFeed"
   | "action.sleep"
   | "action.woke"
-  | "action.end";
+  | "action.end"
+  | "edit.back"
+  | "edit.trash";
 
 const PT: Record<MessageKey, string> = {
   "nav.home": "Início",
@@ -252,6 +254,8 @@ const PT: Record<MessageKey, string> = {
   "action.sleep": "Dormir",
   "action.woke": "Acordou",
   "action.end": "Terminar",
+  "edit.back": "Voltar",
+  "edit.trash": "Remover registo",
 };
 
 const EN: Record<MessageKey, string> = {
@@ -381,6 +385,8 @@ const EN: Record<MessageKey, string> = {
   "action.sleep": "Sleep",
   "action.woke": "Woke up",
   "action.end": "End",
+  "edit.back": "Back",
+  "edit.trash": "Remove entry",
 };
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
