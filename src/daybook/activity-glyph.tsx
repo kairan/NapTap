@@ -6,12 +6,14 @@ import {
   Droplets,
   Heart,
   Milk,
+  Moon,
   Pill,
   Sparkles,
   Star,
   Thermometer,
   Utensils,
 } from "lucide-react";
+import { createContext, useContext } from "react";
 import { cn } from "@/lib/utils";
 import type { ActivityKind, EventIcon } from "./types.ts";
 
@@ -41,6 +43,10 @@ export const EVENT_ICON_COLOR: Record<EventIcon, string> = {
   spark: "#b794f6",
 };
 
+// /sky draws sleep as a moon; the Daybook at / keeps the bed.
+const SkyGlyphContext = createContext(false);
+export const SkyGlyphs = SkyGlyphContext.Provider;
+
 type ActivityGlyphProps = {
   size: "circle" | "row";
 } & (
@@ -49,7 +55,13 @@ type ActivityGlyphProps = {
 );
 
 export function ActivityGlyph(props: ActivityGlyphProps) {
-  const Icon = props.kind === "custom" ? EVENT_ICON[props.icon] : GLYPH_ICON[props.kind];
+  const sky = useContext(SkyGlyphContext);
+  const Icon =
+    props.kind === "custom"
+      ? EVENT_ICON[props.icon]
+      : sky && props.kind === "sleep"
+        ? Moon
+        : GLYPH_ICON[props.kind];
   const tone = props.kind === "custom" ? `daybook-glyph-icon-${props.icon}` : `daybook-glyph-${props.kind}`;
   return (
     <span

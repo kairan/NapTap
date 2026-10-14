@@ -1,0 +1,619 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Moon } from "lucide-react";
+import { startOfDay } from "../lib/time.ts";
+import { ActivityGlyph } from "./activity-glyph";
+import { babyInitial } from "./baby-initial.ts";
+import { dayJournal } from "./journal-layout.ts";
+import type { JournalEventKind } from "./journal-layout.ts";
+import { eventRowTitle } from "./event-title.ts";
+import { sideLetter, t } from "./i18n.ts";
+import { activeSide, openBreast, sideTotals } from "./log.ts";
+import { nowState, type NowState } from "./now-state.ts";
+import { nextBreastSide } from "./next-side.ts";
+import type { QuickAction } from "./quick-log.ts";
+import type { LoggerTarget } from "./sky-logger.ts";
+import { SunPath, sunAnchor } from "./sun-path.tsx";
+import {
+  ageParts,
+  formatClock,
+  formatDuration,
+  formatLiveDuration,
+  formatSummaryDuration,
+} from "./time.ts";
+import { useDaybook } from "./store.tsx";
+import type { ActivityKind, DaybookEntry, Locale } from "./types.ts";
+import { ageLineLong, homeRows } from "./view.ts";
+import { awakeBeforeSleepMs, wakeWindowHint, type WakeWindowHint } from "./wake-window.ts";
+
+type InicioScreenProps = {
+  onSeeDay: () => void;
+  onOpenLogger: (target: LoggerTarget) => void;
+  onQuickLog: (action: QuickAction) => void;
+  onEdit: (id: string) => void;
+  onAvatar: () => void;
+};
+
+const STARS = (() => {
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  return Array.from({ length: 48 }, (_, id) => ({
+    id,
+    left: `${(rnd() * 100).toFixed(1)}%`,
+    top: `${(rnd() * 100).toFixed(1)}%`,
+    opacity: Number((0.25 + rnd() * 0.6).toFixed(2)),
+    scale: Number((0.6 + rnd() * 0.9).toFixed(2)),
+  }));
+})();
+
+function primaryQuickAction(state: NowState): {
+  labelKey: "action.sleep" | "action.woke" | "action.end";
+  action: QuickAction;
+} {
+  if (state.kind === "feeding") {
+    return { labelKey: "action.end", action: { type: "end-feed" } };
+  }
+  if (state.kind === "sleeping") {
+    return { labelKey: "action.woke", action: { type: "stop-sleep" } };
+  }
+  return { labelKey: "action.sleep", action: { type: "start-sleep" } };
+}
+
+function stateHeading(state: NowState, locale: Locale): string {
+  if (state.kind === "neutral") return t(locale, "state.neutral");
+  if (state.kind === "awake") return t(locale, "state.awake");
+  if (state.kind === "sleeping") return t(locale, "state.sleeping");
+  let heading = t(locale, "state.feeding");
+  if (!state.paused && state.side) {
+    heading = `${heading} ${sideLetter(state.side, locale)}`;
+  }
+  return heading;
+}
+
+function stateKicker(state: NowState, locale: Locale): string {
+  if (state.kind === "awake") return t(locale, "journal.awakeFor");
+  return stateHeading(state, locale);
+}
+
+function statusAriaLabel(state: NowState, locale: Locale): string {
+  const word = stateHeading(state, locale);
+  if (state.kind === "neutral") return word;
+  return `${word}, ${formatDuration(state.elapsedMs, locale)}`;
+}
+
+function ageMonthsPhrase(birthDate: string, now: Date, locale: Locale): string {
+  const parts = ageParts(birthDate, now);
+  if (!parts) return "";
+  return t(locale, "age.monthsPhrase").replace("{n}", String(parts.months));
+}
+
+function hintText(
+  hint: ReturnType<typeof wakeWindowHint>,
+  birthDate: string | null,
+  now: Date,
+  locale: Locale,
+): string | null {
+  if (hint.kind !== "hint") return null;
+  const age = birthDate ? ageMonthsPhrase(birthDate, now, locale) : "";
+  const min = formatSummaryDuration(hint.bandMinMs);
+  const max = formatSummaryDuration(hint.bandMaxMs);
+  return t(locale, "hint.wakeAtAge")
+    .replace("{age}", age)
+    .replace("{min}", min)
+    .replace("{max}", max);
+}
+
+// Where time awake sits against the typical band. Decorative: the sentence beside it
+// carries the numbers, and it never names a clock time or counts down.
+function WakeGauge({ hint }: { hint: Extract<WakeWindowHint, { kind: "hint" }> }) {
+  const scaleMax = Math.max(hint.bandMaxMs * 1.4, hint.elapsedMs * 1.05);
+  const pct = (ms: number) => `${Math.min(100, (ms / scaleMax) * 100)}%`;
+  return (
+    <div className="sky-gauge" aria-hidden="true" data-place={hint.place} data-testid="sky-gauge">
+      <i
+        className="sky-gauge-band"
+        style={{ left: pct(hint.bandMinMs), width: `calc(${pct(hint.bandMaxMs)} - ${pct(hint.bandMinMs)})` }}
+      />
+      <i className="sky-gauge-fill" style={{ width: pct(hint.elapsedMs) }} />
+      <b className="sky-gauge-mark" style={{ left: pct(hint.elapsedMs) }} />
+    </div>
+  );
+}
+
+function recentValueLabel(
+  entry: DaybookEntry | undefined,
+  rowValue: string,
+  now: Date,
+  locale: Locale,
+): string {
+  if (!entry) return rowValue;
+  if (entry.kind === "sleep" && entry.endedAt === null) {
+    return formatDuration(now.getTime() - Date.parse(entry.startedAt), locale);
+  }
+  if (entry.kind === "breast" && entry.endedAt === null) {
+    const side = activeSide(entry);
+    if (side) {
+      const totals = sideTotals(entry, now);
+      return formatSummaryDuration(totals[side]);
+    }
+    return "";
+  }
+  if (entry.kind === "breast") {
+    // The title already names the side; the mock shows only the time.
+    const totals = sideTotals(entry, now);
+    return formatSummaryDuration(totals.left + totals.right);
+  }
+  return rowValue;
+}
+
+// The orb row scrolls sideways. A mouse wheel moves it too, and data-more-start /
+// data-more-end mark the edges that hide orbs so the CSS can fade them.
+function useSideScroll(itemCount: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const mark = () => {
+      const max = row.scrollWidth - row.clientWidth;
+      row.toggleAttribute("data-more-start", row.scrollLeft > 1);
+      row.toggleAttribute("data-more-end", row.scrollLeft < max - 1);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      const max = row.scrollWidth - row.clientWidth;
+      if (max <= 0) return;
+      // At either end, let the page scroll instead.
+      if (event.deltaY < 0 ? row.scrollLeft <= 0 : row.scrollLeft >= max - 1) return;
+      event.preventDefault();
+      const step = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      row.scrollLeft = Math.max(0, Math.min(max, row.scrollLeft + step));
+    };
+    mark();
+    row.addEventListener("scroll", mark, { passive: true });
+    row.addEventListener("wheel", onWheel, { passive: false });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(mark);
+    observer?.observe(row);
+    return () => {
+      row.removeEventListener("scroll", mark);
+      row.removeEventListener("wheel", onWheel);
+      observer?.disconnect();
+    };
+  }, [itemCount]);
+  return ref;
+}
+
+function LiveDuration({ ms }: { ms: number }) {
+  const parts = formatLiveDuration(ms).split(/(\d+)/);
+  return (
+    <b className="sky-live-num">
+      {parts.map((part, index) =>
+        /^\d+$/.test(part) ? <span key={index}>{part}</span> : <small key={index}>{part}</small>,
+      )}
+    </b>
+  );
+}
+
+export function InicioScreen({
+  onSeeDay,
+  onOpenLogger,
+  onQuickLog,
+  onEdit,
+  onAvatar,
+}: InicioScreenProps) {
+  const { store, now } = useDaybook();
+  const locale = store.locale;
+  const nowDate = new Date(now);
+  const today = startOfDay(nowDate);
+  // The journal only changes when the log or the minute does, not on every one-second tick.
+  const minute = Math.floor(now / 60_000);
+  const journal = useMemo(() => {
+    const at = new Date(minute * 60_000);
+    return dayJournal(store.entries, startOfDay(at), at);
+  }, [store.entries, minute]);
+  const state = nowState(store.entries, nowDate);
+  const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate);
+  const nextSide = nextBreastSide(store.entries) ?? "left";
+  const trimmedName = store.baby.name.trim();
+  const initial = babyInitial(store.baby.name);
+  const primary = primaryQuickAction(state);
+  const hintCopy = hintText(hint, store.baby.birthDate, nowDate, locale);
+  const diaperPanelId = useId();
+  const [diaperOpen, setDiaperOpen] = useState(false);
+  const quickRow = useSideScroll(store.eventTypes.length);
+
+  useEffect(() => {
+    if (!diaperOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDiaperOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [diaperOpen]);
+
+  function logDiaper(condition: "wet" | "dirty" | "both") {
+    onQuickLog({ type: "diaper", condition });
+    setDiaperOpen(false);
+  }
+
+  const rowValues = new Map(
+    homeRows(store.entries, today, nowDate, locale, store.eventTypes).map((row) => [
+      row.id,
+      row.valueLabel,
+    ]),
+  );
+
+  const recent = (() => {
+    const items: {
+      id: string;
+      minute: number;
+      at: Date;
+      title: string;
+      kind: JournalEventKind | "sleep";
+      glyph: ReactNode;
+      value: string;
+    }[] = [];
+    for (const block of journal.sleepBlocks) {
+      const entry = store.entries.find((item) => item.id === block.id);
+      // A night that began yesterday is clipped to midnight in the journal. The row
+      // keeps its real start and, like Dia, counts only the part that falls today.
+      const carriedOver =
+        entry?.kind === "sleep" && Date.parse(entry.startedAt) < today.getTime();
+      const clippedMs = (block.endMinute - block.startMinute) * 60_000;
+      items.push({
+        id: block.id,
+        minute: block.startMinute,
+        at:
+          carriedOver && entry
+            ? new Date(entry.startedAt)
+            : new Date(today.getTime() + block.startMinute * 60_000),
+        title: block.label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night"),
+        kind: "sleep",
+        glyph: <ActivityGlyph kind="sleep" size="row" />,
+        value: carriedOver
+          ? formatSummaryDuration(clippedMs)
+          : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
+      });
+    }
+    for (const row of journal.eventRows) {
+      const kind = row.kind;
+      const entry = store.entries.find((item) => item.id === row.id);
+      const title = eventRowTitle(entry, kind, row.typeId, locale, store.eventTypes);
+      items.push({
+        id: row.id,
+        minute: row.minute,
+        at: new Date(today.getTime() + row.minute * 60_000),
+        title,
+        kind,
+        glyph:
+          kind === "custom"
+            ? (() => {
+                const icon = store.eventTypes.find((type) => type.id === row.typeId)?.icon ?? "star";
+                return <ActivityGlyph kind="custom" icon={icon} size="row" />;
+              })()
+            : <ActivityGlyph kind={kind as ActivityKind} size="row" />,
+        value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
+      });
+    }
+    items.sort((a, b) => b.minute - a.minute);
+    return items.slice(0, 3);
+  })();
+
+  const openFeed = state.kind === "feeding" ? openBreast(store) : null;
+  const feedTotals = openFeed ? sideTotals(openFeed, nowDate) : null;
+  const wasAwakeMs =
+    state.kind === "sleeping" ? awakeBeforeSleepMs(store.entries, state.since) : null;
+  const feedSide = state.kind === "feeding" ? state.side : null;
+  const lastFeedSide =
+    openFeed?.runs[openFeed.runs.length - 1]?.side ?? nextSide;
+  const resumeSide = feedSide ?? lastFeedSide;
+  const otherFeedSide = resumeSide === "left" ? "right" : "left";
+
+  return (
+    <div className="sky-home">
+      <div className="sky-stars" aria-hidden="true">
+        {STARS.map((star) => (
+          <i
+            key={star.id}
+            style={{
+              left: star.left,
+              top: star.top,
+              opacity: star.opacity,
+              transform: `scale(${star.scale})`,
+            }}
+          />
+        ))}
+      </div>
+
+      <header className="sky-top">
+        <div>
+          <h1>{trimmedName || "\u00a0"}</h1>
+          <small>{ageLineLong(store.baby, nowDate, locale)}</small>
+        </div>
+        <button
+          type="button"
+          className="sky-av"
+          aria-label={trimmedName || t(locale, "nav.account")}
+          onClick={onAvatar}
+        >
+          {initial ?? "·"}
+        </button>
+      </header>
+
+      <div className="sky-scroll">
+        <section className="sky-arc">
+          <div className="sky-arc-stage">
+            <SunPath journal={journal} />
+            {journal.now ? <span className="sky-sun" style={sunAnchor(journal.now.minute)} /> : null}
+          </div>
+          <div className="sky-center" role="status" aria-label={statusAriaLabel(state, locale)}>
+            <small>{stateKicker(state, locale)}</small>
+            {state.kind !== "neutral" ? (
+              <>
+                <LiveDuration ms={state.elapsedMs} />
+                <span>
+                  {t(locale, "state.since")} {formatClock(new Date(state.since))}
+                </span>
+              </>
+            ) : null}
+            {state.sinceLastFeedMs !== null && state.kind !== "feeding" ? (
+              <span>
+                {t(locale, "state.lastFeed")} {formatDuration(state.sinceLastFeedMs, locale)}
+              </span>
+            ) : null}
+          </div>
+        </section>
+
+        <section className="sky-glass sky-nowcard">
+          {hint.kind === "needs-birth-date" ? (
+            <button type="button" className="sky-form-link" onClick={onAvatar}>
+              {t(locale, "age.setBirthDate")}
+            </button>
+          ) : hintCopy ? (
+            <p className="sky-hint" data-testid="sky-hint">
+              <Moon aria-hidden="true" size={16} strokeWidth={2} />
+              <span>{hintCopy}</span>
+            </p>
+          ) : null}
+          {hint.kind === "hint" ? <WakeGauge hint={hint} /> : null}
+          {state.kind === "sleeping" && wasAwakeMs !== null ? (
+            <p className="sky-hint" data-testid="sky-was-awake">
+              <Moon aria-hidden="true" size={16} strokeWidth={2} />
+              <span>
+                {t(locale, "card.wasAwake").replace("{time}", formatSummaryDuration(wasAwakeMs))}
+              </span>
+            </p>
+          ) : null}
+          {state.kind === "feeding" && feedTotals ? (
+            <p className="sky-hint sky-tabular" data-testid="sky-feed-sides">
+              <ActivityGlyph kind="breast" size="row" />
+              <span>
+                {sideLetter("left", locale)} {formatSummaryDuration(feedTotals.left)} ·{" "}
+                {sideLetter("right", locale)} {formatSummaryDuration(feedTotals.right)}
+              </span>
+            </p>
+          ) : null}
+
+          {state.kind === "feeding" ? (
+            <div className="sky-acts sky-acts-3">
+              {feedSide ? (
+                <button
+                  type="button"
+                  className="sky-btn sky-btn-pri"
+                  onClick={() => onQuickLog({ type: "pause-feed" })}
+                >
+                  {t(locale, "timer.stop")} {sideLetter(feedSide, locale)}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="sky-btn sky-btn-pri"
+                  onClick={() => onQuickLog({ type: "start-side", side: resumeSide })}
+                >
+                  {sideLetter(resumeSide, locale)} ▶
+                </button>
+              )}
+              <button
+                type="button"
+                className="sky-btn"
+                onClick={() => onQuickLog({ type: "start-side", side: otherFeedSide })}
+              >
+                {sideLetter(otherFeedSide, locale)} ▶
+              </button>
+              <button
+                type="button"
+                className="sky-btn"
+                onClick={() => onQuickLog({ type: "end-feed" })}
+              >
+                {t(locale, "action.end")}
+              </button>
+            </div>
+          ) : (
+            <div className="sky-acts">
+              <button
+                type="button"
+                className="sky-btn sky-btn-pri"
+                onClick={() => onQuickLog(primary.action)}
+              >
+                {t(locale, primary.labelKey)}
+              </button>
+              <button
+                type="button"
+                className="sky-btn"
+                onClick={() => onQuickLog({ type: "start-side", side: nextSide })}
+              >
+                {t(locale, "orb.breast")} {sideLetter(nextSide, locale)}
+                <>
+                  {" "}
+                  <em>{t(locale, "breast.next")}</em>
+                </>
+              </button>
+            </div>
+          )}
+          {state.kind === "feeding" && state.sleepingSince ? (
+            <div className="sky-still-asleep" data-testid="sky-still-asleep">
+              <p className="sky-hint">
+                <Moon aria-hidden="true" size={16} strokeWidth={2} />
+                <span>
+                  {t(locale, "state.sleeping")} {t(locale, "state.since")}{" "}
+                  {formatClock(new Date(state.sleepingSince))}
+                </span>
+              </p>
+              <button
+                type="button"
+                className="sky-btn"
+                onClick={() => onQuickLog({ type: "stop-sleep" })}
+              >
+                {t(locale, "action.woke")}
+              </button>
+            </div>
+          ) : null}
+        </section>
+
+        <section className="sky-quick-wrap">
+          <div className="sky-quick" ref={quickRow}>
+            <button
+              type="button"
+              className="sky-q sky-k-sleep"
+              data-action="open-form-sleep"
+              aria-label={`${t(locale, "sleep.title")}, ${t(locale, "action.fullForm")}`}
+              onClick={() => onOpenLogger({ kind: "sleep", editId: null })}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="sleep" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.sleep")}</span>
+            </button>
+            <button
+              type="button"
+              className="sky-q sky-k-breast"
+              data-action="open-form-breast"
+              aria-label={`${t(locale, "breast.title")}, ${t(locale, "action.fullForm")}`}
+              onClick={() => onOpenLogger({ kind: "breast", editId: null })}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="breast" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.breast")}</span>
+            </button>
+            <button
+              type="button"
+              className="sky-q sky-k-diaper"
+              data-testid="sky-orb-diaper"
+              aria-expanded={diaperOpen}
+              aria-controls={diaperPanelId}
+              aria-label={t(locale, "diaper.title")}
+              onClick={() => setDiaperOpen((open) => !open)}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="diaper" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.diaper")}</span>
+            </button>
+            <button
+              type="button"
+              className="sky-q sky-k-medicine"
+              aria-label={t(locale, "medicine.title")}
+              onClick={() => onQuickLog({ type: "medicine" })}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="medicine" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.medicine")}</span>
+            </button>
+            <button
+              type="button"
+              className="sky-q sky-k-health"
+              aria-label={t(locale, "health.title")}
+              onClick={() => onOpenLogger({ kind: "health", editId: null })}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="health" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.health")}</span>
+            </button>
+            {store.eventTypes.map((type) => (
+              <button
+                key={type.id}
+                type="button"
+                className="sky-q sky-k-custom"
+                onClick={() => onOpenLogger({ kind: "custom", typeId: type.id, editId: null })}
+              >
+                <span className="sky-q-orb">
+                  <ActivityGlyph kind="custom" icon={type.icon} size="row" />
+                </span>
+                <span className="sky-q-label">{type.name}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              className="sky-q sky-k-custom"
+              onClick={() => onOpenLogger({ kind: "new-type" })}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="custom" icon="star" size="row" />
+              </span>
+              <span className="sky-q-label">{t(locale, "eventType.add")}</span>
+            </button>
+          </div>
+
+          {diaperOpen ? (
+            <div
+              id={diaperPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-diaper-panel"
+            >
+              <div className="sky-diaper-acts">
+                {(["wet", "dirty", "both"] as const).map((condition) => (
+                  <button
+                    key={condition}
+                    type="button"
+                    className="sky-btn"
+                    onClick={() => logDiaper(condition)}
+                  >
+                    {t(locale, `diaper.${condition}`)}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() => {
+                  setDiaperOpen(false);
+                  onOpenLogger({ kind: "diaper", editId: null });
+                }}
+              >
+                {t(locale, "action.fullForm")}
+              </button>
+            </div>
+          ) : null}
+        </section>
+
+        <section className="sky-glass sky-list">
+          {recent.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`sky-li sky-k-${item.kind}`}
+                onClick={() => onEdit(item.id)}
+              >
+                <span className="sky-li-ic">{item.glyph}</span>
+                <span className="sky-li-grow">
+                  {item.title}
+                  <small className="sky-tabular">{formatClock(item.at)}</small>
+                </span>
+                {item.value ? <span className="sky-li-val">{item.value}</span> : null}
+              </button>
+          ))}
+          <button type="button" className="sky-more" onClick={onSeeDay}>
+            {t(locale, "day.seeAll")}
+          </button>
+        </section>
+      </div>
+    </div>
+  );
+}

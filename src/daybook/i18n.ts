@@ -22,6 +22,10 @@ export type MessageKey =
   | "notice.legacyHint"
   | "notice.legacyOpen"
   | "notice.legacyDismiss"
+  | "notice.logged"
+  | "notice.undo"
+  | "stats.average"
+  | "action.fullForm"
   | "age.label"
   | "age.weekAbbrev"
   | "age.setBirthDate"
@@ -38,6 +42,13 @@ export type MessageKey =
   | "timeline.filterClear"
   | "locale.portuguese"
   | "locale.english"
+  | "sky.theme"
+  | "sky.theme.auto"
+  | "sky.theme.autoHint"
+  | "sky.theme.dawn"
+  | "sky.theme.day"
+  | "sky.theme.dusk"
+  | "sky.theme.night"
   | "account.devSample"
   | "account.devSampleConfirm"
   | "unit.drops"
@@ -88,7 +99,31 @@ export type MessageKey =
   | "eventType.icon.baby"
   | "eventType.icon.solids"
   | "eventType.icon.star"
-  | "eventType.icon.spark";
+  | "eventType.icon.spark"
+  | "journal.nap"
+  | "journal.night"
+  | "journal.awakeFor"
+  | "journal.add"
+  | "hint.typical"
+  | "hint.wakeAtAge"
+  | "card.wasAwake"
+  | "age.monthsPhrase"
+  | "orb.sleep"
+  | "orb.breast"
+  | "orb.diaper"
+  | "orb.medicine"
+  | "orb.health"
+  | "day.seeAll"
+  | "breast.next"
+  | "state.awake"
+  | "state.sleeping"
+  | "state.feeding"
+  | "state.since"
+  | "state.neutral"
+  | "state.lastFeed"
+  | "action.sleep"
+  | "action.woke"
+  | "action.end";
 
 const PT: Record<MessageKey, string> = {
   "nav.home": "Início",
@@ -114,6 +149,10 @@ const PT: Record<MessageKey, string> = {
     "Este telemóvel ainda tem o registo NapTap antigo. O Daybook guarda um registo separado.",
   "notice.legacyOpen": "Abrir NapTap antigo",
   "notice.legacyDismiss": "Fechar",
+  "notice.logged": "Registado",
+  "notice.undo": "Desfazer",
+  "stats.average": "média",
+  "action.fullForm": "Formulário",
   "age.label": "Idade",
   "age.weekAbbrev": "Sem.",
   "age.setBirthDate": "Definir nascimento",
@@ -131,6 +170,13 @@ const PT: Record<MessageKey, string> = {
   "timeline.filterClear": "Limpar filtro",
   "locale.portuguese": "Português",
   "locale.english": "English",
+  "sky.theme": "Céu",
+  "sky.theme.auto": "Pela hora do dia",
+  "sky.theme.autoHint": "Muda com a hora e escurece enquanto o bebé dorme.",
+  "sky.theme.dawn": "Amanhecer",
+  "sky.theme.day": "Dia",
+  "sky.theme.dusk": "Entardecer",
+  "sky.theme.night": "Noite",
   "account.devSample": "Carregar dia de exemplo (hoje e ontem)",
   "account.devSampleConfirm": "Isto substitui todos os dados locais do diário. Continuar?",
   "unit.drops": "gotas",
@@ -182,6 +228,30 @@ const PT: Record<MessageKey, string> = {
   "eventType.icon.solids": "Sólidos",
   "eventType.icon.star": "Estrela",
   "eventType.icon.spark": "Brilho",
+  "journal.nap": "Soneca",
+  "journal.night": "Noite",
+  "journal.awakeFor": "acordado há",
+  "journal.add": "Registar",
+  "hint.typical": "típico",
+  "hint.wakeAtAge": "Aos {age}, o típico é {min} – {max} acordado.",
+  "card.wasAwake": "Esteve acordado {time} antes de adormecer.",
+  "age.monthsPhrase": "{n} meses",
+  "orb.sleep": "Sono",
+  "orb.breast": "Mamada",
+  "orb.diaper": "Fralda",
+  "orb.medicine": "Remédio",
+  "orb.health": "Saúde",
+  "day.seeAll": "Ver o dia todo",
+  "breast.next": "próximo",
+  "state.awake": "Acordado",
+  "state.sleeping": "A dormir",
+  "state.feeding": "A mamar",
+  "state.since": "desde as",
+  "state.neutral": "Sem sono registado",
+  "state.lastFeed": "última mamada há",
+  "action.sleep": "Dormir",
+  "action.woke": "Acordou",
+  "action.end": "Terminar",
 };
 
 const EN: Record<MessageKey, string> = {
@@ -208,6 +278,10 @@ const EN: Record<MessageKey, string> = {
     "This phone still has your previous NapTap log. Daybook keeps a separate log.",
   "notice.legacyOpen": "Open legacy NapTap",
   "notice.legacyDismiss": "Dismiss",
+  "notice.logged": "Logged",
+  "notice.undo": "Undo",
+  "stats.average": "average",
+  "action.fullForm": "Form",
   "age.label": "Age",
   "age.weekAbbrev": "Wk.",
   "age.setBirthDate": "Set birth date",
@@ -225,6 +299,13 @@ const EN: Record<MessageKey, string> = {
   "timeline.filterClear": "Clear filter",
   "locale.portuguese": "Português",
   "locale.english": "English",
+  "sky.theme": "Sky",
+  "sky.theme.auto": "By time of day",
+  "sky.theme.autoHint": "Changes with the hour and dims while the baby sleeps.",
+  "sky.theme.dawn": "Dawn",
+  "sky.theme.day": "Day",
+  "sky.theme.dusk": "Dusk",
+  "sky.theme.night": "Night",
   "account.devSample": "Load sample day (today and yesterday)",
   "account.devSampleConfirm": "This replaces all local daybook data. Continue?",
   "unit.drops": "drops",
@@ -276,6 +357,30 @@ const EN: Record<MessageKey, string> = {
   "eventType.icon.solids": "Solids",
   "eventType.icon.star": "Star",
   "eventType.icon.spark": "Spark",
+  "journal.nap": "Nap",
+  "journal.night": "Night",
+  "journal.awakeFor": "awake for",
+  "journal.add": "Log",
+  "hint.typical": "typical",
+  "hint.wakeAtAge": "At {age}, typical is {min} – {max} awake.",
+  "card.wasAwake": "Was awake for {time} before this sleep.",
+  "age.monthsPhrase": "{n} months",
+  "orb.sleep": "Sleep",
+  "orb.breast": "Feed",
+  "orb.diaper": "Diaper",
+  "orb.medicine": "Medicine",
+  "orb.health": "Health",
+  "day.seeAll": "See the whole day",
+  "breast.next": "next",
+  "state.awake": "Awake",
+  "state.sleeping": "Asleep",
+  "state.feeding": "Feeding",
+  "state.since": "since",
+  "state.neutral": "No sleep logged",
+  "state.lastFeed": "last feed",
+  "action.sleep": "Sleep",
+  "action.woke": "Woke up",
+  "action.end": "End",
 };
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = {

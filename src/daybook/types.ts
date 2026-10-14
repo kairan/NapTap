@@ -1,4 +1,8 @@
 export type Locale = "pt" | "en";
+
+// "auto" follows the clock and dims while a sleep is open; the others pin one sky on /sky.
+export const SKY_THEMES = ["auto", "dawn", "day", "dusk", "night"] as const;
+export type SkyTheme = (typeof SKY_THEMES)[number];
 export type Side = "left" | "right";
 export type ActivityKind = "sleep" | "breast" | "medicine" | "diaper" | "health";
 export type DiaperCondition = "wet" | "dirty" | "both";
@@ -101,6 +105,7 @@ export type DaybookEntry =
 
 export type DaybookState = {
   locale: Locale;
+  skyTheme: SkyTheme;
   baby: BabyProfile;
   eventTypes: EventType[];
   entries: DaybookEntry[];

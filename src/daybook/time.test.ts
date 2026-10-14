@@ -6,6 +6,7 @@ import {
   formatAgo,
   formatClock,
   formatDuration,
+  formatLiveDuration,
   fromDurationInput,
   toDurationInput,
   weekOfLife,
@@ -83,4 +84,13 @@ test("dateLine formats today in Portuguese and English", () => {
   const monday = new Date(2026, 8, 28, 10, 0);
   assert.equal(dateLine(monday, monday, "pt"), "Hoje, segunda, 28 set.");
   assert.equal(dateLine(monday, monday, "en"), "Today, Monday, 28 Sep.");
+});
+
+test("formatLiveDuration shows seconds under an hour and drops them once hours show", () => {
+  assert.equal(formatLiveDuration(0), "0s");
+  assert.equal(formatLiveDuration(5_000), "5s");
+  assert.equal(formatLiveDuration(9 * 60_000 + 5_000), "9min 05s");
+  assert.equal(formatLiveDuration(59 * 60_000 + 59_000), "59min 59s");
+  assert.equal(formatLiveDuration(60 * 60_000 + 7_000), "1h");
+  assert.equal(formatLiveDuration((6 * 60 + 17) * 60_000 + 42_000), "6h 17min");
 });

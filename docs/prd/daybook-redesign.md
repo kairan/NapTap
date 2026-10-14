@@ -1,380 +1,320 @@
-# PRD: Daybook home redesign ("Paper board" direction)
+# PRD: Daybook redesign (Sky home, Day journal)
 
 | | |
 | --- | --- |
-| **Status** | Draft. Needs your decisions on the open questions at the end |
-| **Date** | 5 October 2026 |
-| **Product** | NapTap, the Daybook app (served at `/` on `main`) |
-| **Based on** | `docs/prd/daybook-as-built.md` (`main` at `9ee2b8f`, after PR #6), and design rounds 1 and 2 in `design/explore/` |
-| **Proposed direction** | D "Paper board" as the home, E's automatic night mode, and F's week chart as a new Statistics tab |
+| **Status** | Direction locked 11 October 2026 |
+| **Product truth** | `PRODUCT.md` |
+| **As built** | `docs/prd/daybook-as-built.md` and `GLOSSARY.md` |
+| **Mocks** | `design/explore/index.html?variant=E` (Início) and `?variant=B` (Dia layout) |
+| **Start from** | Current `main` |
+
+`GLOSSARY.md` still names the screens that ship today (Home, Timeline, Account). It changes when those screens change. This PRD is the plan. `PRODUCT.md` wins if a user, constraint, or principle here drifts from it.
 
 ---
 
 ## TL;DR
 
-- Daybook already records the right things reliably: sleep, breastfeeding by side, medicine, diaper, and health, saved locally in Portuguese or English. The problem is the home screen, not the data.
-- Today the home answers *"what happened?"* but not *"what is happening now?"*. Even a wet diaper takes three taps and a full-screen form, and nothing is adapted for 3am use.
-- You liked B (Day journal) and C (Rhythm board) from round 1. D merges them, so this PRD proposes D as the new home: a live "Agora" card with a 24-hour dial, one-tap tiles, and a "Hoje" journal that shows wake windows.
-- Two ideas come from the other round-2 options. E contributes an automatic dim palette while the baby sleeps. F's 7-day chart becomes a **new** Statistics tab. That tab is **not on screen today** (removed in PR #6 along with Desenvolvimento, search, and the bell). Do not restyle a dead button that is no longer there.
-- No storage or schema change is needed. The work is new pure view logic, a new visual layer, one-tap logging with undo, and screen tests.
+Daybook already stores the right care on this phone. The parent still has to piece together "what is happening now?" from small labels, and a wet diaper still takes a full logger.
+
+The redesign is two layouts on one Sky system.
+
+- **Início** answers what is happening now and what to do next: sun path, live state, wake-window hint, quick actions.
+- **Dia** answers what this day looked like: week strip, totals, a vertical 24-hour journal, now line, wake gaps.
+- **Linha de tempo** stays the multi-day screen.
+- **Estatísticas** comes after Dia: a 7-day sleep chart on the same system.
+- **Conta** stays language, baby details, and the development-only sample control.
+
+By default the sky follows the local clock, and an open sleep forces the dim night sky. Conta on `/sky` can pin one sky instead. The redesign is a new Next.js page at `/sky`. `/` stays the current Daybook until a later cutover. The first code is a pure day-journal layout module and its tests. The first new screen is Dia on `/sky`, and its taps open the loggers that already exist. One-tap logging comes after Início and Dia are on screen.
 
 ---
 
-## 1. Where the product is today (findings from the code)
+## Problem
 
-### 1.1 Product shape
-
-- **Who and where:** one child, one phone, parents often logging at night with one hand. There is no account and no cloud sync.
-- **Two apps in one Next.js project (on `main`):**
-  - **Daybook** at `/` is the default app. It saves under the `naptap.daybook.v1` key.
-  - **Legacy NapTap** is at `/legacy` and saves under `naptap.v1`. Daybook never writes to that key.
-  - If the legacy log has data and Daybook is still empty, Daybook shows a one-time banner linking to `/legacy`.
-  - Old `/daybook` URLs redirect permanently to `/`.
-- **Language:** Portuguese (pt-PT) by default, with English as the alternative. Every visible string comes from one catalog. Breast sides read E/D in Portuguese and L/R in English.
-
-### 1.2 What Daybook records
-
-| Kind | How it is logged | Data |
-| --- | --- | --- |
-| Sleep | Timer: start, stop, edit start/end | start, end (open while running), note |
-| Breastfeeding | Timer with left/right side runs, pause and resume | session start/end, a list of side runs, note |
-| Medicine | Instant form | name, amount (above 0, up to 10 000), unit (drops or ml), time, note |
-| Diaper | Instant form | condition (wet, dirty, or both), time, note |
-| Health | Instant form | title, time, note |
-| Baby | Dialog | name, birth date (cannot be in the future) |
-
-Notes are capped at 3 000 characters, and names and titles at 80. At most one sleep and one breast session can be open at a time.
-
-### 1.3 Current screens
-
-Baseline: `main` at `9ee2b8f` after PR #6. Details in `daybook-as-built.md`. Redesign work starts from this shell, not from the older five-tab chrome.
-
-- **Home:**
-  - A green header with the avatar and the baby's name. There is no search icon and no notification (bell) icon.
-  - A row of five small activity circles labelled "há 2h 25min", or "44seg (E)" while running.
-  - A date line with previous, next, and today (tapping the date returns to today).
-  - A dark 24-hour day strip.
-  - A static "Previsões de sono" card. By spec it contains no clock time and no countdown.
-  - A collapsible age line with the day's totals.
-  - The entry list, with open sessions on top and inline Parar/Retomar for an open breast session.
-- **Timeline:** newest-first day strips, with filters by kind and a date jump.
-- **Loggers:** tapping a circle opens a full-screen logger. Nothing is saved until Iniciar or Guardar. The idle sleep screen also has a past-sleep form (start and end). Leaving with unsaved edits asks whether to discard or save. Deleting an existing entry asks first.
-- **Conta:** a language switch only.
-- **Bottom navigation:** Início, Linha de tempo, and Conta. The bar is hidden while a logger is open.
-- **Removed on `main` (PR #6), do not bring back:** the Estatísticas and Desenvolvimento tabs, search, bell, comment, download, group, attachments, and plus. Catalog keys for Statistics, Development, Group, and Attachments still exist and are unused.
-
-### 1.4 Engineering foundations worth keeping
-
-- **Pure, tested domain logic:** the log (all commands), the view (all labels, rows, and strips), time formatting, the catalog, and storage are plain functions with unit tests.
-- **No silent data loss:**
-  - Memory only changes after the write to local storage succeeds. A failed save shows "Não foi possível guardar neste telemóvel."
-  - An unreadable save is cleared, with a notice.
-- **Screen tests already exist:** they run in happy-dom and cover clicks and transitions.
-- **On `main`:** Vitest, plus CI that runs lint, typecheck, and tests on every pull request.
-- **Prior art in legacy NapTap:** an age-based wake-window table (45 min under 1 month, 2 h at 4–6 months, up to 5 h past 18 months), a "next nap" estimate, a 24-hour clock, and a stats screen.
-
-### 1.5 Branch state
-
-The local `feat/daybook` branch is stale. `main` is newer and already includes Daybook at `/`, day paging on the home, the legacy banner, Vitest, CI, and the PR #6 corrections (past-sleep form, delete confirmation, and the removed placeholder controls). **The redesign should start from `main`.**
-
-### 1.6 Gaps the code reveals
-
-1. **Logging is slow for the most common actions.** A wet diaper takes at least three taps (open, choose, Guardar) plus a screen transition. The original NapTap README promised "one tap".
-2. **The home never states the current status outright.** "Awake for 2h 40" or "asleep for 28 min" is the most-asked question at night. Today it only appears as 14 px text under a circle.
-3. **No wake windows.** The time awake between sleeps, which parents use to time naps, is never shown, although the data to compute it is already there.
-4. **No next-side hint for breastfeeding.** Parents have to remember which side came last.
-5. **The prediction card is filler.** It repeats the same sentence every time.
-6. **No treatment for night use.** The look is the same at 3am as at noon.
-7. **No Statistics view.** The Estatísticas tab was removed on `main` (PR #6). There is still no view of patterns across several days.
+I'm the parent of one baby, logging on this phone with one hand, at any hour. When I open Daybook I want to check the day and record the next thing. Today I read small captions, open a full-screen form for a wet diaper, and get the same bright screen at 3am as at noon. I can page one day at a time on Home. I cannot see the day as a clock, and I cannot see whether this week's sleep is changing. There is no Statistics tab (it was removed, not left as a dead button).
 
 ---
-
-## 2. Design exploration summary
-
-All mockups use the real sample day (Isaac, born 22 April 2026, Monday 28 September at 18:40), in Portuguese, in three states: awake, sleeping, and feeding.
-
-| Round | Option | Idea | Outcome |
-| --- | --- | --- | --- |
-| 1 | A: Night light | Warm amber, one large status, big thumb buttons, no tab bar | Not chosen |
-| 1 | B: Day journal | Light paper look with serif type, a vertical 24-hour day view, wake-window gaps, and a "+" quick-log sheet | **Liked** |
-| 1 | C: Rhythm board | A dark bento grid, a 24-hour dial with sleep arcs, tiles that log in one tap, and a 7-day rhythm | **Liked** |
-| 2 | D: Paper board | B's paper look combined with C's dial and tiles, plus a "Hoje" journal grouped by part of the day with wake windows | **Proposed home** |
-| 2 | E: Sky | The background follows the time of day, the day drawn as a sun path, glass cards, and an automatic night sky while the baby sleeps | Use its **night mode** |
-| 2 | F: Week chart | Clean white with indigo and pink, and a 7-day sleep chart as the main view | Use it for **Statistics** |
-
-**What B and C have in common, and therefore what to keep:** a visual rhythm of the day (a timeline or a dial), wake windows, one-tap logging, and a calm, polished look. A's "giant buttons only" approach was dropped, but its lesson about thumb reach carries over into the tile layout.
-
----
-
-## Problem Statement
-
-I'm a parent tracking my baby's sleep and feeds on my phone, often at night with the baby in one arm. When I open Daybook, I want to know straight away whether the baby has been awake too long, how long ago the last feed was, and which side is next. The app makes me read small labels and work it out myself. Logging something simple like a wet diaper takes three taps and a full-screen form, which is a lot when I'm half asleep. At 3am the bright screen wakes me up more than it should. I can see what happened today, but nothing shows me whether this week's sleep is getting better or worse. There is no Statistics screen (that tab was removed, not left as a dead button).
 
 ## Solution
 
-A redesigned Daybook home built around one question, *"what's happening now and what do I do next?"*, in the warm paper style of options B and D.
+### Início
 
-**Home, top to bottom:**
+Sky background for the time of day. Glass for the working surfaces. Reference: `?variant=E`.
 
-1. **Header:** a serif date ("Segunda, 28 set."), the baby's name, the age line ("5 meses e 6 dias · semana 23"), and the avatar. Day paging stays (Hoje, Ontem, previous and next).
-2. **"Agora" card:**
-   - The live state in large numbers: ACORDADO 2h 40, A DORMIR 28:00, or A MAMAR · E 9:00.
-   - When it started ("desde as 16:00").
-   - A 24-hour dial with sleep arcs, feed ticks, and a now marker.
-   - The main action for that state (Dormir, Acordou, or Terminar).
-   - An optional gauge comparing time awake with the typical range for the baby's age (see the open decisions).
-3. **One-tap tiles:**
-   - **Sono:** today's total and count, plus a start/stop button.
-   - **Mamada:** E and D buttons with the next side marked PRÓXIMO, and how long since the last feed.
-   - **Fralda:** Molhada, Suja, and Ambas buttons.
-   - **Medicine:** repeats the last dose (for example Vitamina D · 2 gotas).
-   - **Saúde:** opens the form.
-   - Every one-tap log shows a short "Registado · Desfazer" toast.
-4. **"Hoje" journal:**
-   - Entries grouped by part of the day (Ontem à noite, Madrugada, Manhã, Tarde, Noite), newest first, with running sessions pinned to the top.
-   - A wake-window line between consecutive sleeps ("acordado 2h 26").
-   - Tapping an entry opens the existing editor.
-5. **Bottom tabs:** Início, Linha de tempo, and Conta, plus a **new** Estatísticas tab with the week chart. Desenvolvimento stays absent until it exists. Do not restore search, the bell, or the other inert chrome that PR #6 already removed.
+1. Header: baby's name, age line ("5 meses e 6 dias · semana 23"), avatar. The avatar still opens the baby dialog.
+2. Sun path for **today**: sleeps along the arc, feed and diaper ticks, a now marker. Custom instant types are ticks. Custom timers are short spans on the same path. The path stays on today when Dia is showing another day.
+3. Live state in large numbers: acordado, a dormir, or a mamar with the side. Plus when it started ("desde as 16:00"). With no completed sleep, the state is neutral and shows no elapsed number.
+4. Wake-window hint while the baby is awake and a birth date is set. It compares time awake with a typical band for that age. Copy says "típico". It never says "should", never names a clock time, and never counts down. No birth date: the existing prompt to set one, and no band. While a sleep or a feed is the live state, the hint yields to that state. The band below is the working rule until you replace the ranges.
+5. The main action for the live state (Dormir, Acordou, or Terminar) and quick actions for sleep, breast (next side marked próximo), diaper, medicine, and health. Custom types stay reachable, including **Novo**. In the first Início slice every action opens the existing logger. One-tap comes later.
+6. A short recent list and **Ver o dia todo**, which opens Dia on today.
 
-**Night mode (from E):** while a sleep is running, the whole app switches to a dim, warm, low-contrast palette with no bright whites, so a 3am check doesn't wake anyone up. The palette returns to day when the sleep ends.
+The static "Previsões de sono" card leaves Início. The hint replaces it.
 
-**Statistics (from F):** a 7-day sleep chart with one column per day, today's column live and wider, feed and diaper marks, per-day totals, and the 7-day average.
+### Dia
 
-**Unchanged:** the data, the storage key, the full-screen editors (used for corrections, notes, and back-dating), the Linha de tempo screen, Conta, language switching, and every reliability rule.
+B's day journal structure on the Sky system. The paper background from variant B is not used. The dense canvas sits on a glass or solid panel so the hour grid stays readable. Reference for layout: `?variant=B`.
+
+1. Header: date ("domingo, 11 out."), a Hoje mark when the selected day is today, name, age line, avatar.
+2. Week strip: seven days ending on the selected day. The selected day is marked. Each day can show a short bar for its sleep total.
+3. Totals for the selected day: sleep duration and count, feed count and duration, diaper count.
+4. Vertical day, positions in minutes from local midnight:
+   - Sleep blocks labelled Soneca or Noite.
+   - Awake gaps between sleeps. A gap under 40 minutes is omitted. The gap that runs up to now, on today, reads "acordado há …".
+   - Rows for feeds, diapers, medicine, health, and custom entries, with a pin on the axis.
+   - A now line only when the selected day is today.
+5. **+** opens logging. In the first Dia slice it opens the existing loggers. The one-tap sheet comes later.
+6. Tapping a block or row opens the existing editor.
+
+Soneca and Noite follow the rule already on Home: a sleep that starts from 07:00 through 18:59 is Soneca; any other start hour is Noite.
+
+A sleep that crosses midnight is clipped to the selected day. The other part belongs to the neighbouring day. Breastfeeding stays on the session's start day, matching the day strip. Custom timers that span midnight appear on each day they touch, matching the strip.
+
+### Tabs
+
+Order: **Início**, **Dia**, **Linha de tempo**, **Conta**. **Estatísticas** is inserted before Conta when that tab ships. The bar is hidden while a logger is open.
+
+Linha de tempo keeps its job: many days, one filter, a pinned day. Dia does not replace it.
+
+Desenvolvimento, search, the bell, comment, download, group, attachments, and plus stay absent. B's Semana tab is not in this release.
+
+### Night
+
+The sky follows the local clock: dawn from 06:00, day from 09:00, dusk from 17:00, night from 21:00 to 05:59. Night uses the dim sky. While a sleep is open, Início and Dia use the dim sky at any hour; when it ends, the clock's sky returns. Conta on `/sky` has a Céu choice: Pela hora do dia (default), Amanhecer, Dia, Entardecer, Noite. A pinned sky ignores the clock and open sleeps. The choice is saved as `skyTheme` in `naptap.daybook.v1`; a missing or unknown value loads as automatic. Conta on `/` does not show it.
+
+### Statistics, after Dia
+
+Seven local days as columns. Today's column is live and wider. Sleep splits at midnight the way the timeline already does. Feeds and diapers mark the columns. Each day has a sleep total. The average uses days that have data. Empty days are empty, not invented bars. The chart uses Sky, not the white indigo mock as a second skin.
+
+### One-tap, after both screens exist
+
+These actions write through the existing commit path and show "Registado · Desfazer" for about five seconds. Undo deletes that entry through the same path.
+
+- Start or stop sleep.
+- Start the left or right breast; the other side pauses the current side and starts.
+- End a breast session.
+- Diaper: wet, dirty, or both, at now.
+- Repeat the last medicine: same name, amount, and unit, at now. No previous medicine means no entry and the logger opens instead.
+
+Health opens the form, because it needs a title. Custom types open their loggers, because they need the type's fields. A secondary tap on a built-in quick action still opens the full form for notes, time, and unusual doses.
+
+### Route
+
+The redesign is its own App Router page. It does not replace the current home while it is being built.
+
+| URL | What it is |
+| --- | --- |
+| `/` | Current Daybook. `src/app/(home)/page.tsx`. Unchanged by the first slices. |
+| `/legacy` | Legacy NapTap. Unchanged. |
+| `/daybook` | Keeps redirecting to `/`. |
+| `/sky` | The new page. `src/app/sky/page.tsx`. Início, Dia, Linha de tempo, and later Estatísticas live here. |
+
+`/sky` and `/` read and write the same `naptap.daybook.v1` log. A save on one page is the log on the other. Sky colours stay on the `/sky` root, so `/` and `/legacy` keep their current look. Opening `/` does not link to `/sky`. The parent reaches the new page by its URL until a later cutover makes `/sky` the home.
+
+### Unchanged
+
+The storage key, the save format, entry types, the one-open-sleep and one-open-breast rules, one open custom timer per event type, delete confirmation, discard-or-save, the legacy key, language switching, the full-screen editors, and the page at `/`.
 
 ---
 
-## User Stories
+## User stories
 
-### Seeing the current state
+### Now
 
-1. As a parent, I want the home to show in large numbers whether the baby is awake, asleep, or feeding, so that I know the situation at a glance.
-2. As a parent, I want the time awake to tick live from the end of the last sleep, so that I can tell when a nap is due.
-3. As a parent, I want the time asleep to tick live while a sleep is running, so that I know how long the nap has lasted.
-4. As a parent, I want to see which side is feeding and for how long while a breast session runs, so that I can switch at the right moment.
-5. As a parent, I want to see when the current state began ("desde as 16:00"), so that I can tell other carers accurately.
-6. As a parent, I want to see how long ago the last feed was, without opening anything, so that I can judge whether the baby is hungry.
-7. As a parent, I want a 24-hour dial with today's sleeps and feeds, so that I can see the shape of the day in one image.
-8. As a parent, I want a now marker on the dial, so that I can tell where we are in the day.
-9. As a parent, I want the main action for the current state on the status card (Dormir, Acordou, Terminar), so that the obvious next step is one tap away.
-10. As a parent, I want to compare time awake with what is typical for my baby's age, without any clock-time prediction, so that I get guidance without false precision. *(Depends on decision 2.)*
+1. As a parent, I want Início to show in large numbers whether the baby is awake, asleep, or feeding, so that I know the situation at a glance.
+2. As a parent, I want time awake to tick from the end of the last sleep, so that I can tell how long this wake has lasted.
+3. As a parent, I want time asleep to tick while a sleep is running, so that I know how long the nap has lasted.
+4. As a parent, I want the feeding side and its duration while a breast session runs, so that I can switch at the right moment.
+5. As a parent, I want to see when the current state began, so that I can tell another carer.
+6. As a parent, I want to see how long ago the last feed was, without opening a logger, so that I can judge hunger.
+7. As a parent, I want a sun path of today's sleeps, feeds, and diapers, so that the shape of today is one picture.
+8. As a parent, I want a now marker on that path, so that I can tell where we are in the day.
+9. As a parent, I want the main action for the current state on Início, so that the next step is one tap away once one-tap ships, and one logger away before that.
+10. As a parent, I want time awake compared with the typical band for my baby's age, with no clock time, so that I get guidance without a false schedule.
 
-### One-tap logging
+### Logging
 
-11. As a parent, I want to start a sleep with one tap, so that I can log it while settling the baby.
-12. As a parent, I want to end a running sleep with one tap, so that I log the wake-up the moment it happens.
-13. As a parent, I want to start the left or right breast with one tap, so that I don't navigate a form while holding the baby.
-14. As a parent, I want the next breast side marked PRÓXIMO, based on the last side used, so that I alternate sides without remembering.
-15. As a parent, I want to log a wet, dirty, or both diaper with one tap, so that diaper changes take a second to record.
-16. As a parent, I want to repeat the last medicine dose with one tap, so that a daily vitamin D drop is effortless.
-17. As a parent, I want a short "Desfazer" option after every one-tap log, so that a mis-tap in the dark is easy to reverse.
-18. As a parent, I want the full form still available from each tile, so that I can add notes, change the time, or log an unusual dose.
-19. As a parent, I want a health entry to open the form, since it always needs a title, so that I don't create empty records.
-20. As a parent, I want the tiles to reach my thumb on a phone held in one hand, so that I don't need two hands to log.
+11. As a parent, I want to start a sleep from Início, so that I can log it while settling the baby.
+12. As a parent, I want to end a running sleep from Início, so that I log the wake-up when it happens.
+13. As a parent, I want to start the left or right breast from Início, so that I don't hold a form while holding the baby.
+14. As a parent, I want the next breast side marked próximo, from the last side used, so that I can alternate without remembering.
+15. As a parent, I want to log a wet, dirty, or both diaper from Início, so that a change is quick to record.
+16. As a parent, I want to repeat the last medicine dose from Início, so that a daily vitamin is one action.
+17. As a parent, I want Desfazer after every one-tap log, so that a mis-tap is reversible.
+18. As a parent, I want the full form from each built-in action, so that I can add a note, change the time, or log an unusual dose.
+19. As a parent, I want health and custom types to open their forms, so that I don't create empty records.
+20. As a parent, I want the actions within thumb reach, so that one hand is enough.
 
 ### Breastfeeding
 
-21. As a parent, I want to pause and resume a side from the home, so that burping or a short break doesn't create a new session.
-22. As a parent, I want switching sides to pause the current side and start the other in one tap, so that the times per side stay correct.
-23. As a parent, I want to end a feed from the home, so that I don't need to open the full logger.
-24. As a parent, I want completed feeds to show the time on each side, so that I can tell how much the baby fed on each.
+21. As a parent, I want to pause and resume a side from Início once one-tap ships, so that a short break doesn't create a new session.
+22. As a parent, I want switching sides to pause the current side and start the other, so that the times per side stay correct.
+23. As a parent, I want to end a feed from Início, so that I don't need the full logger for that.
+24. As a parent, I want a finished feed to show the time on each side, so that I can see how the feed went.
 
-### The "Hoje" journal
+### Dia
 
-25. As a parent, I want today's entries grouped by part of the day (Madrugada, Manhã, Tarde, Noite), so that a long day is easy to scan.
-26. As a parent, I want last night's sleep shown as "Ontem à noite" when it started before midnight, so that the night reads as one block.
-27. As a parent, I want the wake window between consecutive sleeps shown in the journal, so that I can spot over-tired stretches.
-28. As a parent, I want running sessions pinned at the top of the journal, so that I can find them immediately.
-29. As a parent, I want naps and night sleep labelled differently (Soneca vs Noite), so that I can tell them apart in the list.
-30. As a parent, I want to tap any entry to edit or delete it, so that I can fix mistakes.
-31. As a parent, I want to page to yesterday and earlier days from the home, so that I can check what happened before.
+25. As a parent, I want a Dia tab with a vertical 24-hour timeline, so that I can scan one day by the clock.
+26. As a parent, I want sleep blocks and the awake gaps between them, so that I can see long wakes.
+27. As a parent, I want feeds, diapers, medicine, health, and custom entries as rows beside the clock, so that I can see what happened at each hour.
+28. As a parent, I want a now line when the selected day is today, so that I can tell what is still ahead.
+29. As a parent, I want naps and night sleep labelled Soneca and Noite, so that I can tell them apart.
+30. As a parent, I want to tap a block or row to edit or delete it, so that I can fix mistakes.
+31. As a parent, I want the week strip to open another day, so that yesterday is one tap away.
+32. As a parent, I want Ver o dia todo on Início to open Dia on today.
 
-### Night use
+### Night
 
-32. As a parent checking on a sleeping baby at night, I want the screen to dim automatically while a sleep runs, so that the light doesn't wake me or the baby fully.
-33. As a parent, I want the day palette back automatically when the sleep ends, so that I never have to toggle anything.
-34. As a parent, I want text in night mode to stay readable, so that dimming doesn't make me squint.
-35. As a parent, I want a way to force light or dark if the automatic choice is wrong for me, so that the app suits my habits. *(Depends on decision 5.)*
+33. As a parent checking a sleeping baby, I want the screen to dim while that sleep runs, so that the light stays low.
+34. As a parent, I want the day sky back when the sleep ends, so that I don't toggle anything.
+35. As a parent, I want text in the night sky to stay readable, so that dimming doesn't hide the state.
 
-### Patterns and statistics
+### Statistics
 
-36. As a parent, I want the Statistics tab to show the last 7 days of sleep as columns, so that I can see whether nights are improving.
-37. As a parent, I want today's column live and highlighted, so that I can compare today with earlier days.
-38. As a parent, I want daily sleep totals and a 7-day average, so that I can talk to the paediatrician with numbers.
-39. As a parent, I want feeds and diapers marked on each day's column, so that I can relate feeding to sleep.
-40. As a new user with only a day or two of data, I want the chart to show what exists without invented bars, so that I trust what I see.
+36. As a parent, I want the last 7 days of sleep as columns, so that I can see whether nights are changing.
+37. As a parent, I want today's column live and highlighted, so that I can compare it with earlier days.
+38. As a parent, I want daily sleep totals and a 7-day average over days that have data, so that I can talk about the week with numbers.
+39. As a parent, I want feeds and diapers marked on each column, so that I can relate them to sleep.
+40. As a parent with only a day or two of data, I want empty days to stay empty, so that I trust the chart.
 
-### Profile, language, and reliability
+### Kept from today
 
-41. As a parent, I want the age line to keep showing months, days, and week of life, so that I can relate behaviour to age.
-42. As a parent who hasn't set a birth date, I want a clear prompt to set it, so that age-based guidance can work.
-43. As a Portuguese-speaking parent, I want every new label in natural pt-PT, so that the app feels native.
-44. As an English-speaking parent, I want every new label in English, with L/R sides, so that switching language is complete.
-45. As a parent, I want a one-tap log that failed to save to show the existing "could not save" notice and leave the log unchanged, so that I never think something was saved when it wasn't.
-46. As a parent, I want my existing Daybook history to appear unchanged in the new design, so that the redesign costs me nothing.
+41. As a parent, I want the age line in months, days, and week of life.
+42. As a parent who hasn't set a birth date, I want a clear prompt to set it.
+43. As a Portuguese-speaking parent, I want every new label in pt-PT.
+44. As an English-speaking parent, I want every new label in English, with L/R sides.
+45. As a parent, I want a failed save to show the existing notice and leave the log unchanged.
+46. As a parent, I want my existing Daybook history to appear in the new screens.
+47. As a parent, I want custom event types, Novo, and their confirmations to keep working.
+48. As a parent, I want Linha de tempo for many days at once, with its filter, after Dia exists.
 
-### Accessibility
+### Use
 
-47. As a parent, I want tap targets of at least 44 px, so that I don't miss buttons in a hurry.
-48. As a parent using a screen reader, I want the status card and tiles to have meaningful labels, so that I can log without seeing the screen.
-49. As a parent who prefers reduced motion, I want animations to stay minimal, so that the app stays comfortable to use.
+49. As a parent, I want tap targets of at least 44 px.
+50. As a parent using a screen reader, I want the live state, the hint, the path, and the actions to have names.
+51. As a parent who prefers reduced motion, I want animation kept to state changes.
 
 ---
 
-## Implementation Decisions
+## Implementation
 
 ### Foundation
 
-- **Start from `main`.** The local `feat/daybook` branch is stale. Its unique commits should be checked against `main` and the branch retired.
-- **No breaking data change.** The storage key, the save format, and every entry type stay as they are. Everything new is derived from existing entries at render time.
-- **Possible additive field:** only if decision 5 adds a manual light/dark override. It would be an optional appearance preference that defaults to automatic when missing, the same way a missing locale is read as Portuguese today. The save format version stays at 1.
-- **Next.js version:** this repo runs a Next.js version with breaking changes. Font loading, metadata, and routing must follow the guides bundled with the installed `next` package, not older conventions.
+- Build on current `main`.
+- Ship the new screens as `src/app/sky/page.tsx`. Leave `src/app/(home)/page.tsx` in place. Follow the Next.js guides bundled with the installed `next` package for that page, its layout, and its metadata.
+- No breaking save change. New screens derive their view from entries at render time. The save version stays 1. There is no appearance field. `/sky` uses the existing Daybook store and `naptap.daybook.v1`.
+- Fonts, metadata, and routing follow the Next.js guides bundled with the installed `next` package.
+- Colours for the new page stay scoped to the `/sky` root so `/` and `/legacy` are unchanged.
 
-### New pure modules (deep modules, unit tested in isolation)
+### Modules
 
-Each takes entries, `now`, the baby profile, and the locale where needed, returns plain data, and has no React or storage access. Screens render what they return.
+Each function takes entries, `now`, the baby profile, and the locale where needed. It returns plain data. It does not touch React or storage. Screens render what it returns.
 
-1. **Now-state:**
-   - Returns one of awake, sleeping, or feeding.
-   - Includes since when, the elapsed time, the active side when feeding, the time since the last feed, and the formatted labels.
-   - Awake time runs from the end of the most recent completed sleep. With no sleep at all, it returns "unknown" and the card shows a neutral prompt instead of a number.
-2. **Next breast side:** the opposite of the last run's side in the most recent completed breast session. It returns nothing when there is no feed history.
-3. **Wake windows:**
-   - Lists the awake gaps between consecutive sleeps for a day, and the current awake span.
-   - Provides the typical range for the baby's age, ported from the legacy table and widened into a range (for example 2h–2h30 at 5 months).
-   - It never produces a clock time.
-4. **Journal sections:**
-   - Groups the day's rows into Ontem à noite, Madrugada (00:00–05:59), Manhã (06:00–11:59), Tarde (12:00–18:59), and Noite (19:00–23:59).
-   - Inserts wake-window rows between sleeps and keeps open sessions pinned first.
-   - Sleeps that start between 19:00 and 06:59 are labelled Noite, otherwise Soneca. This matches the current sun/moon rule.
-5. **Week model:**
-   - Covers the last 7 local days, each with its sleep bars (split at midnight, as the timeline already does), feed and diaper marks, and a sleep total.
-   - Provides an average over the days that have data.
-   - It extends the existing timeline-day logic rather than duplicating it.
-6. **Quick-log commands:** one-tap diaper (with condition), repeat last medicine (same name, amount, and unit, at `now`), start side, and start/stop sleep. Each is a thin wrapper over the existing log commands and goes through the existing commit-after-write path.
-7. **Appearance:** decides between day and night from whether a sleep is open, plus the optional user override. It contains no other logic.
+1. **Day journal layout** (first code). One local calendar day becomes sleep blocks, awake gaps, event rows, day totals, the week strip's seven sleep totals, and the now marker. Positions are minutes from local midnight. The screen maps minutes to pixels. Now exists only for today. Gaps under 40 minutes are omitted. Labels follow Soneca / Noite as above. Clipping matches the day-strip rules for sleep, breast, and custom timers.
+2. **Now-state.** Awake, sleeping, or feeding, with since-when, elapsed time, active side, time since the last feed, and labels. Awake runs from the end of the most recent completed sleep. No completed sleep yields a neutral state.
+3. **Next breast side.** The opposite of the last run in the most recent completed breast session. Nothing when there is no feed history.
+4. **Wake-window hint.** Elapsed awake time, and a band whose center is `wakeWindowMs` in `src/lib/clock.ts` (legacy). The working band is that duration minus 15 minutes through that duration plus 15 minutes. At 5 months the table is 2 hours, so the band is 1h45–2h15. No birth date yields no band. The function never returns a clock time. These ranges are temporary. Replace them when the parent supplies the real ones. Do not treat the ±15 minute width as a settled product fact.
+5. **Week model** (with Statistics). The last 7 local days, sleep bars split at midnight, feed and diaper marks, sleep totals, and an average over days that have data.
+6. **Quick-log** (with one-tap). Thin wrappers over the existing log commands, through commit-after-write.
+7. **Appearance.** A pinned theme wins. On automatic: night when a sleep is open, otherwise dawn, day, dusk, or night by the local clock.
 
-### Rendering
+### Rendering and type
 
-- **Dial:** a new circular way of drawing the existing day-strip data. The minutes-of-day maths is shared with the strip, so no new data is needed.
-- **Status card, tiles, journal, and week chart:** new components that only render module output. They hold no time maths.
-- **Live updates:** the existing one-second tick drives the live numbers. The journal and dial only need to change once a minute.
+- The sun path uses the same minute-of-day data as the day journal.
+- Início, Dia, and the week chart hold no time maths of their own.
+- One Sky token set for every new screen: time-of-day background, glass, dim sky while a sleep is open, kind colours that stay distinct (sleep, breast, medicine, diaper, health, and custom).
+- A serif face for the Dia date and the large live numbers, with tabular numerals on timers. The current sans for rows, labels, and buttons. Load faces through the framework font system.
+- Reuse the existing shadcn dialogs and buttons, restyled with these tokens.
+- New catalog keys exist in pt and en before the screen that uses them ships.
 
-### Interaction changes
+### Interaction phases
 
-- **Tiles log directly.** This replaces the current rule that pressing a circle opens a logger and creates nothing. That spec line and its tests must be updated deliberately, not just broken.
-- **Undo:** each one-tap log shows a toast ("Registado · Desfazer", about 5 seconds). Undo deletes the entry through the normal commit path. The toast library (`sonner`) is already installed.
-- **Full forms stay reachable:**
-  - From each tile (by tapping its body or title, while the action buttons log directly).
-  - By tapping a journal row.
-- **Inert chrome stays gone.** Search, bell, comment, download, group, attachments, and plus were already removed on `main` (PR #6) and must not come back. Desenvolvimento stays absent. Estatísticas is **added** as a real Statistics tab; it is not on screen today.
-
-### Visual system
-
-- **Scoped tokens:** colours stay scoped to the Daybook root, as today, so the legacy app is unaffected.
-- **Day palette:** warm paper background, ink text, and kind colours re-tuned: lavender for sleep, rose for breastfeeding, terracotta for medicine, teal for diaper, and ochre for health.
-- **Night palette:** deep warm grey with dimmed kind colours and no pure white.
-- **Type:**
-  - A serif display face for the date and the big numbers, with tabular numerals for timers.
-  - The current sans-serif for body text.
-  - Fonts load through the framework's font system.
-- **Components:** existing shadcn primitives (buttons, dialogs, drawer) are reused and restyled through tokens.
-
-### Copy and language
-
-- **New catalog keys, in pt and en:**
-  - State eyebrows (ACORDADO, A DORMIR, A MAMAR).
-  - "desde as …", PRÓXIMO, and the part-of-day names.
-  - Soneca and Noite, wake-window lines, and the typical-range text.
-  - The undo toast, the Statistics labels, and the empty states.
-- **The catalog completeness test must cover every new key.**
-
-### Prediction rule
-
-- The current spec forbids clock times and countdowns in predictions. The proposal keeps that: the gauge shows elapsed time against a typical range for the age, never "next nap at 18:55".
-- The static "Previsões de sono" card is removed or replaced by the gauge (decision 2).
+1. Dia and the first Sky Início open the existing loggers and create nothing until Iniciar or Guardar.
+2. One-tap then replaces that rule for the actions listed above. Update the as-built spec and its tests in that change.
 
 ---
 
-## Testing Decisions
+## Tests
 
-- **What a good test is:** it calls a public function or interacts with a rendered screen and asserts what the parent would see or what ends up in the log. It does not assert internal state, class names (except where a class carries meaning, such as night mode), or call counts.
-- **Unit tests (Vitest), one file per new module:**
-  - **Now-state:** awake with and without history, sleeping, feeding on each side, paused feed, sleep crossing midnight.
-  - **Next side:** no history, left last, right last, a session with both sides.
-  - **Wake windows:** gaps between sleeps, open sleep, no birth date, the range at age boundaries.
-  - **Journal sections:** each part-of-day boundary (05:59 vs 06:00, 18:59 vs 19:00), Ontem à noite, wake-window rows, pinned open sessions.
-  - **Week model:** 7 days with gaps, a sleep crossing midnight split across two days, the average ignoring empty days, today live.
-  - **Quick-log:** a diaper per condition, repeating medicine copies name, amount, and unit, nothing is created when there is no previous medicine, start side respects the one-open-session rule.
-  - **Appearance:** open sleep gives night, no open sleep gives day, the override wins.
-  - **Catalog:** every new key exists in both pt and en.
-- **Screen tests (happy-dom, same style as the existing click tests):**
-  - Tapping Molhada adds one diaper entry, and Desfazer removes it.
-  - Tapping E starts a left run, and D then pauses left and starts right.
-  - PRÓXIMO sits on the side opposite the last one used.
-  - The status card shows A DORMIR with a live timer while a sleep is open.
-  - Night mode applies while a sleep is open and clears after Acordou.
-  - The journal shows a wake-window line between two sleeps.
-  - The Statistics tab opens and shows 7 columns.
-  - A failed save shows the save notice and leaves the entry count unchanged.
-- **Regression tests to keep:** storage isolation from the legacy key, commit-after-write, corrupt-save recovery, the discard-or-save prompt, and the existing view and log tests.
-- **Manual pass:** a 390×844 phone viewport in pt and en, awake, sleeping, and feeding, on a real phone over the local network, including a check in a dark room.
-- **Gates:** lint, typecheck, and tests in CI, as configured on `main`.
+A good test calls a public function or uses a rendered screen, and asserts what the parent would see or what the log contains.
 
----
+Unit tests, one file per new module:
 
-## Out of Scope
+- Day journal: Soneca vs Noite, a gap, a gap under 40 minutes omitted, an event row including a custom entry, a sleep clipped at midnight, breast on the start day only, now on today and absent on another day, day totals.
+- Now-state: awake with and without history, sleeping, feeding on each side, a paused feed, a sleep crossing midnight.
+- Next side: no history, left last, right last, a session with both sides.
+- Wake-window hint: the working 5-month band is 1h45–2h15, the working under-1-month band is 30–60 minutes, no birth date, no clock time in the result. Update these cases when the ranges change.
+- Week model: 7 days with gaps, a sleep split at midnight, the average ignoring empty days, today live.
+- Quick-log: a diaper per condition, repeat medicine copies name, amount, and unit, nothing is created when there is no previous medicine, one open session still holds.
+- Appearance: open sleep is night at any hour; with no open sleep, each clock boundary (06:00, 09:00, 17:00, 21:00) picks its sky.
+- Catalog: every new key in pt and en.
 
-- Accounts, cloud sync, sharing with a partner, or more than one child.
-- Bottle and solid feeds. Legacy NapTap has them and Daybook does not. Adding them is a separate feature.
-- Predictions with clock times, countdowns, or notifications.
-- The Desenvolvimento tab, attachments, groups, search, export or download, and the bell.
-- Migrating the legacy `naptap.v1` log into Daybook, or changing the legacy UI.
-- E's time-of-day sky gradient as the everyday background. Only its night mode is in scope.
-- Changing the storage key or making any breaking change to the save format.
+Screen tests, same style as the current click tests:
+
+- Dia shows an awake gap between two sleeps.
+- A row opens the existing editor.
+- The week strip changes the selected day.
+- Início shows the live state and the typical band while awake.
+- Night applies while a sleep is open and clears to the clock's sky when it ends.
+- After one-tap ships: Molhada adds one diaper and Desfazer removes it; E starts a left run and D pauses left and starts right; próximo sits on the side opposite the last one used.
+- A failed save shows the notice and leaves the entry count unchanged.
+- Custom types still open their loggers, and Linha de tempo still filters.
+
+Keep the current storage, commit, corrupt-save, and discard tests.
+
+Manual pass: 390×844, pt and en, awake, sleeping, and feeding, including a dark room while a sleep is open.
+
+Gates: lint, typecheck, and tests in CI.
 
 ---
 
-## Further Notes
+## Delivery
 
-### Open decisions (your call before building)
+1. Day journal layout module and tests. No UI.
+2. The `/sky` page, with the Dia tab on Sky, including the night sky while a sleep is open. Taps open existing loggers. Timeline stays. `/` still opens the current Daybook.
+3. Sky Início: sun path, live state, wake-window hint, quick actions that open loggers, Ver o dia todo.
+4. One-tap and undo. Update the as-built rule in the same change.
+5. Statistics tab.
 
-1. **Home direction:** D as the base, or a different mix (for example B's vertical day view instead of the dial)?
-2. **Wake-window gauge:** show elapsed time against the typical age range, or keep the home free of any guidance? Both respect the "no clock time" rule.
-3. **One-tap logging with undo:** replace "tap opens the logger" for sleep, breast sides, diaper, and repeat-medicine?
-4. **Night trigger:** only while a sleep runs (proposed), or also by time of day (for example 19:00–07:00)?
-5. **Manual light/dark override in Conta:** yes or no? Yes means the optional appearance field described above.
-6. **Statistics content:** F's 7-day columns (proposed), or C's compact 7-day rhythm strip?
-7. **Part-of-day boundaries:** Madrugada < 06:00, Manhã < 12:00, Tarde < 19:00, Noite after that. Is that right for you?
+---
 
-### Risks
+## Out of scope
 
-- **Accidental taps at night:** undo and clear PRÓXIMO marking reduce this. Keep destructive actions out of the tiles.
-- **Sparse week chart for new users:** the mockups invented the earlier six days. The real chart needs a good empty state.
-- **The gauge reading as medical advice:** the copy should say "típico" and avoid "should".
-- **Serif font weight on slow phones:** subset the font and load only the weights used.
+- A second baby, a second parent, accounts, sync, sharing.
+- Bottle and solid feeds as new built-ins. A parent can still add a custom type.
+- Clock times, countdowns, or notifications in any prediction.
+- Desenvolvimento, search, the bell, and the other chrome PR #6 removed.
+- A Semana tab.
+- The paper-board home, and a paper Dia next to a Sky Início.
+- Removing Linha de tempo.
+- A manual light/dark control, or an appearance field in the save.
+- Migrating `naptap.v1` into Daybook, or changing the legacy UI.
+- Changing the storage key or breaking the save format.
+- Replacing `/` with the new screens before Dia, Início, and one-tap exist on `/sky`.
 
-### Suggested delivery order
+---
 
-1. **Derivations:** the now-state, next side, wake windows, journal sections, week model, and appearance modules, with their tests. No UI changes.
-2. **Visual system:** day and night tokens, fonts, and the restyled base components.
-3. **New home:** the status card with the dial, the tiles (still opening forms), and the journal.
-4. **One-tap logging and undo:** switch the tiles to direct logging and update the spec and tests.
-5. **Night mode.**
-6. **Statistics tab:** the week chart.
+## Risks
 
-### How we'll know it worked
+- A mis-tap in the dark. Undo, and a clear próximo mark, are the mitigation. Destructive actions stay out of the one-tap set.
+- Five tabs once Statistics ships (Início, Dia, Linha de tempo, Estatísticas, Conta). Accessible names stay the catalog phrases. Visible tab text may be shorter if the full phrase does not fit at 390 px.
+- The hint read as medical advice. Copy says "típico".
+- A sparse week for a new log. Empty columns stay empty.
+- The hour grid lost on a photographic sky. The canvas has its own panel.
 
-- Logging a diaper, a feed side, or a sleep start takes 1 tap instead of 2–3.
-- The current state and time awake are visible without scrolling on a 390×844 screen.
-- No entry is lost or silently unsaved. The existing save-failure path covers every new action.
-- At night, the screen while the baby sleeps has no large bright areas.
+---
 
-### References
+## How we'll know it worked
 
-- **Start here:** `design/README.md` lists the HTML mockups and PRDs.
-- **Interactive mockups:** `design/explore/index.html`, a single self-contained file to open in a browser. Use `?variant=B` to `F`, and `?state=awake|sleep|feed`. Round 1 (including A) is in `design/explore/round-1/index.html`.
-- **Contact sheets:** `design/explore/overview.png` (round 2) and `design/explore/round-1/overview.png`.
-- **Single screenshots:** `design/explore/shots/`. `design/explore/shoot.sh` regenerates them with Playwright's `chrome-headless-shell` (see `design/README.md`). Round 1 option B reuses these files.
-- **Earlier design study on the remote branch `design/daybook-looks`:** "Same jobs, five looks", including Night book.
-- **Daybook task list and verification history:** `.specs/features/daybook/tasks.md` in the repo.
+- The parent can check today and record the next built-in care action from Início.
+- After one-tap ships, a diaper, a feed side, or a sleep start is one tap, with Desfazer.
+- The live state is visible without scrolling on a 390×844 screen.
+- No entry is lost on a failed save.
+- While a sleep is open, Início and Dia have no large bright areas.
+- Linha de tempo and custom types still do their current jobs.
+
+---
+
+## References
+
+- `PRODUCT.md`
+- `docs/prd/daybook-as-built.md`, `GLOSSARY.md`
+- `design/README.md`, `design/explore/index.html`

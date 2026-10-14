@@ -1,0 +1,147 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { weekChart } from "./week-chart.ts";
+import type { DaybookEntry } from "./types.ts";
+
+function d(
+  year: number,
+  monthIndex: number,
+  day: number,
+  hour = 0,
+  minute = 0,
+  second = 0,
+): Date {
+  return new Date(year, monthIndex, day, hour, minute, second);
+}
+
+function sleep(
+  id: string,
+  start: Date,
+  end: Date | null,
+): DaybookEntry {
+  return {
+    id,
+    kind: "sleep",
+    startedAt: start.toISOString(),
+    endedAt: end ? end.toISOString() : null,
+    note: "",
+  };
+}
+
+test("seven local days ending today, oldest first", () => {
+  const now = d(2026, 8, 28, 15, 0);
+  const chart = weekChart([], now);
+  assert.equal(chart.days.length, 7);
+  assert.equal(chart.days[6].key, "2026-09-28");
+  assert.equal(chart.days[6].today, true);
+  assert.equal(chart.days[0].key, "2026-09-22");
+  assert.equal(chart.days[0].today, false);
+});
+
+test("sleep across midnight splits into two day columns", () => {
+  const now = d(2026, 8, 28, 15, 0);
+  const entries = [
+    sleep("s1", d(2026, 8, 27, 23, 0), d(2026, 8, 28, 2, 0)),
+  ];
+  const chart = weekChart(entries, now);
+  const sep27 = chart.days.find((col) => col.key === "2026-09-27");
+  const sep28 = chart.days.find((col) => col.key === "2026-09-28");
+  assert.ok(sep27);
+  assert.ok(sep28);
+  assert.equal(sep27.sleepBlocks.length, 1);
+  assert.equal(sep27.sleepBlocks[0].startMinute, 23 * 60);
+  assert.equal(sep27.sleepBlocks[0].endMinute, 24 * 60);
+  assert.equal(sep27.sleepMs, 3_600_000);
+  assert.equal(sep28.sleepBlocks.length, 1);
+  assert.equal(sep28.sleepBlocks[0].startMinute, 0);
+  assert.equal(sep28.sleepBlocks[0].endMinute, 2 * 60);
+  assert.equal(sep28.sleepMs, 7_200_000);
+  for (const col of chart.days) {
+    if (col.key !== "2026-09-27" && col.key !== "2026-09-28") {
+      assert.equal(col.sleepMs, 0);
+      assert.equal(col.sleepBlocks.length, 0);
+    }
+  }
+});
+
+test("averageSleepMs ignores days with zero sleep", () => {
+  const now = d(2026, 8, 28, 15, 0);
+  const entries = [
+    sleep("s1", d(2026, 8, 27, 23, 0), d(2026, 8, 28, 2, 0)),
+  ];
+  const chart = weekChart(entries, now);
+  const sep23 = chart.days.find((col) => col.key === "2026-09-23");
+  assert.ok(sep23);
+  assert.equal(sep23.sleepMs, 0);
+  assert.equal(chart.averageSleepMs, 5_400_000);
+});
+
+test("averageSleepMs counts a logged day that has no sleep", () => {
+  const now = d(2026, 8, 28, 15, 0);
+  const entries: DaybookEntry[] = [
+    sleep("s1", d(2026, 8, 27, 23, 0), d(2026, 8, 28, 2, 0)),
+    {
+      id: "dp",
+      kind: "diaper",
+      condition: "wet",
+      at: d(2026, 8, 26, 9, 0).toISOString(),
+      note: "",
+    },
+  ];
+  const chart = weekChart(entries, now);
+  // 2026-09-27 holds 1h of the night, 2026-09-28 holds 2h, and 09-26 is logged with none.
+  assert.equal(chart.averageSleepMs, (3_600_000 + 7_200_000) / 3);
+});
+
+test("diaper and breast minutes on the correct day; no sleep → null average", () => {
+  const now = d(2026, 8, 28, 15, 0);
+  const entries: DaybookEntry[] = [
+    {
+      id: "diaper-1",
+      kind: "diaper",
+      at: d(2026, 8, 28, 9, 15).toISOString(),
+      condition: "wet",
+      note: "",
+    },
+    {
+      id: "breast-1",
+      kind: "breast",
+      startedAt: d(2026, 8, 28, 8, 0).toISOString(),
+      endedAt: d(2026, 8, 28, 8, 10).toISOString(),
+      runs: [
+        {
+          side: "left",
+          startedAt: d(2026, 8, 28, 8, 0).toISOString(),
+          endedAt: d(2026, 8, 28, 8, 10).toISOString(),
+        },
+      ],
+      note: "",
+    },
+  ];
+  const chart = weekChart(entries, now);
+  const sep28 = chart.days.find((col) => col.key === "2026-09-28");
+  const sep27 = chart.days.find((col) => col.key === "2026-09-27");
+  assert.ok(sep28);
+  assert.ok(sep27);
+  assert.deepEqual(sep28.diaperMinutes, [9 * 60 + 15]);
+  assert.deepEqual(sep28.feedMinutes, [8 * 60]);
+  assert.deepEqual(sep27.diaperMinutes, []);
+  assert.deepEqual(sep27.feedMinutes, []);
+  assert.equal(chart.averageSleepMs, null);
+});
+
+test("open sleep on today clips to now; yesterday has no slice", () => {
+  const now = d(2026, 8, 28, 12, 0);
+  const entries = [sleep("open", d(2026, 8, 28, 10, 0), null)];
+  const chart = weekChart(entries, now);
+  const sep28 = chart.days.find((col) => col.key === "2026-09-28");
+  const sep27 = chart.days.find((col) => col.key === "2026-09-27");
+  assert.ok(sep28);
+  assert.ok(sep27);
+  assert.equal(sep28.sleepBlocks.length, 1);
+  assert.equal(sep28.sleepBlocks[0].open, true);
+  assert.equal(sep28.sleepBlocks[0].endMinute, 12 * 60);
+  assert.equal(sep28.sleepMs, 7_200_000);
+  assert.equal(sep27.sleepBlocks.length, 0);
+  assert.equal(sep27.sleepMs, 0);
+});

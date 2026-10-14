@@ -70,6 +70,18 @@ export function formatSummaryDuration(ms: number): string {
   return `${minutes}min`;
 }
 
+// The big live timer: "9min 05s", "5s", and "6h 17min" once hours show (seconds drop
+// out, so the number stays short). Seconds are zero-padded once minutes lead.
+export function formatLiveDuration(ms: number): string {
+  const totalSeconds = Math.floor(Math.max(0, ms) / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}min` : `${hours}h`;
+  if (minutes > 0) return `${minutes}min ${String(seconds).padStart(2, "0")}s`;
+  return `${seconds}s`;
+}
+
 export function formatDuration(ms: number, locale: Locale): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
   const hours = Math.floor(totalSeconds / 3600);

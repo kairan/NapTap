@@ -19,7 +19,7 @@ Open these HTML files in a browser (double-click or `file://`). They are not ser
 **PRDs** (product, not pixels)
 
 - [`docs/prd/daybook-as-built.md`](../docs/prd/daybook-as-built.md) — what the app does on `main` today (`9ee2b8f`, after PR #6).
-- [`docs/prd/daybook-redesign.md`](../docs/prd/daybook-redesign.md) — proposed “Paper board” redesign. Start from the as-built baseline. Estatísticas, Desenvolvimento, search, and the bell are **gone** on `main`; do not treat them as current chrome.
+- [`docs/prd/daybook-redesign.md`](../docs/prd/daybook-redesign.md) — Sky home plus a Dia journal tab. Start from the as-built baseline. Estatísticas, Desenvolvimento, search, and the bell are **gone** on `main`; do not treat them as current chrome.
 
 ## Screenshots
 
