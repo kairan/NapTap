@@ -35,7 +35,7 @@ export function SkyStatsScreen() {
               data-today={day.today ? "true" : undefined}
               {...(day.sleepMs > 0 ? { "data-sleep": "" } : {})}
             >
-              <span className="mb-1 text-[10px] sky-tabular sky-muted">
+              <span className="mb-1 text-xs sky-tabular sky-muted">
                 {day.key.slice(-2)}
               </span>
               <div className="sky-stats-track relative w-full flex-1 min-h-[120px]">
@@ -66,7 +66,7 @@ export function SkyStatsScreen() {
                 ))}
               </div>
               {day.sleepMs > 0 ? (
-                <span className="mt-1 text-[9px] sky-tabular leading-tight text-center">
+                <span className="mt-1 text-[13px] sky-tabular leading-tight text-center">
                   {formatSummaryDuration(day.sleepMs)}
                 </span>
               ) : null}

@@ -408,6 +408,7 @@ test("failed commit shows save failed and does not add diaper", async () => {
   });
   assert.equal(diaperCount(getStore()), 0);
   assert.match(container.textContent ?? "", new RegExp(t("pt", "notice.saveFailed")));
+  assert.equal(container.querySelector('[role="alert"]')?.textContent?.trim(), t("pt", "notice.saveFailed"));
   await act(async () => {
     root.unmount();
   });

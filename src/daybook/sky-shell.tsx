@@ -268,7 +268,7 @@ export function SkyShell() {
         </p>
       ) : null}
       {saveError ? (
-        <p className="relative z-[60] px-4 pt-3 text-center text-xs text-destructive">
+        <p className="sky-save-alert" role="alert">
           {t(locale, "notice.saveFailed")}
         </p>
       ) : null}
