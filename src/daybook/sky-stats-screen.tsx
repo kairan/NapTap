@@ -87,7 +87,7 @@ export function SkyStatsScreen({
         <ul className="sky-stats-legend">
           <li>
             <span className="sky-stat-sleep h-3 w-1.5 rounded-sm" aria-hidden="true" />
-            {t(locale, "sleep.title")}
+            {t(locale, "orb.sleep")}
           </li>
           <li>
             <span className="sky-stat-feed h-2 w-2 rounded-full" aria-hidden="true" />

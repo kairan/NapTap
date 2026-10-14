@@ -258,7 +258,7 @@ export function StampRow({
       <span className="sky-ed-label">{label}</span>
       <span className="sky-ed-val">
         <span className="sky-ed-chip">{date ? formatDayStamp(date, locale) : "—"}</span>
-        <span className="sky-ed-chip">{date ? formatClock(date) : ""}</span>
+        {date ? <span className="sky-ed-chip">{formatClock(date)}</span> : null}
       </span>
       <input
         id={id}
