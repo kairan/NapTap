@@ -1535,6 +1535,9 @@
 }
 
 .sky-ed-top {
+  position: relative;
+  /* Above the confirm dimmer (4) and sheet (5), so Voltar can still dismiss a confirm. */
+  z-index: 6;
   display: flex;
   align-items: center;
   justify-content: space-between;

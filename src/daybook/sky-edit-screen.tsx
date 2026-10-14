@@ -750,7 +750,7 @@ function CustomInstantEdit({
   const atDate = fromDatetimeLocal(atLocal);
 
   function save(): boolean {
-    const at = atDate ? atDate.toISOString() : new Date(now).toISOString();
+    const at = keepStoredInstant(atLocal, entry.at);
     return commit((state) => updateCustomEntry(state, entry.id, { at, note }, new Date(now)));
   }
 
@@ -838,7 +838,7 @@ function InstantEdit({
       setProblem(missing);
       return false;
     }
-    const at = atDate ? atDate.toISOString() : new Date(now).toISOString();
+    const at = keepStoredInstant(atLocal, entry.at);
     const nameTrim = name.trim();
     const titleTrim = title.trim();
     const noteTrim = note.trim();

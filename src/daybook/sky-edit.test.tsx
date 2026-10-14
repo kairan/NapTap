@@ -158,6 +158,21 @@ test("leaving a changed form asks first, and Descartar keeps the entry as it was
   });
 });
 
+test("Voltar over the discard sheet dismisses it and keeps the form open", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await type(container.querySelector("textarea"), "changed");
+  await click(container.querySelector('button[aria-label="Voltar"]'));
+  assert.ok(container.querySelector('[data-action="discard-confirm"]'));
+  await click(container.querySelector('button[aria-label="Voltar"]'));
+  assert.equal(container.querySelector('[data-action="discard-confirm"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.equal(container.querySelector("textarea")?.value, "changed");
+  assert.equal(getStore().entries[0].note, "");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("leaving an untouched form closes it without asking", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
   await click(container.querySelector('button[aria-label="Voltar"]'));
@@ -244,6 +259,25 @@ test("a medicine dose needs a name and an amount before it saves", async () => {
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "medicine" && stored.name, "Paracetamol");
   assert.equal(stored.kind === "medicine" && stored.amount, 3);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("saving a note on an instant entry keeps its stored time to the second", async () => {
+  const stored = new Date(2026, 8, 28, 12, 0, 37, 412).toISOString();
+  const diaper: DaybookEntry = {
+    id: "d1",
+    kind: "diaper",
+    at: stored,
+    condition: "wet",
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([diaper]);
+  await type(container.querySelector("textarea"), "ok");
+  await click(button(container, "Guardar"));
+  const saved = getStore().entries[0];
+  assert.equal(saved.kind === "diaper" && saved.at, stored);
   await act(async () => {
     root.unmount();
   });
