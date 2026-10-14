@@ -51,7 +51,7 @@ function newEntryId(before: DaybookState, after: DaybookState): string | null {
   return null;
 }
 
-function latestMedicineAtOrBefore(
+export function latestMedicineAtOrBefore(
   state: DaybookState,
   now: Date,
 ): MedicineEntry | null {

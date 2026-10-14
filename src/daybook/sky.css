@@ -533,6 +533,14 @@
   gap: 8px;
 }
 
+.sky-medicine-dose {
+  margin: 0 0 10px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
 .sky-q-orb {
   width: 56px;
   height: 56px;

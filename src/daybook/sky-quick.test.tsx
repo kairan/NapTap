@@ -259,7 +259,38 @@ test("completed left-only session marks D as próximo not E", async () => {
   });
 });
 
-test("medicine quick log duplicates latest dose and undo removes only the new one", async () => {
+test("medicine orb with prior opens confirm panel and does not write", async () => {
+  const prior: MedicineEntry = {
+    id: "med-1",
+    kind: "medicine",
+    name: "Vitamina D",
+    amount: 2,
+    unit: "drops",
+    at: new Date(2026, 8, 28, 8, 0, 0).toISOString(),
+    note: "",
+  };
+  const { container, root, getStore } = await renderSky({
+    ...emptyState(),
+    entries: [prior],
+  });
+  await openInicio(container);
+  const orb = container.querySelector('[data-testid="sky-orb-medicine"]');
+  assert.ok(orb);
+  assert.equal(orb.getAttribute("aria-label"), t("pt", "medicine.title"));
+  assert.equal(orb.getAttribute("aria-expanded"), "false");
+  await act(async () => {
+    (orb as HTMLElement).click();
+  });
+  assert.equal(getStore().entries.filter((e) => e.kind === "medicine").length, 1);
+  assert.equal(orb.getAttribute("aria-expanded"), "true");
+  assert.ok(container.querySelector('[data-testid="sky-medicine-panel"]'));
+  assert.match(container.textContent ?? "", /Vitamina D · 2 gotas/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("medicine Registar logs repeat dose; undo removes only the new one", async () => {
   const prior: MedicineEntry = {
     id: "med-1",
     kind: "medicine",
@@ -274,13 +305,15 @@ test("medicine quick log duplicates latest dose and undo removes only the new on
     entries: [prior],
   });
   await openInicio(container);
-  const med = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === t("pt", "orb.medicine"),
-  );
-  assert.ok(med);
-  assert.equal(med.getAttribute("aria-label"), t("pt", "medicine.title"));
+  const orb = container.querySelector('[data-testid="sky-orb-medicine"]');
+  assert.ok(orb);
   await act(async () => {
-    (med as HTMLElement).click();
+    (orb as HTMLElement).click();
+  });
+  const confirm = container.querySelector('[data-testid="sky-medicine-confirm"]');
+  assert.ok(confirm);
+  await act(async () => {
+    (confirm as HTMLElement).click();
   });
   const meds = getStore().entries.filter((e) => e.kind === "medicine");
   assert.equal(meds.length, 2);
@@ -289,7 +322,7 @@ test("medicine quick log duplicates latest dose and undo removes only the new on
   assert.equal(newest.name, "Vit");
   assert.equal(newest.amount, 5);
   assert.equal(newest.unit, "drops");
-  // The toast names the drug and dose, so a repeat can be checked before undo expires.
+  assert.equal(container.querySelector('[data-testid="sky-medicine-panel"]'), null);
   assert.match(
     container.querySelector('[data-testid="sky-undo"]')?.textContent ?? "",
     /Vit 5 gotas/,
@@ -306,12 +339,42 @@ test("medicine quick log duplicates latest dose and undo removes only the new on
   });
 });
 
+test("medicine Registar ignores a second press in the same turn", async () => {
+  const prior: MedicineEntry = {
+    id: "med-1",
+    kind: "medicine",
+    name: "Vit",
+    amount: 5,
+    unit: "drops",
+    at: new Date(2026, 8, 28, 8, 0, 0).toISOString(),
+    note: "",
+  };
+  const { container, root, getStore } = await renderSky({
+    ...emptyState(),
+    entries: [prior],
+  });
+  await openInicio(container);
+  const orb = container.querySelector('[data-testid="sky-orb-medicine"]');
+  assert.ok(orb);
+  await act(async () => {
+    (orb as HTMLElement).click();
+  });
+  const confirm = container.querySelector('[data-testid="sky-medicine-confirm"]') as HTMLElement;
+  assert.ok(confirm);
+  await act(async () => {
+    confirm.click();
+    confirm.click();
+  });
+  assert.equal(getStore().entries.filter((e) => e.kind === "medicine").length, 2);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("medicine quick log without prior opens logger and adds no entry", async () => {
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
-  const med = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === t("pt", "orb.medicine"),
-  );
+  const med = container.querySelector('[data-testid="sky-orb-medicine"]');
   assert.ok(med);
   await act(async () => {
     (med as HTMLElement).click();
