@@ -2,13 +2,13 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Moon } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
 import { dayJournal } from "./journal-layout.ts";
 import type { JournalEventKind } from "./journal-layout.ts";
-import { eventRowTitle } from "./event-title.ts";
+import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
 import { sideLetter, t } from "./i18n.ts";
 import { activeSide, openBreast, sideTotals } from "./log.ts";
 import { nowState, type NowState } from "./now-state.ts";
@@ -125,6 +125,16 @@ function WakeGauge({ hint }: { hint: Extract<WakeWindowHint, { kind: "hint" }> }
   );
 }
 
+function StateActionIcon({
+  labelKey,
+}: {
+  labelKey: "action.sleep" | "action.woke" | "action.end";
+}) {
+  if (labelKey === "action.end") return null;
+  const Icon = labelKey === "action.woke" ? Sun : Moon;
+  return <Icon aria-hidden="true" size={18} strokeWidth={2.25} />;
+}
+
 function recentValueLabel(
   entry: DaybookEntry | undefined,
   rowValue: string,
@@ -187,8 +197,8 @@ function useSideScroll(itemCount: number) {
   return ref;
 }
 
-function LiveDuration({ ms }: { ms: number }) {
-  const parts = formatLiveDuration(ms).split(/(\d+)/);
+function LiveDuration({ ms, locale }: { ms: number; locale: Locale }) {
+  const parts = formatLiveDuration(ms, locale).split(/(\d+)/);
   return (
     <b className="sky-live-num">
       {parts.map((part, index) =>
@@ -302,7 +312,12 @@ export function InicioScreen({
           carriedOver && entry
             ? new Date(entry.startedAt)
             : new Date(today.getTime() + block.startMinute * 60_000),
-        title: block.label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night"),
+        title:
+          entry?.kind === "sleep"
+            ? sleepEntryTitle(block.open, entry.startedAt, locale)
+            : block.label === "soneca"
+              ? t(locale, "journal.nap")
+              : t(locale, "journal.night"),
         kind: "sleep",
         glyph: <ActivityGlyph kind="sleep" size="row" />,
         value: carriedOver
@@ -385,7 +400,7 @@ export function InicioScreen({
             <small>{stateKicker(state, locale)}</small>
             {state.kind !== "neutral" ? (
               <>
-                <LiveDuration ms={state.elapsedMs} />
+                <LiveDuration ms={state.elapsedMs} locale={locale} />
                 <span>
                   {t(locale, "state.since")} {formatClock(new Date(state.since))}
                 </span>
@@ -393,7 +408,10 @@ export function InicioScreen({
             ) : null}
             {state.sinceLastFeedMs !== null && state.kind !== "feeding" ? (
               <span>
-                {t(locale, "state.lastFeed")} {formatDuration(state.sinceLastFeedMs, locale)}
+                {t(locale, "state.lastFeed").replace(
+                  "{time}",
+                  formatDuration(state.sinceLastFeedMs, locale),
+                )}
               </span>
             ) : null}
           </div>
@@ -470,6 +488,7 @@ export function InicioScreen({
                 className="sky-btn sky-btn-pri"
                 onClick={() => onQuickLog(primary.action)}
               >
+                <StateActionIcon labelKey={primary.labelKey} />
                 {t(locale, primary.labelKey)}
               </button>
               <button
@@ -477,11 +496,12 @@ export function InicioScreen({
                 className="sky-btn"
                 onClick={() => onQuickLog({ type: "start-side", side: nextSide })}
               >
-                {t(locale, "orb.breast")} {sideLetter(nextSide, locale)}
-                <>
-                  {" "}
-                  <em>{t(locale, "breast.next")}</em>
-                </>
+                <span className="sky-btn-copy">
+                  <span>
+                    {t(locale, "orb.breast")} {sideLetter(nextSide, locale)}
+                  </span>
+                  <small>{t(locale, "breast.next")}</small>
+                </span>
               </button>
             </div>
           )}
@@ -496,9 +516,10 @@ export function InicioScreen({
               </p>
               <button
                 type="button"
-                className="sky-btn"
+                className="sky-btn sky-btn-pri"
                 onClick={() => onQuickLog({ type: "stop-sleep" })}
               >
+                <Sun aria-hidden="true" size={18} strokeWidth={2.25} />
                 {t(locale, "action.woke")}
               </button>
             </div>

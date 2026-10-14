@@ -105,7 +105,7 @@ From top to bottom:
 1. **Header:** a green bar with the baby's initial (or a person icon), which opens the baby dialog when tapped, and the baby's name. There is no search icon and no notification icon.
 2. **Activity circles:** the five built-ins in order sleep, breastfeeding, medicine, diaper, health, then **one circle per custom event type**, then the dashed **Novo** control to add a type. Tapping a built-in or custom circle opens that logger and creates nothing. Built-in labels use 14 px (`text-sm`); custom type names use 10 px. Built-in labels read:
    - **Sleep:** the running duration while a sleep is open (for example `1h 19min`). Otherwise the time since the last sleep ended (`há 2h 25min`).
-   - **Breastfeeding:** while a session is open, the running side's total plus its letter (`44seg (E)`). Otherwise the time since the last session ended, plus the last side used (`há 43min (D)`).
+   - **Breastfeeding:** while a session is open, the running side's total plus its letter (`44 s (E)`). Otherwise the time since the last session ended, plus the last side used (`há 43min (D)`).
    - **Medicine, diaper, health:** the time since the last entry.
    - **No entries:** no label.
    - **Custom types:** the type name only (no ago label on the circle).
@@ -231,7 +231,7 @@ Going back from a logger with edits shows "Alterações por guardar" with two bu
 Experimental Daybook shell (default tab **Hoje**). Bottom navigation: **Hoje**, **Dia**, **Conta**; Dia holds a switch between the day journal, **Semana** (the multi-day timeline) and **Estatísticas**.
 
 - **Início** one-tap writes sleep start/stop, breast side, end feed, and diaper condition; **Remédio** opens a confirm panel with the latest dose (same name, amount, and unit as the latest dose at or before now) and **Registar** writes it once. A five-second **Desfazer** bar appears after a successful one-tap or Registar. When medicine has no prior dose, the medicine form opens instead. Failed saves show the existing save-failed notice and change nothing.
-- **Formulário** on sleep, breast, diaper, and medicine, plus health and custom types, open the Sky page in create mode (no entry until the parent taps Iniciar or Guardar). **Novo** (defining a new event type) still opens the classic screen.
+- **Mais detalhes** on sleep, breast, diaper, and medicine, plus health and custom types, open the Sky page in create mode (no entry until the parent taps Iniciar or Guardar). **Novo** (defining a new event type) still opens the classic screen.
 - **Estatísticas** shows a seven-day sleep chart (feeds and diapers as marks), per-day sleep totals, and average sleep when any day has sleep.
 - **Home** at `/` is unchanged: activity circles still create nothing until **Iniciar** or **Guardar**.
 

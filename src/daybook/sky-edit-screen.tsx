@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { parseAmount } from "../lib/entries.ts";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
+import { removeEntryQuestion, sleepEntryTitle } from "./event-title.ts";
 import { sideLetter, t, type MessageKey } from "./i18n.ts";
 import {
   activeSide,
@@ -211,7 +212,7 @@ function SleepEdit({
   now: number;
   onClose: () => void;
 }) {
-  const { commit } = useDaybook();
+  const { commit, store } = useDaybook();
   const nowDate = new Date(now);
   const form = useInterval(entry);
   const running = entry.endedAt === null;
@@ -233,7 +234,7 @@ function SleepEdit({
     <EditFrame
       tone="sky-k-sleep"
       glyph={<ActivityGlyph kind="sleep" size="row" />}
-      title={t(locale, TITLES.sleep)}
+      title={sleepEntryTitle(running, entry.startedAt, locale)}
       subtitle={runningSubtitle(locale, entry.endedAt, now)}
       hero={formatDuration(elapsedMs(entry, form.startedAt, form.endedAt, now), locale)}
       running={running}
@@ -241,6 +242,7 @@ function SleepEdit({
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
+      removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}
     >
       {running ? (
@@ -283,7 +285,7 @@ function BreastEdit({
   now: number;
   onClose: () => void;
 }) {
-  const { commit } = useDaybook();
+  const { commit, store } = useDaybook();
   const nowDate = new Date(now);
   const [note, setNote] = useState(entry.note);
   const initialStart = toDatetimeLocal(new Date(entry.startedAt));
@@ -326,6 +328,7 @@ function BreastEdit({
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
+      removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}
     >
       {running ? (
@@ -406,7 +409,7 @@ function CustomTimerEdit({
   now: number;
   onClose: () => void;
 }) {
-  const { commit } = useDaybook();
+  const { commit, store } = useDaybook();
   const nowDate = new Date(now);
   const form = useInterval(entry);
   const running = entry.endedAt === null;
@@ -436,6 +439,7 @@ function CustomTimerEdit({
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
+      removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}
     >
       {running ? (
@@ -485,7 +489,7 @@ export function CustomInstantForm({
   now: number;
   onClose: () => void;
 }) {
-  const { commit } = useDaybook();
+  const { commit, store } = useDaybook();
   const [initialAt] = useState(() => toDatetimeLocal(new Date(entry ? entry.at : now)));
   const [atLocal, setAtLocal] = useState(initialAt);
   const [note, setNote] = useState(entry?.note ?? "");
@@ -511,6 +515,7 @@ export function CustomInstantForm({
       locale={locale}
       save={save}
       remove={entry ? () => commit((state) => deleteEntry(state, entry.id)) : null}
+      removeTitle={entry ? removeEntryQuestion(entry, locale, store.eventTypes) : undefined}
       onClose={onClose}
     >
       <Card>
@@ -541,7 +546,7 @@ export function InstantForm({
   now: number;
   onClose: () => void;
 }) {
-  const { commit } = useDaybook();
+  const { commit, store } = useDaybook();
   // A new entry starts at the minute the page opened, and the clock ticking on is not an edit.
   const [initialAt] = useState(() => toDatetimeLocal(new Date(entry ? entry.at : now)));
   const initialName = entry?.kind === "medicine" ? entry.name : "";
@@ -641,6 +646,7 @@ export function InstantForm({
       locale={locale}
       save={save}
       remove={entry ? () => commit((state) => deleteEntry(state, entry.id)) : null}
+      removeTitle={entry ? removeEntryQuestion(entry, locale, store.eventTypes) : undefined}
       onClose={onClose}
     >
       {kind === "diaper" ? (

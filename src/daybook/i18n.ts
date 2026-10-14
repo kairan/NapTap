@@ -74,6 +74,16 @@ export type MessageKey =
   | "medicine.title"
   | "medicine.name"
   | "delete.title"
+  | "delete.named"
+  | "delete.what.feed"
+  | "delete.what.nap"
+  | "delete.what.night"
+  | "delete.what.diaper"
+  | "delete.what.medicine"
+  | "delete.what.medicineNamed"
+  | "delete.what.health"
+  | "delete.what.healthNamed"
+  | "delete.what.custom"
   | "delete.keep"
   | "delete.remove"
   | "diaper.title"
@@ -111,6 +121,10 @@ export type MessageKey =
   | "eventType.icon.spark"
   | "journal.nap"
   | "journal.night"
+  | "summary.sleepOne"
+  | "summary.sleepMany"
+  | "summary.feeds"
+  | "summary.diapers"
   | "journal.awakeFor"
   | "journal.add"
   | "hint.typical"
@@ -167,7 +181,7 @@ const PT: Record<MessageKey, string> = {
   "stats.title": "Últimos 7 dias",
   "stats.averageSleep": "média de sono por dia",
   "stats.legend": "Cada coluna é um dia, da meia-noite à meia-noite.",
-  "action.fullForm": "Formulário",
+  "action.fullForm": "Mais detalhes",
   "action.medicineOtherDose": "Outra dose",
   "age.label": "Idade",
   "age.weekAbbrev": "Sem.",
@@ -190,7 +204,7 @@ const PT: Record<MessageKey, string> = {
   "sky.theme.auto": "Pela hora do dia",
   "sky.theme.autoHint": "Muda com a hora do dia.",
   "sky.theme.dawn": "Amanhecer",
-  "sky.theme.day": "Dia",
+  "sky.theme.day": "Pleno dia",
   "sky.theme.dusk": "Entardecer",
   "sky.theme.night": "Noite",
   "account.devSample": "Carregar dia de exemplo (hoje e ontem)",
@@ -209,10 +223,20 @@ const PT: Record<MessageKey, string> = {
   "card.notes": "Notas",
   "card.attachments": "Anexos",
   "card.time": "Hora",
-  "card.amount": "Montante",
+  "card.amount": "Dose",
   "medicine.title": "Medicamentos",
   "medicine.name": "Nome",
   "delete.title": "Remover este registo?",
+  "delete.named": "Remover {what} das {time}?",
+  "delete.what.feed": "a mamada",
+  "delete.what.nap": "a soneca",
+  "delete.what.night": "a noite",
+  "delete.what.diaper": "a fralda",
+  "delete.what.medicine": "o remédio",
+  "delete.what.medicineNamed": "a dose de {name}",
+  "delete.what.health": "a nota de saúde",
+  "delete.what.healthNamed": "{name}",
+  "delete.what.custom": "{name}",
   "delete.keep": "Manter",
   "delete.remove": "Remover",
   "diaper.title": "Fralda",
@@ -220,7 +244,7 @@ const PT: Record<MessageKey, string> = {
   "form.nameHint": "Vitamina D",
   "form.titleHint": "Febre",
   "form.medicineName": "Indica o nome.",
-  "form.medicineAmount": "Indica o montante.",
+  "form.medicineAmount": "Indica a dose.",
   "form.healthTitle": "Indica um título.",
   "form.diaper": "Escolhe Molhada, Suja ou Ambas.",
   "discard.title": "Alterações por guardar",
@@ -250,6 +274,10 @@ const PT: Record<MessageKey, string> = {
   "eventType.icon.spark": "Brilho",
   "journal.nap": "Soneca",
   "journal.night": "Noite",
+  "summary.sleepOne": "sono · 1 vez",
+  "summary.sleepMany": "sono · {n} vezes",
+  "summary.feeds": "mamadas · {time}",
+  "summary.diapers": "fraldas",
   "journal.awakeFor": "acordado há",
   "journal.add": "Registar",
   "hint.typical": "típico",
@@ -262,14 +290,14 @@ const PT: Record<MessageKey, string> = {
   "orb.medicine": "Remédio",
   "orb.health": "Saúde",
   "day.seeAll": "Ver o dia todo",
-  "breast.next": "próximo",
+  "breast.next": "próximo lado",
   "state.awake": "Acordado",
   "state.sleeping": "A dormir",
   "state.feeding": "A mamar",
   "state.since": "desde as",
   "state.neutral": "Sem sono registado",
-  "state.lastFeed": "última mamada há",
-  "action.sleep": "Dormir",
+  "state.lastFeed": "última mamada há {time}",
+  "action.sleep": "Dormir agora",
   "action.woke": "Acordou",
   "action.end": "Terminar",
   "edit.back": "Voltar",
@@ -307,7 +335,7 @@ const EN: Record<MessageKey, string> = {
   "stats.title": "Last 7 days",
   "stats.averageSleep": "average sleep per day",
   "stats.legend": "Each column is one day, midnight to midnight.",
-  "action.fullForm": "Form",
+  "action.fullForm": "More details",
   "action.medicineOtherDose": "Different dose",
   "age.label": "Age",
   "age.weekAbbrev": "Wk.",
@@ -330,7 +358,7 @@ const EN: Record<MessageKey, string> = {
   "sky.theme.auto": "By time of day",
   "sky.theme.autoHint": "Changes with the hour of the day.",
   "sky.theme.dawn": "Dawn",
-  "sky.theme.day": "Day",
+  "sky.theme.day": "Daytime",
   "sky.theme.dusk": "Dusk",
   "sky.theme.night": "Night",
   "account.devSample": "Load sample day (today and yesterday)",
@@ -349,10 +377,20 @@ const EN: Record<MessageKey, string> = {
   "card.notes": "Notes",
   "card.attachments": "Attachments",
   "card.time": "Time",
-  "card.amount": "Amount",
+  "card.amount": "Dose",
   "medicine.title": "Medicine",
   "medicine.name": "Name",
   "delete.title": "Remove this from the log?",
+  "delete.named": "Remove the {time} {what}?",
+  "delete.what.feed": "feed",
+  "delete.what.nap": "nap",
+  "delete.what.night": "night",
+  "delete.what.diaper": "diaper",
+  "delete.what.medicine": "medicine",
+  "delete.what.medicineNamed": "{name} dose",
+  "delete.what.health": "health note",
+  "delete.what.healthNamed": "{name}",
+  "delete.what.custom": "{name}",
   "delete.keep": "Keep",
   "delete.remove": "Remove",
   "diaper.title": "Diaper",
@@ -360,7 +398,7 @@ const EN: Record<MessageKey, string> = {
   "form.nameHint": "Vitamin D",
   "form.titleHint": "Fever",
   "form.medicineName": "Enter a name.",
-  "form.medicineAmount": "Enter an amount.",
+  "form.medicineAmount": "Enter a dose.",
   "form.healthTitle": "Enter a title.",
   "form.diaper": "Choose Wet, Dirty, or Both.",
   "discard.title": "Unsaved changes",
@@ -390,6 +428,10 @@ const EN: Record<MessageKey, string> = {
   "eventType.icon.spark": "Spark",
   "journal.nap": "Nap",
   "journal.night": "Night",
+  "summary.sleepOne": "sleep · 1 time",
+  "summary.sleepMany": "sleep · {n} times",
+  "summary.feeds": "feeds · {time}",
+  "summary.diapers": "diapers",
   "journal.awakeFor": "awake for",
   "journal.add": "Log",
   "hint.typical": "typical",
@@ -402,14 +444,14 @@ const EN: Record<MessageKey, string> = {
   "orb.medicine": "Medicine",
   "orb.health": "Health",
   "day.seeAll": "See the whole day",
-  "breast.next": "next",
+  "breast.next": "next side",
   "state.awake": "Awake",
   "state.sleeping": "Asleep",
   "state.feeding": "Feeding",
   "state.since": "since",
   "state.neutral": "No sleep logged",
-  "state.lastFeed": "last feed",
-  "action.sleep": "Sleep",
+  "state.lastFeed": "last feed {time} ago",
+  "action.sleep": "Start sleep",
   "action.woke": "Woke up",
   "action.end": "End",
   "edit.back": "Back",

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
-import { eventRowTitle } from "./event-title.ts";
+import { eventRowTitle, sleepEntryTitle, summarySleepCaption } from "./event-title.ts";
 import { dayJournal } from "./journal-layout.ts";
 import { t } from "./i18n.ts";
 import type { JournalEventRow } from "./journal-layout.ts";
@@ -129,12 +129,14 @@ export function DiaScreen({
   const heading = journalTitle(day, nowDate, locale);
   const trimmedName = store.baby.name.trim();
 
-  function sleepBlockLabel(label: "soneca" | "noite"): string {
-    return label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night");
+  function sleepBlockLabel(block: (typeof journal.sleepBlocks)[number]): string {
+    const entry = store.entries.find((item) => item.id === block.id);
+    if (entry?.kind === "sleep") return sleepEntryTitle(block.open, entry.startedAt, locale);
+    return block.label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night");
   }
 
   function sleepAriaName(block: (typeof journal.sleepBlocks)[number]): string {
-    const label = sleepBlockLabel(block.label);
+    const label = sleepBlockLabel(block);
     const start = new Date(dayStart.getTime() + block.startMinute * 60_000);
     if (block.open) {
       return `${label}, ${formatClock(start)}, ${t(locale, "timer.inProgress")}`;
@@ -243,21 +245,24 @@ export function DiaScreen({
           <b>{formatSummaryDuration(journal.totals.sleepMs)}</b>
           <span>
             <i className="sky-dot" aria-hidden="true" />
-            {journal.totals.sleepCount} {t(locale, "sleep.title")}
+            {summarySleepCaption(journal.totals.sleepCount, locale)}
           </span>
         </div>
         <div className="sky-k-breast">
           <b>{journal.totals.feedCount}</b>
           <span>
             <i className="sky-dot" aria-hidden="true" />
-            {formatSummaryDuration(journal.totals.feedMs)}
+            {t(locale, "summary.feeds").replace(
+              "{time}",
+              formatSummaryDuration(journal.totals.feedMs),
+            )}
           </span>
         </div>
         <div className="sky-k-diaper">
           <b>{journal.totals.diaperCount}</b>
           <span>
             <i className="sky-dot" aria-hidden="true" />
-            {t(locale, "diaper.title")}
+            {t(locale, "summary.diapers")}
           </span>
         </div>
       </section>
@@ -354,7 +359,7 @@ export function DiaScreen({
                 onClick={() => onEdit(block.id)}
               >
                 <b>
-                  {sleepBlockLabel(block.label)}
+                  {sleepBlockLabel(block)}
                   {spanMs > 0 ? ` · ${formatSummaryDuration(spanMs)}` : ""}
                 </b>
                 {block.open ? (

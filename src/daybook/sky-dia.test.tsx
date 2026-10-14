@@ -139,12 +139,18 @@ test("clicking a sleep block opens the sleep logger and hides nav", async () => 
     sleepEntry("sleep-click", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
+  const summary = container.querySelector(".sky-sum");
+  assert.match(summary?.textContent ?? "", /sono · 1 vez/);
+  assert.match(summary?.textContent ?? "", /mamadas · 0min/);
+  assert.match(summary?.textContent ?? "", /fraldas/);
+  assert.doesNotMatch(summary?.textContent ?? "", /A dormir/);
   const block = container.querySelector('[data-entry-id="sleep-click"]');
   assert.ok(block);
+  assert.match(block.textContent ?? "", /Soneca/);
   await act(async () => {
     (block as HTMLElement).click();
   });
-  assert.match(container.textContent ?? "", /A dormir/);
+  assert.match(container.querySelector("h1")?.textContent ?? "", /Soneca/);
   assert.equal(
     [...container.querySelectorAll("button")].some(
       (button) => button.textContent?.trim() === "Conta",
