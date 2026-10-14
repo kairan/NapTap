@@ -70,9 +70,10 @@ export function formatSummaryDuration(ms: number): string {
   return `${minutes}min`;
 }
 
-// The big live timer: "9min 05s", "5s", and "6h 17min" once hours show (seconds drop
-// out, so the number stays short). Seconds are zero-padded once minutes lead.
-// One seconds unit per locale, shared by the live clock and every other duration on /sky.
+// The big live timer: "9min 05 s", "5 s" (English "9min 05 sec", "5 sec"), and "6h 17min"
+// once hours show (seconds drop out, so the number stays short). Seconds are zero-padded
+// once minutes lead. One seconds unit per locale, shared by the live clock and every other
+// duration, here and on / (the classic app).
 function secondsUnit(locale: Locale): string {
   return locale === "pt" ? "s" : "sec";
 }

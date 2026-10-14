@@ -372,7 +372,7 @@ The code is split into layers; upper layers call into lower ones (types → log/
 
 1. **Types:** the state is `{ locale, baby, eventTypes, entries }`. Entries are a union of the five built-ins, plus **custom** (instant or timer, tied to an `eventType` id). Breastfeeding holds a list of side runs.
 2. **Time and copy:**
-   - Hand-written formatters for clock times, durations (`1h 19min`, `7min 10seg`), "ago" labels, age, week of life, and date lines in both languages.
+   - Hand-written formatters for clock times, durations (`1h 19min`, `7min 10 s`, English `7min 10 sec`), "ago" labels, age, week of life, and date lines in both languages.
    - A typed message catalog keyed by message id, with pt and en versions.
 3. **Log commands:** pure functions that take the state and return the next state. They cover start/stop sleep, create a completed sleep, start side, continue side, pause breast, save timed, create/update instant, **add/remove event types**, **start/stop/save custom timers**, **create/update custom instant**, delete, save baby, and set locale.
    - Invalid input returns the **same** state object, which tells the caller "nothing changed".
