@@ -1,6 +1,6 @@
 export type Locale = "pt" | "en";
 
-// "auto" follows the clock and dims while a sleep is open; the others pin one sky on /sky.
+// "auto" follows the clock; the others pin one sky on /sky.
 export const SKY_THEMES = ["auto", "dawn", "day", "dusk", "night"] as const;
 export type SkyTheme = (typeof SKY_THEMES)[number];
 export type Side = "left" | "right";

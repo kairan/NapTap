@@ -24,7 +24,7 @@ The redesign is two layouts on one Sky system.
 - **Estatísticas** comes after Dia: a 7-day sleep chart on the same system.
 - **Conta** stays language, baby details, and the development-only sample control.
 
-By default the sky follows the local clock, and an open sleep forces the dim night sky. Conta on `/sky` can pin one sky instead. The redesign is a new Next.js page at `/sky`. `/` stays the current Daybook until a later cutover. The first code is a pure day-journal layout module and its tests. The first new screen is Dia on `/sky`, and its taps open the loggers that already exist. One-tap logging comes after Início and Dia are on screen.
+By default the sky follows the local clock; an open sleep does not change it. Conta on `/sky` can pin one sky instead. The redesign is a new Next.js page at `/sky`. `/` stays the current Daybook until a later cutover. The first code is a pure day-journal layout module and its tests. The first new screen is Dia on `/sky`, and its taps open the loggers that already exist. One-tap logging comes after Início and Dia are on screen.
 
 ---
 
@@ -78,7 +78,7 @@ Desenvolvimento, search, the bell, comment, download, group, attachments, and pl
 
 ### Night
 
-The sky follows the local clock: dawn from 06:00, day from 09:00, dusk from 17:00, night from 21:00 to 05:59. Night uses the dim sky. While a sleep is open, Início and Dia use the dim sky at any hour; when it ends, the clock's sky returns. Conta on `/sky` has a Céu choice: Pela hora do dia (default), Amanhecer, Dia, Entardecer, Noite. A pinned sky ignores the clock and open sleeps. The choice is saved as `skyTheme` in `naptap.daybook.v1`; a missing or unknown value loads as automatic. Conta on `/` does not show it.
+The sky follows the local clock: dawn from 06:00, day from 09:00, dusk from 17:00, night from 21:00 to 05:59. Night uses the dim sky. An open sleep does not change the sky. Conta on `/sky` has a Céu choice: Pela hora do dia (default), Amanhecer, Dia, Entardecer, Noite. A pinned sky ignores the clock. The choice is saved as `skyTheme` in `naptap.daybook.v1`; a missing or unknown value loads as automatic. Conta on `/` does not show it.
 
 ### Statistics, after Dia
 
@@ -163,8 +163,8 @@ The storage key, the save format, entry types, the one-open-sleep and one-open-b
 
 ### Night
 
-33. As a parent checking a sleeping baby, I want the screen to dim while that sleep runs, so that the light stays low.
-34. As a parent, I want the day sky back when the sleep ends, so that I don't toggle anything.
+33. As a parent checking a sleeping baby, I want the sky to stay on the clock, so that a daytime nap does not turn the screen to night.
+34. As a parent, I want starting or ending a sleep to leave the sky as it is, so that I don't toggle anything. A sky I pinned in Conta stays pinned.
 35. As a parent, I want text in the night sky to stay readable, so that dimming doesn't hide the state.
 
 ### Statistics
@@ -214,13 +214,13 @@ Each function takes entries, `now`, the baby profile, and the locale where neede
 4. **Wake-window hint.** Elapsed awake time, and a band whose center is `wakeWindowMs` in `src/lib/clock.ts` (legacy). The working band is that duration minus 15 minutes through that duration plus 15 minutes. At 5 months the table is 2 hours, so the band is 1h45–2h15. No birth date yields no band. The function never returns a clock time. These ranges are temporary. Replace them when the parent supplies the real ones. Do not treat the ±15 minute width as a settled product fact.
 5. **Week model** (with Statistics). The last 7 local days, sleep bars split at midnight, feed and diaper marks, sleep totals, and an average over days that have data.
 6. **Quick-log** (with one-tap). Thin wrappers over the existing log commands, through commit-after-write.
-7. **Appearance.** A pinned theme wins. On automatic: night when a sleep is open, otherwise dawn, day, dusk, or night by the local clock.
+7. **Appearance.** A pinned theme wins. On automatic the sky is dawn, day, dusk, or night by the local clock. An open sleep does not change it.
 
 ### Rendering and type
 
 - The sun path uses the same minute-of-day data as the day journal.
 - Início, Dia, and the week chart hold no time maths of their own.
-- One Sky token set for every new screen: time-of-day background, glass, dim sky while a sleep is open, kind colours that stay distinct (sleep, breast, medicine, diaper, health, and custom).
+- One Sky token set for every new screen: time-of-day background, glass, a dim sky for the night phase, kind colours that stay distinct (sleep, breast, medicine, diaper, health, and custom).
 - A serif face for the Dia date and the large live numbers, with tabular numerals on timers. The current sans for rows, labels, and buttons. Load faces through the framework font system.
 - Reuse the existing shadcn dialogs and buttons, restyled with these tokens.
 - New catalog keys exist in pt and en before the screen that uses them ships.
@@ -244,7 +244,7 @@ Unit tests, one file per new module:
 - Wake-window hint: the working 5-month band is 1h45–2h15, the working under-1-month band is 30–60 minutes, no birth date, no clock time in the result. Update these cases when the ranges change.
 - Week model: 7 days with gaps, a sleep split at midnight, the average ignoring empty days, today live.
 - Quick-log: a diaper per condition, repeat medicine copies name, amount, and unit, nothing is created when there is no previous medicine, one open session still holds.
-- Appearance: open sleep is night at any hour; with no open sleep, each clock boundary (06:00, 09:00, 17:00, 21:00) picks its sky.
+- Appearance: each clock boundary (06:00, 09:00, 17:00, 21:00) picks its sky, and an open sleep changes nothing.
 - Catalog: every new key in pt and en.
 
 Screen tests, same style as the current click tests:
@@ -253,14 +253,14 @@ Screen tests, same style as the current click tests:
 - A row opens the existing editor.
 - The week strip changes the selected day.
 - Início shows the live state and the typical band while awake.
-- Night applies while a sleep is open and clears to the clock's sky when it ends.
+- An open sleep during the day stays on the day sky, and stopping it does not switch the sky. Night is the clock's night (21:00–05:59) or a pinned Noite.
 - After one-tap ships: Molhada adds one diaper and Desfazer removes it; E starts a left run and D pauses left and starts right; próximo sits on the side opposite the last one used.
 - A failed save shows the notice and leaves the entry count unchanged.
 - Custom types still open their loggers, and Linha de tempo still filters.
 
 Keep the current storage, commit, corrupt-save, and discard tests.
 
-Manual pass: 390×844, pt and en, awake, sleeping, and feeding, including a dark room while a sleep is open.
+Manual pass: 390×844, pt and en, awake, sleeping, and feeding. At a night hour with a sleep open, the sky is the clock's night and the text stays readable. A daytime sleep stays on the day sky.
 
 Gates: lint, typecheck, and tests in CI.
 
@@ -269,7 +269,7 @@ Gates: lint, typecheck, and tests in CI.
 ## Delivery
 
 1. Day journal layout module and tests. No UI.
-2. The `/sky` page, with the Dia tab on Sky, including the night sky while a sleep is open. Taps open existing loggers. Timeline stays. `/` still opens the current Daybook.
+2. The `/sky` page, with the Dia tab on Sky. The sky follows the clock, including while a sleep is open. Taps open existing loggers. Timeline stays. `/` still opens the current Daybook.
 3. Sky Início: sun path, live state, wake-window hint, quick actions that open loggers, Ver o dia todo.
 4. One-tap and undo. Update the as-built rule in the same change.
 5. Statistics tab.
@@ -308,7 +308,7 @@ Gates: lint, typecheck, and tests in CI.
 - After one-tap ships, a diaper, a feed side, or a sleep start is one tap, with Desfazer.
 - The live state is visible without scrolling on a 390×844 screen.
 - No entry is lost on a failed save.
-- While a sleep is open, Início and Dia have no large bright areas.
+- A daytime open sleep keeps the clock's day sky. The night sky (21:00–05:59, or a pinned Noite) has no large bright areas, and its text stays readable.
 - Linha de tempo and custom types still do their current jobs.
 
 ---

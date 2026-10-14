@@ -163,7 +163,7 @@ test("awake after completed sleep shows live state, typical hint, and Dormir sta
   });
 });
 
-test("open sleep yields sleeping status, no typical hint, and night sky", async () => {
+test("open sleep yields sleeping status and no typical hint, and the sky stays on the clock", async () => {
   const entries = [
     sleepEntry("sleep-open", new Date(2026, 8, 28, 11, 0, 0), null),
   ];
@@ -173,7 +173,8 @@ test("open sleep yields sleeping status, no typical hint, and night sky", async 
   assert.ok(status);
   assert.match(status.textContent ?? "", /A dormir/);
   assert.equal(container.querySelector('[data-testid="sky-hint"]'), null);
-  assert.match(mainEl(container).className, /sky-night/);
+  assert.doesNotMatch(mainEl(container).className, /sky-night/);
+  assert.match(mainEl(container).className, /sky-day/);
   await act(async () => {
     root.unmount();
   });

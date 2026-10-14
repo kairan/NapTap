@@ -1,4 +1,4 @@
-import type { DaybookEntry, SkyTheme } from "./types.ts";
+import type { SkyTheme } from "./types.ts";
 
 export type SkyAppearance = "dawn" | "day" | "dusk" | "night";
 
@@ -16,16 +16,8 @@ export function skyPhase(now: Date): SkyAppearance {
   return "dusk";
 }
 
-// A chosen theme pins the sky. On "auto", an open sleep dims to night and
-// otherwise the sky follows the clock.
-export function skyAppearance(
-  entries: readonly DaybookEntry[],
-  now: Date,
-  theme: SkyTheme = "auto",
-): SkyAppearance {
-  if (theme !== "auto") return theme;
-  const hasOpenSleep = entries.some(
-    (entry) => entry.kind === "sleep" && entry.endedAt === null,
-  );
-  return hasOpenSleep ? "night" : skyPhase(now);
+// A chosen theme pins the sky. On "auto" the sky follows the clock, whether or not a
+// sleep is open.
+export function skyAppearance(now: Date, theme: SkyTheme = "auto"): SkyAppearance {
+  return theme === "auto" ? skyPhase(now) : theme;
 }
