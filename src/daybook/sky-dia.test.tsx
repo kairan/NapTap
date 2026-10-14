@@ -18,6 +18,7 @@ import { test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { startSleep } from "@/daybook/log.ts";
+import { nowScrollTop } from "@/daybook/dia-screen";
 import { SkyShell } from "@/daybook/sky-shell";
 import { emptyState } from "@/daybook/storage.ts";
 import { DaybookTestProvider, type DaybookApi } from "@/daybook/store.tsx";
@@ -144,10 +145,10 @@ test("clicking a sleep block opens the sleep logger and hides nav", async () => 
   await act(async () => {
     (block as HTMLElement).click();
   });
-  assert.match(container.textContent ?? "", /A dormir/);
+  assert.match(container.textContent ?? "", /Sono/);
   assert.equal(
     [...container.querySelectorAll("button")].some(
-      (button) => button.textContent?.trim() === "Linha de tempo",
+      (button) => button.textContent?.trim() === "Histórico",
     ),
     false,
   );
@@ -244,11 +245,11 @@ test("the + sheet lists every kind with short labels and full accessible names, 
   const items = [...container.querySelectorAll(".sky-sheet button")];
   assert.deepEqual(
     items.map((item) => item.textContent?.trim()),
-    ["Sono", "Mamada", "Fralda", "Remédio", "Saúde", "Novo"],
+    ["Sono", "Mamada", "Fralda", "Medicamentos", "Saúde", "Novo"],
   );
   assert.deepEqual(
     items.slice(0, 5).map((item) => item.getAttribute("aria-label")),
-    ["A dormir", "Amamentação", "Fralda", "Medicamentos", "Saúde"],
+    ["Sono", "Mamada", "Fralda", "Medicamentos", "Saúde"],
   );
   await act(async () => {
     root.unmount();
@@ -322,6 +323,49 @@ test("event pins have an accessible name with the time and what happened", async
   await act(async () => {
     root.unmount();
   });
+});
+
+test("summary nouns use journal sleep and feed phrases with counts", async () => {
+  const entries: DaybookEntry[] = [
+    sleepEntry("s1", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
+    sleepEntry("s2", new Date(2026, 8, 28, 13, 0, 0), new Date(2026, 8, 28, 14, 0, 0)),
+    {
+      id: "f1",
+      kind: "breast",
+      startedAt: new Date(2026, 8, 28, 9, 0, 0).toISOString(),
+      endedAt: new Date(2026, 8, 28, 9, 20, 0).toISOString(),
+      runs: [
+        {
+          side: "left",
+          startedAt: new Date(2026, 8, 28, 9, 0, 0).toISOString(),
+          endedAt: new Date(2026, 8, 28, 9, 20, 0).toISOString(),
+        },
+      ],
+      note: "",
+    },
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  const summary = container.querySelector(".sky-sum");
+  assert.ok(summary);
+  assert.match(summary.textContent ?? "", /2 sonos/);
+  const feedCaption = summary.querySelector(".sky-k-breast span")?.textContent ?? "";
+  assert.match(feedCaption, /mamada/);
+  assert.doesNotMatch(feedCaption, /1 mamada/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("nowScrollTop places now about one third up from the visible bottom", () => {
+  const hourPx = 44;
+  const canvasTop = 14;
+  const nowY = 17 * hourPx + (40 / 60) * hourPx + canvasTop;
+  const clientHeight = 578;
+  const scrollHeight = 2000;
+  const scrollTop = nowScrollTop(nowY, clientHeight, scrollHeight, 0);
+  const nowOnScreen = nowY - scrollTop;
+  assert.ok(Math.abs(nowOnScreen - (2 / 3) * clientHeight) < 0.01);
+  assert.equal(nowScrollTop(10, clientHeight, scrollHeight, 0), 0);
 });
 
 test("a feed over an open sleep keeps a wake banner that ends the sleep", async () => {

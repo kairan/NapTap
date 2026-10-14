@@ -18,6 +18,7 @@ import type { LoggerTarget } from "./sky-logger.ts";
 import { SunPath, sunAnchor } from "./sun-path.tsx";
 import {
   ageParts,
+  formatAgo,
   formatClock,
   formatDuration,
   formatLiveDuration,
@@ -52,7 +53,7 @@ const STARS = (() => {
 })();
 
 function primaryQuickAction(state: NowState): {
-  labelKey: "action.sleep" | "action.woke" | "action.end";
+  labelKey: "orb.sleep" | "action.woke" | "action.end";
   action: QuickAction;
 } {
   if (state.kind === "feeding") {
@@ -61,7 +62,7 @@ function primaryQuickAction(state: NowState): {
   if (state.kind === "sleeping") {
     return { labelKey: "action.woke", action: { type: "stop-sleep" } };
   }
-  return { labelKey: "action.sleep", action: { type: "start-sleep" } };
+  return { labelKey: "orb.sleep", action: { type: "start-sleep" } };
 }
 
 function stateHeading(state: NowState, locale: Locale): string {
@@ -477,7 +478,8 @@ export function InicioScreen({
                 className="sky-btn"
                 onClick={() => onQuickLog({ type: "start-side", side: nextSide })}
               >
-                {t(locale, "orb.breast")} {sideLetter(nextSide, locale)}
+                {t(locale, "orb.breast")}{" "}
+                {t(locale, nextSide === "left" ? "breast.sideLeft" : "breast.sideRight")}
                 <>
                   {" "}
                   <em>{t(locale, "breast.next")}</em>
@@ -509,9 +511,10 @@ export function InicioScreen({
           <div className="sky-quick" ref={quickRow}>
             <button
               type="button"
-              className="sky-q sky-k-sleep"
+              className="sky-q sky-q-form sky-k-sleep"
               data-action="open-form-sleep"
-              aria-label={`${t(locale, "sleep.title")}, ${t(locale, "action.fullForm")}`}
+              aria-haspopup="dialog"
+              aria-label={t(locale, "orb.sleep")}
               onClick={() => onOpenLogger({ kind: "sleep", editId: null })}
             >
               <span className="sky-q-orb">
@@ -521,9 +524,10 @@ export function InicioScreen({
             </button>
             <button
               type="button"
-              className="sky-q sky-k-breast"
+              className="sky-q sky-q-form sky-k-breast"
               data-action="open-form-breast"
-              aria-label={`${t(locale, "breast.title")}, ${t(locale, "action.fullForm")}`}
+              aria-haspopup="dialog"
+              aria-label={t(locale, "orb.breast")}
               onClick={() => onOpenLogger({ kind: "breast", editId: null })}
             >
               <span className="sky-q-orb">
@@ -551,7 +555,7 @@ export function InicioScreen({
               data-testid="sky-orb-medicine"
               aria-expanded={priorMedicine ? medicineOpen : undefined}
               aria-controls={priorMedicine ? medicinePanelId : undefined}
-              aria-label={t(locale, "medicine.title")}
+              aria-label={t(locale, "orb.medicine")}
               onClick={toggleMedicinePanel}
             >
               <span className="sky-q-orb">
@@ -561,8 +565,9 @@ export function InicioScreen({
             </button>
             <button
               type="button"
-              className="sky-q sky-k-health"
-              aria-label={t(locale, "health.title")}
+              className="sky-q sky-q-form sky-k-health"
+              aria-haspopup="dialog"
+              aria-label={t(locale, "orb.health")}
               onClick={() => onOpenLogger({ kind: "health", editId: null })}
             >
               <span className="sky-q-orb">
@@ -574,7 +579,8 @@ export function InicioScreen({
               <button
                 key={type.id}
                 type="button"
-                className="sky-q sky-k-custom"
+                className="sky-q sky-q-form sky-k-custom"
+                aria-haspopup="dialog"
                 onClick={() => onOpenLogger({ kind: "custom", typeId: type.id, editId: null })}
               >
                 <span className="sky-q-orb">
@@ -585,7 +591,8 @@ export function InicioScreen({
             ))}
             <button
               type="button"
-              className="sky-q sky-k-custom"
+              className="sky-q sky-q-form sky-k-custom"
+              aria-haspopup="dialog"
               onClick={() => onOpenLogger({ kind: "new-type" })}
             >
               <span className="sky-q-orb">
@@ -632,8 +639,13 @@ export function InicioScreen({
               data-testid="sky-medicine-panel"
             >
               <p className="sky-medicine-dose">
-                {priorMedicine.name.trim()} ·{" "}
-                {medicineValueLabel(priorMedicine.amount, priorMedicine.unit, locale)}
+                <span>
+                  {priorMedicine.name.trim()} ·{" "}
+                  {medicineValueLabel(priorMedicine.amount, priorMedicine.unit, locale)}
+                </span>
+                <span className="sky-medicine-ago">
+                  {formatAgo(Math.max(0, now - Date.parse(priorMedicine.at)), locale)}
+                </span>
               </p>
               <button
                 type="button"
@@ -641,7 +653,12 @@ export function InicioScreen({
                 data-testid="sky-medicine-confirm"
                 onClick={logMedicineRepeat}
               >
-                {t(locale, "journal.add")}
+                {t(locale, "action.medicineAgain")
+                  .replace("{name}", priorMedicine.name.trim())
+                  .replace(
+                    "{dose}",
+                    medicineValueLabel(priorMedicine.amount, priorMedicine.unit, locale),
+                  )}
               </button>
               <button
                 type="button"

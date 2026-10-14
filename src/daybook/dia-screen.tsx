@@ -17,6 +17,38 @@ import type { ActivityKind, EventIcon, Locale } from "./types.ts";
 import { ageLineLong, dateLine, parseDayKey } from "./view.ts";
 
 const HOUR_PX = 44;
+// .sky-canvas margin-top. The scroller already ends above the tab bar, so the
+// scroll inset is 0; this margin is part of the now line's offset.
+const CANVAS_TOP = 14;
+
+export function nowScrollTop(
+  nowY: number,
+  clientHeight: number,
+  scrollHeight: number,
+  insetBottom: number,
+): number {
+  const visibleHeight = Math.max(0, clientHeight - insetBottom);
+  const target = nowY - (2 / 3) * visibleHeight;
+  const maxScroll = Math.max(0, scrollHeight - clientHeight);
+  return Math.min(maxScroll, Math.max(0, target));
+}
+
+function sleepCountLine(locale: Locale, count: number): string {
+  if (count === 1) return t(locale, "journal.sleepOne");
+  return t(locale, "journal.sleepMany").replace("{n}", String(count));
+}
+
+function feedNoun(locale: Locale, count: number): string {
+  return t(locale, count === 1 ? "journal.feedNoun" : "journal.feedsNoun");
+}
+
+function registerOrbLabel(locale: Locale, kind: "sleep" | "breast") {
+  return t(locale, `orb.${kind}`);
+}
+
+function registerTitleLabel(locale: Locale, kind: "diaper" | "medicine" | "health") {
+  return t(locale, `${kind}.title`);
+}
 
 const PT_WEEKDAY = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const EN_WEEKDAY = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -77,6 +109,7 @@ export function DiaScreen({
   const [chooserOpen, setChooserOpen] = useState(false);
   const fabRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const tlRef = useRef<HTMLDivElement>(null);
 
   // The add sheet is a modal: focus moves into it, Escape closes it, and focus goes back
   // to the + that opened it.
@@ -93,6 +126,15 @@ export function DiaScreen({
       fab?.focus();
     };
   }, [chooserOpen]);
+
+  useEffect(() => {
+    if (!journal.now) return;
+    const el = tlRef.current;
+    if (!el) return;
+    const nowY = y(journal.now.minute) + CANVAS_TOP;
+    el.scrollTop = nowScrollTop(nowY, el.clientHeight, el.scrollHeight, 0);
+  }, [activeKey, journal.now]);
+
   const weekday = locale === "pt" ? PT_WEEKDAY : EN_WEEKDAY;
   const maxWeekSleep = Math.max(...journal.week.map((item) => item.sleepMs), 0);
   const initial = babyInitial(store.baby.name);
@@ -214,14 +256,15 @@ export function DiaScreen({
           <b>{formatSummaryDuration(journal.totals.sleepMs)}</b>
           <span>
             <i className="sky-dot" aria-hidden="true" />
-            {journal.totals.sleepCount} {t(locale, "sleep.title")}
+            {sleepCountLine(locale, journal.totals.sleepCount)}
           </span>
         </div>
         <div className="sky-k-breast">
           <b>{journal.totals.feedCount}</b>
           <span>
             <i className="sky-dot" aria-hidden="true" />
-            {formatSummaryDuration(journal.totals.feedMs)}
+            {formatSummaryDuration(journal.totals.feedMs)}{" "}
+            {feedNoun(locale, journal.totals.feedCount)}
           </span>
         </div>
         <div className="sky-k-diaper">
@@ -255,7 +298,7 @@ export function DiaScreen({
         </div>
       ))}
 
-      <div className="sky-tl">
+      <div className="sky-tl" ref={tlRef}>
         <div className="sky-canvas" style={{ height: trackHeight }} data-testid="sky-track">
           {Array.from({ length: 25 }, (_, hour) => (
             <div key={hour}>
@@ -382,7 +425,7 @@ export function DiaScreen({
           })}
 
           {journal.now ? (
-            <div className="sky-now" style={{ top: y(journal.now.minute) }} aria-hidden="true">
+            <div className="sky-now" style={{ top: y(journal.now.minute) }}>
               <span>{formatClock(nowDate)}</span>
             </div>
           ) : null}
@@ -421,20 +464,26 @@ export function DiaScreen({
             <div className="sky-grab" />
             <h2>{t(locale, "journal.add")}</h2>
             <div className="sky-qgrid">
-              {(["sleep", "breast", "diaper", "medicine", "health"] as const).map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  className={`sky-qcard sky-k-${kind}`}
-                  aria-label={t(locale, `${kind}.title` as "sleep.title")}
-                  onClick={() => openKind(kind)}
-                >
-                  <span className="sky-qcard-ic">
-                    <ActivityGlyph kind={kind} size="row" />
-                  </span>
-                  <span>{t(locale, `orb.${kind}` as "orb.sleep")}</span>
-                </button>
-              ))}
+              {(["sleep", "breast", "diaper", "medicine", "health"] as const).map((kind) => {
+                const label =
+                  kind === "sleep" || kind === "breast"
+                    ? registerOrbLabel(locale, kind)
+                    : registerTitleLabel(locale, kind);
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    className={`sky-qcard sky-k-${kind}`}
+                    aria-label={label}
+                    onClick={() => openKind(kind)}
+                  >
+                    <span className="sky-qcard-ic">
+                      <ActivityGlyph kind={kind} size="row" />
+                    </span>
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
               {store.eventTypes.map((type) => (
                 <button
                   key={type.id}

@@ -168,7 +168,7 @@ test("wet diaper quick log shows undo and undo removes entry", async () => {
   });
 });
 
-test("undo status clears after five seconds", async () => {
+test("undo status stays until dismissed by another quick log or tab change", async () => {
   vi.useFakeTimers();
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
@@ -184,6 +184,14 @@ test("undo status clears after five seconds", async () => {
   await act(async () => {
     vi.advanceTimersByTime(5000);
   });
+  assert.ok(container.querySelector('[data-testid="sky-undo"]'));
+  const diaTab = [...container.querySelectorAll("nav button")].find(
+    (button) => button.textContent?.trim() === "Dia",
+  );
+  assert.ok(diaTab);
+  await act(async () => {
+    (diaTab as HTMLElement).click();
+  });
   assert.equal(container.querySelector('[data-testid="sky-undo"]'), null);
   await act(async () => {
     root.unmount();
@@ -193,13 +201,13 @@ test("undo status clears after five seconds", async () => {
 test("breast E then D keeps one session with left ended and right open", async () => {
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
-  const eBtn = [...container.querySelectorAll("button")].find((button) =>
-    (button.textContent ?? "").includes("Mamada E"),
+  const leftBtn = [...container.querySelectorAll("button")].find((button) =>
+    (button.textContent ?? "").includes("Mamada Esquerdo"),
   );
-  assert.ok(eBtn);
-  assert.match(eBtn.textContent ?? "", /próximo/);
+  assert.ok(leftBtn);
+  assert.match(leftBtn.textContent ?? "", /próximo/);
   await act(async () => {
-    (eBtn as HTMLElement).click();
+    (leftBtn as HTMLElement).click();
   });
   let open = openBreast(getStore());
   assert.ok(open);
@@ -245,15 +253,15 @@ test("completed left-only session marks D as próximo not E", async () => {
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
   await openInicio(container);
-  const eBtn = [...container.querySelectorAll("button")].find((button) =>
-    (button.textContent ?? "").includes("Mamada E"),
+  const leftBtn = [...container.querySelectorAll("button")].find((button) =>
+    (button.textContent ?? "").includes("Mamada Esquerdo"),
   );
-  const dBtn = [...container.querySelectorAll("button")].find((button) =>
-    (button.textContent ?? "").includes("Mamada D"),
+  const rightBtn = [...container.querySelectorAll("button")].find((button) =>
+    (button.textContent ?? "").includes("Mamada Direito"),
   );
-  assert.equal(eBtn, undefined);
-  assert.ok(dBtn);
-  assert.match(dBtn.textContent ?? "", /próximo/);
+  assert.equal(leftBtn, undefined);
+  assert.ok(rightBtn);
+  assert.match(rightBtn.textContent ?? "", /próximo/);
   await act(async () => {
     root.unmount();
   });
@@ -276,7 +284,7 @@ test("medicine orb with prior opens confirm panel and does not write", async () 
   await openInicio(container);
   const orb = container.querySelector('[data-testid="sky-orb-medicine"]');
   assert.ok(orb);
-  assert.equal(orb.getAttribute("aria-label"), t("pt", "medicine.title"));
+  assert.equal(orb.getAttribute("aria-label"), t("pt", "orb.medicine"));
   assert.equal(orb.getAttribute("aria-expanded"), "false");
   await act(async () => {
     (orb as HTMLElement).click();
@@ -285,6 +293,7 @@ test("medicine orb with prior opens confirm panel and does not write", async () 
   assert.equal(orb.getAttribute("aria-expanded"), "true");
   assert.ok(container.querySelector('[data-testid="sky-medicine-panel"]'));
   assert.match(container.textContent ?? "", /Vitamina D · 2 gotas/);
+  assert.match(container.textContent ?? "", /há 4h/);
   await act(async () => {
     root.unmount();
   });
@@ -312,6 +321,8 @@ test("medicine Registar logs repeat dose; undo removes only the new one", async 
   });
   const confirm = container.querySelector('[data-testid="sky-medicine-confirm"]');
   assert.ok(confirm);
+  assert.match(confirm.textContent ?? "", /Registar de novo/);
+  assert.match(confirm.textContent ?? "", /5 gotas/);
   await act(async () => {
     (confirm as HTMLElement).click();
   });
@@ -452,7 +463,7 @@ test("statistics week chart shows sleep span, average, and today column", async 
     );
   });
   const statsTab = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Estatísticas",
+    (button) => button.textContent?.trim() === "Resumo",
   );
   assert.ok(statsTab);
   await act(async () => {

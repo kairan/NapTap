@@ -9,11 +9,16 @@ import { t, type MessageKey } from "./i18n.ts";
 import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
 import {
   activeSide,
+  createCompletedSleep,
   deleteEntry,
+  openBreast,
+  openSleep,
   pauseDurationMs,
   saveCustomTimer,
   saveTimed,
   sideTotals,
+  startSide,
+  startSleep,
   stopBreast,
   stopCustomTimer,
   stopSleep,
@@ -30,6 +35,7 @@ import {
   fromDurationInput,
   toDurationInput,
 } from "./time.ts";
+import { nextBreastSide } from "./next-side.ts";
 import type {
   BreastEntry,
   CustomEntry,
@@ -61,24 +67,36 @@ const TITLES = {
   health: "health.title",
 } as const satisfies Record<Exclude<DaybookEntry["kind"], "custom">, MessageKey>;
 
-/** The Sky form for an entry that already exists. New entries still use the classic loggers. */
+/** Sky form for an existing entry, and for starting a new sleep or feed. */
 export function SkyEditScreen({
-  entryId,
+  entryId = null,
+  kind,
   onClose,
 }: {
-  entryId: string;
+  entryId?: string | null;
+  kind?: "sleep" | "breast";
   onClose: () => void;
 }) {
   const { store, now } = useDaybook();
   const locale = store.locale;
-  const entry = store.entries.find((item) => item.id === entryId);
+  const stored = entryId
+    ? store.entries.find((item) => item.id === entryId)
+    : undefined;
+  const creating = !entryId && (kind === "sleep" || kind === "breast");
+  const open = creating ? (kind === "sleep" ? openSleep(store) : openBreast(store)) : null;
+  const entry = stored ?? open ?? undefined;
 
   // The entry can vanish under an open form (removed here, or by a hand-edited log).
-  const missing = !entry;
+  const missing = Boolean(entryId) && !stored;
   useEffect(() => {
     if (missing) onClose();
   }, [missing, onClose]);
-  if (!entry) return null;
+  if (missing) return null;
+  if (!entry) {
+    if (kind === "sleep") return <SleepCreate locale={locale} now={now} onClose={onClose} />;
+    if (kind === "breast") return <BreastCreate locale={locale} now={now} onClose={onClose} />;
+    return null;
+  }
 
   // Stopping a timer changes what the form shows, so it starts over from the stored entry.
   if (entry.kind === "sleep") {
@@ -154,14 +172,14 @@ function EditFrame({
   tone: string;
   glyph: ReactNode;
   title: string;
-  subtitle: string;
+  subtitle?: string;
   hero?: string;
   running?: boolean;
   dirty: boolean;
   problem?: string | null;
   locale: Locale;
-  save: () => boolean;
-  remove: () => boolean;
+  save?: () => boolean;
+  remove?: () => boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -190,11 +208,11 @@ function EditFrame({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (save()) onClose();
+    if (save?.()) onClose();
   }
 
   function saveAndClose() {
-    if (!save()) {
+    if (!save?.()) {
       setConfirmDiscard(false);
       return;
     }
@@ -202,6 +220,7 @@ function EditFrame({
   }
 
   function removeEntry() {
+    if (!remove) return;
     afterSuccessfulSave(remove(), () => {
       setConfirmDelete(false);
       onClose();
@@ -219,22 +238,24 @@ function EditFrame({
         >
           <ArrowLeft aria-hidden="true" size={22} />
         </button>
-        <button
-          type="button"
-          className="sky-ed-icon-btn"
-          aria-label={t(locale, "edit.trash")}
-          data-action="trash"
-          onClick={() => setConfirmDelete(true)}
-        >
-          <Trash2 aria-hidden="true" size={20} />
-        </button>
+        {remove ? (
+          <button
+            type="button"
+            className="sky-ed-icon-btn"
+            aria-label={t(locale, "edit.trash")}
+            data-action="trash"
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 aria-hidden="true" size={20} />
+          </button>
+        ) : null}
       </header>
 
       <form className="sky-ed-body" onSubmit={submit}>
         <div className="sky-ed-hero">
           <span className={`sky-ed-ic ${tone}${running ? " is-running" : ""}`}>{glyph}</span>
           <h1 className="sky-serif">{title}</h1>
-          <p className="sky-muted">{subtitle}</p>
+          {subtitle ? <p className="sky-muted">{subtitle}</p> : null}
           {hero ? <span className="sky-ed-big sky-serif">{hero}</span> : null}
         </div>
         {children}
@@ -243,9 +264,11 @@ function EditFrame({
             {problem}
           </p>
         ) : null}
-        <button type="submit" className="sky-btn sky-btn-pri sky-ed-save">
-          {t(locale, "timer.save")}
-        </button>
+        {save ? (
+          <button type="submit" className="sky-btn sky-btn-pri sky-ed-save">
+            {t(locale, "timer.save")}
+          </button>
+        ) : null}
       </form>
 
       {confirmDiscard ? (
@@ -261,6 +284,7 @@ function EditFrame({
       {confirmDelete ? (
         <Confirm
           name="delete"
+          danger
           title={t(locale, "delete.title")}
           secondary={t(locale, "delete.keep")}
           primary={t(locale, "delete.remove")}
@@ -277,6 +301,7 @@ function Confirm({
   title,
   secondary,
   primary,
+  danger = false,
   onSecondary,
   onPrimary,
 }: {
@@ -284,6 +309,7 @@ function Confirm({
   title: string;
   secondary: string;
   primary: string;
+  danger?: boolean;
   onSecondary: () => void;
   onPrimary: () => void;
 }) {
@@ -291,6 +317,8 @@ function Confirm({
   // The two outcomes read the same in both dialogs: leave the entry alone, or act on it.
   const secondaryAction = name === "discard" ? "discard-leave" : "delete-keep";
   const primaryAction = name === "discard" ? "discard-save" : "delete-remove";
+  const secondaryClass = danger ? "sky-btn sky-btn-pri" : "sky-btn";
+  const primaryClass = danger ? "sky-btn" : "sky-btn sky-btn-pri";
   return (
     <>
       <div className="sky-sheet-bg" aria-hidden="true" />
@@ -306,7 +334,7 @@ function Confirm({
         <div className="sky-ed-confirm-acts">
           <button
             type="button"
-            className="sky-btn"
+            className={secondaryClass}
             data-action={secondaryAction}
             onClick={onSecondary}
           >
@@ -314,7 +342,7 @@ function Confirm({
           </button>
           <button
             type="button"
-            className="sky-btn sky-btn-pri"
+            className={primaryClass}
             data-action={primaryAction}
             onClick={onPrimary}
           >
@@ -358,7 +386,7 @@ function StampRow({
       <span className="sky-ed-label">{label}</span>
       <span className="sky-ed-val">
         <span className="sky-ed-chip">{date ? formatDayStamp(date, locale) : "—"}</span>
-        <span className="sky-ed-chip">{date ? formatClock(date) : ""}</span>
+        {date ? <span className="sky-ed-chip">{formatClock(date)}</span> : null}
       </span>
       <input
         id={id}
@@ -487,6 +515,154 @@ function elapsedMs(
   return Math.max(0, end - Date.parse(startedAt));
 }
 
+function SleepCreate({
+  locale,
+  now,
+  onClose,
+}: {
+  locale: Locale;
+  now: number;
+  onClose: () => void;
+}) {
+  const { commit } = useDaybook();
+  const nowDate = new Date(now);
+  const [showPast, setShowPast] = useState(false);
+  const [pastStart, setPastStart] = useState(() => toDatetimeLocal(nowDate));
+  const [pastStartBaseline] = useState(pastStart);
+  const [pastEnd, setPastEnd] = useState("");
+  const [pastError, setPastError] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  function save(): boolean {
+    const startedAt = fromDatetimeLocal(pastStart)?.toISOString();
+    const endedAt = fromDatetimeLocal(pastEnd)?.toISOString();
+    if (!startedAt || !endedAt) {
+      setPastError(true);
+      setSaveFailed(false);
+      return false;
+    }
+    // Same state means the times were rejected. A write that does not land is a failed save.
+    let rejected = false;
+    const saved = commit((state) => {
+      const next = createCompletedSleep(state, startedAt, endedAt, nowDate);
+      if (next === state) rejected = true;
+      return next;
+    });
+    if (rejected) {
+      setPastError(true);
+      setSaveFailed(false);
+      return false;
+    }
+    if (!saved) {
+      setSaveFailed(true);
+      setPastError(false);
+      return false;
+    }
+    return true;
+  }
+
+  const problem = saveFailed
+    ? t(locale, "notice.saveFailedRetry")
+    : pastError
+      ? t(locale, "sleep.pastInvalid")
+      : null;
+
+  return (
+    <EditFrame
+      tone="sky-k-sleep"
+      glyph={<ActivityGlyph kind="sleep" size="row" />}
+      title={t(locale, "orb.sleep")}
+      dirty={showPast && (pastStart !== pastStartBaseline || pastEnd !== "")}
+      problem={problem}
+      locale={locale}
+      save={showPast ? save : undefined}
+      onClose={onClose}
+    >
+      <button
+        type="button"
+        className="sky-btn sky-btn-pri sky-ed-stop"
+        onClick={() => commit((state) => startSleep(state, nowDate))}
+      >
+        {t(locale, "timer.start")}
+      </button>
+      {showPast ? null : (
+        <button type="button" className="sky-btn" onClick={() => setShowPast(true)}>
+          {t(locale, "sleep.past")}
+        </button>
+      )}
+      {showPast ? (
+        <Card>
+          <StampRow
+            id="past-sleep-start"
+            label={t(locale, "card.started")}
+            value={pastStart}
+            locale={locale}
+            onChange={(value) => {
+              setPastStart(value);
+              setPastError(false);
+              setSaveFailed(false);
+            }}
+          />
+          <StampRow
+            id="past-sleep-end"
+            label={t(locale, "card.ended")}
+            value={pastEnd}
+            locale={locale}
+            onChange={(value) => {
+              setPastEnd(value);
+              setPastError(false);
+              setSaveFailed(false);
+            }}
+          />
+        </Card>
+      ) : null}
+    </EditFrame>
+  );
+}
+
+function BreastCreate({
+  locale,
+  now,
+  onClose,
+}: {
+  locale: Locale;
+  now: number;
+  onClose: () => void;
+}) {
+  const { commit, store } = useDaybook();
+  const nowDate = new Date(now);
+  const suggested = nextBreastSide(store.entries);
+  const primarySide = suggested ?? "left";
+
+  return (
+    <EditFrame
+      tone="sky-k-breast"
+      glyph={<ActivityGlyph kind="breast" size="row" />}
+      title={t(locale, "orb.breast")}
+      dirty={false}
+      locale={locale}
+      onClose={onClose}
+    >
+      <div className="sky-acts">
+        <button
+          type="button"
+          className={primarySide === "left" ? "sky-btn sky-btn-pri" : "sky-btn"}
+          onClick={() => commit((state) => startSide(state, "left", nowDate))}
+        >
+          {t(locale, "breast.sideLeft")}
+        </button>
+        <button
+          type="button"
+          className={primarySide === "right" ? "sky-btn sky-btn-pri" : "sky-btn"}
+          onClick={() => commit((state) => startSide(state, "right", nowDate))}
+        >
+          {t(locale, "breast.sideRight")}
+        </button>
+      </div>
+    </EditFrame>
+  );
+}
+
 function SleepEdit({
   entry,
   locale,
@@ -502,6 +678,7 @@ function SleepEdit({
   const nowDate = new Date(now);
   const form = useInterval(entry);
   const running = entry.endedAt === null;
+  const [saveProblem, setSaveProblem] = useState<string | null>(null);
 
   function save(): boolean {
     const saved = commit((state) =>
@@ -512,19 +689,38 @@ function SleepEdit({
         nowDate,
       ),
     );
-    if (!saved) form.reset();
-    return saved;
+    if (!saved) {
+      setSaveProblem(t(locale, "notice.saveFailedRetry"));
+      return false;
+    }
+    return true;
+  }
+
+  function editNote(value: string) {
+    form.setNote(value);
+    setSaveProblem(null);
+  }
+
+  function editStartedAtLocal(value: string) {
+    form.setStartedAtLocal(value);
+    setSaveProblem(null);
+  }
+
+  function editEndedAtLocal(value: string) {
+    form.setEndedAtLocal(value);
+    setSaveProblem(null);
   }
 
   return (
     <EditFrame
       tone="sky-k-sleep"
       glyph={<ActivityGlyph kind="sleep" size="row" />}
-      title={t(locale, TITLES.sleep)}
+      title={t(locale, "orb.sleep")}
       subtitle={runningSubtitle(locale, entry.endedAt, now)}
       hero={formatDuration(elapsedMs(entry, form.startedAt, form.endedAt, now), locale)}
       running={running}
       dirty={form.dirty}
+      problem={saveProblem}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
@@ -542,7 +738,7 @@ function SleepEdit({
           label={t(locale, "card.started")}
           value={form.startedAtLocal}
           locale={locale}
-          onChange={form.setStartedAtLocal}
+          onChange={editStartedAtLocal}
         />
         {running ? null : (
           <StampRow
@@ -550,10 +746,10 @@ function SleepEdit({
             label={t(locale, "card.ended")}
             value={form.endedAtLocal}
             locale={locale}
-            onChange={form.setEndedAtLocal}
+            onChange={editEndedAtLocal}
           />
         )}
-        <NoteRow locale={locale} value={form.note} onChange={form.setNote} />
+        <NoteRow locale={locale} value={form.note} onChange={editNote} />
       </Card>
     </EditFrame>
   );
@@ -576,6 +772,7 @@ function BreastEdit({
   const initialStart = toDatetimeLocal(new Date(entry.startedAt));
   const [startedAtLocal, setStartedAtLocal] = useState(initialStart);
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
+  const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const running = activeSide(entry) !== null;
   const totals = sideTotals(entry, nowDate);
   const storedPauseMs = pauseDurationMs(entry, nowDate);
@@ -596,19 +793,23 @@ function BreastEdit({
         nowDate,
       ),
     );
-    if (!saved) setStartedAtLocal(initialStart);
-    return saved;
+    if (!saved) {
+      setSaveProblem(t(locale, "notice.saveFailedRetry"));
+      return false;
+    }
+    return true;
   }
 
   return (
     <EditFrame
       tone="sky-k-breast"
       glyph={<ActivityGlyph kind="breast" size="row" />}
-      title={t(locale, TITLES.breast)}
+      title={t(locale, "orb.breast")}
       subtitle={subtitle}
       hero={formatDuration(totals.left + totals.right, locale)}
       running={running}
       dirty={dirty}
+      problem={saveProblem}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
@@ -633,7 +834,10 @@ function BreastEdit({
             label={t(locale, "card.pause")}
             valueMs={pauseMs}
             locale={locale}
-            onChange={setPauseEdit}
+            onChange={(value) => {
+              setPauseEdit(value);
+              setSaveProblem(null);
+            }}
           />
         )}
         <StampRow
@@ -641,12 +845,22 @@ function BreastEdit({
           label={t(locale, "card.started")}
           value={startedAtLocal}
           locale={locale}
-          onChange={setStartedAtLocal}
+          onChange={(value) => {
+            setStartedAtLocal(value);
+            setSaveProblem(null);
+          }}
         />
         {entry.endedAt ? (
           <StaticStamp label={t(locale, "card.ended")} at={entry.endedAt} locale={locale} />
         ) : null}
-        <NoteRow locale={locale} value={note} onChange={setNote} />
+        <NoteRow
+          locale={locale}
+          value={note}
+          onChange={(value) => {
+            setNote(value);
+            setSaveProblem(null);
+          }}
+        />
       </Card>
     </EditFrame>
   );
@@ -671,6 +885,7 @@ function CustomTimerEdit({
   const nowDate = new Date(now);
   const form = useInterval(entry);
   const running = entry.endedAt === null;
+  const [saveProblem, setSaveProblem] = useState<string | null>(null);
 
   function save(): boolean {
     const saved = commit((state) =>
@@ -681,8 +896,11 @@ function CustomTimerEdit({
         nowDate,
       ),
     );
-    if (!saved) form.reset();
-    return saved;
+    if (!saved) {
+      setSaveProblem(t(locale, "notice.saveFailedRetry"));
+      return false;
+    }
+    return true;
   }
 
   return (
@@ -694,6 +912,7 @@ function CustomTimerEdit({
       hero={formatDuration(elapsedMs(entry, form.startedAt, form.endedAt, now), locale)}
       running={running}
       dirty={form.dirty}
+      problem={saveProblem}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
@@ -711,7 +930,10 @@ function CustomTimerEdit({
           label={t(locale, "card.started")}
           value={form.startedAtLocal}
           locale={locale}
-          onChange={form.setStartedAtLocal}
+          onChange={(value) => {
+            form.setStartedAtLocal(value);
+            setSaveProblem(null);
+          }}
         />
         {running ? null : (
           <StampRow
@@ -719,10 +941,20 @@ function CustomTimerEdit({
             label={t(locale, "card.ended")}
             value={form.endedAtLocal}
             locale={locale}
-            onChange={form.setEndedAtLocal}
+            onChange={(value) => {
+              form.setEndedAtLocal(value);
+              setSaveProblem(null);
+            }}
           />
         )}
-        <NoteRow locale={locale} value={form.note} onChange={form.setNote} />
+        <NoteRow
+          locale={locale}
+          value={form.note}
+          onChange={(value) => {
+            form.setNote(value);
+            setSaveProblem(null);
+          }}
+        />
       </Card>
     </EditFrame>
   );
@@ -747,11 +979,17 @@ function CustomInstantEdit({
   const initialAt = toDatetimeLocal(new Date(entry.at));
   const [atLocal, setAtLocal] = useState(initialAt);
   const [note, setNote] = useState(entry.note);
+  const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const atDate = fromDatetimeLocal(atLocal);
 
   function save(): boolean {
     const at = keepStoredInstant(atLocal, entry.at);
-    return commit((state) => updateCustomEntry(state, entry.id, { at, note }, new Date(now)));
+    const saved = commit((state) => updateCustomEntry(state, entry.id, { at, note }, new Date(now)));
+    if (!saved) {
+      setSaveProblem(t(locale, "notice.saveFailedRetry"));
+      return false;
+    }
+    return true;
   }
 
   return (
@@ -761,6 +999,7 @@ function CustomInstantEdit({
       title={name}
       subtitle={formatAgo(now - (atDate ? atDate.getTime() : now), locale)}
       dirty={atLocal !== initialAt || note !== entry.note}
+      problem={saveProblem}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
@@ -772,9 +1011,19 @@ function CustomInstantEdit({
           label={t(locale, "card.time")}
           value={atLocal}
           locale={locale}
-          onChange={setAtLocal}
+          onChange={(value) => {
+            setAtLocal(value);
+            setSaveProblem(null);
+          }}
         />
-        <NoteRow locale={locale} value={note} onChange={setNote} />
+        <NoteRow
+          locale={locale}
+          value={note}
+          onChange={(value) => {
+            setNote(value);
+            setSaveProblem(null);
+          }}
+        />
       </Card>
     </EditFrame>
   );
@@ -868,7 +1117,7 @@ function InstantEdit({
       };
     }
     const saved = commit((state) => updateInstant(state, entry.id, draft, new Date(now)));
-    if (!saved) setProblem("notice.saveFailed");
+    if (!saved) setProblem("notice.saveFailedRetry");
     return saved;
   }
 

@@ -3,9 +3,12 @@ import type { Locale, Side } from "./types.ts";
 export type MessageKey =
   | "nav.home"
   | "nav.statistics"
+  | "nav.summary"
   | "nav.timeline"
+  | "nav.history"
   | "nav.development"
   | "nav.account"
+  | "account.language"
   | "timer.start"
   | "timer.stop"
   | "timer.resume"
@@ -19,6 +22,7 @@ export type MessageKey =
   | "diaper.both"
   | "notice.recovered"
   | "notice.saveFailed"
+  | "notice.saveFailedRetry"
   | "notice.legacyHint"
   | "notice.legacyOpen"
   | "notice.legacyDismiss"
@@ -27,12 +31,14 @@ export type MessageKey =
   | "stats.average"
   | "action.fullForm"
   | "action.medicineOtherDose"
+  | "action.medicineAgain"
   | "age.label"
   | "age.weekAbbrev"
   | "age.setBirthDate"
   | "sleep.title"
   | "sleep.start"
   | "sleep.end"
+  | "sleep.past"
   | "sleep.pastInvalid"
   | "breast.title"
   | "breast.idleLeft"
@@ -105,6 +111,12 @@ export type MessageKey =
   | "journal.night"
   | "journal.awakeFor"
   | "journal.add"
+  | "journal.sleepOne"
+  | "journal.sleepMany"
+  | "journal.feedOne"
+  | "journal.feedMany"
+  | "journal.feedNoun"
+  | "journal.feedsNoun"
   | "hint.typical"
   | "hint.wakeAtAge"
   | "card.wasAwake"
@@ -131,9 +143,12 @@ export type MessageKey =
 const PT: Record<MessageKey, string> = {
   "nav.home": "Início",
   "nav.statistics": "Estatísticas",
+  "nav.summary": "Resumo",
   "nav.timeline": "Linha de tempo",
+  "nav.history": "Histórico",
   "nav.development": "Desenvolvimento",
   "nav.account": "Conta",
+  "account.language": "Idioma",
   "timer.start": "Iniciar",
   "timer.stop": "Parar",
   "timer.resume": "Retomar",
@@ -148,6 +163,8 @@ const PT: Record<MessageKey, string> = {
   "notice.recovered":
     "O registo guardado não pôde ser lido e foi limpo neste telemóvel.",
   "notice.saveFailed": "Não foi possível guardar neste telemóvel.",
+  "notice.saveFailedRetry":
+    "Não foi possível guardar neste telemóvel. Tenta outra vez.",
   "notice.legacyHint":
     "Este telemóvel ainda tem o registo NapTap antigo. O Daybook guarda um registo separado.",
   "notice.legacyOpen": "Abrir NapTap antigo",
@@ -157,12 +174,14 @@ const PT: Record<MessageKey, string> = {
   "stats.average": "média",
   "action.fullForm": "Formulário",
   "action.medicineOtherDose": "Outra dose",
+  "action.medicineAgain": "Registar de novo · {name}, {dose}",
   "age.label": "Idade",
   "age.weekAbbrev": "Sem.",
   "age.setBirthDate": "Definir nascimento",
   "sleep.title": "A dormir",
   "sleep.start": "Início",
   "sleep.end": "Fim",
+  "sleep.past": "Já passou",
   "sleep.pastInvalid":
     "Indica um início e um fim no passado. O fim não pode ser antes do início.",
   "breast.title": "Amamentação",
@@ -236,6 +255,12 @@ const PT: Record<MessageKey, string> = {
   "journal.night": "Noite",
   "journal.awakeFor": "acordado há",
   "journal.add": "Registar",
+  "journal.sleepOne": "1 sono",
+  "journal.sleepMany": "{n} sonos",
+  "journal.feedOne": "1 mamada",
+  "journal.feedMany": "{n} mamadas",
+  "journal.feedNoun": "mamada",
+  "journal.feedsNoun": "mamadas",
   "hint.typical": "típico",
   "hint.wakeAtAge": "Aos {age}, o típico é {min} – {max} acordado.",
   "card.wasAwake": "Esteve acordado {time} antes de adormecer.",
@@ -263,9 +288,12 @@ const PT: Record<MessageKey, string> = {
 const EN: Record<MessageKey, string> = {
   "nav.home": "Home",
   "nav.statistics": "Statistics",
+  "nav.summary": "Summary",
   "nav.timeline": "Timeline",
+  "nav.history": "History",
   "nav.development": "Development",
   "nav.account": "Account",
+  "account.language": "Language",
   "timer.start": "Start",
   "timer.stop": "Stop",
   "timer.resume": "Resume",
@@ -280,6 +308,7 @@ const EN: Record<MessageKey, string> = {
   "notice.recovered":
     "The saved log could not be read, so it was cleared on this phone.",
   "notice.saveFailed": "Could not save on this phone.",
+  "notice.saveFailedRetry": "Couldn't save on this phone. Try again.",
   "notice.legacyHint":
     "This phone still has your previous NapTap log. Daybook keeps a separate log.",
   "notice.legacyOpen": "Open legacy NapTap",
@@ -289,12 +318,14 @@ const EN: Record<MessageKey, string> = {
   "stats.average": "average",
   "action.fullForm": "Form",
   "action.medicineOtherDose": "Different dose",
+  "action.medicineAgain": "Log again · {name}, {dose}",
   "age.label": "Age",
   "age.weekAbbrev": "Wk.",
   "age.setBirthDate": "Set birth date",
   "sleep.title": "Sleep",
   "sleep.start": "Start",
   "sleep.end": "End",
+  "sleep.past": "Already happened",
   "sleep.pastInvalid":
     "Enter a start and an end in the past. The end cannot be before the start.",
   "breast.title": "Breastfeeding",
@@ -368,6 +399,12 @@ const EN: Record<MessageKey, string> = {
   "journal.night": "Night",
   "journal.awakeFor": "awake for",
   "journal.add": "Log",
+  "journal.sleepOne": "1 sleep",
+  "journal.sleepMany": "{n} sleeps",
+  "journal.feedOne": "1 feed",
+  "journal.feedMany": "{n} feeds",
+  "journal.feedNoun": "feed",
+  "journal.feedsNoun": "feeds",
   "hint.typical": "typical",
   "hint.wakeAtAge": "At {age}, typical is {min} – {max} awake.",
   "card.wasAwake": "Was awake for {time} before this sleep.",

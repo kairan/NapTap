@@ -122,8 +122,8 @@ test("tapping an entry opens the Sky edit page, not the classic logger", async (
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
   assert.equal(container.querySelector(".daybook-logger"), null);
   assert.equal(container.querySelector('[data-logger-chrome="header"]'), null);
-  assert.equal(button(container, "Linha de tempo"), null);
-  assert.match(container.textContent ?? "", /A dormir/);
+  assert.equal(button(container, "Histórico"), null);
+  assert.equal(container.querySelector("h1")?.textContent, "Sono");
   assert.match(container.textContent ?? "", /1h/);
   await act(async () => {
     root.unmount();
@@ -140,7 +140,7 @@ test("saving a note writes it to the entry and returns to the day", async () => 
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
   assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
-  assert.ok(button(container, "Linha de tempo"));
+  assert.ok(button(container, "Histórico"));
   await act(async () => {
     root.unmount();
   });
@@ -190,7 +190,11 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
   await click(container.querySelector('button[aria-label="Remover registo"]'));
   assert.ok(container.querySelector('[data-action="delete-confirm"]'));
-  await click(container.querySelector('[data-action="delete-keep"]'));
+  const keepBtn = container.querySelector('[data-action="delete-keep"]');
+  const removeBtn = container.querySelector('[data-action="delete-remove"]');
+  assert.ok(keepBtn?.classList.contains("sky-btn-pri"));
+  assert.equal(removeBtn?.classList.contains("sky-btn-pri"), false);
+  await click(keepBtn);
   assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
   assert.equal(getStore().entries.length, 1);
   await click(container.querySelector('button[aria-label="Remover registo"]'));
@@ -228,7 +232,7 @@ test("an open breast session shows Terminar, which ends it", async () => {
     note: "",
   };
   const { container, root, getStore } = await openEntry([breast]);
-  assert.match(container.textContent ?? "", /Amamentação/);
+  assert.equal(container.querySelector("h1")?.textContent, "Mamada");
   await click(button(container, "Terminar"));
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "breast" && stored.endedAt !== null, true);
@@ -348,6 +352,169 @@ test("a timed custom entry stops from its edit page", async () => {
   await click(button(container, "Parar"));
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "custom" && stored.mode === "timer" && stored.endedAt !== null, true);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("new sleep and breast open the Sky form, not the classic logger", async () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  let getStore: () => DaybookState = () => emptyState();
+  await act(async () => {
+    root.render(
+      <ReactiveSky
+        initial={emptyState()}
+        onStore={(read) => {
+          getStore = read;
+        }}
+      />,
+    );
+  });
+  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.equal(container.querySelector(".daybook-logger"), null);
+  assert.equal(container.querySelector("nav"), null);
+  await click(button(container, "Iniciar"));
+  const started = getStore().entries.find((entry) => entry.kind === "sleep");
+  assert.ok(started && started.kind === "sleep");
+  assert.equal(started.endedAt, null);
+  assert.equal(container.querySelector(".daybook-logger"), null);
+  await click(container.querySelector('button[aria-label="Voltar"]'));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  });
+  await click(container.querySelector('[data-action="open-form-breast"]'));
+  assert.ok(button(container, "Esquerdo"));
+  assert.equal(container.querySelector(".daybook-logger"), null);
+  await click(button(container, "Esquerdo"));
+  assert.ok(getStore().entries.some((entry) => entry.kind === "breast"));
+  assert.equal(container.querySelector(".daybook-logger"), null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("after a completed left feed, BreastCreate highlights Direito as primary", async () => {
+  const breast: DaybookEntry = {
+    id: "b-done",
+    kind: "breast",
+    startedAt: at(13),
+    endedAt: at(13, 20),
+    runs: [{ side: "left", startedAt: at(13), endedAt: at(13, 20) }],
+    note: "",
+  };
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(
+      <ReactiveSky initial={{ ...emptyState(), entries: [breast] }} onStore={() => undefined} />,
+    );
+  });
+  await click(container.querySelector('[data-action="open-form-breast"]'));
+  const leftBtn = button(container, "Esquerdo");
+  const rightBtn = button(container, "Direito");
+  assert.ok(leftBtn && rightBtn);
+  assert.equal(leftBtn.classList.contains("sky-btn-pri"), false);
+  assert.ok(rightBtn.classList.contains("sky-btn-pri"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("an impossible past sleep stays on the form with the past-time explanation", async () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  let getStore: () => DaybookState = () => emptyState();
+  await act(async () => {
+    root.render(
+      <ReactiveSky
+        initial={emptyState()}
+        onStore={(read) => {
+          getStore = read;
+        }}
+      />,
+    );
+  });
+  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await click(button(container, "Já passou"));
+  const end = container.querySelector("#past-sleep-end");
+  await type(end, "2026-09-28T14:00");
+  await click(button(container, "Guardar"));
+  const alert = container.querySelector('[role="alert"]')?.textContent ?? "";
+  assert.match(alert, /O fim não pode ser antes do início/);
+  assert.doesNotMatch(alert, /Tenta outra vez/);
+  assert.equal((end as HTMLInputElement).value, "2026-09-28T14:00");
+  assert.equal(getStore().entries.length, 0);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a failed sleep save keeps the note and shows retry copy", async () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  let blockSave = false;
+  let getStore: () => DaybookState = () => emptyState();
+  const api: DaybookApi = {
+    now: nowMs,
+    ready: true,
+    recovered: false,
+    saveError: false,
+    showLegacyHint: false,
+    store: { ...emptyState(), entries: [sleep("s1", at(11))] },
+    commit(recipe) {
+      if (blockSave) return false;
+      const next = recipe(getStore());
+      if (next === getStore()) return false;
+      api.store = next;
+      return true;
+    },
+    dismissLegacyHint: () => undefined,
+  };
+  let storeRef = api.store;
+  getStore = () => storeRef;
+  const ReactiveFailSave = () => {
+    const [store, setStore] = useState(api.store);
+    useEffect(() => {
+      storeRef = store;
+      api.store = store;
+    }, [store]);
+    const failApi: DaybookApi = {
+      ...api,
+      store,
+      commit(recipe) {
+        if (blockSave) return false;
+        const next = recipe(storeRef);
+        if (next === storeRef) return false;
+        storeRef = next;
+        setStore(next);
+        return true;
+      },
+    };
+    return (
+      <DaybookTestProvider value={failApi}>
+        <SkyShell />
+      </DaybookTestProvider>
+    );
+  };
+  await act(async () => {
+    root.render(<ReactiveFailSave />);
+  });
+  await click(container.querySelectorAll("nav button")[1] ?? null);
+  await click(container.querySelector('[data-entry-id="s1"]'));
+  await type(container.querySelector("textarea"), "still here");
+  blockSave = true;
+  await click(button(container, "Guardar"));
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /Tenta outra vez\./);
+  assert.equal(container.querySelector("textarea")?.value, "still here");
+  assert.equal(getStore().entries[0].note, "");
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
   await act(async () => {
     root.unmount();
   });
