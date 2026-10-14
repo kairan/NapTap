@@ -17,7 +17,9 @@ import type { ActivityKind, EventIcon, Locale } from "./types.ts";
 import { ageLineLong, dateLine, parseDayKey } from "./view.ts";
 
 const HOUR_PX = 44;
-const TL_INSET_BOTTOM = 88;
+// .sky-canvas margin-top. The scroller already ends above the tab bar, so the
+// scroll inset is 0; this margin is part of the now line's offset.
+const CANVAS_TOP = 14;
 
 export function nowScrollTop(
   nowY: number,
@@ -36,9 +38,8 @@ function sleepCountLine(locale: Locale, count: number): string {
   return t(locale, "journal.sleepMany").replace("{n}", String(count));
 }
 
-function feedCountLine(locale: Locale, count: number): string {
-  if (count === 1) return t(locale, "journal.feedOne");
-  return t(locale, "journal.feedMany").replace("{n}", String(count));
+function feedNoun(locale: Locale, count: number): string {
+  return t(locale, count === 1 ? "journal.feedNoun" : "journal.feedsNoun");
 }
 
 function registerOrbLabel(locale: Locale, kind: "sleep" | "breast") {
@@ -130,8 +131,8 @@ export function DiaScreen({
     if (!journal.now) return;
     const el = tlRef.current;
     if (!el) return;
-    const nowY = y(journal.now.minute);
-    el.scrollTop = nowScrollTop(nowY, el.clientHeight, el.scrollHeight, TL_INSET_BOTTOM);
+    const nowY = y(journal.now.minute) + CANVAS_TOP;
+    el.scrollTop = nowScrollTop(nowY, el.clientHeight, el.scrollHeight, 0);
   }, [activeKey, journal.now]);
 
   const weekday = locale === "pt" ? PT_WEEKDAY : EN_WEEKDAY;
@@ -263,7 +264,7 @@ export function DiaScreen({
           <span>
             <i className="sky-dot" aria-hidden="true" />
             {formatSummaryDuration(journal.totals.feedMs)}{" "}
-            {feedCountLine(locale, journal.totals.feedCount)}
+            {feedNoun(locale, journal.totals.feedCount)}
           </span>
         </div>
         <div className="sky-k-diaper">

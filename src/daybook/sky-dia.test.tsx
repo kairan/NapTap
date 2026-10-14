@@ -348,7 +348,9 @@ test("summary nouns use journal sleep and feed phrases with counts", async () =>
   const summary = container.querySelector(".sky-sum");
   assert.ok(summary);
   assert.match(summary.textContent ?? "", /2 sonos/);
-  assert.match(summary.textContent ?? "", /1 mamada/);
+  const feedCaption = summary.querySelector(".sky-k-breast span")?.textContent ?? "";
+  assert.match(feedCaption, /mamada/);
+  assert.doesNotMatch(feedCaption, /1 mamada/);
   await act(async () => {
     root.unmount();
   });
@@ -356,15 +358,14 @@ test("summary nouns use journal sleep and feed phrases with counts", async () =>
 
 test("nowScrollTop places now about one third up from the visible bottom", () => {
   const hourPx = 44;
-  const nowY = 17 * hourPx + (40 / 60) * hourPx;
+  const canvasTop = 14;
+  const nowY = 17 * hourPx + (40 / 60) * hourPx + canvasTop;
   const clientHeight = 578;
   const scrollHeight = 2000;
-  const insetBottom = 88;
-  const scrollTop = nowScrollTop(nowY, clientHeight, scrollHeight, insetBottom);
-  const visibleHeight = clientHeight - insetBottom;
+  const scrollTop = nowScrollTop(nowY, clientHeight, scrollHeight, 0);
   const nowOnScreen = nowY - scrollTop;
-  assert.ok(Math.abs(nowOnScreen - (2 / 3) * visibleHeight) < 0.01);
-  assert.equal(nowScrollTop(10, clientHeight, scrollHeight, insetBottom), 0);
+  assert.ok(Math.abs(nowOnScreen - (2 / 3) * clientHeight) < 0.01);
+  assert.equal(nowScrollTop(10, clientHeight, scrollHeight, 0), 0);
 });
 
 test("a feed over an open sleep keeps a wake banner that ends the sleep", async () => {

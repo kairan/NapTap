@@ -42,15 +42,25 @@ export function SkyStatsScreen() {
       <div className="sky-glass mt-4 flex min-h-0 flex-1 flex-col overflow-hidden p-3">
         <div className="flex min-h-0 flex-1 gap-1.5" data-testid="sky-week-chart">
           <div className="sky-stats-gutter" aria-hidden="true">
-            {HOUR_LABELS.map((hour) => (
-              <span
-                key={hour}
-                className="sky-stats-hour"
-                style={{ top: `${(hour * 60) / TRACK_MINUTES * 100}%` }}
-              >
-                {String(hour).padStart(2, "0")}
-              </span>
-            ))}
+            <span className="sky-stats-day mb-1 shrink-0">&nbsp;</span>
+            <div className="sky-stats-scale">
+              {HOUR_LABELS.map((hour) => (
+                <span
+                  key={hour}
+                  className={
+                    hour === 0
+                      ? "sky-stats-hour is-start"
+                      : hour === 24
+                        ? "sky-stats-hour is-end"
+                        : "sky-stats-hour"
+                  }
+                  style={{ top: `${(hour * 60) / TRACK_MINUTES * 100}%` }}
+                >
+                  {String(hour).padStart(2, "0")}
+                </span>
+              ))}
+            </div>
+            <span className="sky-stats-total mt-1 shrink-0">&nbsp;</span>
           </div>
           {chart.days.map((day) => (
             <div
@@ -91,11 +101,9 @@ export function SkyStatsScreen() {
                   />
                 ))}
               </div>
-              {day.sleepMs > 0 ? (
-                <span className="sky-stats-total sky-tabular mt-1 shrink-0">
-                  {formatSummaryDuration(day.sleepMs)}
-                </span>
-              ) : null}
+              <span className="sky-stats-total sky-tabular mt-1 shrink-0">
+                {day.sleepMs > 0 ? formatSummaryDuration(day.sleepMs) : "\u00a0"}
+              </span>
             </div>
           ))}
         </div>

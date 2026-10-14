@@ -1639,10 +1639,18 @@
 }
 
 .sky-stats-gutter {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   flex-shrink: 0;
   width: 36px;
   align-self: stretch;
+  min-height: 0;
+}
+
+.sky-stats-scale {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
 .sky-stats-hour {
@@ -1654,6 +1662,14 @@
   font-variant-numeric: tabular-nums;
   color: #fff;
   line-height: 1;
+}
+
+.sky-stats-hour.is-start {
+  transform: none;
+}
+
+.sky-stats-hour.is-end {
+  transform: translateY(-100%);
 }
 
 .sky .sky-day-pick {

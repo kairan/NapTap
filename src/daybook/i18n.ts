@@ -115,6 +115,8 @@ export type MessageKey =
   | "journal.sleepMany"
   | "journal.feedOne"
   | "journal.feedMany"
+  | "journal.feedNoun"
+  | "journal.feedsNoun"
   | "hint.typical"
   | "hint.wakeAtAge"
   | "card.wasAwake"
@@ -257,6 +259,8 @@ const PT: Record<MessageKey, string> = {
   "journal.sleepMany": "{n} sonos",
   "journal.feedOne": "1 mamada",
   "journal.feedMany": "{n} mamadas",
+  "journal.feedNoun": "mamada",
+  "journal.feedsNoun": "mamadas",
   "hint.typical": "típico",
   "hint.wakeAtAge": "Aos {age}, o típico é {min} – {max} acordado.",
   "card.wasAwake": "Esteve acordado {time} antes de adormecer.",
@@ -399,6 +403,8 @@ const EN: Record<MessageKey, string> = {
   "journal.sleepMany": "{n} sleeps",
   "journal.feedOne": "1 feed",
   "journal.feedMany": "{n} feeds",
+  "journal.feedNoun": "feed",
+  "journal.feedsNoun": "feeds",
   "hint.typical": "typical",
   "hint.wakeAtAge": "At {age}, typical is {min} – {max} awake.",
   "card.wasAwake": "Was awake for {time} before this sleep.",
