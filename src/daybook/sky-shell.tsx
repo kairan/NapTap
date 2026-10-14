@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { startOfDay } from "../lib/time.ts";
 import { AccountScreen } from "./account-screen";
 import { BabyDialog } from "./baby-dialog";
-import { BreastScreen } from "./breast-screen";
 import { CustomEventScreen } from "./custom-event-screen";
 import { DiaScreen } from "./dia-screen";
 import { EventTypeScreen } from "./event-type-screen";
@@ -21,7 +20,6 @@ import { InicioScreen } from "./inicio-screen";
 import { InstantScreen } from "./instant-screen";
 import { t } from "./i18n.ts";
 import { SkyEditScreen } from "./sky-edit-screen";
-import { SleepScreen } from "./sleep-screen";
 import { SkyStatsScreen } from "./sky-stats-screen";
 import { TimelineScreen } from "./timeline-screen";
 import type { LoggerTarget } from "./sky-logger.ts";
@@ -29,8 +27,6 @@ import { useDaybook } from "./store.tsx";
 import { medicineValueLabel, parseDayKey } from "./view.ts";
 
 type Tab = "inicio" | "dia" | "timeline" | "statistics" | "account";
-
-const UNDO_MS = 5000;
 
 function loggerKey(logger: LoggerTarget): string {
   if (logger.kind === "new-type") return "new-type";
@@ -58,7 +54,6 @@ export function SkyShell() {
   const [pinnedDay, setPinnedDay] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pendingUndo, setPendingUndo] = useState<{
     undo: QuickUndo;
     detail: string | null;
@@ -74,28 +69,20 @@ export function SkyShell() {
   useEffect(() => {
     return () => {
       if (closeTimer.current !== null) clearTimeout(closeTimer.current);
-      if (undoTimer.current !== null) clearTimeout(undoTimer.current);
     };
   }, []);
 
-  function clearUndoTimer() {
-    if (undoTimer.current === null) return;
-    clearTimeout(undoTimer.current);
-    undoTimer.current = null;
+  function dismissUndo() {
+    setPendingUndo(null);
   }
 
   function showUndo(undo: QuickUndo, detail: string | null) {
-    clearUndoTimer();
     setPendingUndo({ undo, detail });
-    undoTimer.current = setTimeout(() => {
-      undoTimer.current = null;
-      setPendingUndo(null);
-    }, UNDO_MS);
   }
 
-  function dismissUndo() {
-    clearUndoTimer();
-    setPendingUndo(null);
+  function changeTab(next: Tab) {
+    dismissUndo();
+    setTab(next);
   }
 
   function runQuickLog(action: QuickAction) {
@@ -181,16 +168,15 @@ export function SkyShell() {
   }
 
   function renderBody() {
-    // An entry that already exists opens in the Sky edit page. Starting something new
-    // still goes through the classic loggers below.
+    // Sleep and feed, new or existing, stay on the Sky form. Other new entries still
+    // use the classic loggers below.
+    if (logger?.kind === "sleep" || logger?.kind === "breast") {
+      return (
+        <SkyEditScreen entryId={logger.editId} kind={logger.kind} onClose={closeLogger} />
+      );
+    }
     if (logger && logger.kind !== "new-type" && logger.editId) {
       return <SkyEditScreen entryId={logger.editId} onClose={closeLogger} />;
-    }
-    if (logger?.kind === "sleep") {
-      return <SleepScreen entryId={logger.editId ?? undefined} onClose={closeLogger} />;
-    }
-    if (logger?.kind === "breast") {
-      return <BreastScreen entryId={logger.editId ?? undefined} onClose={closeLogger} />;
     }
     if (logger?.kind === "medicine" || logger?.kind === "diaper" || logger?.kind === "health") {
       return (
@@ -218,7 +204,7 @@ export function SkyShell() {
         <InicioScreen
           onSeeDay={() => {
             setSelectedDay(null);
-            setTab("dia");
+            changeTab("dia");
           }}
           onOpenLogger={openLogger}
           onQuickLog={runQuickLog}
@@ -242,6 +228,7 @@ export function SkyShell() {
     if (tab === "timeline") {
       return (
         <TimelineScreen
+          headingKey="nav.history"
           filter={filter}
           onFilter={setFilter}
           pinnedDay={pinnedDay}
@@ -332,35 +319,35 @@ export function SkyShell() {
           <button
             type="button"
             aria-current={tab === "inicio" ? "page" : undefined}
-            onClick={() => setTab("inicio")}
+            onClick={() => changeTab("inicio")}
           >
             {t(locale, "nav.home")}
           </button>
           <button
             type="button"
             aria-current={tab === "dia" ? "page" : undefined}
-            onClick={() => setTab("dia")}
+            onClick={() => changeTab("dia")}
           >
             {t(locale, "day.strip")}
           </button>
           <button
             type="button"
             aria-current={tab === "timeline" ? "page" : undefined}
-            onClick={() => setTab("timeline")}
+            onClick={() => changeTab("timeline")}
           >
-            {t(locale, "nav.timeline")}
+            {t(locale, "nav.history")}
           </button>
           <button
             type="button"
             aria-current={tab === "statistics" ? "page" : undefined}
-            onClick={() => setTab("statistics")}
+            onClick={() => changeTab("statistics")}
           >
-            {t(locale, "nav.statistics")}
+            {t(locale, "nav.summary")}
           </button>
           <button
             type="button"
             aria-current={tab === "account" ? "page" : undefined}
-            onClick={() => setTab("account")}
+            onClick={() => changeTab("account")}
           >
             {t(locale, "nav.account")}
           </button>

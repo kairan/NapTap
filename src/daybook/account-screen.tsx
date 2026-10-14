@@ -23,6 +23,54 @@ export function AccountScreen({ showSkyTheme = false }: { showSkyTheme?: boolean
 
   const showDevSample = process.env.NODE_ENV === "development";
 
+  if (showSkyTheme) {
+    return (
+      <div className="sky-account">
+        <h1 className="sky-serif">{t(locale, "nav.account")}</h1>
+        {showDevSample ? (
+          <button type="button" className="sky-btn" onClick={loadDevSample}>
+            {t(locale, "account.devSample")}
+          </button>
+        ) : null}
+        <fieldset className="sky-theme sky-glass sky-lang">
+          <legend>{t(locale, "account.language")}</legend>
+          <button
+            type="button"
+            className="sky-theme-opt"
+            aria-pressed={locale === "pt"}
+            onClick={() => choose("pt")}
+          >
+            {t(locale, "locale.portuguese")}
+          </button>
+          <button
+            type="button"
+            className="sky-theme-opt"
+            aria-pressed={locale === "en"}
+            onClick={() => choose("en")}
+          >
+            {t(locale, "locale.english")}
+          </button>
+        </fieldset>
+        <fieldset className="sky-theme sky-glass" data-testid="sky-theme">
+          <legend>{t(locale, "sky.theme")}</legend>
+          {SKY_THEMES.map((theme) => (
+            <button
+              key={theme}
+              type="button"
+              className="sky-theme-opt"
+              aria-pressed={store.skyTheme === theme}
+              onClick={() => commit((state) => setSkyTheme(state, theme))}
+            >
+              <span className={`sky-theme-swatch sky-theme-swatch-${theme}`} aria-hidden="true" />
+              <span>{t(locale, `sky.theme.${theme}`)}</span>
+            </button>
+          ))}
+          <p>{t(locale, "sky.theme.autoHint")}</p>
+        </fieldset>
+      </div>
+    );
+  }
+
   return (
     <div className="daybook flex flex-col gap-3 p-4">
       {showDevSample ? (
@@ -48,24 +96,6 @@ export function AccountScreen({ showSkyTheme = false }: { showSkyTheme?: boolean
       >
         {t(locale, "locale.english")}
       </Button>
-      {showSkyTheme ? (
-        <fieldset className="sky-theme sky-glass" data-testid="sky-theme">
-          <legend>{t(locale, "sky.theme")}</legend>
-          {SKY_THEMES.map((theme) => (
-            <button
-              key={theme}
-              type="button"
-              className="sky-theme-opt"
-              aria-pressed={store.skyTheme === theme}
-              onClick={() => commit((state) => setSkyTheme(state, theme))}
-            >
-              <span className={`sky-theme-swatch sky-theme-swatch-${theme}`} aria-hidden="true" />
-              <span>{t(locale, `sky.theme.${theme}`)}</span>
-            </button>
-          ))}
-          <p className="sky-muted">{t(locale, "sky.theme.autoHint")}</p>
-        </fieldset>
-      ) : null}
     </div>
   );
 }

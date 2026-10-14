@@ -6,6 +6,7 @@ import { useDaybook } from "./store.tsx";
 import { weekChart } from "./week-chart.ts";
 
 const TRACK_MINUTES = 1440;
+const HOUR_LABELS = [0, 6, 12, 18, 24] as const;
 
 export function SkyStatsScreen() {
   const { store, now } = useDaybook();
@@ -15,7 +16,21 @@ export function SkyStatsScreen() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-4 pt-4">
-      <h1 className="sky-serif shrink-0 text-2xl">{t(locale, "nav.statistics")}</h1>
+      <h1 className="sky-serif shrink-0 text-2xl">{t(locale, "nav.summary")}</h1>
+      <p className="sky-stats-legend">
+        <span>
+          <i className="sky-stat-sleep" aria-hidden="true" />
+          {t(locale, "orb.sleep")}
+        </span>
+        <span>
+          <i className="sky-stat-feed" aria-hidden="true" />
+          {t(locale, "orb.breast")}
+        </span>
+        <span>
+          <i className="sky-stat-diaper" aria-hidden="true" />
+          {t(locale, "orb.diaper")}
+        </span>
+      </p>
       {chart.averageSleepMs !== null ? (
         <p className="mt-2 shrink-0 text-sm sky-muted">
           {t(locale, "stats.average")}{" "}
@@ -24,21 +39,32 @@ export function SkyStatsScreen() {
           </span>
         </p>
       ) : null}
-      <div className="sky-glass mt-4 min-h-0 flex-1 overflow-x-auto p-3">
-        <div className="flex min-h-[200px] gap-1.5" data-testid="sky-week-chart">
+      <div className="sky-glass mt-4 flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+        <div className="flex min-h-0 flex-1 gap-1.5" data-testid="sky-week-chart">
+          <div className="sky-stats-gutter" aria-hidden="true">
+            {HOUR_LABELS.map((hour) => (
+              <span
+                key={hour}
+                className="sky-stats-hour"
+                style={{ top: `${(hour * 60) / TRACK_MINUTES * 100}%` }}
+              >
+                {String(hour).padStart(2, "0")}
+              </span>
+            ))}
+          </div>
           {chart.days.map((day) => (
             <div
               key={day.key}
-              className="flex min-w-0 flex-col items-center"
+              className="flex min-h-0 min-w-0 flex-1 flex-col items-stretch"
               style={{ flexGrow: day.today ? 1.6 : 1, flexBasis: 0 }}
               data-day={day.key}
               data-today={day.today ? "true" : undefined}
               {...(day.sleepMs > 0 ? { "data-sleep": "" } : {})}
             >
-              <span className="mb-1 text-[10px] sky-tabular sky-muted">
+              <span className="sky-stats-day sky-tabular mb-1 shrink-0">
                 {day.key.slice(-2)}
               </span>
-              <div className="sky-stats-track relative w-full flex-1 min-h-[120px]">
+              <div className="sky-stats-track relative min-h-0 w-full flex-1">
                 {day.sleepBlocks.map((block, index) => (
                   <div
                     key={`${day.key}-sleep-${index}`}
@@ -66,7 +92,7 @@ export function SkyStatsScreen() {
                 ))}
               </div>
               {day.sleepMs > 0 ? (
-                <span className="mt-1 text-[9px] sky-tabular leading-tight text-center">
+                <span className="sky-stats-total sky-tabular mt-1 shrink-0">
                   {formatSummaryDuration(day.sleepMs)}
                 </span>
               ) : null}

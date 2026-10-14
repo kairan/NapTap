@@ -118,7 +118,7 @@ function mainEl(container: ParentNode): HTMLElement {
   return main as HTMLElement;
 }
 
-test("awake after completed sleep shows live state, typical hint, and Dormir starts sleep with undo", async () => {
+test("awake after completed sleep shows live state, typical hint, and Sono starts sleep with undo", async () => {
   const entries = [
     sleepEntry("sleep-morning", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
   ];
@@ -142,21 +142,21 @@ test("awake after completed sleep shows live state, typical hint, and Dormir sta
   assert.match(hintText, /2h 15min/);
   assert.doesNotMatch(hintText, /\d{1,2}:\d{2}/);
   const countBefore = getStore().entries.length;
-  const dormir = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Dormir",
+  const sono = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Sono",
   );
-  assert.ok(dormir);
+  assert.ok(sono);
   await act(async () => {
-    (dormir as HTMLElement).click();
+    (sono as HTMLElement).click();
   });
   assert.equal(getStore().entries.length, countBefore + 1);
   assert.ok(container.querySelector('[data-testid="sky-undo"]'));
+  assert.match(status.textContent ?? "", /A dormir/);
   const sleepForm = container.querySelector('[data-action="open-form-sleep"]');
   assert.ok(sleepForm);
   await act(async () => {
     (sleepForm as HTMLElement).click();
   });
-  assert.match(container.textContent ?? "", /A dormir/);
   assert.equal(getStore().entries.length, countBefore + 1);
   await act(async () => {
     root.unmount();
@@ -180,7 +180,7 @@ test("open sleep yields sleeping status and no typical hint, and the sky stays o
   });
 });
 
-test("breast quick action shows próximo and next side letter", async () => {
+test("breast quick action shows próximo and next side name", async () => {
   const entries: DaybookEntry[] = [
     sleepEntry("sleep-done", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
     {
@@ -206,7 +206,7 @@ test("breast quick action shows próximo and next side letter", async () => {
   await openInicio(container);
   const nextRight = [...container.querySelectorAll("button")].find(
     (button) =>
-      (button.textContent ?? "").includes("Mamada D") &&
+      (button.textContent ?? "").includes("Mamada Direito") &&
       (button.textContent ?? "").includes("próximo"),
   );
   assert.ok(nextRight);
@@ -314,27 +314,26 @@ test("Fralda orb toggles diaper panel; Molhada logs and closes panel", async () 
   });
 });
 
-test("orb labels are short while aria-labels stay full catalog phrases", async () => {
+test("orb names match the visible labels, and form orbs open a dialog", async () => {
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
   const sleepOrb = container.querySelector('[data-action="open-form-sleep"]');
   assert.ok(sleepOrb);
   assert.match(sleepOrb.textContent ?? "", /Sono/);
-  assert.equal(
-    sleepOrb.getAttribute("aria-label"),
-    `${t("pt", "sleep.title")}, ${t("pt", "action.fullForm")}`,
-  );
+  assert.equal(sleepOrb.getAttribute("aria-label"), t("pt", "orb.sleep"));
+  assert.equal(sleepOrb.getAttribute("aria-haspopup"), "dialog");
+  assert.match(sleepOrb.className, /sky-q-form/);
   const breastOrb = container.querySelector('[data-action="open-form-breast"]');
   assert.ok(breastOrb);
   assert.match(breastOrb.textContent ?? "", /Mamada/);
-  assert.equal(
-    breastOrb.getAttribute("aria-label"),
-    `${t("pt", "breast.title")}, ${t("pt", "action.fullForm")}`,
-  );
+  assert.equal(breastOrb.getAttribute("aria-label"), t("pt", "orb.breast"));
+  assert.equal(breastOrb.getAttribute("aria-haspopup"), "dialog");
   const diaperOrb = container.querySelector('[data-testid="sky-orb-diaper"]');
   assert.ok(diaperOrb);
   assert.match(diaperOrb.textContent ?? "", /Fralda/);
   assert.equal(diaperOrb.getAttribute("aria-label"), t("pt", "diaper.title"));
+  assert.equal(diaperOrb.getAttribute("aria-haspopup"), null);
+  assert.doesNotMatch(diaperOrb.className, /sky-q-form/);
   await act(async () => {
     root.unmount();
   });
@@ -360,6 +359,15 @@ test("Conta on /sky picks a sky theme that pins the background and is saved", as
   await act(async () => {
     (conta as HTMLElement).click();
   });
+  assert.equal(container.querySelector("h1")?.textContent, "Conta");
+  const language = container.querySelector(".sky-lang");
+  assert.ok(language);
+  const portuguese = [...language.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Português",
+  );
+  assert.ok(portuguese);
+  assert.equal(portuguese.getAttribute("aria-pressed"), "true");
+  assert.match(portuguese.className, /sky-theme-opt/);
   const picker = container.querySelector('[data-testid="sky-theme"]');
   assert.ok(picker);
   const options = [...picker.querySelectorAll("button")];

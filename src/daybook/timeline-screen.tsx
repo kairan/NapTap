@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { dayKey, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
-import { t } from "./i18n.ts";
+import { t, type MessageKey } from "./i18n.ts";
 import type { ActivityKind, EventType, Locale } from "./types.ts";
 import {
   dateLine,
@@ -23,9 +23,9 @@ const FILTER_KINDS: ActivityKind[] = [
 ];
 
 function kindFilterLabel(locale: Locale, kind: ActivityKind) {
-  if (kind === "sleep") return t(locale, "sleep.title");
-  if (kind === "breast") return t(locale, "breast.title");
-  if (kind === "medicine") return t(locale, "medicine.title");
+  if (kind === "sleep") return t(locale, "orb.sleep");
+  if (kind === "breast") return t(locale, "orb.breast");
+  if (kind === "medicine") return t(locale, "orb.medicine");
   if (kind === "diaper") return t(locale, "diaper.title");
   return t(locale, "health.title");
 }
@@ -35,11 +35,13 @@ function customFilterKey(type: EventType) {
 }
 
 export function TimelineScreen({
+  headingKey = "timeline.title",
   filter,
   onFilter,
   pinnedDay,
   onPickDay,
 }: {
+  headingKey?: MessageKey;
   filter: string;
   onFilter: (filter: string) => void;
   pinnedDay: string | null;
@@ -70,56 +72,64 @@ export function TimelineScreen({
     else onPickDay(value);
   }
 
+  const pickedKey = pinnedDay ?? todayKey;
+
   return (
     <div className="daybook flex min-h-0 flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-4">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-lg font-medium">{t(locale, "timeline.title")}</h1>
+          <h1 className="sky-serif text-2xl font-medium">{t(locale, headingKey)}</h1>
         </div>
 
-        <input
-          type="date"
-          data-action="timeline-day"
-          className="rounded-md border bg-background px-3 py-2 text-sm outline-none"
-          min={bounds.first}
-          max={bounds.last}
-          value={pinnedDay ?? todayKey}
-          onChange={(event) => pickDay(event.target.value)}
-        />
+        <label className="sky-day-pick">
+          {headingKey !== "timeline.title" ? (
+            <span>{dateLine(parseDayKey(pickedKey), nowDate, locale)}</span>
+          ) : null}
+          <input
+            type="date"
+            data-action="timeline-day"
+            className="rounded-md border bg-background px-3 py-2 text-sm outline-none"
+            min={bounds.first}
+            max={bounds.last}
+            value={pickedKey}
+            onChange={(event) => pickDay(event.target.value)}
+          />
+        </label>
 
         <div className="flex items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             data-action="timeline-filter-clear"
-            className="flex size-9 items-center justify-center rounded-full border transition-transform duration-150 active:scale-95 outline-none"
+            className="sky-filter sky-filter-clear flex size-11 shrink-0 items-center justify-center rounded-full border transition-transform duration-150 active:scale-95"
             onClick={() => onFilter("all")}
             aria-label={t(locale, "timeline.filterClear")}
-            aria-pressed={filter === "all"}
           >
             <X className="size-4" aria-hidden="true" />
           </button>
-          {FILTER_KINDS.map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              data-action="timeline-filter"
-              data-kind={kind}
-              aria-label={kindFilterLabel(locale, kind)}
-              aria-pressed={filter === kind}
-              className={`rounded-full outline-none transition-[box-shadow,transform,opacity] duration-200 active:scale-95 ${
-                filter === "all" || filter === kind
-                  ? ""
-                  : "opacity-40"
-              } ${
-                filter === kind
-                  ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                  : ""
-              }`}
-              onClick={() => pickFilter(kind)}
-            >
-              <ActivityGlyph kind={kind} size="circle" />
-            </button>
-          ))}
+          {FILTER_KINDS.map((kind) => {
+            const label = kindFilterLabel(locale, kind);
+            return (
+              <button
+                key={kind}
+                type="button"
+                data-action="timeline-filter"
+                data-kind={kind}
+                aria-label={label}
+                aria-pressed={filter === kind}
+                className={`sky-filter flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 transition-[box-shadow,transform,opacity] duration-200 active:scale-95 ${
+                  filter === "all" || filter === kind ? "" : "opacity-40"
+                } ${
+                  filter === kind
+                    ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                    : ""
+                }`}
+                onClick={() => pickFilter(kind)}
+              >
+                <ActivityGlyph kind={kind} size="circle" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
           {store.eventTypes.map((type) => {
             const key = customFilterKey(type);
             return (
@@ -130,7 +140,7 @@ export function TimelineScreen({
                 data-kind={key}
                 aria-label={type.name}
                 aria-pressed={filter === key}
-                className={`shrink-0 rounded-full outline-none transition-[box-shadow,transform,opacity] duration-200 active:scale-95 ${
+                className={`sky-filter flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 transition-[box-shadow,transform,opacity] duration-200 active:scale-95 ${
                   filter === "all" || filter === key ? "" : "opacity-40"
                 } ${
                   filter === key
@@ -140,6 +150,7 @@ export function TimelineScreen({
                 onClick={() => pickFilter(key)}
               >
                 <ActivityGlyph kind="custom" icon={type.icon} size="circle" />
+                <span>{type.name}</span>
               </button>
             );
           })}

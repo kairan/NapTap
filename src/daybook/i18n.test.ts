@@ -7,8 +7,14 @@ test("navigation labels exist in Portuguese and English", () => {
   assert.equal(t("en", "nav.home"), "Home");
   assert.equal(t("pt", "nav.statistics"), "Estatísticas");
   assert.equal(t("en", "nav.statistics"), "Statistics");
+  assert.equal(t("pt", "nav.summary"), "Resumo");
+  assert.equal(t("en", "nav.summary"), "Summary");
   assert.equal(t("pt", "nav.timeline"), "Linha de tempo");
   assert.equal(t("en", "nav.timeline"), "Timeline");
+  assert.equal(t("pt", "nav.history"), "Histórico");
+  assert.equal(t("en", "nav.history"), "History");
+  assert.equal(t("pt", "account.language"), "Idioma");
+  assert.equal(t("en", "account.language"), "Language");
   assert.equal(t("pt", "nav.development"), "Desenvolvimento");
   assert.equal(t("en", "nav.development"), "Development");
   assert.equal(t("pt", "nav.account"), "Conta");
@@ -65,6 +71,14 @@ test("failure notices match the spec", () => {
     "Não foi possível guardar neste telemóvel.",
   );
   assert.equal(t("en", "notice.saveFailed"), "Could not save on this phone.");
+  assert.equal(
+    t("pt", "notice.saveFailedRetry"),
+    "Não foi possível guardar neste telemóvel. Tenta outra vez.",
+  );
+  assert.equal(
+    t("en", "notice.saveFailedRetry"),
+    "Couldn't save on this phone. Try again.",
+  );
 });
 
 test("side letters are E and D in Portuguese and L and R in English", () => {
@@ -199,4 +213,23 @@ test("journal labels match Portuguese and English", () => {
   assert.equal(t("en", "journal.night"), "Night");
   assert.equal(t("pt", "journal.awakeFor"), "acordado há");
   assert.equal(t("en", "journal.awakeFor"), "awake for");
+  assert.equal(t("pt", "journal.sleepOne"), "1 sono");
+  assert.equal(t("en", "journal.sleepOne"), "1 sleep");
+  assert.equal(t("pt", "journal.sleepMany"), "{n} sonos");
+  assert.equal(t("en", "journal.sleepMany"), "{n} sleeps");
+  assert.equal(t("pt", "journal.feedOne"), "1 mamada");
+  assert.equal(t("en", "journal.feedOne"), "1 feed");
+  assert.equal(t("pt", "journal.feedMany"), "{n} mamadas");
+  assert.equal(t("en", "journal.feedMany"), "{n} feeds");
+});
+
+test("sky sleep past and medicine-again labels match Portuguese and English", () => {
+  assert.equal(t("pt", "sleep.past"), "Já passou");
+  assert.equal(t("en", "sleep.past"), "Already happened");
+  assert.equal(t("pt", "action.medicineAgain"), "Registar de novo · {name}, {dose}");
+  assert.equal(t("en", "action.medicineAgain"), "Log again · {name}, {dose}");
+  assert.equal(t("pt", "orb.sleep"), "Sono");
+  assert.equal(t("en", "orb.sleep"), "Sleep");
+  assert.equal(t("pt", "orb.breast"), "Mamada");
+  assert.equal(t("en", "orb.breast"), "Feed");
 });
