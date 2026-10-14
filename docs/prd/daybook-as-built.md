@@ -228,7 +228,7 @@ Going back from a logger with edits shows "Alterações por guardar" with two bu
 
 ### 2.11 Sky (`/sky`)
 
-Experimental Daybook shell (default tab **Dia**). Bottom navigation: **Hoje**, **Dia**, **Conta**; Dia holds a switch between the day journal, **Semana** (the multi-day timeline) and **Estatísticas**.
+Experimental Daybook shell (default tab **Hoje**). Bottom navigation: **Hoje**, **Dia**, **Conta**; Dia holds a switch between the day journal, **Semana** (the multi-day timeline) and **Estatísticas**.
 
 - **Início** one-tap writes sleep start/stop, breast side, end feed, and diaper condition; **Remédio** opens a confirm panel with the latest dose (same name, amount, and unit as the latest dose at or before now) and **Registar** writes it once. A five-second **Desfazer** bar appears after a successful one-tap or Registar. When medicine has no prior dose, the medicine form opens instead. Failed saves show the existing save-failed notice and change nothing.
 - **Formulário** on sleep, breast, diaper, and medicine, plus health and custom types, open the Sky page in create mode (no entry until the parent taps Iniciar or Guardar). **Novo** (defining a new event type) still opens the classic screen.

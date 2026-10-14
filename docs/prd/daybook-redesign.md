@@ -74,7 +74,7 @@ On `/sky` the bar has three tabs, as in mock E: **Hoje**, **Dia**, **Conta**. Th
 
 The multi-day screen (Linha de tempo, shown as **Semana** inside Dia) keeps its job: many days, one filter, a pinned day. Dia does not replace it.
 
-Desenvolvimento, search, the bell, comment, download, group, attachments, and plus stay absent. B's Semana tab is not in this release.
+Desenvolvimento, search, the bell, comment, download, group, attachments, and plus stay absent. B's week journal is not in this release; Semana here is the multi-day timeline.
 
 ### Night
 
@@ -282,7 +282,7 @@ Gates: lint, typecheck, and tests in CI.
 - Bottle and solid feeds as new built-ins. A parent can still add a custom type.
 - Clock times, countdowns, or notifications in any prediction.
 - Desenvolvimento, search, the bell, and the other chrome PR #6 removed.
-- A Semana tab.
+- B's week journal (a Semana journal view). The multi-day timeline is reachable as Semana inside Dia.
 - The paper-board home, and a paper Dia next to a Sky Início.
 - Removing Linha de tempo.
 - A manual light/dark control, or an appearance field in the save.
