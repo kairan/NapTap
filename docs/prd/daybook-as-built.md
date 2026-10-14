@@ -230,7 +230,7 @@ Going back from a logger with edits shows "Alterações por guardar" with two bu
 
 Experimental Daybook shell (default tab **Dia**). Bottom navigation: **Início**, **Dia**, **Linha de tempo**, **Estatísticas**, **Conta**.
 
-- **Início** one-tap writes sleep start/stop, breast side, end feed, diaper condition, and repeat medicine (same name, amount, and unit as the latest dose at or before now). A five-second **Desfazer** bar appears after a successful one-tap except when medicine has no prior dose (the medicine logger opens instead). Failed saves show the existing save-failed notice and change nothing.
+- **Início** one-tap writes sleep start/stop, breast side, end feed, and diaper condition; **Remédio** opens a confirm panel with the latest dose (same name, amount, and unit as the latest dose at or before now) and **Registar** writes it once. A five-second **Desfazer** bar appears after a successful one-tap or Registar. When medicine has no prior dose, the medicine form opens instead. Failed saves show the existing save-failed notice and change nothing.
 - **Formulário** on sleep, breast, diaper, and medicine, plus health, custom types, and **Novo**, open loggers only (no entry until the parent saves).
 - **Estatísticas** shows a seven-day sleep chart (feeds and diapers as marks), per-day sleep totals, and average sleep when any day has sleep.
 - **Home** at `/` is unchanged: activity circles still create nothing until **Iniciar** or **Guardar**.

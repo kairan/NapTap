@@ -13,7 +13,7 @@ import { sideLetter, t } from "./i18n.ts";
 import { activeSide, openBreast, sideTotals } from "./log.ts";
 import { nowState, type NowState } from "./now-state.ts";
 import { nextBreastSide } from "./next-side.ts";
-import type { QuickAction } from "./quick-log.ts";
+import { latestMedicineAtOrBefore, type QuickAction } from "./quick-log.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { SunPath, sunAnchor } from "./sun-path.tsx";
 import {
@@ -25,7 +25,7 @@ import {
 } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 import type { ActivityKind, DaybookEntry, Locale } from "./types.ts";
-import { ageLineLong, homeRows } from "./view.ts";
+import { ageLineLong, homeRows, medicineValueLabel } from "./view.ts";
 import { awakeBeforeSleepMs, wakeWindowHint, type WakeWindowHint } from "./wake-window.ts";
 
 type InicioScreenProps = {
@@ -223,21 +223,52 @@ export function InicioScreen({
   const primary = primaryQuickAction(state);
   const hintCopy = hintText(hint, store.baby.birthDate, nowDate, locale);
   const diaperPanelId = useId();
+  const medicinePanelId = useId();
   const [diaperOpen, setDiaperOpen] = useState(false);
+  const [medicineOpen, setMedicineOpen] = useState(false);
+  const medicineSubmitting = useRef(false);
   const quickRow = useSideScroll(store.eventTypes.length);
+  const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
 
   useEffect(() => {
-    if (!diaperOpen) return;
+    if (!diaperOpen && !medicineOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDiaperOpen(false);
+      if (event.key === "Escape") {
+        setDiaperOpen(false);
+        setMedicineOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [diaperOpen]);
+  }, [diaperOpen, medicineOpen]);
 
   function logDiaper(condition: "wet" | "dirty" | "both") {
     onQuickLog({ type: "diaper", condition });
     setDiaperOpen(false);
+  }
+
+  function toggleDiaperPanel() {
+    setMedicineOpen(false);
+    setDiaperOpen((open) => !open);
+  }
+
+  function toggleMedicinePanel() {
+    if (!priorMedicine) {
+      onQuickLog({ type: "medicine" });
+      return;
+    }
+    setDiaperOpen(false);
+    setMedicineOpen((open) => {
+      if (!open) medicineSubmitting.current = false;
+      return !open;
+    });
+  }
+
+  function logMedicineRepeat() {
+    if (medicineSubmitting.current) return;
+    medicineSubmitting.current = true;
+    setMedicineOpen(false);
+    onQuickLog({ type: "medicine" });
   }
 
   const rowValues = new Map(
@@ -507,7 +538,7 @@ export function InicioScreen({
               aria-expanded={diaperOpen}
               aria-controls={diaperPanelId}
               aria-label={t(locale, "diaper.title")}
-              onClick={() => setDiaperOpen((open) => !open)}
+              onClick={toggleDiaperPanel}
             >
               <span className="sky-q-orb">
                 <ActivityGlyph kind="diaper" size="row" />
@@ -517,8 +548,11 @@ export function InicioScreen({
             <button
               type="button"
               className="sky-q sky-k-medicine"
+              data-testid="sky-orb-medicine"
+              aria-expanded={priorMedicine ? medicineOpen : undefined}
+              aria-controls={priorMedicine ? medicinePanelId : undefined}
               aria-label={t(locale, "medicine.title")}
-              onClick={() => onQuickLog({ type: "medicine" })}
+              onClick={toggleMedicinePanel}
             >
               <span className="sky-q-orb">
                 <ActivityGlyph kind="medicine" size="row" />
@@ -588,6 +622,36 @@ export function InicioScreen({
                 }}
               >
                 {t(locale, "action.fullForm")}
+              </button>
+            </div>
+          ) : null}
+          {medicineOpen && priorMedicine ? (
+            <div
+              id={medicinePanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-medicine-panel"
+            >
+              <p className="sky-medicine-dose">
+                {priorMedicine.name.trim()} ·{" "}
+                {medicineValueLabel(priorMedicine.amount, priorMedicine.unit, locale)}
+              </p>
+              <button
+                type="button"
+                className="sky-btn sky-btn-pri sky-medicine-confirm"
+                data-testid="sky-medicine-confirm"
+                onClick={logMedicineRepeat}
+              >
+                {t(locale, "journal.add")}
+              </button>
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() => {
+                  setMedicineOpen(false);
+                  onOpenLogger({ kind: "medicine", editId: null });
+                }}
+              >
+                {t(locale, "action.medicineOtherDose")}
               </button>
             </div>
           ) : null}

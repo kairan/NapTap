@@ -253,6 +253,41 @@ test("Ver o dia todo still opens Dia on today", async () => {
   });
 });
 
+test("medicine and diaper confirm panels close each other", async () => {
+  const prior: DaybookEntry = {
+    id: "med-1",
+    kind: "medicine",
+    name: "Vit",
+    amount: 1,
+    unit: "drops",
+    at: new Date(2026, 8, 28, 8, 0, 0).toISOString(),
+    note: "",
+  };
+  const { container, root } = await renderSky({ ...emptyState(), entries: [prior] });
+  await openInicio(container);
+  const diaper = container.querySelector('[data-testid="sky-orb-diaper"]');
+  const medicine = container.querySelector('[data-testid="sky-orb-medicine"]');
+  assert.ok(diaper);
+  assert.ok(medicine);
+  await act(async () => {
+    (diaper as HTMLElement).click();
+  });
+  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]'));
+  await act(async () => {
+    (medicine as HTMLElement).click();
+  });
+  assert.equal(container.querySelector('[data-testid="sky-diaper-panel"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-medicine-panel"]'));
+  await act(async () => {
+    (diaper as HTMLElement).click();
+  });
+  assert.equal(container.querySelector('[data-testid="sky-medicine-panel"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("Fralda orb toggles diaper panel; Molhada logs and closes panel", async () => {
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);

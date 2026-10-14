@@ -26,6 +26,7 @@ export type MessageKey =
   | "notice.undo"
   | "stats.average"
   | "action.fullForm"
+  | "action.medicineOtherDose"
   | "age.label"
   | "age.weekAbbrev"
   | "age.setBirthDate"
@@ -155,6 +156,7 @@ const PT: Record<MessageKey, string> = {
   "notice.undo": "Desfazer",
   "stats.average": "média",
   "action.fullForm": "Formulário",
+  "action.medicineOtherDose": "Outra dose",
   "age.label": "Idade",
   "age.weekAbbrev": "Sem.",
   "age.setBirthDate": "Definir nascimento",
@@ -286,6 +288,7 @@ const EN: Record<MessageKey, string> = {
   "notice.undo": "Undo",
   "stats.average": "average",
   "action.fullForm": "Form",
+  "action.medicineOtherDose": "Different dose",
   "age.label": "Age",
   "age.weekAbbrev": "Wk.",
   "age.setBirthDate": "Set birth date",
