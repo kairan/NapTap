@@ -147,7 +147,7 @@ test("clicking a sleep block opens the sleep logger and hides nav", async () => 
   assert.match(container.textContent ?? "", /A dormir/);
   assert.equal(
     [...container.querySelectorAll("button")].some(
-      (button) => button.textContent?.trim() === "Linha de tempo",
+      (button) => button.textContent?.trim() === "Conta",
     ),
     false,
   );
@@ -212,7 +212,7 @@ test("stopping open sleep keeps the clock sky and adds no entries", async () => 
 test("Início Ver o dia todo returns to today Dia heading", async () => {
   const { container, root } = await renderSky(emptyState());
   const inicio = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Início",
+    (button) => button.textContent?.trim() === "Hoje",
   );
   assert.ok(inicio);
   await act(async () => {

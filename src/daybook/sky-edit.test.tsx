@@ -122,7 +122,7 @@ test("tapping an entry opens the Sky edit page, not the classic logger", async (
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
   assert.equal(container.querySelector(".daybook-logger"), null);
   assert.equal(container.querySelector('[data-logger-chrome="header"]'), null);
-  assert.equal(button(container, "Linha de tempo"), null);
+  assert.equal(button(container, "Conta"), null);
   assert.match(container.textContent ?? "", /A dormir/);
   assert.match(container.textContent ?? "", /1h/);
   await act(async () => {
@@ -140,7 +140,7 @@ test("saving a note writes it to the entry and returns to the day", async () => 
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
   assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
-  assert.ok(button(container, "Linha de tempo"));
+  assert.ok(button(container, "Conta"));
   await act(async () => {
     root.unmount();
   });

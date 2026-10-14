@@ -8,6 +8,7 @@ import { eventRowTitle } from "./event-title.ts";
 import { dayJournal } from "./journal-layout.ts";
 import { t } from "./i18n.ts";
 import type { JournalEventRow } from "./journal-layout.ts";
+import { SkyDiaSwitch, type DiaView } from "./sky-dia-switch";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
@@ -28,6 +29,8 @@ type DiaScreenProps = {
   onAvatar: () => void;
   onSelectDay: (key: string) => void;
   onQuickLog: (action: QuickAction) => void;
+  view: DiaView;
+  onView: (view: DiaView) => void;
 };
 
 function y(minute: number): number {
@@ -62,6 +65,8 @@ export function DiaScreen({
   onAvatar,
   onSelectDay,
   onQuickLog,
+  view,
+  onView,
 }: DiaScreenProps) {
   const { store, now } = useDaybook();
   const locale = store.locale;
@@ -76,6 +81,8 @@ export function DiaScreen({
   const state = nowState(store.entries, nowDate);
   const [chooserOpen, setChooserOpen] = useState(false);
   const fabRef = useRef<HTMLButtonElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const openedOn = useRef<string | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
 
   // The add sheet is a modal: focus moves into it, Escape closes it, and focus goes back
@@ -93,6 +100,27 @@ export function DiaScreen({
       fab?.focus();
     };
   }, [chooserOpen]);
+
+  // Open on what matters instead of 00:00: today on now, any other day on its first entry.
+  // Once per day shown, so the clock ticking never moves a journal the parent is reading.
+  const firstMinute = Math.min(
+    ...journal.sleepBlocks.map((block) => block.startMinute),
+    ...journal.eventRows.map((row) => row.minute),
+  );
+  const nowMinute = journal.now?.minute ?? null;
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || openedOn.current === activeKey) return;
+    openedOn.current = activeKey;
+    if (nowMinute !== null) {
+      track.scrollTop = Math.max(0, y(nowMinute) - track.clientHeight * 0.6);
+    } else if (Number.isFinite(firstMinute)) {
+      track.scrollTop = Math.max(0, y(firstMinute) - HOUR_PX);
+    } else {
+      track.scrollTop = 0;
+    }
+  }, [activeKey, nowMinute, firstMinute]);
+
   const weekday = locale === "pt" ? PT_WEEKDAY : EN_WEEKDAY;
   const maxWeekSleep = Math.max(...journal.week.map((item) => item.sleepMs), 0);
   const initial = babyInitial(store.baby.name);
@@ -167,6 +195,7 @@ export function DiaScreen({
 
   return (
     <div className={`sky-journal${chooserOpen ? " is-open-sheet" : ""}`}>
+      <SkyDiaSwitch locale={locale} view={view} onView={onView} />
       <header className="sky-b-head">
         <div className="sky-b-meta">
           <small>
@@ -255,7 +284,7 @@ export function DiaScreen({
         </div>
       ))}
 
-      <div className="sky-tl">
+      <div className="sky-tl" ref={trackRef}>
         <div className="sky-canvas" style={{ height: trackHeight }} data-testid="sky-track">
           {Array.from({ length: 25 }, (_, hour) => (
             <div key={hour}>

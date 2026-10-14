@@ -114,7 +114,7 @@ function ReactiveSky({
 
 async function openInicio(container: ParentNode): Promise<void> {
   const inicio = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Início",
+    (button) => button.textContent?.trim() === "Hoje",
   );
   assert.ok(inicio);
   await act(async () => {
@@ -451,6 +451,14 @@ test("statistics week chart shows sleep span, average, and today column", async 
         <SkyShell />
       </DaybookTestProvider>,
     );
+  });
+  // Statistics live inside Dia, behind its view switch.
+  const diaTab = [...container.querySelectorAll("nav button")].find(
+    (button) => button.textContent?.trim() === "Dia",
+  );
+  assert.ok(diaTab);
+  await act(async () => {
+    (diaTab as HTMLElement).click();
   });
   const statsTab = [...container.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === "Estatísticas",
