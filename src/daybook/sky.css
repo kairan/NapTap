@@ -1813,6 +1813,11 @@
   margin-top: 18px;
 }
 
+.sky-ed-confirm:focus {
+  outline: 2px solid rgba(255, 255, 255, 0.75);
+  outline-offset: 3px;
+}
+
 .sky-ed-confirm-acts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

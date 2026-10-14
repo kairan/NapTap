@@ -328,3 +328,124 @@ test("the edit page is labelled in English when the log is English", async () =>
     root.unmount();
   });
 });
+
+test("an end before the start stays on the form and leaves the sleep unchanged", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await type(container.querySelector("#sleep-end"), "2026-09-28T09:00");
+  await click(button(container, "Guardar"));
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /depois do início/);
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "sleep" && stored.endedAt, at(11));
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a future end is rejected instead of being dropped", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await type(container.querySelector("#sleep-end"), "2026-09-28T18:00");
+  await click(button(container, "Guardar"));
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /futuro/);
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "sleep" && stored.endedAt, at(11));
+  await type(container.querySelector("#sleep-end"), "2026-09-28T11:30");
+  assert.equal(container.querySelector('[role="alert"]'), null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a cleared clock asks for a time and does not snap the entry to now", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await type(container.querySelector("#sleep-end"), "");
+  await click(button(container, "Guardar"));
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /Indica uma hora/);
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "sleep" && stored.endedAt, at(11));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("saving a medicine note keeps the original time, including seconds", async () => {
+  const stamped = new Date(2026, 8, 28, 12, 0, 45).toISOString();
+  const medicine: DaybookEntry = {
+    id: "m1",
+    kind: "medicine",
+    at: stamped,
+    name: "Vitamina D",
+    amount: 2,
+    unit: "drops",
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([medicine]);
+  await type(container.querySelector("textarea"), "depois do almoço");
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "medicine" && stored.at, stamped);
+  assert.equal(stored.kind === "medicine" && stored.note, "depois do almoço");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a future medicine time is refused and the dose stays where it was", async () => {
+  const stamped = at(12);
+  const medicine: DaybookEntry = {
+    id: "m1",
+    kind: "medicine",
+    at: stamped,
+    name: "Vitamina D",
+    amount: 2,
+    unit: "drops",
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([medicine]);
+  await type(container.querySelector("#medicine-at"), "2026-09-28T16:00");
+  await click(button(container, "Guardar"));
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /futuro/);
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "medicine" && stored.at, stamped);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a breast pause that would end after now is refused", async () => {
+  const breast: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(14, 40),
+    endedAt: at(14, 50),
+    runs: [{ side: "left", startedAt: at(14, 40), endedAt: at(14, 50) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([breast]);
+  await type(container.querySelector("#breast-pause"), "02:00:00");
+  await click(button(container, "Guardar"));
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /futuro/);
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "breast" && stored.endedAt, at(14, 50));
+  assert.equal(stored.note, "");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Guardar behind the remove sheet does not write, and the scrim dismisses it", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await type(container.querySelector("textarea"), "changed");
+  await click(container.querySelector('button[aria-label="Remover registo"]'));
+  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
+  await click(button(container, "Guardar"));
+  assert.equal(getStore().entries[0].note, "");
+  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
+  await click(container.querySelector(".sky-sheet-bg"));
+  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.equal(getStore().entries.length, 1);
+  await act(async () => {
+    root.unmount();
+  });
+});

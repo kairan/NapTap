@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Trash2 } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { parseAmount } from "../lib/entries.ts";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
@@ -167,8 +167,9 @@ function EditFrame({
 }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const confirming = confirmDiscard || confirmDelete;
 
-  function requestClose() {
+  const requestClose = useCallback(() => {
     closeLogger({
       confirms: [
         { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
@@ -178,7 +179,7 @@ function EditFrame({
       askDiscard: () => setConfirmDiscard(true),
       close: onClose,
     });
-  }
+  }, [confirmDelete, confirmDiscard, dirty, onClose]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -186,10 +187,11 @@ function EditFrame({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, [requestClose]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (confirming) return;
     if (save()) onClose();
   }
 
@@ -210,7 +212,7 @@ function EditFrame({
 
   return (
     <div className="sky-edit" data-testid="sky-edit">
-      <header className="sky-ed-top">
+      <header className="sky-ed-top" inert={confirming ? true : undefined}>
         <button
           type="button"
           className="sky-ed-icon-btn"
@@ -230,7 +232,7 @@ function EditFrame({
         </button>
       </header>
 
-      <form className="sky-ed-body" onSubmit={submit}>
+      <form className="sky-ed-body" onSubmit={submit} inert={confirming ? true : undefined}>
         <div className="sky-ed-hero">
           <span className={`sky-ed-ic ${tone}${running ? " is-running" : ""}`}>{glyph}</span>
           <h1 className="sky-serif">{title}</h1>
@@ -248,16 +250,6 @@ function EditFrame({
         </button>
       </form>
 
-      {confirmDiscard ? (
-        <Confirm
-          name="discard"
-          title={t(locale, "discard.title")}
-          secondary={t(locale, "discard.discard")}
-          primary={t(locale, "discard.save")}
-          onSecondary={onClose}
-          onPrimary={saveAndClose}
-        />
-      ) : null}
       {confirmDelete ? (
         <Confirm
           name="delete"
@@ -266,6 +258,17 @@ function EditFrame({
           primary={t(locale, "delete.remove")}
           onSecondary={() => setConfirmDelete(false)}
           onPrimary={removeEntry}
+          onDismiss={() => setConfirmDelete(false)}
+        />
+      ) : confirmDiscard ? (
+        <Confirm
+          name="discard"
+          title={t(locale, "discard.title")}
+          secondary={t(locale, "discard.discard")}
+          primary={t(locale, "discard.save")}
+          onSecondary={onClose}
+          onPrimary={saveAndClose}
+          onDismiss={() => setConfirmDiscard(false)}
         />
       ) : null}
     </div>
@@ -279,6 +282,7 @@ function Confirm({
   primary,
   onSecondary,
   onPrimary,
+  onDismiss,
 }: {
   name: "discard" | "delete";
   title: string;
@@ -286,15 +290,26 @@ function Confirm({
   primary: string;
   onSecondary: () => void;
   onPrimary: () => void;
+  onDismiss: () => void;
 }) {
   const titleId = `sky-edit-${name}-title`;
+  const dialogRef = useRef<HTMLDivElement>(null);
   // The two outcomes read the same in both dialogs: leave the entry alone, or act on it.
   const secondaryAction = name === "discard" ? "discard-leave" : "delete-keep";
   const primaryAction = name === "discard" ? "discard-save" : "delete-remove";
+  useEffect(() => {
+    const previous = document.activeElement;
+    dialogRef.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, []);
   return (
     <>
-      <div className="sky-sheet-bg" aria-hidden="true" />
+      <div className="sky-sheet-bg" onClick={onDismiss} />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -487,6 +502,68 @@ function elapsedMs(
   return Math.max(0, end - Date.parse(startedAt));
 }
 
+// A cleared clock is invalid. A new future time is rejected; an untouched stored
+// instant is kept, seconds included.
+function checkedInstant(
+  local: string,
+  storedIso: string,
+  nowMs: number,
+): { ok: true; iso: string } | { ok: false; problem: MessageKey } {
+  if (!fromDatetimeLocal(local)) return { ok: false, problem: "form.time" };
+  const iso = keepStoredInstant(local, storedIso);
+  if (iso !== storedIso && Date.parse(iso) > nowMs) {
+    return { ok: false, problem: "form.future" };
+  }
+  return { ok: true, iso };
+}
+
+function checkedInterval(
+  startedAtLocal: string,
+  startedAtStored: string,
+  endedAtLocal: string,
+  endedAtStored: string | null,
+  nowMs: number,
+): { ok: true; startedAt: string; endedAt?: string } | { ok: false; problem: MessageKey } {
+  const start = checkedInstant(startedAtLocal, startedAtStored, nowMs);
+  if (!start.ok) return start;
+  if (endedAtStored === null) return { ok: true, startedAt: start.iso };
+  const end = checkedInstant(endedAtLocal, endedAtStored, nowMs);
+  if (!end.ok) return end;
+  if (Date.parse(end.iso) < Date.parse(start.iso)) {
+    return { ok: false, problem: "form.timeOrder" };
+  }
+  return { ok: true, startedAt: start.iso, endedAt: end.iso };
+}
+
+// Pause is what moves a finished feed's end. Reject a pause that would finish
+// after now instead of letting the save clamp it.
+function breastPauseIsInTheFuture(
+  entry: BreastEntry,
+  startedAt: string,
+  pauseMs: number,
+  nowMs: number,
+): boolean {
+  if (entry.endedAt === null) return false;
+  const runs =
+    startedAt !== entry.startedAt && entry.runs.length > 0
+      ? [{ ...entry.runs[0], startedAt }, ...entry.runs.slice(1)]
+      : entry.runs;
+  let latest: number | null = null;
+  let feeding = 0;
+  for (const run of runs) {
+    const startMs = Date.parse(run.startedAt);
+    const endMs = run.endedAt ? Date.parse(run.endedAt) : nowMs;
+    if (Number.isNaN(startMs) || Number.isNaN(endMs)) return false;
+    feeding += Math.max(0, endMs - startMs);
+    if (!run.endedAt) continue;
+    const ended = Date.parse(run.endedAt);
+    if (latest === null || ended > latest) latest = ended;
+  }
+  if (latest === null) return false;
+  const proposed = Date.parse(startedAt) + feeding + pauseMs;
+  return !Number.isNaN(proposed) && proposed > nowMs;
+}
+
 function SleepEdit({
   entry,
   locale,
@@ -502,18 +579,34 @@ function SleepEdit({
   const nowDate = new Date(now);
   const form = useInterval(entry);
   const running = entry.endedAt === null;
+  const [problem, setProblem] = useState<MessageKey | null>(null);
 
   function save(): boolean {
+    const times = checkedInterval(
+      form.startedAtLocal,
+      entry.startedAt,
+      form.endedAtLocal,
+      entry.endedAt,
+      now,
+    );
+    if (!times.ok) {
+      setProblem(times.problem);
+      return false;
+    }
     const saved = commit((state) =>
       saveTimed(
         state,
         entry.id,
-        { note: form.note, startedAt: form.startedAt, endedAt: form.endedAt },
+        { note: form.note, startedAt: times.startedAt, endedAt: times.endedAt },
         nowDate,
       ),
     );
-    if (!saved) form.reset();
-    return saved;
+    if (!saved) {
+      form.reset();
+      setProblem("notice.saveFailed");
+      return false;
+    }
+    return true;
   }
 
   return (
@@ -525,6 +618,7 @@ function SleepEdit({
       hero={formatDuration(elapsedMs(entry, form.startedAt, form.endedAt, now), locale)}
       running={running}
       dirty={form.dirty}
+      problem={problem ? t(locale, problem) : null}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
@@ -542,7 +636,10 @@ function SleepEdit({
           label={t(locale, "card.started")}
           value={form.startedAtLocal}
           locale={locale}
-          onChange={form.setStartedAtLocal}
+          onChange={(value) => {
+            setProblem(null);
+            form.setStartedAtLocal(value);
+          }}
         />
         {running ? null : (
           <StampRow
@@ -550,10 +647,20 @@ function SleepEdit({
             label={t(locale, "card.ended")}
             value={form.endedAtLocal}
             locale={locale}
-            onChange={form.setEndedAtLocal}
+            onChange={(value) => {
+              setProblem(null);
+              form.setEndedAtLocal(value);
+            }}
           />
         )}
-        <NoteRow locale={locale} value={form.note} onChange={form.setNote} />
+        <NoteRow
+          locale={locale}
+          value={form.note}
+          onChange={(value) => {
+            setProblem(null);
+            form.setNote(value);
+          }}
+        />
       </Card>
     </EditFrame>
   );
@@ -573,6 +680,7 @@ function BreastEdit({
   const { commit } = useDaybook();
   const nowDate = new Date(now);
   const [note, setNote] = useState(entry.note);
+  const [problem, setProblem] = useState<MessageKey | null>(null);
   const initialStart = toDatetimeLocal(new Date(entry.startedAt));
   const [startedAtLocal, setStartedAtLocal] = useState(initialStart);
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
@@ -587,7 +695,25 @@ function BreastEdit({
     : `${t(locale, "card.started")}: ${formatAgo(now - Date.parse(entry.startedAt), locale)}`;
 
   function save(): boolean {
-    const startedAt = keepStoredInstant(startedAtLocal, entry.startedAt);
+    const start = checkedInstant(startedAtLocal, entry.startedAt, now);
+    if (!start.ok) {
+      setProblem(start.problem);
+      return false;
+    }
+    if (entry.endedAt && Date.parse(start.iso) > Date.parse(entry.endedAt)) {
+      setProblem("form.timeOrder");
+      return false;
+    }
+    const pauseChanged = pauseMs !== storedPauseMs;
+    const startChanged = start.iso !== entry.startedAt;
+    if (
+      (pauseChanged || startChanged) &&
+      breastPauseIsInTheFuture(entry, start.iso, pauseMs, now)
+    ) {
+      setProblem("form.future");
+      return false;
+    }
+    const startedAt = start.iso;
     const saved = commit((state) =>
       saveTimed(
         state,
@@ -596,8 +722,12 @@ function BreastEdit({
         nowDate,
       ),
     );
-    if (!saved) setStartedAtLocal(initialStart);
-    return saved;
+    if (!saved) {
+      setStartedAtLocal(initialStart);
+      setProblem("notice.saveFailed");
+      return false;
+    }
+    return true;
   }
 
   return (
@@ -609,6 +739,7 @@ function BreastEdit({
       hero={formatDuration(totals.left + totals.right, locale)}
       running={running}
       dirty={dirty}
+      problem={problem ? t(locale, problem) : null}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
@@ -633,7 +764,10 @@ function BreastEdit({
             label={t(locale, "card.pause")}
             valueMs={pauseMs}
             locale={locale}
-            onChange={setPauseEdit}
+            onChange={(value) => {
+              setProblem(null);
+              setPauseEdit(value);
+            }}
           />
         )}
         <StampRow
@@ -641,12 +775,22 @@ function BreastEdit({
           label={t(locale, "card.started")}
           value={startedAtLocal}
           locale={locale}
-          onChange={setStartedAtLocal}
+          onChange={(value) => {
+            setProblem(null);
+            setStartedAtLocal(value);
+          }}
         />
         {entry.endedAt ? (
           <StaticStamp label={t(locale, "card.ended")} at={entry.endedAt} locale={locale} />
         ) : null}
-        <NoteRow locale={locale} value={note} onChange={setNote} />
+        <NoteRow
+          locale={locale}
+          value={note}
+          onChange={(value) => {
+            setProblem(null);
+            setNote(value);
+          }}
+        />
       </Card>
     </EditFrame>
   );
@@ -671,18 +815,34 @@ function CustomTimerEdit({
   const nowDate = new Date(now);
   const form = useInterval(entry);
   const running = entry.endedAt === null;
+  const [problem, setProblem] = useState<MessageKey | null>(null);
 
   function save(): boolean {
+    const times = checkedInterval(
+      form.startedAtLocal,
+      entry.startedAt,
+      form.endedAtLocal,
+      entry.endedAt,
+      now,
+    );
+    if (!times.ok) {
+      setProblem(times.problem);
+      return false;
+    }
     const saved = commit((state) =>
       saveCustomTimer(
         state,
         entry.id,
-        { note: form.note, startedAt: form.startedAt, endedAt: form.endedAt },
+        { note: form.note, startedAt: times.startedAt, endedAt: times.endedAt },
         nowDate,
       ),
     );
-    if (!saved) form.reset();
-    return saved;
+    if (!saved) {
+      form.reset();
+      setProblem("notice.saveFailed");
+      return false;
+    }
+    return true;
   }
 
   return (
@@ -694,6 +854,7 @@ function CustomTimerEdit({
       hero={formatDuration(elapsedMs(entry, form.startedAt, form.endedAt, now), locale)}
       running={running}
       dirty={form.dirty}
+      problem={problem ? t(locale, problem) : null}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
@@ -711,7 +872,10 @@ function CustomTimerEdit({
           label={t(locale, "card.started")}
           value={form.startedAtLocal}
           locale={locale}
-          onChange={form.setStartedAtLocal}
+          onChange={(value) => {
+            setProblem(null);
+            form.setStartedAtLocal(value);
+          }}
         />
         {running ? null : (
           <StampRow
@@ -719,10 +883,20 @@ function CustomTimerEdit({
             label={t(locale, "card.ended")}
             value={form.endedAtLocal}
             locale={locale}
-            onChange={form.setEndedAtLocal}
+            onChange={(value) => {
+              setProblem(null);
+              form.setEndedAtLocal(value);
+            }}
           />
         )}
-        <NoteRow locale={locale} value={form.note} onChange={form.setNote} />
+        <NoteRow
+          locale={locale}
+          value={form.note}
+          onChange={(value) => {
+            setProblem(null);
+            form.setNote(value);
+          }}
+        />
       </Card>
     </EditFrame>
   );
@@ -747,11 +921,20 @@ function CustomInstantEdit({
   const initialAt = toDatetimeLocal(new Date(entry.at));
   const [atLocal, setAtLocal] = useState(initialAt);
   const [note, setNote] = useState(entry.note);
+  const [problem, setProblem] = useState<MessageKey | null>(null);
   const atDate = fromDatetimeLocal(atLocal);
 
   function save(): boolean {
-    const at = atDate ? atDate.toISOString() : new Date(now).toISOString();
-    return commit((state) => updateCustomEntry(state, entry.id, { at, note }, new Date(now)));
+    const clock = checkedInstant(atLocal, entry.at, now);
+    if (!clock.ok) {
+      setProblem(clock.problem);
+      return false;
+    }
+    const saved = commit((state) =>
+      updateCustomEntry(state, entry.id, { at: clock.iso, note }, new Date(now)),
+    );
+    if (!saved) setProblem("notice.saveFailed");
+    return saved;
   }
 
   return (
@@ -761,6 +944,7 @@ function CustomInstantEdit({
       title={name}
       subtitle={formatAgo(now - (atDate ? atDate.getTime() : now), locale)}
       dirty={atLocal !== initialAt || note !== entry.note}
+      problem={problem ? t(locale, problem) : null}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
@@ -772,9 +956,19 @@ function CustomInstantEdit({
           label={t(locale, "card.time")}
           value={atLocal}
           locale={locale}
-          onChange={setAtLocal}
+          onChange={(value) => {
+            setProblem(null);
+            setAtLocal(value);
+          }}
         />
-        <NoteRow locale={locale} value={note} onChange={setNote} />
+        <NoteRow
+          locale={locale}
+          value={note}
+          onChange={(value) => {
+            setProblem(null);
+            setNote(value);
+          }}
+        />
       </Card>
     </EditFrame>
   );
@@ -838,7 +1032,12 @@ function InstantEdit({
       setProblem(missing);
       return false;
     }
-    const at = atDate ? atDate.toISOString() : new Date(now).toISOString();
+    const clock = checkedInstant(atLocal, entry.at, now);
+    if (!clock.ok) {
+      setProblem(clock.problem);
+      return false;
+    }
+    const at = clock.iso;
     const nameTrim = name.trim();
     const titleTrim = title.trim();
     const noteTrim = note.trim();
