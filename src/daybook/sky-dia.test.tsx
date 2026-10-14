@@ -178,12 +178,13 @@ test("week strip switches the visible sleep block by day", async () => {
   });
 });
 
-test("stopping open sleep returns sky-day without adding entries", async () => {
+test("stopping open sleep keeps the clock sky and adds no entries", async () => {
   const start = new Date(2026, 8, 28, 14, 0, 0);
   const initial = startSleep(emptyState(), start);
   const { container, root, getStore } = await renderSky(initial);
   const main = mainEl(container);
-  assert.match(main.className, /sky-night/);
+  assert.match(main.className, /sky-day/);
+  assert.doesNotMatch(main.className, /sky-night/);
   const openBlock = container.querySelector('[data-entry-id]');
   assert.ok(openBlock);
   const entryId = openBlock.getAttribute("data-entry-id");

@@ -24,7 +24,7 @@ The redesign is two layouts on one Sky system.
 - **Estatísticas** comes after Dia: a 7-day sleep chart on the same system.
 - **Conta** stays language, baby details, and the development-only sample control.
 
-By default the sky follows the local clock, and an open sleep forces the dim night sky. Conta on `/sky` can pin one sky instead. The redesign is a new Next.js page at `/sky`. `/` stays the current Daybook until a later cutover. The first code is a pure day-journal layout module and its tests. The first new screen is Dia on `/sky`, and its taps open the loggers that already exist. One-tap logging comes after Início and Dia are on screen.
+By default the sky follows the local clock; an open sleep does not change it. Conta on `/sky` can pin one sky instead. The redesign is a new Next.js page at `/sky`. `/` stays the current Daybook until a later cutover. The first code is a pure day-journal layout module and its tests. The first new screen is Dia on `/sky`, and its taps open the loggers that already exist. One-tap logging comes after Início and Dia are on screen.
 
 ---
 
@@ -78,7 +78,7 @@ Desenvolvimento, search, the bell, comment, download, group, attachments, and pl
 
 ### Night
 
-The sky follows the local clock: dawn from 06:00, day from 09:00, dusk from 17:00, night from 21:00 to 05:59. Night uses the dim sky. While a sleep is open, Início and Dia use the dim sky at any hour; when it ends, the clock's sky returns. Conta on `/sky` has a Céu choice: Pela hora do dia (default), Amanhecer, Dia, Entardecer, Noite. A pinned sky ignores the clock and open sleeps. The choice is saved as `skyTheme` in `naptap.daybook.v1`; a missing or unknown value loads as automatic. Conta on `/` does not show it.
+The sky follows the local clock: dawn from 06:00, day from 09:00, dusk from 17:00, night from 21:00 to 05:59. Night uses the dim sky. An open sleep does not change the sky. Conta on `/sky` has a Céu choice: Pela hora do dia (default), Amanhecer, Dia, Entardecer, Noite. A pinned sky ignores the clock. The choice is saved as `skyTheme` in `naptap.daybook.v1`; a missing or unknown value loads as automatic. Conta on `/` does not show it.
 
 ### Statistics, after Dia
 
@@ -244,7 +244,7 @@ Unit tests, one file per new module:
 - Wake-window hint: the working 5-month band is 1h45–2h15, the working under-1-month band is 30–60 minutes, no birth date, no clock time in the result. Update these cases when the ranges change.
 - Week model: 7 days with gaps, a sleep split at midnight, the average ignoring empty days, today live.
 - Quick-log: a diaper per condition, repeat medicine copies name, amount, and unit, nothing is created when there is no previous medicine, one open session still holds.
-- Appearance: open sleep is night at any hour; with no open sleep, each clock boundary (06:00, 09:00, 17:00, 21:00) picks its sky.
+- Appearance: each clock boundary (06:00, 09:00, 17:00, 21:00) picks its sky, and an open sleep changes nothing.
 - Catalog: every new key in pt and en.
 
 Screen tests, same style as the current click tests:

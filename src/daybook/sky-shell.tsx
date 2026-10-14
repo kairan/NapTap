@@ -148,7 +148,7 @@ export function SkyShell() {
   const nowDate = new Date(now);
   const todayStart = startOfDay(nowDate);
   const diaDay = selectedDay ? parseDayKey(selectedDay) : todayStart;
-  const sky = skyAppearance(store.entries, nowDate, store.skyTheme);
+  const sky = skyAppearance(nowDate, store.skyTheme);
 
   function closeLogger() {
     if (!logger || closing) return;

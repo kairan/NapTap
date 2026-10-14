@@ -8,7 +8,7 @@
   }
 }
 
-/* The sky follows the local clock (see appearance.ts); an open sleep forces .sky-night. */
+/* The sky follows the local clock (see appearance.ts), or the theme chosen in Conta. */
 .sky-dawn {
   color: #fff;
   background: linear-gradient(180deg, #1d2a5c 0%, #4b5b9a 38%, #c98a9c 72%, #f2b77e 100%);
