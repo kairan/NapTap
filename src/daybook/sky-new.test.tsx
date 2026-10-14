@@ -1,0 +1,456 @@
+import { Window } from "happy-dom";
+
+const dom = new Window({ url: "http://localhost/" });
+Object.assign(globalThis, {
+  window: dom.window,
+  document: dom.window.document,
+  HTMLElement: dom.window.HTMLElement,
+  HTMLInputElement: dom.window.HTMLInputElement,
+  HTMLTextAreaElement: dom.window.HTMLTextAreaElement,
+  Node: dom.window.Node,
+  Element: dom.window.Element,
+});
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
+  true;
+
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { act, useEffect, useRef, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { SkyGlyphs } from "@/daybook/activity-glyph";
+import { SkyShell } from "@/daybook/sky-shell";
+import { t } from "@/daybook/i18n.ts";
+import { emptyState } from "@/daybook/storage.ts";
+import { DaybookTestProvider, type DaybookApi } from "@/daybook/store.tsx";
+import type { DaybookEntry, DaybookState, EventType } from "@/daybook/types.ts";
+
+const nowMs = new Date(2026, 8, 28, 15, 0, 0).getTime();
+
+const bottle: EventType = { id: "t1", name: "Biberão", icon: "bottle", timed: false };
+const bath: EventType = { id: "t2", name: "Banho", icon: "bath", timed: true };
+
+function ReactiveSky({
+  initial,
+  failWrites,
+  onStore,
+}: {
+  initial: DaybookState;
+  failWrites: boolean;
+  onStore: (read: () => DaybookState) => void;
+}) {
+  const storeRef = useRef(initial);
+  const [store, setStore] = useState(initial);
+  const [saveError, setSaveError] = useState(false);
+  useEffect(() => {
+    onStore(() => storeRef.current);
+  }, [onStore]);
+  const api: DaybookApi = {
+    now: nowMs,
+    ready: true,
+    recovered: false,
+    saveError,
+    showLegacyHint: false,
+    store,
+    commit(recipe) {
+      const next = recipe(storeRef.current);
+      if (next === storeRef.current) return false;
+      if (failWrites) {
+        setSaveError(true);
+        return false;
+      }
+      storeRef.current = next;
+      setStore(next);
+      return true;
+    },
+    dismissLegacyHint: () => undefined,
+  };
+  return (
+    <DaybookTestProvider value={api}>
+      <SkyGlyphs value={true}>
+        <SkyShell />
+      </SkyGlyphs>
+    </DaybookTestProvider>
+  );
+}
+
+async function renderSky(state: Partial<DaybookState> = {}, failWrites = false) {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root: Root = createRoot(container);
+  let getStore: () => DaybookState = () => emptyState();
+  await act(async () => {
+    root.render(
+      <ReactiveSky
+        initial={{ ...emptyState(), ...state }}
+        failWrites={failWrites}
+        onStore={(read) => {
+          getStore = read;
+        }}
+      />,
+    );
+  });
+  return {
+    container,
+    getStore: () => getStore(),
+    unmount: () =>
+      act(async () => {
+        root.unmount();
+      }),
+  };
+}
+
+async function click(target: Element | null) {
+  assert.ok(target);
+  await act(async () => {
+    (target as HTMLElement).click();
+  });
+}
+
+function byText(container: ParentNode, text: string): Element | null {
+  return (
+    [...container.querySelectorAll("button")].find(
+      (item) => item.textContent?.trim() === text,
+    ) ?? null
+  );
+}
+
+function byLabel(container: ParentNode, label: string): Element | null {
+  return container.querySelector(`button[aria-label="${label}"]`);
+}
+
+async function type(target: Element | null, value: string) {
+  assert.ok(target);
+  const proto =
+    target instanceof dom.window.HTMLTextAreaElement
+      ? dom.window.HTMLTextAreaElement.prototype
+      : dom.window.HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+  assert.ok(setter);
+  await act(async () => {
+    setter.call(target, value);
+    target.dispatchEvent(new dom.window.Event("input", { bubbles: true }) as unknown as Event);
+  });
+}
+
+function endedAt(entry: DaybookEntry | undefined): string | null | undefined {
+  if (!entry) return undefined;
+  if (entry.kind === "sleep" || entry.kind === "breast") return entry.endedAt;
+  if (entry.kind === "custom" && entry.mode === "timer") return entry.endedAt;
+  return undefined;
+}
+
+function assertSkyPage(container: ParentNode) {
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.equal(container.querySelector(".daybook-logger"), null);
+  assert.equal(container.querySelector('[data-logger-chrome="header"]'), null);
+  assert.equal(container.querySelector("nav"), null);
+}
+
+async function waitForClose() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  });
+}
+
+const kinds = [
+  {
+    name: "sleep",
+    open: (c: ParentNode) => click(c.querySelector('[data-action="open-form-sleep"]')),
+    title: /A dormir/,
+  },
+  {
+    name: "breast",
+    open: (c: ParentNode) => click(c.querySelector('[data-action="open-form-breast"]')),
+    title: /Amamentação/,
+  },
+  {
+    name: "health",
+    open: (c: ParentNode) => click(byLabel(c, t("pt", "health.title"))),
+    title: /Saúde/,
+  },
+  {
+    name: "medicine",
+    open: (c: ParentNode) => click(byLabel(c, t("pt", "medicine.title"))),
+    title: /Medicamentos/,
+  },
+  {
+    name: "diaper",
+    open: async (c: ParentNode) => {
+      await click(c.querySelector('[data-testid="sky-orb-diaper"]'));
+      await click(byText(c, t("pt", "action.fullForm")));
+    },
+    title: /Fralda/,
+  },
+  {
+    name: "instant custom",
+    open: (c: ParentNode) => click(byText(c, "Biberão")),
+    title: /Biberão/,
+  },
+  {
+    name: "timer custom",
+    open: (c: ParentNode) => click(byText(c, "Banho")),
+    title: /Banho/,
+  },
+];
+
+for (const kind of kinds) {
+  test(`starting ${kind.name} from Início opens the Sky page, not the classic logger`, async () => {
+    const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle, bath] });
+    await kind.open(container);
+    assertSkyPage(container);
+    assert.match(container.textContent ?? "", kind.title);
+    assert.equal(getStore().entries.length, 0);
+    await unmount();
+  });
+}
+
+test("the + sheet on Dia opens the Sky page for every kind", async () => {
+  for (const [index, label] of ["Sono", "Mamada", "Fralda", "Remédio", "Saúde"].entries()) {
+    const { container, unmount } = await renderSky();
+    await click(container.querySelectorAll("nav button")[1] ?? null);
+    await click(container.querySelector("button.sky-fab"));
+    const items = [...container.querySelectorAll(".sky-sheet button")];
+    assert.equal(items[index]?.textContent?.trim(), label);
+    await click(items[index] ?? null);
+    assertSkyPage(container);
+    await unmount();
+  }
+});
+
+test("a sleep starts from Iniciar and stays on the Sky page, in lavender, after Parar", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  assert.ok(container.querySelector(".sky-ed-ic.sky-k-sleep"));
+  assert.ok(container.querySelector(".sky-ed-ic .daybook-glyph-sleep svg.lucide-moon"));
+  await click(container.querySelector('[data-action="start-sleep"]'));
+  const [started] = getStore().entries;
+  assert.equal(started.kind, "sleep");
+  assert.equal(endedAt(started), null);
+  assertSkyPage(container);
+  assert.ok(byText(container, "Parar"));
+  await click(byText(container, "Parar"));
+  assert.equal(typeof endedAt(getStore().entries[0]), "string");
+  assertSkyPage(container);
+  assert.equal(getStore().entries.length, 1);
+  await unmount();
+});
+
+test("a past sleep needs a start and an end, and an end before the start is refused", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await type(container.querySelector("#past-sleep-start"), "2026-09-28T13:00");
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.ok(container.querySelector('[role="alert"]'));
+  await type(container.querySelector("#past-sleep-end"), "2026-09-28T12:00");
+  assert.equal(container.querySelector('[role="alert"]'), null);
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.ok(container.querySelector('[role="alert"]'));
+  await type(container.querySelector("#past-sleep-end"), "2026-09-28T14:00");
+  await click(byText(container, "Guardar"));
+  const [saved] = getStore().entries;
+  assert.equal(saved.kind, "sleep");
+  assert.equal(saved.kind === "sleep" ? saved.startedAt : "", new Date(2026, 8, 28, 13).toISOString());
+  assert.equal(saved.kind === "sleep" ? saved.endedAt : "", new Date(2026, 8, 28, 14).toISOString());
+  await waitForClose();
+  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  await unmount();
+});
+
+test("a breast session starts on a side, switches side and ends from the Sky page", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await click(container.querySelector('[data-action="open-form-breast"]'));
+  assert.equal(container.querySelectorAll('[data-side]').length, 2);
+  await click(container.querySelector('[data-side="left"]'));
+  assertSkyPage(container);
+  let [entry] = getStore().entries;
+  assert.equal(entry.kind, "breast");
+  assert.deepEqual(
+    entry.kind === "breast" ? entry.runs.map((run) => [run.side, run.endedAt === null]) : [],
+    [["left", true]],
+  );
+  await click(container.querySelector('[data-side="right"]'));
+  entry = getStore().entries[0];
+  assert.deepEqual(
+    entry.kind === "breast" ? entry.runs.map((run) => [run.side, run.endedAt === null]) : [],
+    [
+      ["left", false],
+      ["right", true],
+    ],
+  );
+  await click(byText(container, "Terminar"));
+  entry = getStore().entries[0];
+  assert.equal(typeof endedAt(entry), "string");
+  assert.equal(getStore().entries.length, 1);
+  await unmount();
+});
+
+test("a breast side button pauses the running side", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await click(container.querySelector('[data-action="open-form-breast"]'));
+  await click(container.querySelector('[data-side="right"]'));
+  await click(container.querySelector('[data-side="right"]'));
+  const [entry] = getStore().entries;
+  assert.equal(entry.kind === "breast" ? entry.runs[0].endedAt !== null : false, true);
+  await unmount();
+});
+
+test("a medicine dose needs a name and an amount, and saves with its unit and note", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await click(byLabel(container, t("pt", "medicine.title")));
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /nome/);
+  await type(container.querySelector('[data-field="medicine-name"]'), "Vitamina D");
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /montante/);
+  await type(container.querySelector('[data-field="medicine-amount"]'), "2,5");
+  const unit = container.querySelector("select") as HTMLSelectElement | null;
+  assert.ok(unit);
+  await act(async () => {
+    unit.value = "ml";
+    unit.dispatchEvent(new dom.window.Event("change", { bubbles: true }) as unknown as Event);
+  });
+  await type(container.querySelector("textarea"), "  with food  ");
+  await click(byText(container, "Guardar"));
+  const [saved] = getStore().entries;
+  assert.equal(saved.kind, "medicine");
+  if (saved.kind === "medicine") {
+    assert.equal(saved.name, "Vitamina D");
+    assert.equal(saved.amount, 2.5);
+    assert.equal(saved.unit, "ml");
+    assert.equal(saved.note, "with food");
+    assert.equal(saved.at, new Date(2026, 8, 28, 15).toISOString());
+  }
+  await unmount();
+});
+
+test("a diaper change needs a condition and can be back-dated", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await click(container.querySelector('[data-testid="sky-orb-diaper"]'));
+  await click(byText(container, "Formulário"));
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.ok(container.querySelector('[role="alert"]'));
+  await click(byText(container, t("pt", "diaper.both")));
+  await type(container.querySelector("#diaper-at"), "2026-09-28T14:10");
+  await click(byText(container, "Guardar"));
+  const [saved] = getStore().entries;
+  assert.equal(saved.kind, "diaper");
+  if (saved.kind === "diaper") {
+    assert.equal(saved.condition, "both");
+    assert.equal(saved.at, new Date(2026, 8, 28, 14, 10).toISOString());
+  }
+  await unmount();
+});
+
+test("a health entry needs a title or a note", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await click(byLabel(container, t("pt", "health.title")));
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.ok(container.querySelector('[role="alert"]'));
+  await type(container.querySelector('[data-field="health-title"]'), "Febre");
+  await click(byText(container, "Guardar"));
+  const [saved] = getStore().entries;
+  assert.equal(saved.kind === "health" ? saved.title : "", "Febre");
+  await unmount();
+});
+
+test("an instant custom entry saves under its type with a note", async () => {
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle] });
+  await click(byText(container, "Biberão"));
+  await type(container.querySelector("textarea"), "120 ml");
+  await click(byText(container, "Guardar"));
+  const [saved] = getStore().entries;
+  assert.equal(saved.kind, "custom");
+  if (saved.kind === "custom") {
+    assert.equal(saved.typeId, "t1");
+    assert.equal(saved.mode, "instant");
+    assert.equal(saved.note, "120 ml");
+  }
+  await unmount();
+});
+
+test("a timed custom entry starts from Iniciar and stops from the Sky page", async () => {
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bath] });
+  await click(byText(container, "Banho"));
+  await click(container.querySelector('[data-action="start-custom-timer"]'));
+  const [started] = getStore().entries;
+  assert.equal(started.kind, "custom");
+  assert.equal(endedAt(started), null);
+  assertSkyPage(container);
+  await click(byText(container, "Parar"));
+  const [stopped] = getStore().entries;
+  assert.equal(typeof endedAt(stopped), "string");
+  assertSkyPage(container);
+  await unmount();
+});
+
+test("opening a sleep while one is running goes straight to that sleep", async () => {
+  const { container, unmount } = await renderSky({
+    entries: [
+      {
+        id: "s1",
+        kind: "sleep",
+        startedAt: new Date(2026, 8, 28, 14).toISOString(),
+        endedAt: null,
+        note: "",
+      },
+    ],
+  });
+  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  assertSkyPage(container);
+  assert.ok(byText(container, "Parar"));
+  assert.equal(container.querySelector('[data-action="start-sleep"]'), null);
+  await unmount();
+});
+
+test("leaving a changed new form asks first, and Descartar adds nothing", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await click(byLabel(container, t("pt", "health.title")));
+  await click(byLabel(container, t("pt", "edit.back")));
+  await waitForClose();
+  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+
+  await click(byLabel(container, t("pt", "health.title")));
+  await type(container.querySelector('[data-field="health-title"]'), "Febre");
+  await click(byLabel(container, t("pt", "edit.back")));
+  assert.ok(container.querySelector('[data-action="discard-confirm"]'));
+  await click(byText(container, t("pt", "discard.discard")));
+  await waitForClose();
+  assert.equal(getStore().entries.length, 0);
+  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  await unmount();
+});
+
+test("a new form has no remove control, since nothing is stored yet", async () => {
+  const { container, unmount } = await renderSky();
+  await click(byLabel(container, t("pt", "health.title")));
+  assert.equal(container.querySelector('[data-action="trash"]'), null);
+  await unmount();
+});
+
+test("a failed write adds nothing and the form stays open with the save-failed notice", async () => {
+  const { container, getStore, unmount } = await renderSky({}, true);
+  await click(byLabel(container, t("pt", "health.title")));
+  await type(container.querySelector('[data-field="health-title"]'), "Febre");
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assertSkyPage(container);
+  assert.match(container.textContent ?? "", new RegExp(t("pt", "notice.saveFailed")));
+  await unmount();
+});
+
+test("the new page is labelled in English when the log is English", async () => {
+  const { container, unmount } = await renderSky({ locale: "en" });
+  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  assertSkyPage(container);
+  assert.match(container.textContent ?? "", /Sleep/);
+  assert.ok(byText(container, "Start"));
+  assert.ok(byText(container, "Save"));
+  assert.ok(container.querySelector(`button[aria-label="${t("en", "edit.back")}"]`));
+  await unmount();
+});

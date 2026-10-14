@@ -5,8 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { startOfDay } from "../lib/time.ts";
 import { AccountScreen } from "./account-screen";
 import { BabyDialog } from "./baby-dialog";
-import { BreastScreen } from "./breast-screen";
-import { CustomEventScreen } from "./custom-event-screen";
 import { DiaScreen } from "./dia-screen";
 import { EventTypeScreen } from "./event-type-screen";
 import { skyAppearance } from "./appearance.ts";
@@ -18,10 +16,9 @@ import {
   type QuickUndo,
 } from "./quick-log.ts";
 import { InicioScreen } from "./inicio-screen";
-import { InstantScreen } from "./instant-screen";
 import { t } from "./i18n.ts";
 import { SkyEditScreen } from "./sky-edit-screen";
-import { SleepScreen } from "./sleep-screen";
+import { SkyNewScreen } from "./sky-new-screen";
 import { SkyStatsScreen } from "./sky-stats-screen";
 import { TimelineScreen } from "./timeline-screen";
 import type { LoggerTarget } from "./sky-logger.ts";
@@ -181,37 +178,16 @@ export function SkyShell() {
   }
 
   function renderBody() {
-    // An entry that already exists opens in the Sky edit page. Starting something new
-    // still goes through the classic loggers below.
-    if (logger && logger.kind !== "new-type" && logger.editId) {
-      return <SkyEditScreen entryId={logger.editId} onClose={closeLogger} />;
-    }
-    if (logger?.kind === "sleep") {
-      return <SleepScreen entryId={logger.editId ?? undefined} onClose={closeLogger} />;
-    }
-    if (logger?.kind === "breast") {
-      return <BreastScreen entryId={logger.editId ?? undefined} onClose={closeLogger} />;
-    }
-    if (logger?.kind === "medicine" || logger?.kind === "diaper" || logger?.kind === "health") {
-      return (
-        <InstantScreen
-          kind={logger.kind}
-          entryId={logger.editId ?? undefined}
-          onClose={closeLogger}
-        />
-      );
-    }
-    if (logger?.kind === "custom") {
-      return (
-        <CustomEventScreen
-          typeId={logger.typeId}
-          entryId={logger.editId ?? undefined}
-          onClose={closeLogger}
-        />
-      );
-    }
+    // Every entry, existing or new, is a Sky page. Only defining a new event type is still
+    // the classic screen.
     if (logger?.kind === "new-type") {
       return <EventTypeScreen onClose={closeLogger} />;
+    }
+    if (logger?.editId) {
+      return <SkyEditScreen entryId={logger.editId} onClose={closeLogger} />;
+    }
+    if (logger) {
+      return <SkyNewScreen target={logger} onClose={closeLogger} />;
     }
     if (tab === "inicio") {
       return (
