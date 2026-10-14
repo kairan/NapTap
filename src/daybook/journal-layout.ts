@@ -342,12 +342,13 @@ function buildWeek(
   now: Date,
 ): JournalWeekDay[] {
   const week: JournalWeekDay[] = [];
-  // The window ends today while the selected day is inside it, so the strip can always
-  // step forward again; a day older than that ends its own window.
+  // The selected day sits in the middle of the strip, with three days after it, so the
+  // strip can step back and forward. Near today it stops at today instead, which keeps
+  // the strip still while the parent moves between the last few days.
   const today = startOfDay(now);
-  const windowStart = new Date(today);
-  windowStart.setDate(windowStart.getDate() - 6);
-  const end = startOfDay(day) >= windowStart && startOfDay(day) <= today ? today : day;
+  let end = startOfDay(day);
+  end.setDate(end.getDate() + 3);
+  if (end > today) end = today;
   for (let offset = 6; offset >= 0; offset--) {
     const d = new Date(end);
     d.setDate(d.getDate() - offset);

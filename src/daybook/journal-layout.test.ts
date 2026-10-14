@@ -323,9 +323,35 @@ test("week has seven keys ending today while the selected day is inside it; empt
   assert.equal(journal.totals.sleepMs, 3_600_000);
 });
 
-test("a selected day older than the last week ends its own window", () => {
+test("an older selected day sits mid-window, so the strip can step back and forward", () => {
   const journal = dayJournal([], d(2026, 8, 10), d(2026, 8, 29));
-  assert.equal(journal.week[6].key, "2026-09-10");
+  assert.deepEqual(
+    journal.week.map((item) => item.key),
+    [
+      "2026-09-07",
+      "2026-09-08",
+      "2026-09-09",
+      "2026-09-10",
+      "2026-09-11",
+      "2026-09-12",
+      "2026-09-13",
+    ],
+  );
+});
+
+test("the oldest day of the last week can be selected to reach the week before", () => {
+  const now = d(2026, 8, 29);
+  const first = dayJournal([], now, now);
+  assert.equal(first.week[0].key, "2026-09-23");
+  const back = dayJournal([], d(2026, 8, 23), now);
+  assert.equal(back.week[0].key, "2026-09-20");
+  assert.equal(back.week[6].key, "2026-09-26");
+});
+
+test("the strip stops at today for the last few days", () => {
+  const now = d(2026, 8, 29);
+  assert.equal(dayJournal([], d(2026, 8, 26), now).week[6].key, "2026-09-29");
+  assert.equal(dayJournal([], d(2026, 8, 25), now).week[6].key, "2026-09-28");
 });
 
 test("today awake gaps: toNow after last sleep, omitted when short, none during open sleep", () => {
