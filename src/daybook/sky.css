@@ -1525,6 +1525,300 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* Edit page: the Sky form for an entry that already exists (sky-edit-screen.tsx). */
+.sky-edit {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.sky-ed-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px 0;
+}
+
+.sky-ed-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.sky.sky-night .sky-ed-icon-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.sky-ed-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 0 16px 28px;
+  scrollbar-width: none;
+}
+
+.sky-ed-body::-webkit-scrollbar {
+  display: none;
+}
+
+.sky-ed-hero {
+  padding: 4px 0 18px;
+  text-align: center;
+}
+
+.sky-ed-ic {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--c);
+}
+
+.sky-ed-ic.is-running {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 28%, transparent);
+}
+
+.sky-ed-ic .daybook-glyph {
+  background: transparent;
+  color: var(--c);
+}
+
+.sky-ed-ic .daybook-glyph,
+.sky-ed-ic .daybook-glyph svg {
+  width: 28px;
+  height: 28px;
+}
+
+.sky-ed-hero h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.sky-ed-hero p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.sky-ed-big {
+  display: block;
+  margin-top: 12px;
+  font-size: clamp(36px, 12vw, 48px);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-ed-card {
+  padding: 2px 16px;
+}
+
+.sky-ed-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sky-ed-card > .sky-ed-row:first-child {
+  border-top: 0;
+}
+
+.sky-ed-label {
+  flex-shrink: 0;
+  font-size: 13.5px;
+  opacity: 0.75;
+}
+
+.sky-ed-val {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sky-ed-chip {
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  font-variant-numeric: tabular-nums;
+}
+
+.sky.sky-night .sky-ed-chip {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sky-ed-pick {
+  cursor: pointer;
+}
+
+.sky-ed-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sky-ed-pick:focus-within .sky-ed-chip {
+  outline: 2px solid rgba(255, 255, 255, 0.75);
+}
+
+.sky-ed-input,
+.sky-ed-unit,
+.sky-ed-note textarea {
+  min-width: 0;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.sky.sky-night .sky-ed-input,
+.sky.sky-night .sky-ed-unit,
+.sky.sky-night .sky-ed-note textarea {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sky-ed-input,
+.sky-ed-unit {
+  min-height: 40px;
+  padding: 0 12px;
+  font-weight: 600;
+}
+
+.sky-ed-input {
+  flex: 1;
+  text-align: right;
+}
+
+.sky-ed-input::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+
+.sky-ed-amount {
+  flex: none;
+  width: 72px;
+  text-align: center;
+}
+
+.sky-ed-unit option {
+  color: #1c1d4a;
+}
+
+.sky-ed-input:focus-visible,
+.sky-ed-unit:focus-visible,
+.sky-ed-note textarea:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.75);
+}
+
+.sky-ed-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sky-ed-card > .sky-ed-note:first-child {
+  border-top: 0;
+}
+
+.sky-ed-note textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  resize: none;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.sky-ed-note small {
+  text-align: right;
+  font-size: 11.5px;
+  opacity: 0.55;
+}
+
+.sky-ed-stop {
+  align-self: center;
+  margin-bottom: 14px;
+  padding: 0 40px;
+  gap: 10px;
+}
+
+.sky-ed-stop-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.sky-ed-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.sky-ed-choices .sky-btn {
+  height: 48px;
+}
+
+.sky .sky-ed-choices .sky-btn[aria-pressed="true"] {
+  background: #fff;
+  color: #2b1f4d;
+}
+
+.sky.sky-night .sky-ed-choices .sky-btn[aria-pressed="true"] {
+  background: rgba(200, 196, 255, 0.16);
+  color: #e9e7ff;
+}
+
+.sky-ed-problem {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffd2c6;
+}
+
+.sky-ed-save {
+  flex-shrink: 0;
+  width: 100%;
+  margin-top: 18px;
+}
+
+.sky-ed-confirm-acts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sky .daybook-sheet-in,
   .sky .daybook-sheet-out,

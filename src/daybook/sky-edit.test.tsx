@@ -1,0 +1,330 @@
+import { Window } from "happy-dom";
+
+const dom = new Window({ url: "http://localhost/" });
+Object.assign(globalThis, {
+  window: dom.window,
+  document: dom.window.document,
+  HTMLElement: dom.window.HTMLElement,
+  HTMLInputElement: dom.window.HTMLInputElement,
+  HTMLTextAreaElement: dom.window.HTMLTextAreaElement,
+  Node: dom.window.Node,
+  Element: dom.window.Element,
+});
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
+  true;
+
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { act, useEffect, useRef, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { SkyShell } from "@/daybook/sky-shell";
+import { emptyState } from "@/daybook/storage.ts";
+import { DaybookTestProvider, type DaybookApi } from "@/daybook/store.tsx";
+import type { DaybookEntry, DaybookState } from "@/daybook/types.ts";
+
+const nowMs = new Date(2026, 8, 28, 15, 0, 0).getTime();
+
+function at(hour: number, minute = 0): string {
+  return new Date(2026, 8, 28, hour, minute, 0).toISOString();
+}
+
+function ReactiveSky({
+  initial,
+  onStore,
+}: {
+  initial: DaybookState;
+  onStore: (read: () => DaybookState) => void;
+}) {
+  const storeRef = useRef(initial);
+  const [store, setStore] = useState(initial);
+  useEffect(() => {
+    onStore(() => storeRef.current);
+  }, [onStore]);
+  const api: DaybookApi = {
+    now: nowMs,
+    ready: true,
+    recovered: false,
+    saveError: false,
+    showLegacyHint: false,
+    store,
+    commit(recipe) {
+      const next = recipe(storeRef.current);
+      if (next === storeRef.current) return false;
+      storeRef.current = next;
+      setStore(next);
+      return true;
+    },
+    dismissLegacyHint: () => undefined,
+  };
+  return (
+    <DaybookTestProvider value={api}>
+      <SkyShell />
+    </DaybookTestProvider>
+  );
+}
+
+async function openEntry(entries: DaybookEntry[], state: Partial<DaybookState> = {}) {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root: Root = createRoot(container);
+  let getStore: () => DaybookState = () => emptyState();
+  await act(async () => {
+    root.render(
+      <ReactiveSky
+        initial={{ ...emptyState(), ...state, entries }}
+        onStore={(read) => {
+          getStore = read;
+        }}
+      />,
+    );
+  });
+  // The second tab is the day, whatever language its label is in.
+  await click(container.querySelectorAll("nav button")[1] ?? null);
+  await click(container.querySelector(`[data-entry-id="${entries[0].id}"]`));
+  return { container, root, getStore: () => getStore() };
+}
+
+function button(container: ParentNode, text: string): Element | null {
+  return (
+    [...container.querySelectorAll("button")].find(
+      (item) => item.textContent?.trim() === text,
+    ) ?? null
+  );
+}
+
+async function click(target: Element | null) {
+  assert.ok(target);
+  await act(async () => {
+    (target as HTMLElement).click();
+  });
+}
+
+async function type(target: Element | null, value: string) {
+  assert.ok(target);
+  const proto =
+    target instanceof dom.window.HTMLTextAreaElement
+      ? dom.window.HTMLTextAreaElement.prototype
+      : dom.window.HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+  assert.ok(setter);
+  await act(async () => {
+    setter.call(target, value);
+    target.dispatchEvent(new dom.window.Event("input", { bubbles: true }) as unknown as Event);
+  });
+}
+
+function sleep(id: string, endedAt: string | null): DaybookEntry {
+  return { id, kind: "sleep", startedAt: at(10), endedAt, note: "" };
+}
+
+test("tapping an entry opens the Sky edit page, not the classic logger", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11))]);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.equal(container.querySelector(".daybook-logger"), null);
+  assert.equal(container.querySelector('[data-logger-chrome="header"]'), null);
+  assert.equal(button(container, "Linha de tempo"), null);
+  assert.match(container.textContent ?? "", /A dormir/);
+  assert.match(container.textContent ?? "", /1h/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("saving a note writes it to the entry and returns to the day", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await type(container.querySelector("textarea"), "  woke happy  ");
+  await click(button(container, "Guardar"));
+  const saved = getStore().entries[0];
+  assert.equal(saved.note, "woke happy");
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  });
+  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  assert.ok(button(container, "Linha de tempo"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("leaving a changed form asks first, and Descartar keeps the entry as it was", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await type(container.querySelector("textarea"), "changed");
+  await click(container.querySelector('button[aria-label="Voltar"]'));
+  assert.ok(container.querySelector('[data-action="discard-confirm"]'));
+  await click(container.querySelector('[data-action="discard-leave"]'));
+  assert.equal(getStore().entries[0].note, "");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("leaving an untouched form closes it without asking", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11))]);
+  await click(container.querySelector('button[aria-label="Voltar"]'));
+  assert.equal(container.querySelector('[data-action="discard-confirm"]'), null);
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  });
+  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("removing an entry needs a confirm, and Manter keeps it", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await click(container.querySelector('button[aria-label="Remover registo"]'));
+  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
+  await click(container.querySelector('[data-action="delete-keep"]'));
+  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.equal(getStore().entries.length, 1);
+  await click(container.querySelector('button[aria-label="Remover registo"]'));
+  await click(container.querySelector('[data-action="delete-remove"]'));
+  assert.equal(getStore().entries.length, 0);
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  });
+  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("an open sleep shows Parar, which ends it and keeps the page open", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", null)]);
+  await click(button(container, "Parar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "sleep" && stored.endedAt !== null, true);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.equal(button(container, "Parar"), null);
+  assert.ok(container.querySelector("#sleep-end"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("an open breast session shows Terminar, which ends it", async () => {
+  const breast: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(14, 40),
+    endedAt: null,
+    runs: [{ side: "left", startedAt: at(14, 40), endedAt: null }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([breast]);
+  assert.match(container.textContent ?? "", /Amamentação/);
+  await click(button(container, "Terminar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "breast" && stored.endedAt !== null, true);
+  assert.ok(container.querySelector("#breast-pause"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a medicine dose needs a name and an amount before it saves", async () => {
+  const medicine: DaybookEntry = {
+    id: "m1",
+    kind: "medicine",
+    at: at(12),
+    name: "Vitamina D",
+    amount: 2,
+    unit: "drops",
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([medicine]);
+  await type(container.querySelector("#medicine-amount"), "");
+  await click(button(container, "Guardar"));
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /montante/);
+  await type(container.querySelector("#medicine-amount"), "3");
+  assert.equal(container.querySelector('[role="alert"]'), null);
+  await type(container.querySelector("#medicine-name"), "Paracetamol");
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "medicine" && stored.name, "Paracetamol");
+  assert.equal(stored.kind === "medicine" && stored.amount, 3);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a diaper change is switched between wet, dirty and both", async () => {
+  const diaper: DaybookEntry = {
+    id: "d1",
+    kind: "diaper",
+    at: at(12),
+    condition: "wet",
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([diaper]);
+  assert.equal(button(container, "Molhada")?.getAttribute("aria-pressed"), "true");
+  await click(button(container, "Ambas"));
+  assert.equal(button(container, "Ambas")?.getAttribute("aria-pressed"), "true");
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "diaper" && stored.condition, "both");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a health note keeps a title, and a custom entry is edited under its type name", async () => {
+  const health: DaybookEntry = { id: "h1", kind: "health", at: at(9), title: "Febre", note: "" };
+  const first = await openEntry([health]);
+  await type(first.container.querySelector("#health-title"), "Tosse");
+  await click(button(first.container, "Guardar"));
+  const stored = first.getStore().entries[0];
+  assert.equal(stored.kind === "health" && stored.title, "Tosse");
+  await act(async () => {
+    first.root.unmount();
+  });
+
+  const custom: DaybookEntry = {
+    id: "c1",
+    kind: "custom",
+    mode: "instant",
+    typeId: "t1",
+    at: at(8),
+    note: "",
+  };
+  const second = await openEntry([custom], {
+    eventTypes: [{ id: "t1", name: "Biberão", icon: "bottle", timed: false }],
+  });
+  assert.equal(second.container.querySelector("h1")?.textContent, "Biberão");
+  await act(async () => {
+    second.root.unmount();
+  });
+});
+
+test("a timed custom entry stops from its edit page", async () => {
+  const custom: DaybookEntry = {
+    id: "c2",
+    kind: "custom",
+    mode: "timer",
+    typeId: "t2",
+    startedAt: at(14, 30),
+    endedAt: null,
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([custom], {
+    eventTypes: [{ id: "t2", name: "Banho", icon: "bath", timed: true }],
+  });
+  assert.equal(container.querySelector("h1")?.textContent, "Banho");
+  await click(button(container, "Parar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "custom" && stored.mode === "timer" && stored.endedAt !== null, true);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the edit page is labelled in English when the log is English", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11))], { locale: "en" });
+  assert.ok(container.querySelector('button[aria-label="Back"]'));
+  assert.ok(container.querySelector('button[aria-label="Remove entry"]'));
+  assert.ok(button(container, "Save"));
+  await act(async () => {
+    root.unmount();
+  });
+});
