@@ -42,6 +42,49 @@
   letter-spacing: inherit;
 }
 
+.sky :is(a[href], button, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.92);
+  outline-offset: 2px;
+}
+
+.sky.sky-night :is(a[href], button, input, select, textarea):focus-visible {
+  outline-color: rgba(200, 196, 255, 0.95);
+}
+
+.sky-nav button[aria-current="page"]:focus-visible {
+  outline-color: rgba(43, 31, 77, 0.85);
+}
+
+.sky.sky-night .sky-nav button[aria-current="page"]:focus-visible {
+  outline-color: rgba(255, 255, 255, 0.92);
+}
+
+.sky-save-alert {
+  position: relative;
+  z-index: 60;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  color: #4a1208;
+  background: rgba(255, 220, 210, 0.94);
+  border-bottom: 1px solid rgba(180, 60, 40, 0.35);
+}
+
+.sky.sky-night .sky-save-alert {
+  color: #ffd2c6;
+  background: rgba(48, 14, 22, 0.88);
+  border-bottom-color: rgba(255, 160, 140, 0.28);
+}
+
+.sky .sky-account-dev {
+  min-height: 44px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
 .sky .sky-muted {
   color: rgba(255, 255, 255, 0.72);
 }
@@ -86,12 +129,13 @@
 }
 
 .sky.sky-night .sky-glass {
-  background: rgba(255, 255, 255, 0.045);
-  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(8, 10, 36, 0.68);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .sky-home {
   position: relative;
+  isolation: isolate;
   display: flex;
   min-height: 0;
   flex: 1;
@@ -102,9 +146,15 @@
 .sky-stars {
   position: absolute;
   inset: 0 0 48% 0;
+  z-index: 0;
   pointer-events: none;
   opacity: 0.45;
   overflow: hidden;
+}
+
+.sky-home > :not(.sky-stars) {
+  position: relative;
+  z-index: 1;
 }
 
 .sky.sky-day .sky-stars {
@@ -243,7 +293,7 @@
 .sky .sky-ea-custom { fill: #fff; }
 
 .sky .sky-ea-lbl {
-  fill: rgba(255, 255, 255, 0.6);
+  fill: rgba(255, 255, 255, 0.78);
   font-size: 10px;
   font-weight: 600;
   font-family: -apple-system, system-ui, sans-serif;
@@ -284,10 +334,14 @@
 }
 
 .sky-center small {
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   opacity: 0.75;
+}
+
+.sky:not(.sky-night) .sky-center small {
+  opacity: 0.88;
 }
 
 .sky-live-num {
@@ -431,7 +485,7 @@
   top: -8px;
   right: 8px;
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -509,11 +563,15 @@
   scroll-snap-align: start;
   min-width: 56px;
   min-height: 44px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.15;
   text-align: center;
   opacity: 0.92;
   background: none;
+}
+
+.sky:not(.sky-night) .sky-q {
+  opacity: 1;
 }
 
 .sky-q-label {
@@ -558,8 +616,8 @@
 }
 
 .sky.sky-night .sky-q-orb {
-  background: rgba(255, 255, 255, 0.045);
-  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(8, 10, 36, 0.62);
+  border-color: rgba(255, 255, 255, 0.1);
   color: #b9bbe0;
 }
 
@@ -622,6 +680,11 @@
   opacity: 0.65;
 }
 
+.sky:not(.sky-night) .sky-li-grow small {
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.88);
+}
+
 .sky-li-val {
   flex-shrink: 0;
   font-size: 13px;
@@ -643,6 +706,11 @@
   font-size: 13px;
   opacity: 0.75;
   text-align: left;
+}
+
+.sky:not(.sky-night) .sky-more {
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .sky-nav {
@@ -667,11 +735,15 @@
   padding: 0 4px;
   border-radius: 20px;
   background: none;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.15;
   text-align: center;
   opacity: 0.8;
+}
+
+.sky:not(.sky-night) .sky-nav button:not([aria-current="page"]) {
+  opacity: 0.92;
 }
 
 .sky-nav button[aria-current="page"] {
@@ -683,6 +755,11 @@
 .sky.sky-night .sky-nav button[aria-current="page"] {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
+}
+
+.sky.sky-night .sky-nav {
+  background: rgba(8, 10, 36, 0.78);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .sky-theme {
@@ -899,7 +976,7 @@
 
 .sky-b-day small {
   display: block;
-  font-size: 10.5px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -946,6 +1023,10 @@
   color: #1c1d4a;
 }
 
+.sky.sky-night .sky-b-day.is-on small {
+  color: #5a5278;
+}
+
 .sky-sum {
   display: grid;
   grid-template-columns: 1.15fr 1fr 0.8fr;
@@ -981,7 +1062,7 @@
   align-items: center;
   gap: 5px;
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.72);
   white-space: nowrap;
 }
@@ -1083,8 +1164,8 @@
 }
 
 .sky.sky-night .sky-tl {
-  background: rgba(255, 255, 255, 0.045);
-  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(8, 10, 36, 0.68);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .sky-tl::-webkit-scrollbar {
@@ -1101,10 +1182,17 @@
   left: 4px;
   width: 42px;
   text-align: right;
-  font-size: 10.5px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.55);
   transform: translateY(-50%);
   font-variant-numeric: tabular-nums;
+}
+
+.sky:not(.sky-night) .sky-hour {
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow:
+    0 0 1px rgba(12, 28, 66, 0.45),
+    0 1px 2px rgba(12, 28, 66, 0.3);
 }
 
 .sky-rule {
@@ -1179,9 +1267,13 @@
 .sky-sleep span {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 13px;
   opacity: 0.72;
   font-variant-numeric: tabular-nums;
+}
+
+.sky:not(.sky-night) .sky-sleep span {
+  opacity: 0.92;
 }
 
 .sky-sleep.is-edge {
@@ -1203,7 +1295,7 @@
 }
 
 .sky-sleep.is-short b {
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1;
 }
 
@@ -1216,8 +1308,12 @@
   text-align: center;
   border: 1.5px dashed rgba(255, 255, 255, 0.22);
   border-radius: 12px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.65);
+}
+
+.sky:not(.sky-night) .sky-wake {
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .sky-wake b {
@@ -1276,7 +1372,7 @@
   gap: 6px;
   padding: 0 8px 0 6px;
   border-radius: 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   text-align: left;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1286,9 +1382,13 @@
 }
 
 .sky-ev time {
-  font-size: 10.5px;
+  font-size: 13px;
   color: rgba(255, 255, 255, 0.65);
   font-variant-numeric: tabular-nums;
+}
+
+.sky:not(.sky-night) .sky-ev time {
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .sky-ev-ic {
@@ -1357,7 +1457,7 @@
   border-radius: 7px;
   background: #ffb08f;
   color: #4a1d0e;
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

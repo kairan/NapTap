@@ -29,25 +29,37 @@ export function AccountScreen({ showSkyTheme = false }: { showSkyTheme?: boolean
         <Button
           type="button"
           variant="secondary"
+          className="sky-account-dev"
           onClick={loadDevSample}
         >
           {t(locale, "account.devSample")}
         </Button>
       ) : null}
-      <Button
-        type="button"
-        variant={locale === "pt" ? "default" : "outline"}
-        onClick={() => choose("pt")}
-      >
-        {t(locale, "locale.portuguese")}
-      </Button>
-      <Button
-        type="button"
-        variant={locale === "en" ? "default" : "outline"}
-        onClick={() => choose("en")}
-      >
-        {t(locale, "locale.english")}
-      </Button>
+      {(["pt", "en"] as const).map((option) => {
+        const label = t(locale, option === "pt" ? "locale.portuguese" : "locale.english");
+        // The Sky app styles its picks itself; the classic app at / keeps its buttons.
+        return showSkyTheme ? (
+          <button
+            key={option}
+            type="button"
+            className="sky-theme-opt"
+            aria-pressed={locale === option}
+            onClick={() => choose(option)}
+          >
+            {label}
+          </button>
+        ) : (
+          <Button
+            key={option}
+            type="button"
+            variant={locale === option ? "default" : "outline"}
+            aria-pressed={locale === option}
+            onClick={() => choose(option)}
+          >
+            {label}
+          </Button>
+        );
+      })}
       {showSkyTheme ? (
         <fieldset className="sky-theme sky-glass" data-testid="sky-theme">
           <legend>{t(locale, "sky.theme")}</legend>
