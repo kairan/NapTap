@@ -424,6 +424,37 @@ test("after a completed left feed, BreastCreate highlights Direito as primary", 
   });
 });
 
+test("an impossible past sleep stays on the form with the past-time explanation", async () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  let getStore: () => DaybookState = () => emptyState();
+  await act(async () => {
+    root.render(
+      <ReactiveSky
+        initial={emptyState()}
+        onStore={(read) => {
+          getStore = read;
+        }}
+      />,
+    );
+  });
+  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await click(button(container, "Já passou"));
+  const end = container.querySelector("#past-sleep-end");
+  await type(end, "2026-09-28T14:00");
+  await click(button(container, "Guardar"));
+  const alert = container.querySelector('[role="alert"]')?.textContent ?? "";
+  assert.match(alert, /O fim não pode ser antes do início/);
+  assert.doesNotMatch(alert, /Tenta outra vez/);
+  assert.equal((end as HTMLInputElement).value, "2026-09-28T14:00");
+  assert.equal(getStore().entries.length, 0);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("a failed sleep save keeps the note and shows retry copy", async () => {
   const container = document.createElement("div");
   document.body.appendChild(container);

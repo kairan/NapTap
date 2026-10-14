@@ -541,7 +541,18 @@ function SleepCreate({
       setSaveFailed(false);
       return false;
     }
-    const saved = commit((state) => createCompletedSleep(state, startedAt, endedAt, nowDate));
+    // Same state means the times were rejected. A write that does not land is a failed save.
+    let rejected = false;
+    const saved = commit((state) => {
+      const next = createCompletedSleep(state, startedAt, endedAt, nowDate);
+      if (next === state) rejected = true;
+      return next;
+    });
+    if (rejected) {
+      setPastError(true);
+      setSaveFailed(false);
+      return false;
+    }
     if (!saved) {
       setSaveFailed(true);
       setPastError(false);
