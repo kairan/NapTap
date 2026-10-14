@@ -92,7 +92,7 @@ These actions write through the existing commit path and show "Registado · Desf
 - Start the left or right breast; the other side pauses the current side and starts.
 - End a breast session.
 - Diaper: wet, dirty, or both, at now.
-- Repeat the last medicine: same name, amount, and unit, at now. No previous medicine means no entry and the logger opens instead.
+- Repeat the last medicine: the circle opens a panel with the last dose (same name, amount, and unit); **Registar** writes it at now, once. **Outra dose** opens the form. No previous medicine means no panel and the form opens instead.
 
 Health opens the form, because it needs a title. Custom types open their loggers, because they need the type's fields. A secondary tap on a built-in quick action still opens the full form for notes, time, and unusual doses.
 
@@ -137,7 +137,7 @@ The storage key, the save format, entry types, the one-open-sleep and one-open-b
 13. As a parent, I want to start the left or right breast from Início, so that I don't hold a form while holding the baby.
 14. As a parent, I want the next breast side marked próximo, from the last side used, so that I can alternate without remembering.
 15. As a parent, I want to log a wet, dirty, or both diaper from Início, so that a change is quick to record.
-16. As a parent, I want to repeat the last medicine dose from Início, so that a daily vitamin is one action.
+16. As a parent, I want to repeat the last medicine dose from Início, so that a daily vitamin is a tap and a confirmation.
 17. As a parent, I want Desfazer after every one-tap log, so that a mis-tap is reversible.
 18. As a parent, I want the full form from each built-in action, so that I can add a note, change the time, or log an unusual dose.
 19. As a parent, I want health and custom types to open their forms, so that I don't create empty records.
@@ -243,7 +243,7 @@ Unit tests, one file per new module:
 - Next side: no history, left last, right last, a session with both sides.
 - Wake-window hint: the working 5-month band is 1h45–2h15, the working under-1-month band is 30–60 minutes, no birth date, no clock time in the result. Update these cases when the ranges change.
 - Week model: 7 days with gaps, a sleep split at midnight, the average ignoring empty days, today live.
-- Quick-log: a diaper per condition, repeat medicine copies name, amount, and unit, nothing is created when there is no previous medicine, one open session still holds.
+- Quick-log: a diaper per condition, repeat medicine (after the confirm panel) copies name, amount, and unit, writes once, nothing is created when there is no previous medicine, one open session still holds.
 - Appearance: each clock boundary (06:00, 09:00, 17:00, 21:00) picks its sky, and an open sleep changes nothing.
 - Catalog: every new key in pt and en.
 

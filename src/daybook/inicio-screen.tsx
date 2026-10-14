@@ -637,7 +637,7 @@ export function InicioScreen({
               </p>
               <button
                 type="button"
-                className="sky-btn"
+                className="sky-btn sky-btn-pri sky-medicine-confirm"
                 data-testid="sky-medicine-confirm"
                 onClick={logMedicineRepeat}
               >
