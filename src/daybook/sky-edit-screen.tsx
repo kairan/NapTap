@@ -206,6 +206,12 @@ function durationLabel(ms: number, running: boolean, locale: Locale): string {
   return running ? formatLiveDuration(ms) : formatDuration(ms, locale);
 }
 
+// The live label belongs to the side that is going now. The other side keeps its real
+// time: "0 s" before it starts, and the seconds it already finished with.
+function sideDurationLabel(ms: number, active: boolean, locale: Locale): string {
+  return active ? formatLiveDuration(ms) : formatDuration(ms, locale);
+}
+
 function SleepEdit({
   entry,
   locale,
@@ -406,10 +412,14 @@ function BreastEdit({
     >
       <Card>
         <Row label={t(locale, "breast.sideLeft")}>
-          <span className="sky-tabular">{durationLabel(totals.left, running, locale)}</span>
+          <span className="sky-tabular">
+            {sideDurationLabel(totals.left, side === "left", locale)}
+          </span>
         </Row>
         <Row label={t(locale, "breast.sideRight")}>
-          <span className="sky-tabular">{durationLabel(totals.right, running, locale)}</span>
+          <span className="sky-tabular">
+            {sideDurationLabel(totals.right, side === "right", locale)}
+          </span>
         </Row>
         {running ? null : (
           <DurationRow

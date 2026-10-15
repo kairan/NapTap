@@ -92,6 +92,14 @@ function button(container: ParentNode, text: string): Element | null {
   );
 }
 
+function rowValue(container: ParentNode, label: string): string {
+  const row = [...container.querySelectorAll(".sky-ed-row")].find(
+    (item) => item.querySelector(".sky-ed-label")?.textContent === label,
+  );
+  assert.ok(row);
+  return row.querySelector(".sky-ed-val")?.textContent?.trim() ?? "";
+}
+
 async function click(target: Element | null) {
   assert.ok(target);
   await act(async () => {
@@ -573,6 +581,46 @@ test("a form with nothing to remove has no header, only the dock", async () => {
   assert.ok(container.querySelector('.sky-ed-dock button[aria-label="Voltar"]'));
   await act(async () => {
     root.unmount();
+  });
+});
+
+test("a running mamada keeps an unused side at zero and a finished side's seconds", async () => {
+  const atSec = (hour: number, minute: number, second: number) =>
+    new Date(2026, 8, 28, hour, minute, second).toISOString();
+  const finishedAndRunning: DaybookEntry = {
+    id: "b-sides",
+    kind: "breast",
+    startedAt: at(14, 40),
+    endedAt: null,
+    runs: [
+      { side: "left", startedAt: at(14, 40), endedAt: atSec(14, 42, 40) },
+      { side: "right", startedAt: atSec(14, 59, 20), endedAt: null },
+    ],
+    note: "",
+  };
+  const open = await openEntry([finishedAndRunning]);
+  // Left already stopped at 2 min 40 s. Right has been going for 40 s, so the live
+  // label applies only there. The hero is the whole feed, in whole minutes.
+  assert.equal(rowValue(open.container, "Esquerdo"), "2min 40 s");
+  assert.equal(rowValue(open.container, "Direito"), "<1min");
+  assert.equal(open.container.querySelector(".sky-ed-big")?.textContent?.trim(), "3min");
+  await act(async () => {
+    open.root.unmount();
+  });
+
+  const unusedRight: DaybookEntry = {
+    id: "b-zero",
+    kind: "breast",
+    startedAt: at(14, 50),
+    endedAt: null,
+    runs: [{ side: "left", startedAt: at(14, 50), endedAt: null }],
+    note: "",
+  };
+  const idle = await openEntry([unusedRight]);
+  assert.equal(rowValue(idle.container, "Esquerdo"), "10min");
+  assert.equal(rowValue(idle.container, "Direito"), "0 s");
+  await act(async () => {
+    idle.root.unmount();
   });
 });
 
