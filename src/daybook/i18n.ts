@@ -39,6 +39,10 @@ export type MessageKey =
   | "age.label"
   | "age.weekAbbrev"
   | "age.setBirthDate"
+  | "baby.name"
+  | "baby.birthDate"
+  | "baby.close"
+  | "baby.futureDate"
   | "sleep.title"
   | "sleep.start"
   | "sleep.end"
@@ -202,6 +206,10 @@ const PT: Record<MessageKey, string> = {
   "age.label": "Idade",
   "age.weekAbbrev": "Sem.",
   "age.setBirthDate": "Definir nascimento",
+  "baby.name": "Nome",
+  "baby.birthDate": "Data de nascimento",
+  "baby.close": "Fechar",
+  "baby.futureDate": "A data não pode ser no futuro, por isso não foi alterada.",
   "sleep.title": "A dormir",
   "sleep.start": "Início",
   "sleep.end": "Fim",
@@ -366,6 +374,10 @@ const EN: Record<MessageKey, string> = {
   "age.label": "Age",
   "age.weekAbbrev": "Wk.",
   "age.setBirthDate": "Set birth date",
+  "baby.name": "Name",
+  "baby.birthDate": "Birth date",
+  "baby.close": "Close",
+  "baby.futureDate": "The date can't be in the future, so it wasn't changed.",
   "sleep.title": "Sleep",
   "sleep.start": "Start",
   "sleep.end": "End",
