@@ -6,7 +6,7 @@ import type { Locale } from "./types.ts";
 export type DiaView = "day" | "week" | "stats";
 
 const VIEWS: { view: DiaView; label: MessageKey }[] = [
-  { view: "day", label: "day.strip" },
+  { view: "day", label: "dia.view.day" },
   { view: "week", label: "dia.view.week" },
   { view: "stats", label: "nav.statistics" },
 ];

@@ -92,11 +92,26 @@ function button(container: ParentNode, text: string): Element | null {
   );
 }
 
+function rowValue(container: ParentNode, label: string): string {
+  const row = [...container.querySelectorAll(".sky-ed-row")].find(
+    (item) => item.querySelector(".sky-ed-label")?.textContent === label,
+  );
+  assert.ok(row);
+  return row.querySelector(".sky-ed-val")?.textContent?.trim() ?? "";
+}
+
 async function click(target: Element | null) {
   assert.ok(target);
   await act(async () => {
     (target as HTMLElement).click();
   });
+}
+
+// Início keeps Sono and Mamada as its two big buttons; the full form is in Registar on Dia.
+async function openForm(container: ParentNode, kind: "sleep" | "breast") {
+  await click(container.querySelectorAll("nav button")[1] ?? null);
+  await click(container.querySelector("button.sky-fab"));
+  await click(container.querySelector(`[data-action="open-form-${kind}"]`));
 }
 
 async function type(target: Element | null, value: string) {
@@ -373,7 +388,7 @@ test("new sleep and breast open the Sky form, not the classic logger", async () 
       />,
     );
   });
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
   assert.equal(container.querySelector(".daybook-logger"), null);
   assert.equal(container.querySelector("nav"), null);
@@ -386,7 +401,7 @@ test("new sleep and breast open the Sky form, not the classic logger", async () 
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
-  await click(container.querySelector('[data-action="open-form-breast"]'));
+  await openForm(container, "breast");
   assert.ok(button(container, "Esquerdo"));
   assert.equal(container.querySelector(".daybook-logger"), null);
   await click(button(container, "Esquerdo"));
@@ -414,7 +429,7 @@ test("after a completed left feed, BreastCreate highlights Direito as primary", 
       <ReactiveSky initial={{ ...emptyState(), entries: [breast] }} onStore={() => undefined} />,
     );
   });
-  await click(container.querySelector('[data-action="open-form-breast"]'));
+  await openForm(container, "breast");
   const leftBtn = button(container, "Esquerdo");
   const rightBtn = button(container, "Direito");
   assert.ok(leftBtn && rightBtn);
@@ -440,7 +455,7 @@ test("an impossible past sleep stays on the form with the past-time explanation"
       />,
     );
   });
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   await click(button(container, "Já passou"));
   const end = container.querySelector("#past-sleep-end");
   await type(end, "2026-09-28T14:00");
@@ -560,12 +575,52 @@ test("a form with nothing to remove has no header, only the dock", async () => {
   await act(async () => {
     root.render(<ReactiveSky initial={emptyState()} onStore={() => undefined} />);
   });
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
   assert.equal(container.querySelector(".sky-ed-top"), null);
   assert.ok(container.querySelector('.sky-ed-dock button[aria-label="Voltar"]'));
   await act(async () => {
     root.unmount();
+  });
+});
+
+test("a running mamada keeps an unused side at zero and a finished side's seconds", async () => {
+  const atSec = (hour: number, minute: number, second: number) =>
+    new Date(2026, 8, 28, hour, minute, second).toISOString();
+  const finishedAndRunning: DaybookEntry = {
+    id: "b-sides",
+    kind: "breast",
+    startedAt: at(14, 40),
+    endedAt: null,
+    runs: [
+      { side: "left", startedAt: at(14, 40), endedAt: atSec(14, 42, 40) },
+      { side: "right", startedAt: atSec(14, 59, 20), endedAt: null },
+    ],
+    note: "",
+  };
+  const open = await openEntry([finishedAndRunning]);
+  // Left already stopped at 2 min 40 s. Right has been going for 40 s, so the live
+  // label applies only there. The hero is the whole feed, in whole minutes.
+  assert.equal(rowValue(open.container, "Esquerdo"), "2min 40 s");
+  assert.equal(rowValue(open.container, "Direito"), "<1min");
+  assert.equal(open.container.querySelector(".sky-ed-big")?.textContent?.trim(), "3min");
+  await act(async () => {
+    open.root.unmount();
+  });
+
+  const unusedRight: DaybookEntry = {
+    id: "b-zero",
+    kind: "breast",
+    startedAt: at(14, 50),
+    endedAt: null,
+    runs: [{ side: "left", startedAt: at(14, 50), endedAt: null }],
+    note: "",
+  };
+  const idle = await openEntry([unusedRight]);
+  assert.equal(rowValue(idle.container, "Esquerdo"), "10min");
+  assert.equal(rowValue(idle.container, "Direito"), "0 s");
+  await act(async () => {
+    idle.root.unmount();
   });
 });
 

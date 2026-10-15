@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Plus, Sun } from "lucide-react";
 import { startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
@@ -20,7 +20,6 @@ import {
   ageParts,
   formatAgo,
   formatClock,
-  formatDuration,
   formatLiveDuration,
   formatSummaryDuration,
 } from "./time.ts";
@@ -81,12 +80,6 @@ function stateKicker(state: NowState, locale: Locale): string {
   return stateHeading(state, locale);
 }
 
-function statusAriaLabel(state: NowState, locale: Locale): string {
-  const word = stateHeading(state, locale);
-  if (state.kind === "neutral") return word;
-  return `${word}, ${formatDuration(state.elapsedMs, locale)}`;
-}
-
 function ageMonthsPhrase(birthDate: string, now: Date, locale: Locale): string {
   const parts = ageParts(birthDate, now);
   if (!parts) return "";
@@ -140,11 +133,10 @@ function recentValueLabel(
   entry: DaybookEntry | undefined,
   rowValue: string,
   now: Date,
-  locale: Locale,
 ): string {
   if (!entry) return rowValue;
   if (entry.kind === "sleep" && entry.endedAt === null) {
-    return formatDuration(now.getTime() - Date.parse(entry.startedAt), locale);
+    return formatLiveDuration(now.getTime() - Date.parse(entry.startedAt));
   }
   if (entry.kind === "breast" && entry.endedAt === null) {
     const side = activeSide(entry);
@@ -198,8 +190,8 @@ function useSideScroll(itemCount: number) {
   return ref;
 }
 
-function LiveDuration({ ms, locale }: { ms: number; locale: Locale }) {
-  const parts = formatLiveDuration(ms, locale).split(/(\d+)/);
+function LiveDuration({ ms }: { ms: number }) {
+  const parts = formatLiveDuration(ms).split(/(\d+)/);
   return (
     <b className="sky-live-num">
       {parts.map((part, index) =>
@@ -323,7 +315,7 @@ export function InicioScreen({
         glyph: <ActivityGlyph kind="sleep" size="row" />,
         value: carriedOver
           ? formatSummaryDuration(clippedMs)
-          : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
+          : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate),
       });
     }
     for (const row of journal.eventRows) {
@@ -343,7 +335,7 @@ export function InicioScreen({
                 return <ActivityGlyph kind="custom" icon={icon} size="row" />;
               })()
             : <ActivityGlyph kind={kind as ActivityKind} size="row" />,
-        value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
+        value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate),
       });
     }
     items.sort((a, b) => b.minute - a.minute);
@@ -397,11 +389,13 @@ export function InicioScreen({
             <SunPath journal={journal} />
             {journal.now ? <span className="sky-sun" style={sunAnchor(journal.now.minute)} /> : null}
           </div>
-          <div className="sky-center" role="status" aria-label={statusAriaLabel(state, locale)}>
-            <small>{stateKicker(state, locale)}</small>
+          <div className="sky-center">
+            {/* Only the state is live: it speaks when a sleep or feed starts or stops, and the
+                minutes below it change without a word. */}
+            <small role="status">{stateKicker(state, locale)}</small>
             {state.kind !== "neutral" ? (
               <>
-                <LiveDuration ms={state.elapsedMs} locale={locale} />
+                <LiveDuration ms={state.elapsedMs} />
                 <span>
                   {t(locale, "state.since")} {formatClock(new Date(state.since))}
                 </span>
@@ -411,7 +405,7 @@ export function InicioScreen({
               <span>
                 {t(locale, "state.lastFeed").replace(
                   "{time}",
-                  formatDuration(state.sinceLastFeedMs, locale),
+                  formatLiveDuration(state.sinceLastFeedMs),
                 )}
               </span>
             ) : null}
@@ -532,32 +526,6 @@ export function InicioScreen({
           <div className="sky-quick" ref={quickRow}>
             <button
               type="button"
-              className="sky-q sky-q-form sky-k-sleep"
-              data-action="open-form-sleep"
-              aria-haspopup="dialog"
-              aria-label={t(locale, "orb.sleep")}
-              onClick={() => onOpenLogger({ kind: "sleep", editId: null })}
-            >
-              <span className="sky-q-orb">
-                <ActivityGlyph kind="sleep" size="row" />
-              </span>
-              <span className="sky-q-label">{t(locale, "orb.sleep")}</span>
-            </button>
-            <button
-              type="button"
-              className="sky-q sky-q-form sky-k-breast"
-              data-action="open-form-breast"
-              aria-haspopup="dialog"
-              aria-label={t(locale, "orb.breast")}
-              onClick={() => onOpenLogger({ kind: "breast", editId: null })}
-            >
-              <span className="sky-q-orb">
-                <ActivityGlyph kind="breast" size="row" />
-              </span>
-              <span className="sky-q-label">{t(locale, "orb.breast")}</span>
-            </button>
-            <button
-              type="button"
               className="sky-q sky-k-diaper"
               data-testid="sky-orb-diaper"
               aria-expanded={diaperOpen}
@@ -612,14 +580,14 @@ export function InicioScreen({
             ))}
             <button
               type="button"
-              className="sky-q sky-q-form sky-k-custom"
+              className="sky-q sky-q-form sky-q-new sky-k-custom"
               aria-haspopup="dialog"
               onClick={() => onOpenLogger({ kind: "new-type" })}
             >
               <span className="sky-q-orb">
-                <ActivityGlyph kind="custom" icon="star" size="row" />
+                <Plus aria-hidden="true" size={21} strokeWidth={2} />
               </span>
-              <span className="sky-q-label">{t(locale, "eventType.add")}</span>
+              <span className="sky-q-label">{t(locale, "sky.newType")}</span>
             </button>
           </div>
 

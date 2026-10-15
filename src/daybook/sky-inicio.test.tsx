@@ -112,6 +112,21 @@ async function openInicio(container: ParentNode): Promise<void> {
   });
 }
 
+async function click(target: Element | null) {
+  assert.ok(target);
+  await act(async () => {
+    (target as HTMLElement).click();
+  });
+}
+
+function byNavText(container: ParentNode, text: string): Element | null {
+  return (
+    [...container.querySelectorAll("nav button")].find(
+      (button) => button.textContent?.trim() === text,
+    ) ?? null
+  );
+}
+
 function mainEl(container: ParentNode): HTMLElement {
   const main = container.querySelector("main[data-app=sky]");
   assert.ok(main);
@@ -131,8 +146,11 @@ test("awake after completed sleep shows live state, typical hint, and Sono start
   await openInicio(container);
   const status = container.querySelector('[role="status"]');
   assert.ok(status);
-  assert.match(status.getAttribute("aria-label") ?? "", /Acordado/);
-  assert.match(status.textContent ?? "", /\d/);
+  assert.match(status.textContent ?? "", /acordado há/);
+  assert.equal(status.getAttribute("aria-label"), null);
+  // The minutes sit beside the live region, not in it, so they change without a word.
+  assert.doesNotMatch(status.textContent ?? "", /\d/);
+  assert.match(container.querySelector(".sky-center")?.textContent ?? "", /\d/);
   const hint = container.querySelector('[data-testid="sky-hint"]');
   assert.ok(hint);
   const hintText = hint.textContent ?? "";
@@ -152,12 +170,6 @@ test("awake after completed sleep shows live state, typical hint, and Sono start
   assert.equal(getStore().entries.length, countBefore + 1);
   assert.ok(container.querySelector('[data-testid="sky-undo"]'));
   assert.match(status.textContent ?? "", /A dormir/);
-  const sleepForm = container.querySelector('[data-action="open-form-sleep"]');
-  assert.ok(sleepForm);
-  await act(async () => {
-    (sleepForm as HTMLElement).click();
-  });
-  assert.equal(getStore().entries.length, countBefore + 1);
   await act(async () => {
     root.unmount();
   });
@@ -317,17 +329,15 @@ test("Fralda orb toggles diaper panel; Molhada logs and closes panel", async () 
 test("orb names match the visible labels, and form orbs open a dialog", async () => {
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
-  const sleepOrb = container.querySelector('[data-action="open-form-sleep"]');
-  assert.ok(sleepOrb);
-  assert.match(sleepOrb.textContent ?? "", /Sono/);
-  assert.equal(sleepOrb.getAttribute("aria-label"), t("pt", "orb.sleep"));
-  assert.equal(sleepOrb.getAttribute("aria-haspopup"), "dialog");
-  assert.match(sleepOrb.className, /sky-q-form/);
-  const breastOrb = container.querySelector('[data-action="open-form-breast"]');
-  assert.ok(breastOrb);
-  assert.match(breastOrb.textContent ?? "", /Mamada/);
-  assert.equal(breastOrb.getAttribute("aria-label"), t("pt", "orb.breast"));
-  assert.equal(breastOrb.getAttribute("aria-haspopup"), "dialog");
+  // Sono and Mamada are the two big buttons; they are not repeated as orbs.
+  assert.equal(container.querySelector('[data-action="open-form-sleep"]'), null);
+  assert.equal(container.querySelector('[data-action="open-form-breast"]'), null);
+  assert.deepEqual(
+    [...container.querySelectorAll(".sky-quick .sky-q-label")].map((label) =>
+      label.textContent?.trim(),
+    ),
+    ["Fralda", "Remédio", "Saúde", "Novo tipo"],
+  );
   const diaperOrb = container.querySelector('[data-testid="sky-orb-diaper"]');
   assert.ok(diaperOrb);
   assert.match(diaperOrb.textContent ?? "", /Fralda/);
@@ -382,6 +392,62 @@ test("Conta on /sky picks a sky theme that pins the background and is saved", as
   assert.equal(getStore().skyTheme, "night");
   assert.match(mainEl(container).className, /sky-night/);
   assert.equal(options[4].getAttribute("aria-pressed"), "true");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the sky hint describes the chosen sky: it changes with the hour only on auto", async () => {
+  const { container, root } = await renderSky(emptyState());
+  await click(byNavText(container, "Conta"));
+  const picker = container.querySelector('[data-testid="sky-theme"]');
+  assert.ok(picker);
+  const hint = () => picker.querySelector(".sky-muted")?.textContent;
+  assert.equal(hint(), t("pt", "sky.theme.autoHint"));
+  await click([...picker.querySelectorAll("button")][4]);
+  assert.equal(hint(), t("pt", "sky.theme.pinnedHint"));
+  assert.notEqual(t("pt", "sky.theme.pinnedHint"), t("pt", "sky.theme.autoHint"));
+  assert.notEqual(t("en", "sky.theme.pinnedHint"), t("en", "sky.theme.autoHint"));
+  await click([...picker.querySelectorAll("button")][0]);
+  assert.equal(hint(), t("pt", "sky.theme.autoHint"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a running sleep shows whole minutes only, in the hero and in the recent list", async () => {
+  const cases: [Date, string][] = [
+    [new Date(2026, 8, 28, 11, 47, 53), "12min"],
+    [new Date(2026, 8, 28, 10, 48, 0), "1h 12min"],
+    [new Date(2026, 8, 28, 11, 59, 30), "<1min"],
+  ];
+  for (const [start, expected] of cases) {
+    const { container, root } = await renderSky({
+      ...emptyState(),
+      entries: [sleepEntry("sleep-open", start, null)],
+    });
+    await openInicio(container);
+    assert.equal(container.querySelector(".sky-live-num")?.textContent, expected);
+    assert.equal(container.querySelector(".sky-li-val")?.textContent, expected);
+    assert.doesNotMatch(container.querySelector(".sky-center")?.textContent ?? "", /\d\s?sec?\b/);
+    await act(async () => {
+      root.unmount();
+    });
+  }
+});
+
+test("the live region carries the state only, so a running timer does not announce itself", async () => {
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    entries: [sleepEntry("sleep-open", new Date(2026, 8, 28, 11, 47, 53), null)],
+  });
+  await openInicio(container);
+  const regions = container.querySelectorAll('[role="status"]');
+  assert.equal(regions.length, 1);
+  assert.equal(regions[0].textContent, "A dormir");
+  assert.equal(container.querySelector(".sky-center [aria-live]"), null);
+  assert.ok(container.querySelector(".sky-live-num"));
+  assert.equal(regions[0].contains(container.querySelector(".sky-live-num")), false);
   await act(async () => {
     root.unmount();
   });

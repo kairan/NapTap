@@ -155,7 +155,7 @@ async function waitForClose() {
   });
 }
 
-async function openNovo(container: ParentNode, label = "Novo") {
+async function openNovo(container: ParentNode, label = "Novo tipo") {
   await click(byText(container, label));
   assertSkyPage(container);
 }
@@ -188,7 +188,7 @@ test("Novo from the Dia + sheet opens the same Sky page", async () => {
   const { container, unmount } = await renderSky();
   await click(container.querySelectorAll("nav button")[1] ?? null);
   await click(container.querySelector("button.sky-fab"));
-  await click(byText(container, "Novo"));
+  await click(byText(container, "Novo tipo"));
   assertSkyPage(container);
   assert.ok(nameInput(container));
   await unmount();
@@ -338,7 +338,7 @@ test("a listed type is removed after a confirm, and Manter keeps it", async () =
 
 test("the page is complete in English", async () => {
   const { container, getStore, unmount } = await renderSky({ locale: "en", eventTypes: [bath] });
-  await openNovo(container, "New");
+  await openNovo(container, "New type");
   const text = container.textContent ?? "";
   assert.match(text, /New event type/);
   assert.match(text, /Name/);

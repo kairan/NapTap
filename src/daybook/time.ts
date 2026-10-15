@@ -70,23 +70,21 @@ export function formatSummaryDuration(ms: number): string {
   return `${minutes}min`;
 }
 
-// The big live timer: "9min 05 s", "5 s" (English "9min 05 sec", "5 sec"), and "6h 17min"
-// once hours show (seconds drop out, so the number stays short). Seconds are zero-padded
-// once minutes lead. One seconds unit per locale, shared by the live clock and every other
-// duration, here and on / (the classic app).
+// One seconds unit per locale, shared by every duration that still shows seconds.
 function secondsUnit(locale: Locale): string {
   return locale === "pt" ? "s" : "sec";
 }
 
-export function formatLiveDuration(ms: number, locale: Locale): string {
-  const totalSeconds = Math.floor(Math.max(0, ms) / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const unit = secondsUnit(locale);
+// A running timer on the Sky screens: whole minutes only ("12min", "1h 12min"), and "<1min"
+// before the first minute is up. It changes once a minute, so a sleeping parent is not
+// watching, or hearing, seconds go by. Stored times keep their seconds; only the label rounds.
+export function formatLiveDuration(ms: number): string {
+  const totalMinutes = Math.floor(Math.max(0, ms) / 60_000);
+  if (totalMinutes < 1) return "<1min";
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
   if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}min` : `${hours}h`;
-  if (minutes > 0) return `${minutes}min ${String(seconds).padStart(2, "0")} ${unit}`;
-  return `${seconds} ${unit}`;
+  return `${minutes}min`;
 }
 
 export function formatDuration(ms: number, locale: Locale): string {
