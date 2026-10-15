@@ -18,8 +18,15 @@ import type { ActivityKind, EventIcon, Locale } from "./types.ts";
 import { ageLineLong, dateLine, parseDayKey } from "./view.ts";
 
 const HOUR_PX = 44;
-// Below this a gap block cannot hold the label above the duration; they share one line.
+// Below this a gap block cannot hold the label above the duration on two lines.
 const AWAKE_TWO_LINES_PX = 38;
+
+function awakeGapIsShort(height: number, gapMs: number): boolean {
+  if (height >= AWAKE_TWO_LINES_PX) return false;
+  const totalMinutes = Math.floor(gapMs / 60_000);
+  // One-line nowrap fits "47min" but not "acordado há" + "1h 1min" in 112px.
+  return totalMinutes < 60;
+}
 // .sky-canvas margin-top. The scroller already ends above the tab bar, so the
 // scroll inset is 0; this margin is part of the now line's offset.
 const CANVAS_TOP = 14;
@@ -350,7 +357,7 @@ export function DiaScreen({
             const height = Math.max(18, y(gap.endMinute) - top - 4);
             const classes = ["sky-wake"];
             if (gap.toNow) classes.push("is-live");
-            if (height < AWAKE_TWO_LINES_PX) classes.push("is-short");
+            if (awakeGapIsShort(height, gapMs)) classes.push("is-short");
             return (
               <div
                 key={`gap-${index}`}
