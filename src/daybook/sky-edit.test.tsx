@@ -409,6 +409,22 @@ test("a running sleep lets the pause be set, and keeps running when saved", asyn
   });
 });
 
+test("a pause of an hour and some seconds keeps its seconds on the closed chip", async () => {
+  const entry: DaybookEntry = {
+    id: "s1",
+    kind: "sleep",
+    startedAt: at(8),
+    endedAt: at(11),
+    pausedMs: 3_620_000,
+    note: "",
+  };
+  const { container, root } = await openEntry([entry]);
+  assert.equal(rowChip(container, "Pausa"), "1h 0min 20 s");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 function wheelItems(container: ParentNode, wheelId: string): number {
   return container.querySelectorAll(`#${wheelId} [data-value]`).length;
 }

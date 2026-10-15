@@ -593,6 +593,33 @@ test("a night that began yesterday keeps its real start and shows only today's s
   });
 });
 
+test("an overnight row leaves its share of the pause out and counts seconds while it runs", async () => {
+  // Asleep since 22:00 yesterday, paused for an hour; the clock is 12:00. Today holds 12 of
+  // the 14 hours, so today takes 12/14 of the hour off.
+  const open: DaybookEntry = {
+    ...(sleepEntry("night", new Date(2026, 8, 27, 22, 0, 0), null) as Extract<
+      DaybookEntry,
+      { kind: "sleep" }
+    >),
+    pausedMs: 3_600_000,
+  };
+  const { container, root } = await renderSky({ ...emptyState(), entries: [open] });
+  await openInicio(container);
+  const value = container.querySelector(".sky-li-val")?.textContent ?? "";
+  assert.equal(value, "11h 8min");
+  await act(async () => {
+    root.unmount();
+  });
+  // A night that began half a minute before midnight holds exactly today's 12 hours.
+  const shortNight = sleepEntry("short", new Date(2026, 8, 27, 23, 59, 30), null);
+  const again = await renderSky({ ...emptyState(), entries: [shortNight] });
+  await openInicio(again.container);
+  assert.match(again.container.querySelector(".sky-li-val")?.textContent ?? "", /^12h$/);
+  await act(async () => {
+    again.root.unmount();
+  });
+});
+
 test("a recent medicine row names the drug, not the generic title", async () => {
   const entries: DaybookEntry[] = [
     {

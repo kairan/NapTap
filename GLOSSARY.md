@@ -63,7 +63,7 @@ The baby-care log at `/` on NapTap: one phone, no account, Portuguese or English
 | **Breastfeeding session** | One breast timer entry from first side start through completion (one or more side runs). |
 | **Side run** | One continuous left or right stint inside a session. |
 | **Pause** | Gap between side runs; not in session duration; editable on breast logger when no side runs. |
-| **Sleep pause** | The time a stopped sleep stood stopped before **Retomar** reopened it (the Sky edit page, on sleep, mamada and timed custom entries). On a sleep it is stored as `pausedMs`, shown and editable as **Pausa** on a finished sleep, and left out of its duration and the day's sleep total; the bar still spans start to end. On a mamada it is the gap between side runs. |
+| **Sleep pause** | The time a stopped sleep stood stopped before **Retomar** reopened it (the Sky edit page). Stored as `pausedMs`, shown and editable as **Pausa** on a sleep (also while it runs, never longer than the sleep), and left out of its duration and the day's sleep total; the bar still spans start to end. Across midnight each day takes a share of it in proportion to the time the sleep spent on that day, since a pause has no place of its own. On a mamada the pause is the gap between side runs, kept the same way after **Retomar**. A timed custom entry reopened with **Retomar** has no pause; the time it stood stopped stays in its length. |
 | **Side** | Left or right (E/D in Portuguese, L/R in English). |
 
 ## Medicine, diaper, and health

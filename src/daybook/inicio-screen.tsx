@@ -6,7 +6,7 @@ import { Moon, Plus, Sun } from "lucide-react";
 import { startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
-import { dayJournal } from "./journal-layout.ts";
+import { dayJournal, sleepShareMs } from "./journal-layout.ts";
 import type { JournalEventKind } from "./journal-layout.ts";
 import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
 import { sideLetter, t } from "./i18n.ts";
@@ -343,7 +343,9 @@ export function InicioScreen({
       // keeps its real start and, like Dia, counts only the part that falls today.
       const carriedOver =
         entry?.kind === "sleep" && Date.parse(entry.startedAt) < today.getTime();
-      const clippedMs = (block.endMinute - block.startMinute) * 60_000;
+      // The slice leaves out today's share of the pause, and a running one counts seconds.
+      const shareMs =
+        carriedOver && entry?.kind === "sleep" ? sleepShareMs(entry, today, nowDate) : 0;
       items.push({
         id: block.id,
         minute: block.startMinute,
@@ -360,7 +362,9 @@ export function InicioScreen({
         kind: "sleep",
         glyph: <ActivityGlyph kind="sleep" size="row" />,
         value: carriedOver
-          ? formatSummaryDuration(clippedMs)
+          ? block.open
+            ? formatDuration(shareMs, locale)
+            : formatSummaryDuration(shareMs)
           : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
         stop:
           block.id === runningSleepId

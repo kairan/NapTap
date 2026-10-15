@@ -8,11 +8,21 @@ import {
   formatClockAtMinute,
   formatColumnDuration,
   formatDuration,
+  formatExactDuration,
   formatLiveDuration,
   fromDurationInput,
   toDurationInput,
   weekOfLife,
 } from "./time.ts";
+
+test("formatExactDuration keeps the seconds an hour or more in", () => {
+  assert.equal(formatExactDuration(3_620_000, "pt"), "1h 0min 20 s");
+  assert.equal(formatExactDuration(3_665_000, "en"), "1h 1min 5 sec");
+  assert.equal(formatExactDuration(3_600_000, "pt"), "1h");
+  assert.equal(formatExactDuration(3_900_000, "pt"), "1h 5min");
+  assert.equal(formatExactDuration(125_000, "pt"), "2min 5 s");
+  assert.equal(formatExactDuration(0, "pt"), "0 s");
+});
 
 const birthDate = "2026-04-22";
 const today = new Date(2026, 8, 28, 12, 0);

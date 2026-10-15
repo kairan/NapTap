@@ -105,6 +105,15 @@ function clipSleepBlock(
   };
 }
 
+/** How much of a sleep the given day holds, less that day's share of its pause. */
+export function sleepShareMs(
+  entry: Extract<DaybookEntry, { kind: "sleep" }>,
+  day: Date,
+  now: Date,
+): number {
+  return clipSleepBlock(entry, day, now)?.durationMs ?? 0;
+}
+
 function sleepMsForDay(entries: readonly DaybookEntry[], day: Date, now: Date): number {
   let total = 0;
   for (const entry of entries) {

@@ -10,7 +10,7 @@ import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
 import {
   formatClock,
   formatDayStamp,
-  formatDuration,
+  formatExactDuration,
   secondsUnit,
 } from "./time.ts";
 import type { Locale } from "./types.ts";
@@ -422,7 +422,7 @@ export function DurationRow({
             aria-controls={`${id}-drum`}
             onClick={toggle}
           >
-            <span className="sky-ed-shown">{formatDuration(valueMs, locale)}</span>
+            <span className="sky-ed-shown">{formatExactDuration(valueMs, locale)}</span>
           </button>
         </span>
       </div>
