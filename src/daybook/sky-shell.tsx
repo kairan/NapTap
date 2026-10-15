@@ -237,7 +237,7 @@ export function SkyShell() {
       className={`daybook sky relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-1 flex-col sky-${sky}`}
     >
       {recovered ? (
-        <p className="sky-muted px-4 pt-3 text-center text-xs">
+        <p className="sky-muted px-4 pt-3 text-center text-sm">
           {t(locale, "notice.recovered")}
         </p>
       ) : null}
@@ -248,7 +248,7 @@ export function SkyShell() {
       ) : null}
       {showLegacyHint ? (
         <div
-          className="border-b border-white/10 bg-black/20 px-4 py-3 text-center text-xs sky-muted"
+          className="border-b border-white/10 bg-black/20 px-4 py-3 text-center text-sm sky-muted"
           role="status"
         >
           <p>{t(locale, "notice.legacyHint")}</p>
@@ -312,7 +312,7 @@ export function SkyShell() {
       )}
 
       {logger ? null : (
-        <nav className="sky-nav">
+        <nav className="sky-nav" aria-label={t(locale, "nav.label")}>
           <button
             type="button"
             aria-current={tab === "inicio" ? "page" : undefined}

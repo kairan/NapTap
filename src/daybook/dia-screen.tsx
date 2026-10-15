@@ -26,6 +26,8 @@ function awakeGapIsShort(height: number, gapMs: number): boolean {
   // One-line nowrap fits "47min" but not "acordado há" + "1h 1min" in 112px.
   return totalMinutes < 60;
 }
+// A sleep block this tall holds its name, its duration and its times on three lines.
+const SLEEP_THREE_LINES_PX = 66;
 // .sky-canvas margin-top. The scroller already ends above the tab bar, so the
 // scroll inset is 0; this margin is part of the now line's offset.
 const CANVAS_TOP = 14;
@@ -173,14 +175,17 @@ export function DiaScreen({
     return block.label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night");
   }
 
+  // The block draws as little as its height allows; this name always carries all of it.
   function sleepAriaName(block: (typeof journal.sleepBlocks)[number]): string {
     const label = sleepBlockLabel(block);
     const start = new Date(dayStart.getTime() + block.startMinute * 60_000);
+    const spanMs = (block.endMinute - block.startMinute) * 60_000;
+    const span = spanMs > 0 ? `, ${formatSummaryDuration(spanMs)}` : "";
     if (block.open) {
-      return `${label}, ${formatClock(start)}, ${t(locale, "timer.inProgress")}`;
+      return `${label}, ${formatClock(start)}, ${t(locale, "timer.inProgress")}${span}`;
     }
     const end = new Date(dayStart.getTime() + block.endMinute * 60_000);
-    return `${label}, ${formatClock(start)} – ${formatClock(end)}`;
+    return `${label}, ${formatClock(start)} – ${formatClock(end)}${span}`;
   }
 
   function openKind(kind: ActivityKind) {
@@ -373,6 +378,9 @@ export function DiaScreen({
             const end = new Date(dayStart.getTime() + block.endMinute * 60_000);
             const spanMs = (block.endMinute - block.startMinute) * 60_000;
             const short = height < 40;
+            // Name and duration take a line each; the times need a third, so they only show
+            // where the block has the room. They stay in the accessible name either way.
+            const roomy = height >= SLEEP_THREE_LINES_PX;
             return (
               <button
                 key={block.id}
@@ -392,12 +400,15 @@ export function DiaScreen({
                 onClick={() => onEdit(block.id)}
               >
                 <b>
-                  {sleepBlockLabel(block)}
-                  {spanMs > 0 ? ` · ${formatSummaryDuration(spanMs)}` : ""}
+                  <span className="sky-sleep-name">{sleepBlockLabel(block)}</span>
+                  {short && spanMs > 0 ? <span aria-hidden="true">·</span> : null}
+                  {spanMs > 0 ? (
+                    <span className="sky-sleep-dur">{formatSummaryDuration(spanMs)}</span>
+                  ) : null}
                 </b>
-                {block.open ? (
+                {!roomy ? null : block.open ? (
                   <span>{t(locale, "timer.inProgress")}</span>
-                ) : short ? null : (
+                ) : (
                   <span>
                     {formatClock(start)} – {formatClock(end)}
                   </span>

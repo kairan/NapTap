@@ -102,19 +102,55 @@ function hintText(
     .replace("{max}", max);
 }
 
-// Where time awake sits against the typical band. Decorative: the sentence beside it
-// carries the numbers, and it never names a clock time or counts down.
-function WakeGauge({ hint }: { hint: Extract<WakeWindowHint, { kind: "hint" }> }) {
+// Where time awake sits against the typical band. The sentence beside it names the age and the
+// range; the gauge says the same in a picture, and its label names the band. It never names a
+// clock time or counts down.
+const GAUGE_KEY = {
+  before: "hint.gaugeBefore",
+  inside: "hint.gaugeInside",
+  after: "hint.gaugeAfter",
+} as const;
+
+function gaugeDescription(
+  hint: Extract<WakeWindowHint, { kind: "hint" }>,
+  locale: Locale,
+): string {
+  return t(locale, GAUGE_KEY[hint.place])
+    .replace("{elapsed}", formatSummaryDuration(hint.elapsedMs))
+    .replace("{min}", formatSummaryDuration(hint.bandMinMs))
+    .replace("{max}", formatSummaryDuration(hint.bandMaxMs));
+}
+
+function WakeGauge({
+  hint,
+  locale,
+}: {
+  hint: Extract<WakeWindowHint, { kind: "hint" }>;
+  locale: Locale;
+}) {
   const scaleMax = Math.max(hint.bandMaxMs * 1.4, hint.elapsedMs * 1.05);
   const pct = (ms: number) => `${Math.min(100, (ms / scaleMax) * 100)}%`;
+  const bandMiddle = (hint.bandMinMs + hint.bandMaxMs) / 2;
   return (
-    <div className="sky-gauge" aria-hidden="true" data-place={hint.place} data-testid="sky-gauge">
+    <div
+      className="sky-gauge"
+      role="img"
+      aria-label={gaugeDescription(hint, locale)}
+      data-place={hint.place}
+      data-testid="sky-gauge"
+    >
       <i
         className="sky-gauge-band"
         style={{ left: pct(hint.bandMinMs), width: `calc(${pct(hint.bandMaxMs)} - ${pct(hint.bandMinMs)})` }}
       />
       <i className="sky-gauge-fill" style={{ width: pct(hint.elapsedMs) }} />
       <b className="sky-gauge-mark" style={{ left: pct(hint.elapsedMs) }} />
+      <span
+        className="sky-gauge-lbl"
+        style={{ left: `clamp(1.6rem, ${pct(bandMiddle)}, calc(100% - 1.6rem))` }}
+      >
+        {t(locale, "hint.typical")}
+      </span>
     </div>
   );
 }
@@ -423,7 +459,7 @@ export function InicioScreen({
               <span>{hintCopy}</span>
             </p>
           ) : null}
-          {hint.kind === "hint" ? <WakeGauge hint={hint} /> : null}
+          {hint.kind === "hint" ? <WakeGauge hint={hint} locale={locale} /> : null}
           {state.kind === "sleeping" && wasAwakeMs !== null ? (
             <p className="sky-hint" data-testid="sky-was-awake">
               <Moon aria-hidden="true" size={16} strokeWidth={2} />

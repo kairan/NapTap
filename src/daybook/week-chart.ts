@@ -13,7 +13,10 @@ export type WeekColumn = {
 
 export type WeekChart = {
   days: WeekColumn[];
+  // The mean over the days that have sleep logged, and how many days that is. Null and 0 when
+  // none of the seven does: there is nothing to average, so no number is made up.
   averageSleepMs: number | null;
+  averageDays: number;
 };
 
 function weekDaysEndingOn(now: Date): Date[] {
@@ -49,19 +52,13 @@ export function weekChart(entries: readonly DaybookEntry[], now: Date): WeekChar
     };
   });
 
-  // A day with feeds or diapers but no sleep is a logged day, so it pulls the average
-  // down. A day with nothing logged is a gap in the log and stays out.
-  const loggedDays = days.filter(
-    (column) =>
-      column.sleepMs > 0 ||
-      column.sleepBlocks.length > 0 ||
-      column.feedMinutes.length > 0 ||
-      column.diaperMinutes.length > 0,
-  );
+  // Only a day with sleep in it counts. A day with nothing, or with feeds and diapers but no
+  // sleep, is a day the sleep was not logged, and counting it as zero would understate the rest.
+  const sleepDays = days.filter((column) => column.sleepMs > 0);
   const averageSleepMs =
-    loggedDays.length === 0 || loggedDays.every((column) => column.sleepMs === 0)
+    sleepDays.length === 0
       ? null
-      : loggedDays.reduce((sum, column) => sum + column.sleepMs, 0) / loggedDays.length;
+      : sleepDays.reduce((sum, column) => sum + column.sleepMs, 0) / sleepDays.length;
 
-  return { days, averageSleepMs };
+  return { days, averageSleepMs, averageDays: sleepDays.length };
 }

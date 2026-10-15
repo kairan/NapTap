@@ -132,6 +132,25 @@ test("the nav names follow the language", async () => {
   });
 });
 
+test("the tab bar is a named navigation, in both languages", async () => {
+  const pt = await renderSky(emptyState());
+  assert.equal(
+    pt.container.querySelector("nav.sky-nav")?.getAttribute("aria-label"),
+    "Navegação principal",
+  );
+  await act(async () => {
+    pt.root.unmount();
+  });
+  const en = await renderSky({ ...emptyState(), locale: "en" });
+  assert.equal(
+    en.container.querySelector("nav.sky-nav")?.getAttribute("aria-label"),
+    "Main navigation",
+  );
+  await act(async () => {
+    en.root.unmount();
+  });
+});
+
 test("Dia switches between the journal, the week list and statistics, and Dia stays current", async () => {
   const entries = [
     sleepEntry("s1", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 27, 21, 0, 0)),
@@ -198,6 +217,140 @@ test("statistics names the chart and what the average is", async () => {
   assert.equal(container.querySelector("h2")?.textContent, "Últimos 7 dias");
   assert.match(container.textContent ?? "", /2h\s+média de sono por dia/);
   assert.equal(container.querySelectorAll(".sky-stats-legend li").length, 3);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+function statsEntries(): DaybookEntry[] {
+  const diaper: DaybookEntry = {
+    id: "dp",
+    kind: "diaper",
+    at: new Date(2026, 8, 25, 9, 0, 0).toISOString(),
+    condition: "wet",
+    note: "",
+  };
+  return [
+    // 9h on the 26th, 7h on the 27th; the 25th has a diaper and no sleep.
+    sleepEntry("s26", new Date(2026, 8, 26, 1, 0, 0), new Date(2026, 8, 26, 10, 0, 0)),
+    sleepEntry("s27", new Date(2026, 8, 27, 1, 0, 0), new Date(2026, 8, 27, 8, 1, 0)),
+    diaper,
+  ];
+}
+
+async function openStats(container: HTMLElement, tab: string, view: string) {
+  await click(byText(container, "nav button", tab));
+  await click(byText(viewSwitch(container), "button", view));
+}
+
+test("the sleep average covers the days that have sleep, and says how many", async () => {
+  const pt = await renderSky({ ...emptyState(), entries: statsEntries() });
+  await openStats(pt.container, "Dia", "Estatísticas");
+  const average = pt.container.querySelector('[data-testid="sky-stats-average"]');
+  assert.ok(average);
+  // (9h + 7h 1min) / 2 days, not / 3 logged days or / 7.
+  assert.match(average.textContent ?? "", /^8h\s+média de sono por dia · em 2 dias$/);
+  await act(async () => {
+    pt.root.unmount();
+  });
+
+  const en = await renderSky({ ...emptyState(), locale: "en", entries: statsEntries() });
+  await openStats(en.container, "Day", "Statistics");
+  assert.match(
+    en.container.querySelector('[data-testid="sky-stats-average"]')?.textContent ?? "",
+    /^8h\s+average sleep per day · over 2 days$/,
+  );
+  await act(async () => {
+    en.root.unmount();
+  });
+});
+
+test("one day of sleep is said as one day, and no sleep is a plain empty state", async () => {
+  const one = await renderSky({
+    ...emptyState(),
+    entries: [sleepEntry("s27", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 27, 22, 0, 0))],
+  });
+  await openStats(one.container, "Dia", "Estatísticas");
+  assert.match(
+    one.container.querySelector('[data-testid="sky-stats-average"]')?.textContent ?? "",
+    /2h\s+média de sono por dia · em 1 dia$/,
+  );
+  await act(async () => {
+    one.root.unmount();
+  });
+
+  const none = await renderSky(emptyState());
+  await openStats(none.container, "Dia", "Estatísticas");
+  assert.equal(none.container.querySelector('[data-testid="sky-stats-average"]'), null);
+  assert.equal(
+    none.container.querySelector('[data-testid="sky-stats-empty"]')?.textContent,
+    "Ainda não há sono registado nestes 7 dias.",
+  );
+  assert.doesNotMatch(none.container.textContent ?? "", /média de sono por dia/);
+  await act(async () => {
+    none.root.unmount();
+  });
+
+  const en = await renderSky({ ...emptyState(), locale: "en" });
+  await openStats(en.container, "Day", "Statistics");
+  assert.equal(
+    en.container.querySelector('[data-testid="sky-stats-empty"]')?.textContent,
+    "No sleep logged in these 7 days yet.",
+  );
+  await act(async () => {
+    en.root.unmount();
+  });
+});
+
+test("a day's total fits its column on one line and still reads in full", async () => {
+  const { container, root } = await renderSky({ ...emptyState(), entries: statsEntries() });
+  await openStats(container, "Dia", "Estatísticas");
+  const column = container.querySelector('[data-day="2026-09-27"]');
+  assert.ok(column);
+  const total = column.querySelector<HTMLElement>(".sky-stats-total");
+  assert.ok(total);
+  assert.equal(getComputedStyle(total).whiteSpace, "nowrap");
+  assert.equal(total.querySelector('[aria-hidden="true"]')?.textContent, "7h01");
+  assert.equal(total.querySelector(".sr-only")?.textContent, "7h 1min");
+  assert.equal(
+    container.querySelector('[data-day="2026-09-26"] .sky-stats-total [aria-hidden]')?.textContent,
+    "9h",
+  );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Semana names each bar in text, so its meaning is not carried by colour alone", async () => {
+  const day = (hour: number, minute = 0) => new Date(2026, 8, 27, hour, minute, 0);
+  const entries: DaybookEntry[] = [
+    sleepEntry("s", day(20), day(22)),
+    {
+      id: "b",
+      kind: "breast",
+      startedAt: day(9, 26).toISOString(),
+      endedAt: day(9, 40).toISOString(),
+      runs: [{ side: "left", startedAt: day(9, 26).toISOString(), endedAt: day(9, 40).toISOString() }],
+      note: "",
+    },
+    { id: "m", kind: "medicine", at: day(11).toISOString(), name: "Vitamina D", amount: 4, unit: "drops", note: "" },
+    { id: "d", kind: "diaper", at: day(13).toISOString(), condition: "wet", note: "" },
+    { id: "h", kind: "health", at: day(15).toISOString(), title: "Tosse", note: "" },
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  await openStats(container, "Dia", "Semana");
+  const strip = container.querySelector('[data-day="2026-09-27"]');
+  assert.ok(strip);
+  const labels = [...strip.querySelectorAll('[role="img"]')].map((node) =>
+    node.getAttribute("aria-label"),
+  );
+  assert.deepEqual(labels.sort(), [
+    "Fralda, 13:00",
+    "Mamada, 09:26 – 09:40",
+    "Remédio, 11:00",
+    "Saúde, 15:00",
+    "Sono, 20:00 – 22:00",
+  ]);
   await act(async () => {
     root.unmount();
   });
@@ -290,7 +443,11 @@ test("the Dia view switch sits above the tab bar, only on Dia, in every view", a
     assert.equal(seg.nextElementSibling, nav);
     assert.equal(seg.closest("nav"), null);
     assert.equal(getComputedStyle(seg).position, "absolute");
-    assert.equal(getComputedStyle(seg).bottom, "80px");
+    // 80px clears the tab bar, plus the home indicator's height where the phone has one.
+    assert.equal(
+      getComputedStyle(seg).bottom,
+      "calc(80px + env(safe-area-inset-bottom, 0px))",
+    );
     // The buttons stay one thumb-sized target tall.
     assert.equal(getComputedStyle(seg.querySelector("button") as Element).minHeight, "44px");
   }

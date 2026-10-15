@@ -1,7 +1,7 @@
 "use client";
 
 import { t } from "./i18n.ts";
-import { formatSummaryDuration } from "./time.ts";
+import { formatColumnDuration, formatSummaryDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 import { weekChart } from "./week-chart.ts";
 
@@ -22,13 +22,24 @@ export function SkyStatsScreen() {
           {t(locale, "stats.title")}
         </h2>
         {chart.averageSleepMs !== null ? (
-          <p className="mt-1 text-sm sky-muted">
+          <p className="mt-1 text-sm sky-muted" data-testid="sky-stats-average">
             <span className="sky-serif text-lg text-white sky-tabular">
               {formatSummaryDuration(chart.averageSleepMs)}
             </span>{" "}
-            {t(locale, "stats.averageSleep")}
+            {t(locale, "stats.averageSleep")}{" "}
+            <span className="whitespace-nowrap">
+              ·{" "}
+              {t(
+                locale,
+                chart.averageDays === 1 ? "stats.averageOverOne" : "stats.averageOverMany",
+              ).replace("{n}", String(chart.averageDays))}
+            </span>
           </p>
-        ) : null}
+        ) : (
+          <p className="mt-1 text-sm sky-muted" data-testid="sky-stats-empty">
+            {t(locale, "stats.noSleep")}
+          </p>
+        )}
         <div className="sky-stats-chart" data-testid="sky-week-chart">
           <div className="sky-stats-gutter" aria-hidden="true">
             <span className="sky-stats-day mb-1 shrink-0">&nbsp;</span>
@@ -55,7 +66,7 @@ export function SkyStatsScreen() {
             <div
               key={day.key}
               className="flex min-h-0 min-w-0 flex-1 flex-col items-stretch"
-              style={{ flexGrow: day.today ? 1.6 : 1, flexBasis: 0 }}
+              style={{ flexGrow: day.today ? 1.3 : 1, flexBasis: 0 }}
               data-day={day.key}
               data-today={day.today ? "true" : undefined}
               {...(day.sleepMs > 0 ? { "data-sleep": "" } : {})}
@@ -91,7 +102,14 @@ export function SkyStatsScreen() {
                 ))}
               </div>
               <span className="sky-stats-total sky-tabular mt-1 shrink-0">
-                {day.sleepMs > 0 ? formatSummaryDuration(day.sleepMs) : "\u00a0"}
+                {day.sleepMs > 0 ? (
+                  <>
+                    <span aria-hidden="true">{formatColumnDuration(day.sleepMs)}</span>
+                    <span className="sr-only">{formatSummaryDuration(day.sleepMs)}</span>
+                  </>
+                ) : (
+                  "\u00a0"
+                )}
               </span>
             </div>
           ))}
@@ -110,7 +128,7 @@ export function SkyStatsScreen() {
             {t(locale, "orb.diaper")}
           </li>
         </ul>
-        <p className="mt-2 text-xs sky-muted">{t(locale, "stats.legend")}</p>
+        <p className="mt-2 text-sm sky-muted">{t(locale, "stats.legend")}</p>
       </section>
     </div>
   );

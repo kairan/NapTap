@@ -471,3 +471,50 @@ test("a feed over an open sleep keeps a wake banner that ends the sleep", async 
     root.unmount();
   });
 });
+
+test("a sleep block draws what its height allows and always names all of it", async () => {
+  const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute, 0);
+  const entries = [
+    sleepEntry("long", at(1, 0), at(4, 25)),
+    sleepEntry("mid", at(8, 0), at(9, 12)),
+    sleepEntry("short", at(10, 0), at(10, 26)),
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  const block = (id: string) => {
+    const found = container.querySelector<HTMLElement>(`[data-entry-id="${id}"]`);
+    assert.ok(found, id);
+    return found;
+  };
+
+  // 3h 25min is tall: the name and the duration take a line each, the times a third.
+  const long = block("long");
+  assert.equal(long.querySelector(".sky-sleep-name")?.textContent, "Noite");
+  assert.equal(long.querySelector(".sky-sleep-dur")?.textContent, "3h 25min");
+  assert.equal(long.querySelector(":scope > span")?.textContent, "01:00 – 04:25");
+  assert.equal(long.getAttribute("aria-label"), "Noite, 01:00 – 04:25, 3h 25min");
+
+  // 1h 12min has two lines of room: the times leave the block but stay in its name.
+  const mid = block("mid");
+  assert.equal(mid.querySelector(".sky-sleep-name")?.textContent, "Soneca");
+  assert.equal(mid.querySelector(".sky-sleep-dur")?.textContent, "1h 12min");
+  assert.equal(mid.querySelector(":scope > span"), null);
+  assert.equal(mid.getAttribute("aria-label"), "Soneca, 08:00 – 09:12, 1h 12min");
+
+  // 26min is one line: name · duration, the name giving way first.
+  const short = block("short");
+  assert.ok(short.classList.contains("is-short"));
+  assert.equal(short.querySelector(".sky-sleep-name")?.textContent, "Soneca");
+  assert.equal(short.querySelector(".sky-sleep-dur")?.textContent, "26min");
+  assert.equal(short.querySelector('b > [aria-hidden="true"]')?.textContent, "·");
+  assert.equal(short.getAttribute("aria-label"), "Soneca, 10:00 – 10:26, 26min");
+
+  const name = getComputedStyle(short.querySelector(".sky-sleep-name") as Element);
+  assert.equal(name.textOverflow, "ellipsis");
+  assert.equal(name.overflow, "hidden");
+  assert.equal(name.whiteSpace, "nowrap");
+  const duration = getComputedStyle(short.querySelector(".sky-sleep-dur") as Element);
+  assert.equal(duration.whiteSpace, "nowrap");
+  await act(async () => {
+    root.unmount();
+  });
+});
