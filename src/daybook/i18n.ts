@@ -117,6 +117,8 @@ export type MessageKey =
   | "eventType.remove"
   | "eventType.removeConfirm"
   | "eventType.timer"
+  | "eventType.iconLabel"
+  | "eventType.existing"
   | "eventType.icon.bottle"
   | "eventType.icon.bath"
   | "eventType.icon.baby"
@@ -278,6 +280,8 @@ const PT: Record<MessageKey, string> = {
   "eventType.remove": "Remover",
   "eventType.removeConfirm": "Remover este tipo e os seus registos?",
   "eventType.timer": "Precisa de temporizador",
+  "eventType.iconLabel": "Ícone",
+  "eventType.existing": "Os seus tipos",
   "eventType.icon.bottle": "Biberão",
   "eventType.icon.bath": "Banho",
   "eventType.icon.baby": "Bebé",
@@ -439,6 +443,8 @@ const EN: Record<MessageKey, string> = {
   "eventType.remove": "Remove",
   "eventType.removeConfirm": "Remove this type and its logged entries?",
   "eventType.timer": "Needs a timer",
+  "eventType.iconLabel": "Icon",
+  "eventType.existing": "Your types",
   "eventType.icon.bottle": "Bottle",
   "eventType.icon.bath": "Bath",
   "eventType.icon.baby": "Baby",
