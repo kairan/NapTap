@@ -159,6 +159,18 @@ test("a short awake-for gap puts its label and duration on one line", async () =
   await act(async () => {
     b.root.unmount();
   });
+
+  const hourAwake = [
+    sleepEntry("sleep-hour", new Date(2026, 8, 28, 12, 0, 0), new Date(2026, 8, 28, 13, 59, 0)),
+  ];
+  const c = await renderSky({ ...emptyState(), entries: hourAwake });
+  const hourGap = c.container.querySelector('[data-gap-tonow="true"]');
+  assert.ok(hourGap);
+  assert.equal(hourGap.classList.contains("is-short"), false);
+  assert.match(hourGap.textContent ?? "", /acordado há\s*1h 1min/);
+  await act(async () => {
+    c.root.unmount();
+  });
 });
 
 test("the Registar tiles name their language, so a long word hyphenates by it", async () => {
