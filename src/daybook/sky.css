@@ -1409,8 +1409,8 @@
   color: #fff;
 }
 
-/* A short gap (under about 50 minutes) is too low for two lines: the label and the duration
-   share one line, and neither wraps out of the dashed box. */
+/* When the block is shorter than two lines and the duration is minutes-only (under 1h), the
+   label and duration share one nowrap line so they stay inside the dashed box. */
 .sky-wake.is-short span {
   display: flex;
   align-items: baseline;
