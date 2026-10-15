@@ -309,7 +309,7 @@ test("a medicine dose needs a name and an amount, and saves with its unit and no
   await type(container.querySelector('[data-field="medicine-name"]'), "Vitamina D");
   await click(byText(container, "Guardar"));
   assert.equal(getStore().entries.length, 0);
-  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /montante/);
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /dose/);
   await type(container.querySelector('[data-field="medicine-amount"]'), "2,5");
   const unit = container.querySelector("select") as HTMLSelectElement | null;
   assert.ok(unit);
@@ -334,7 +334,7 @@ test("a medicine dose needs a name and an amount, and saves with its unit and no
 test("a diaper change needs a condition and can be back-dated", async () => {
   const { container, getStore, unmount } = await renderSky();
   await click(container.querySelector('[data-testid="sky-orb-diaper"]'));
-  await click(byText(container, "Formulário"));
+  await click(byText(container, "Mais detalhes"));
   await click(byText(container, "Guardar"));
   assert.equal(getStore().entries.length, 0);
   assert.ok(container.querySelector('[role="alert"]'));

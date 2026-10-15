@@ -453,6 +453,7 @@
 
 .sky-btn {
   position: relative;
+  box-sizing: border-box;
   height: 54px;
   border-radius: 18px;
   display: flex;
@@ -460,39 +461,66 @@
   justify-content: center;
   gap: 8px;
   font-size: 15px;
-  font-weight: 600;
+  border: 1.5px solid transparent;
   background: rgba(255, 255, 255, 0.16);
 }
 
-.sky-btn-pri {
-  background: #fff;
-  color: #2b1f4d;
+/* .sky button { font: inherit } would otherwise flatten both actions to weight 400. */
+.sky button.sky-btn {
+  font-weight: 400;
 }
 
-.sky.sky-night .sky-btn {
+.sky button.sky-btn-pri {
+  font-weight: 600;
+  background: #fff;
+  color: #2b1f4d;
+  border-color: rgba(255, 255, 255, 0.95);
+}
+
+.sky.sky-dawn button.sky-btn-pri,
+.sky.sky-day button.sky-btn-pri,
+.sky.sky-dusk button.sky-btn-pri {
+  background: #fff;
+  color: #2b1f4d;
+  border-color: rgba(255, 255, 255, 0.95);
+}
+
+/* Night stays a tint, not a lamp: stronger than the secondary fill, still dark. */
+.sky.sky-night button.sky-btn {
   background: rgba(255, 255, 255, 0.07);
   font-weight: 600;
 }
 
 /* Night stays dim. The primary is the heavier control: a ring and weight, not a bright fill. */
-.sky.sky-night .sky-btn-pri {
+.sky.sky-night button.sky-btn-pri {
   background: rgba(200, 196, 255, 0.1);
   color: #f3f1ff;
   font-weight: 700;
+  border-color: transparent;
   box-shadow: inset 0 0 0 1.5px rgba(232, 228, 255, 0.72);
 }
 
-.sky-btn em {
-  position: static;
-  font-style: normal;
+.sky-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.sky-btn-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.sky-btn-copy small {
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 3px 6px;
-  border-radius: 999px;
-  background: #ffb3cf;
-  color: #4a1630;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: inherit;
 }
 
 .sky-form-link {

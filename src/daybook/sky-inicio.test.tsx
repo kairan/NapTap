@@ -373,7 +373,7 @@ test("Conta on /sky picks a sky theme that pins the background and is saved", as
   const options = [...picker.querySelectorAll("button")];
   assert.deepEqual(
     options.map((button) => button.textContent?.trim()),
-    ["Pela hora do dia", "Amanhecer", "Dia", "Entardecer", "Noite"],
+    ["Pela hora do dia", "Amanhecer", "Pleno dia", "Entardecer", "Noite"],
   );
   assert.equal(options[0].getAttribute("aria-pressed"), "true");
   await act(async () => {
