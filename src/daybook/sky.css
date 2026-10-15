@@ -1800,7 +1800,7 @@
   text-align: center;
 }
 
-/* Edit page: the Sky form for an entry that already exists (sky-edit-screen.tsx). */
+/* Edit page: the Sky form for one entry, existing or new (sky-form.tsx). */
 .sky-edit {
   position: relative;
   display: flex;
@@ -1906,6 +1906,11 @@
   padding: 2px 16px;
 }
 
+/* Dawn, day and dusk run light at the bottom of the screen, where a form can scroll to. */
+.sky:not(.sky-night) .sky-edit .sky-ed-card {
+  background: rgba(14, 10, 40, 0.6);
+}
+
 .sky-ed-row {
   position: relative;
   display: flex;
@@ -1923,7 +1928,7 @@
 .sky-ed-label {
   flex-shrink: 0;
   font-size: 13.5px;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 .sky-ed-val {
@@ -1984,7 +1989,7 @@
 
 .sky-ed-input,
 .sky-ed-unit {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   font-weight: 600;
 }
@@ -1996,7 +2001,8 @@
 
 .sky-ed-input::placeholder {
   color: inherit;
-  opacity: 0.45;
+  font-weight: 400;
+  opacity: 0.9;
 }
 
 .sky-ed-amount {
@@ -2049,6 +2055,13 @@
   gap: 10px;
 }
 
+/* Iniciar: the strongest thing on a timer that has not started. */
+.sky-ed-start {
+  flex-shrink: 0;
+  width: 100%;
+  margin-bottom: 18px;
+}
+
 .sky-ed-stop-mark {
   width: 12px;
   height: 12px;
@@ -2067,6 +2080,33 @@
   height: 48px;
 }
 
+.sky-ed-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.sky-ed-sides .sky-btn {
+  padding: 0 8px;
+}
+
+/* A button that is not the page's main action needs its own ground: the glass of
+   .sky-btn is white on white at the light end of dawn, day and dusk. */
+.sky:not(.sky-night) .sky-ed-body .sky-btn:where(:not(.sky-btn-pri, [aria-pressed="true"], .is-on)) {
+  background: rgba(14, 10, 40, 0.6);
+}
+
+.sky .sky-ed-sides .sky-btn.is-on {
+  background: #fff;
+  color: #2b1f4d;
+}
+
+.sky.sky-night .sky-ed-sides .sky-btn.is-on {
+  background: rgba(200, 196, 255, 0.16);
+  color: #e9e7ff;
+}
+
 .sky .sky-ed-choices .sky-btn[aria-pressed="true"] {
   background: #fff;
   color: #2b1f4d;
@@ -2078,11 +2118,15 @@
 }
 
 .sky-ed-problem {
+  align-self: center;
   margin: 14px 0 0;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(14, 10, 40, 0.6);
   text-align: center;
   font-size: 13.5px;
   font-weight: 600;
-  color: #ffd2c6;
+  color: #ffe3da;
 }
 
 .sky-ed-save {

@@ -1,41 +1,40 @@
 "use client";
 
-import { ArrowLeft, Trash2 } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Play } from "lucide-react";
+import { useEffect, useState } from "react";
 import { parseAmount } from "../lib/entries.ts";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
-import { t, type MessageKey } from "./i18n.ts";
-import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
+import { sideLetter, t, type MessageKey } from "./i18n.ts";
 import {
   activeSide,
-  createCompletedSleep,
+  continueSide,
+  createCustomEntry,
+  createInstant,
   deleteEntry,
-  openBreast,
-  openSleep,
+  pauseBreast,
   pauseDurationMs,
   saveCustomTimer,
   saveTimed,
   sideTotals,
-  startSide,
-  startSleep,
   stopBreast,
   stopCustomTimer,
   stopSleep,
   updateCustomEntry,
   updateInstant,
 } from "./log.ts";
-import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
-import { useDaybook } from "./store.tsx";
 import {
-  formatAgo,
-  formatClock,
-  formatDayStamp,
-  formatDuration,
-  fromDurationInput,
-  toDurationInput,
-} from "./time.ts";
-import { nextBreastSide } from "./next-side.ts";
+  Card,
+  DurationRow,
+  EditFrame,
+  NoteRow,
+  Row,
+  StampRow,
+  StaticStamp,
+  StopButton,
+} from "./sky-form.tsx";
+import { useDaybook } from "./store.tsx";
+import { formatAgo, formatDuration } from "./time.ts";
 import type {
   BreastEntry,
   CustomEntry,
@@ -44,12 +43,14 @@ import type {
   DoseUnit,
   EventIcon,
   Locale,
+  Side,
   SleepEntry,
 } from "./types.ts";
 
 type TimerCustom = Extract<CustomEntry, { mode: "timer" }>;
 type InstantCustom = Extract<CustomEntry, { mode: "instant" }>;
 type InstantEntry = Extract<DaybookEntry, { kind: "medicine" | "diaper" | "health" }>;
+export type InstantKind = InstantEntry["kind"];
 
 const DIAPER_CHOICES: readonly DiaperCondition[] = ["wet", "dirty", "both"];
 
@@ -59,6 +60,15 @@ const DIAPER_KEYS = {
   both: "diaper.both",
 } as const satisfies Record<DiaperCondition, MessageKey>;
 
+const BREAST_SIDES: readonly Side[] = ["left", "right"];
+
+/** While a side runs, each button names its move: stop this side, or switch to the other. */
+function sideLabel(locale: Locale, side: Side, running: Side | null): string {
+  if (running === null) return t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight");
+  const verb = running === side ? t(locale, "timer.stop") : t(locale, "timer.resume");
+  return `(${sideLetter(side, locale)}) ${verb}`;
+}
+
 const TITLES = {
   sleep: "sleep.title",
   breast: "breast.title",
@@ -67,36 +77,24 @@ const TITLES = {
   health: "health.title",
 } as const satisfies Record<Exclude<DaybookEntry["kind"], "custom">, MessageKey>;
 
-/** Sky form for an existing entry, and for starting a new sleep or feed. */
+/** The Sky form for an entry that already exists. Starting one is sky-new-screen.tsx. */
 export function SkyEditScreen({
-  entryId = null,
-  kind,
+  entryId,
   onClose,
 }: {
-  entryId?: string | null;
-  kind?: "sleep" | "breast";
+  entryId: string;
   onClose: () => void;
 }) {
   const { store, now } = useDaybook();
   const locale = store.locale;
-  const stored = entryId
-    ? store.entries.find((item) => item.id === entryId)
-    : undefined;
-  const creating = !entryId && (kind === "sleep" || kind === "breast");
-  const open = creating ? (kind === "sleep" ? openSleep(store) : openBreast(store)) : null;
-  const entry = stored ?? open ?? undefined;
+  const entry = store.entries.find((item) => item.id === entryId);
 
   // The entry can vanish under an open form (removed here, or by a hand-edited log).
-  const missing = Boolean(entryId) && !stored;
+  const missing = !entry;
   useEffect(() => {
     if (missing) onClose();
   }, [missing, onClose]);
-  if (missing) return null;
-  if (!entry) {
-    if (kind === "sleep") return <SleepCreate locale={locale} now={now} onClose={onClose} />;
-    if (kind === "breast") return <BreastCreate locale={locale} now={now} onClose={onClose} />;
-    return null;
-  }
+  if (!entry) return null;
 
   // Stopping a timer changes what the form shows, so it starts over from the stored entry.
   if (entry.kind === "sleep") {
@@ -138,8 +136,9 @@ export function SkyEditScreen({
       );
     }
     return (
-      <CustomInstantEdit
+      <CustomInstantForm
         key={entry.id}
+        typeId={eventType.id}
         entry={entry}
         name={eventType.name}
         icon={eventType.icon}
@@ -150,328 +149,14 @@ export function SkyEditScreen({
     );
   }
   return (
-    <InstantEdit key={entry.id} entry={entry} locale={locale} now={now} onClose={onClose} />
-  );
-}
-
-function EditFrame({
-  tone,
-  glyph,
-  title,
-  subtitle,
-  hero,
-  running = false,
-  dirty,
-  problem,
-  locale,
-  save,
-  remove,
-  onClose,
-  children,
-}: {
-  tone: string;
-  glyph: ReactNode;
-  title: string;
-  subtitle?: string;
-  hero?: string;
-  running?: boolean;
-  dirty: boolean;
-  problem?: string | null;
-  locale: Locale;
-  save?: () => boolean;
-  remove?: () => boolean;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-
-  function requestClose() {
-    closeLogger({
-      confirms: [
-        { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
-        { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
-      ],
-      dirty,
-      askDiscard: () => setConfirmDiscard(true),
-      close: onClose,
-    });
-  }
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") requestClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (save?.()) onClose();
-  }
-
-  function saveAndClose() {
-    if (!save?.()) {
-      setConfirmDiscard(false);
-      return;
-    }
-    onClose();
-  }
-
-  function removeEntry() {
-    if (!remove) return;
-    afterSuccessfulSave(remove(), () => {
-      setConfirmDelete(false);
-      onClose();
-    });
-  }
-
-  return (
-    <div className="sky-edit" data-testid="sky-edit">
-      <header className="sky-ed-top">
-        <button
-          type="button"
-          className="sky-ed-icon-btn"
-          aria-label={t(locale, "edit.back")}
-          onClick={requestClose}
-        >
-          <ArrowLeft aria-hidden="true" size={22} />
-        </button>
-        {remove ? (
-          <button
-            type="button"
-            className="sky-ed-icon-btn"
-            aria-label={t(locale, "edit.trash")}
-            data-action="trash"
-            onClick={() => setConfirmDelete(true)}
-          >
-            <Trash2 aria-hidden="true" size={20} />
-          </button>
-        ) : null}
-      </header>
-
-      <form className="sky-ed-body" onSubmit={submit}>
-        <div className="sky-ed-hero">
-          <span className={`sky-ed-ic ${tone}${running ? " is-running" : ""}`}>{glyph}</span>
-          <h1 className="sky-serif">{title}</h1>
-          {subtitle ? <p className="sky-muted">{subtitle}</p> : null}
-          {hero ? <span className="sky-ed-big sky-serif">{hero}</span> : null}
-        </div>
-        {children}
-        {problem ? (
-          <p role="alert" className="sky-ed-problem">
-            {problem}
-          </p>
-        ) : null}
-        {save ? (
-          <button type="submit" className="sky-btn sky-btn-pri sky-ed-save">
-            {t(locale, "timer.save")}
-          </button>
-        ) : null}
-      </form>
-
-      {confirmDiscard ? (
-        <Confirm
-          name="discard"
-          title={t(locale, "discard.title")}
-          secondary={t(locale, "discard.discard")}
-          primary={t(locale, "discard.save")}
-          onSecondary={onClose}
-          onPrimary={saveAndClose}
-        />
-      ) : null}
-      {confirmDelete ? (
-        <Confirm
-          name="delete"
-          danger
-          title={t(locale, "delete.title")}
-          secondary={t(locale, "delete.keep")}
-          primary={t(locale, "delete.remove")}
-          onSecondary={() => setConfirmDelete(false)}
-          onPrimary={removeEntry}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-function Confirm({
-  name,
-  title,
-  secondary,
-  primary,
-  danger = false,
-  onSecondary,
-  onPrimary,
-}: {
-  name: "discard" | "delete";
-  title: string;
-  secondary: string;
-  primary: string;
-  danger?: boolean;
-  onSecondary: () => void;
-  onPrimary: () => void;
-}) {
-  const titleId = `sky-edit-${name}-title`;
-  // The two outcomes read the same in both dialogs: leave the entry alone, or act on it.
-  const secondaryAction = name === "discard" ? "discard-leave" : "delete-keep";
-  const primaryAction = name === "discard" ? "discard-save" : "delete-remove";
-  const secondaryClass = danger ? "sky-btn sky-btn-pri" : "sky-btn";
-  const primaryClass = danger ? "sky-btn" : "sky-btn sky-btn-pri";
-  return (
-    <>
-      <div className="sky-sheet-bg" aria-hidden="true" />
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        data-action={`${name}-confirm`}
-        className="sky-sheet sky-ed-confirm"
-      >
-        <div className="sky-grab" />
-        <h2 id={titleId}>{title}</h2>
-        <div className="sky-ed-confirm-acts">
-          <button
-            type="button"
-            className={secondaryClass}
-            data-action={secondaryAction}
-            onClick={onSecondary}
-          >
-            {secondary}
-          </button>
-          <button
-            type="button"
-            className={primaryClass}
-            data-action={primaryAction}
-            onClick={onPrimary}
-          >
-            {primary}
-          </button>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function Card({ children }: { children: ReactNode }) {
-  return <div className="sky-glass sky-ed-card">{children}</div>;
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="sky-ed-row">
-      <span className="sky-ed-label">{label}</span>
-      <div className="sky-ed-val">{children}</div>
-    </div>
-  );
-}
-
-function StampRow({
-  id,
-  label,
-  value,
-  locale,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  locale: Locale;
-  onChange: (value: string) => void;
-}) {
-  const date = fromDatetimeLocal(value);
-  return (
-    <label className="sky-ed-row sky-ed-pick" htmlFor={id}>
-      <span className="sky-ed-label">{label}</span>
-      <span className="sky-ed-val">
-        <span className="sky-ed-chip">{date ? formatDayStamp(date, locale) : "—"}</span>
-        {date ? <span className="sky-ed-chip">{formatClock(date)}</span> : null}
-      </span>
-      <input
-        id={id}
-        type="datetime-local"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
-  );
-}
-
-function StaticStamp({ label, at, locale }: { label: string; at: string; locale: Locale }) {
-  const date = new Date(at);
-  return (
-    <Row label={label}>
-      <span className="sky-ed-chip">{formatDayStamp(date, locale)}</span>
-      <span className="sky-ed-chip">{formatClock(date)}</span>
-    </Row>
-  );
-}
-
-function DurationRow({
-  id,
-  label,
-  valueMs,
-  locale,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  valueMs: number;
-  locale: Locale;
-  onChange: (ms: number) => void;
-}) {
-  return (
-    <label className="sky-ed-row sky-ed-pick" htmlFor={id}>
-      <span className="sky-ed-label">{label}</span>
-      <span className="sky-ed-val">
-        <span className="sky-ed-chip sky-tabular">{formatDuration(valueMs, locale)}</span>
-      </span>
-      <input
-        id={id}
-        type="time"
-        step="1"
-        value={toDurationInput(valueMs)}
-        onChange={(event) => {
-          const next = fromDurationInput(event.target.value);
-          if (next !== null) onChange(next);
-        }}
-      />
-    </label>
-  );
-}
-
-function NoteRow({
-  locale,
-  value,
-  onChange,
-}: {
-  locale: Locale;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="sky-ed-note">
-      <label htmlFor="sky-edit-note" className="sky-ed-label">
-        {t(locale, "card.notes")}
-      </label>
-      <textarea
-        id="sky-edit-note"
-        value={value}
-        rows={2}
-        onChange={(event) => onChange(event.target.value.slice(0, NOTE_MAX_LENGTH))}
-      />
-      <small>{noteCounterLabel(value.length)}</small>
-    </div>
-  );
-}
-
-function StopButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" className="sky-btn sky-btn-pri sky-ed-stop" onClick={onClick}>
-      <span className="sky-ed-stop-mark" aria-hidden="true" />
-      {label}
-    </button>
+    <InstantForm
+      key={entry.id}
+      kind={entry.kind}
+      entry={entry}
+      locale={locale}
+      now={now}
+      onClose={onClose}
+    />
   );
 }
 
@@ -513,154 +198,6 @@ function elapsedMs(
 ): number {
   const end = entry.endedAt === null ? now : Date.parse(endedAt ?? entry.endedAt);
   return Math.max(0, end - Date.parse(startedAt));
-}
-
-function SleepCreate({
-  locale,
-  now,
-  onClose,
-}: {
-  locale: Locale;
-  now: number;
-  onClose: () => void;
-}) {
-  const { commit } = useDaybook();
-  const nowDate = new Date(now);
-  const [showPast, setShowPast] = useState(false);
-  const [pastStart, setPastStart] = useState(() => toDatetimeLocal(nowDate));
-  const [pastStartBaseline] = useState(pastStart);
-  const [pastEnd, setPastEnd] = useState("");
-  const [pastError, setPastError] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
-
-  function save(): boolean {
-    const startedAt = fromDatetimeLocal(pastStart)?.toISOString();
-    const endedAt = fromDatetimeLocal(pastEnd)?.toISOString();
-    if (!startedAt || !endedAt) {
-      setPastError(true);
-      setSaveFailed(false);
-      return false;
-    }
-    // Same state means the times were rejected. A write that does not land is a failed save.
-    let rejected = false;
-    const saved = commit((state) => {
-      const next = createCompletedSleep(state, startedAt, endedAt, nowDate);
-      if (next === state) rejected = true;
-      return next;
-    });
-    if (rejected) {
-      setPastError(true);
-      setSaveFailed(false);
-      return false;
-    }
-    if (!saved) {
-      setSaveFailed(true);
-      setPastError(false);
-      return false;
-    }
-    return true;
-  }
-
-  const problem = saveFailed
-    ? t(locale, "notice.saveFailedRetry")
-    : pastError
-      ? t(locale, "sleep.pastInvalid")
-      : null;
-
-  return (
-    <EditFrame
-      tone="sky-k-sleep"
-      glyph={<ActivityGlyph kind="sleep" size="row" />}
-      title={t(locale, "orb.sleep")}
-      dirty={showPast && (pastStart !== pastStartBaseline || pastEnd !== "")}
-      problem={problem}
-      locale={locale}
-      save={showPast ? save : undefined}
-      onClose={onClose}
-    >
-      <button
-        type="button"
-        className="sky-btn sky-btn-pri sky-ed-stop"
-        onClick={() => commit((state) => startSleep(state, nowDate))}
-      >
-        {t(locale, "timer.start")}
-      </button>
-      {showPast ? null : (
-        <button type="button" className="sky-btn" onClick={() => setShowPast(true)}>
-          {t(locale, "sleep.past")}
-        </button>
-      )}
-      {showPast ? (
-        <Card>
-          <StampRow
-            id="past-sleep-start"
-            label={t(locale, "card.started")}
-            value={pastStart}
-            locale={locale}
-            onChange={(value) => {
-              setPastStart(value);
-              setPastError(false);
-              setSaveFailed(false);
-            }}
-          />
-          <StampRow
-            id="past-sleep-end"
-            label={t(locale, "card.ended")}
-            value={pastEnd}
-            locale={locale}
-            onChange={(value) => {
-              setPastEnd(value);
-              setPastError(false);
-              setSaveFailed(false);
-            }}
-          />
-        </Card>
-      ) : null}
-    </EditFrame>
-  );
-}
-
-function BreastCreate({
-  locale,
-  now,
-  onClose,
-}: {
-  locale: Locale;
-  now: number;
-  onClose: () => void;
-}) {
-  const { commit, store } = useDaybook();
-  const nowDate = new Date(now);
-  const suggested = nextBreastSide(store.entries);
-  const primarySide = suggested ?? "left";
-
-  return (
-    <EditFrame
-      tone="sky-k-breast"
-      glyph={<ActivityGlyph kind="breast" size="row" />}
-      title={t(locale, "orb.breast")}
-      dirty={false}
-      locale={locale}
-      onClose={onClose}
-    >
-      <div className="sky-acts">
-        <button
-          type="button"
-          className={primarySide === "left" ? "sky-btn sky-btn-pri" : "sky-btn"}
-          onClick={() => commit((state) => startSide(state, "left", nowDate))}
-        >
-          {t(locale, "breast.sideLeft")}
-        </button>
-        <button
-          type="button"
-          className={primarySide === "right" ? "sky-btn sky-btn-pri" : "sky-btn"}
-          onClick={() => commit((state) => startSide(state, "right", nowDate))}
-        >
-          {t(locale, "breast.sideRight")}
-        </button>
-      </div>
-    </EditFrame>
-  );
 }
 
 function SleepEdit({
@@ -773,7 +310,8 @@ function BreastEdit({
   const [startedAtLocal, setStartedAtLocal] = useState(initialStart);
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
-  const running = activeSide(entry) !== null;
+  const side = activeSide(entry);
+  const running = side !== null;
   const totals = sideTotals(entry, nowDate);
   const storedPauseMs = pauseDurationMs(entry, nowDate);
   const pauseMs = pauseEdit ?? storedPauseMs;
@@ -820,6 +358,31 @@ function BreastEdit({
           label={t(locale, "action.end")}
           onClick={() => commit((state) => stopBreast(state, entry.id, nowDate))}
         />
+      ) : null}
+      {entry.endedAt === null ? (
+        <div className="sky-ed-sides" role="group" aria-label={t(locale, "orb.breast")}>
+          {BREAST_SIDES.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              className={`sky-btn${side === choice ? " is-on" : ""}`}
+              data-side={choice}
+              onClick={() =>
+                commit((state) =>
+                  side === choice
+                    ? pauseBreast(state, entry.id, nowDate)
+                    : continueSide(state, entry.id, choice, nowDate),
+                )
+              }
+            >
+              {side === choice ? <span className="sky-ed-stop-mark" aria-hidden="true" /> : null}
+              {running && side !== choice ? (
+                <Play className="size-3.5 fill-current" aria-hidden="true" />
+              ) : null}
+              {sideLabel(locale, choice, side)}
+            </button>
+          ))}
+        </div>
       ) : null}
       <Card>
         <Row label={t(locale, "breast.sideLeft")}>
@@ -960,7 +523,9 @@ function CustomTimerEdit({
   );
 }
 
-function CustomInstantEdit({
+/** The form for an instant custom entry: `entry` is null while it is still being created. */
+export function CustomInstantForm({
+  typeId,
   entry,
   name,
   icon,
@@ -968,7 +533,8 @@ function CustomInstantEdit({
   now,
   onClose,
 }: {
-  entry: InstantCustom;
+  typeId: string;
+  entry: InstantCustom | null;
   name: string;
   icon: EventIcon;
   locale: Locale;
@@ -976,15 +542,22 @@ function CustomInstantEdit({
   onClose: () => void;
 }) {
   const { commit } = useDaybook();
-  const initialAt = toDatetimeLocal(new Date(entry.at));
+  const [initialAt] = useState(() => toDatetimeLocal(new Date(entry ? entry.at : now)));
   const [atLocal, setAtLocal] = useState(initialAt);
-  const [note, setNote] = useState(entry.note);
+  const [note, setNote] = useState(entry?.note ?? "");
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const atDate = fromDatetimeLocal(atLocal);
 
   function save(): boolean {
-    const at = keepStoredInstant(atLocal, entry.at);
-    const saved = commit((state) => updateCustomEntry(state, entry.id, { at, note }, new Date(now)));
+    const nowDate = new Date(now);
+    let saved: boolean;
+    if (entry) {
+      const at = keepStoredInstant(atLocal, entry.at);
+      saved = commit((state) => updateCustomEntry(state, entry.id, { at, note }, nowDate));
+    } else {
+      const at = (atDate ?? nowDate).toISOString();
+      saved = commit((state) => createCustomEntry(state, { typeId, at, note }, nowDate));
+    }
     if (!saved) {
       setSaveProblem(t(locale, "notice.saveFailedRetry"));
       return false;
@@ -998,11 +571,11 @@ function CustomInstantEdit({
       glyph={<ActivityGlyph kind="custom" icon={icon} size="row" />}
       title={name}
       subtitle={formatAgo(now - (atDate ? atDate.getTime() : now), locale)}
-      dirty={atLocal !== initialAt || note !== entry.note}
+      dirty={atLocal !== initialAt || note !== (entry?.note ?? "")}
       problem={saveProblem}
       locale={locale}
       save={save}
-      remove={() => commit((state) => deleteEntry(state, entry.id))}
+      remove={entry ? () => commit((state) => deleteEntry(state, entry.id)) : null}
       onClose={onClose}
     >
       <Card>
@@ -1029,32 +602,36 @@ function CustomInstantEdit({
   );
 }
 
-function InstantEdit({
+/** The form for medicine, diaper and health: `entry` is null while it is still being created. */
+export function InstantForm({
+  kind,
   entry,
   locale,
   now,
   onClose,
 }: {
-  entry: InstantEntry;
+  kind: InstantKind;
+  entry: InstantEntry | null;
   locale: Locale;
   now: number;
   onClose: () => void;
 }) {
   const { commit } = useDaybook();
-  const kind = entry.kind;
-  const initialAt = toDatetimeLocal(new Date(entry.at));
-  const initialName = entry.kind === "medicine" ? entry.name : "";
-  const initialAmount = entry.kind === "medicine" ? String(entry.amount) : "";
-  const initialUnit: DoseUnit = entry.kind === "medicine" ? entry.unit : "drops";
-  const initialTitle = entry.kind === "health" ? entry.title : "";
-  const initialCondition = entry.kind === "diaper" ? entry.condition : undefined;
+  // A new entry starts at the minute the page opened, and the clock ticking on is not an edit.
+  const [initialAt] = useState(() => toDatetimeLocal(new Date(entry ? entry.at : now)));
+  const initialName = entry?.kind === "medicine" ? entry.name : "";
+  const initialAmount = entry?.kind === "medicine" ? String(entry.amount) : "";
+  const initialUnit: DoseUnit = entry?.kind === "medicine" ? entry.unit : "drops";
+  const initialTitle = entry?.kind === "health" ? entry.title : "";
+  const initialCondition = entry?.kind === "diaper" ? entry.condition : undefined;
+  const initialNote = entry?.note ?? "";
   const [name, setName] = useState(initialName);
   const [amount, setAmount] = useState(initialAmount);
   const [unit, setUnit] = useState<DoseUnit>(initialUnit);
   const [title, setTitle] = useState(initialTitle);
   const [condition, setCondition] = useState<DiaperCondition | undefined>(initialCondition);
   const [atLocal, setAtLocal] = useState(initialAt);
-  const [note, setNote] = useState(entry.note);
+  const [note, setNote] = useState(initialNote);
   const [problem, setProblem] = useState<MessageKey | null>(null);
   const dirty =
     name !== initialName ||
@@ -1063,7 +640,7 @@ function InstantEdit({
     title !== initialTitle ||
     condition !== initialCondition ||
     atLocal !== initialAt ||
-    note !== entry.note;
+    note !== initialNote;
   const atDate = fromDatetimeLocal(atLocal);
 
   function edit<T>(set: (value: T) => void, value: T) {
@@ -1087,7 +664,10 @@ function InstantEdit({
       setProblem(missing);
       return false;
     }
-    const at = keepStoredInstant(atLocal, entry.at);
+    const nowDate = new Date(now);
+    const at = entry
+      ? keepStoredInstant(atLocal, entry.at)
+      : (fromDatetimeLocal(atLocal) ?? nowDate).toISOString();
     const nameTrim = name.trim();
     const titleTrim = title.trim();
     const noteTrim = note.trim();
@@ -1116,7 +696,11 @@ function InstantEdit({
         note: titleTrim ? note : "",
       };
     }
-    const saved = commit((state) => updateInstant(state, entry.id, draft, new Date(now)));
+    const saved = commit((state) =>
+      entry
+        ? updateInstant(state, entry.id, draft, nowDate)
+        : createInstant(state, draft, nowDate),
+    );
     if (!saved) setProblem("notice.saveFailedRetry");
     return saved;
   }
@@ -1131,7 +715,7 @@ function InstantEdit({
       problem={problem ? t(locale, problem) : null}
       locale={locale}
       save={save}
-      remove={() => commit((state) => deleteEntry(state, entry.id))}
+      remove={entry ? () => commit((state) => deleteEntry(state, entry.id)) : null}
       onClose={onClose}
     >
       {kind === "diaper" ? (
