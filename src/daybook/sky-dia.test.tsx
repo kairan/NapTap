@@ -135,6 +135,59 @@ test("awake gaps distinguish between-sleeps duration from awake-for to-now copy"
   });
 });
 
+test("a short awake-for gap puts its label and duration on one line", async () => {
+  const short = [
+    sleepEntry("sleep-short", new Date(2026, 8, 28, 13, 0, 0), new Date(2026, 8, 28, 14, 13, 0)),
+  ];
+  const a = await renderSky({ ...emptyState(), entries: short });
+  const shortGap = a.container.querySelector('[data-gap-tonow="true"]');
+  assert.ok(shortGap);
+  // 47 minutes is about 34px at 44px an hour: too low for two lines, so the block says so.
+  assert.ok(shortGap.classList.contains("is-short"));
+  assert.match(shortGap.textContent ?? "", /acordado há\s*47min/);
+  await act(async () => {
+    a.root.unmount();
+  });
+
+  const long = [
+    sleepEntry("sleep-long", new Date(2026, 8, 28, 9, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
+  ];
+  const b = await renderSky({ ...emptyState(), entries: long });
+  const longGap = b.container.querySelector('[data-gap-tonow="true"]');
+  assert.ok(longGap);
+  assert.equal(longGap.classList.contains("is-short"), false);
+  await act(async () => {
+    b.root.unmount();
+  });
+
+  const hourAwake = [
+    sleepEntry("sleep-hour", new Date(2026, 8, 28, 12, 0, 0), new Date(2026, 8, 28, 13, 59, 0)),
+  ];
+  const c = await renderSky({ ...emptyState(), entries: hourAwake });
+  const hourGap = c.container.querySelector('[data-gap-tonow="true"]');
+  assert.ok(hourGap);
+  assert.equal(hourGap.classList.contains("is-short"), false);
+  assert.match(hourGap.textContent ?? "", /acordado há\s*1h 1min/);
+  await act(async () => {
+    c.root.unmount();
+  });
+});
+
+test("the Registar tiles name their language, so a long word hyphenates by it", async () => {
+  const { container, root } = await renderSky(emptyState());
+  const open = container.querySelector<HTMLElement>('button[aria-expanded="false"]');
+  assert.ok(open);
+  await act(async () => {
+    open.click();
+  });
+  const grid = container.querySelector(".sky-qgrid");
+  assert.equal(grid?.getAttribute("lang"), "pt");
+  assert.match(grid?.textContent ?? "", /Medicamentos/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("clicking a sleep block opens the sleep logger and hides nav", async () => {
   const entries = [
     sleepEntry("sleep-click", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),

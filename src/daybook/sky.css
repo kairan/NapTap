@@ -1409,6 +1409,25 @@
   color: #fff;
 }
 
+/* When the block is shorter than two lines and the duration is minutes-only (under 1h), the
+   label and duration share one nowrap line so they stay inside the dashed box. */
+.sky-wake.is-short span {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.sky-wake.is-short b {
+  display: inline;
+  font-size: 13px;
+  line-height: 1;
+}
+
 .sky-wake b {
   display: block;
   font-family: var(--font-sky-serif), Georgia, serif;
@@ -1632,7 +1651,14 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
+  /* A word breaks only when it cannot fit a tile alone (a long custom type name), and then
+     at a hyphen where the browser has the locale's dictionary. Registar's own labels fit whole:
+     "Medicamentos" is the widest, 85px at 12px, in a 87px label at 390px wide. */
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: auto;
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 /* The sheet is modal: it covers the tab bar instead of sliding under it. */
@@ -1645,7 +1671,7 @@
 
 .sky-qcard {
   min-height: 100px;
-  padding: 12px;
+  padding: 12px 10px;
   border-radius: 22px;
   display: flex;
   flex-direction: column;
