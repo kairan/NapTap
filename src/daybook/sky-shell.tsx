@@ -5,9 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { startOfDay } from "../lib/time.ts";
 import { AccountScreen } from "./account-screen";
-import { BabyDialog } from "./baby-dialog";
+import { SkyBabyDialog } from "./sky-baby-dialog";
 import { DiaScreen } from "./dia-screen";
-import { EventTypeScreen } from "./event-type-screen";
 import { skyAppearance } from "./appearance.ts";
 import {
   applyQuickUndo,
@@ -19,6 +18,7 @@ import {
 import { InicioScreen } from "./inicio-screen";
 import { t } from "./i18n.ts";
 import { SkyEditScreen } from "./sky-edit-screen";
+import { SkyEventTypeScreen } from "./sky-event-type-screen";
 import { SkyNewScreen } from "./sky-new-screen";
 import type { DiaView } from "./sky-dia-switch";
 import { SkyStatsScreen } from "./sky-stats-screen";
@@ -56,6 +56,7 @@ export function SkyShell() {
   const [filter, setFilter] = useState("all");
   const [pinnedDay, setPinnedDay] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pendingUndo, setPendingUndo] = useState<{
     undo: QuickUndo;
@@ -171,10 +172,9 @@ export function SkyShell() {
   }
 
   function renderBody() {
-    // Every entry, existing or new, is a Sky page. Only defining a new event type is still
-    // the classic screen.
+    // Every entry, existing or new, and defining a new event type, is a Sky page.
     if (logger?.kind === "new-type") {
-      return <EventTypeScreen onClose={closeLogger} />;
+      return <SkyEventTypeScreen onClose={closeLogger} />;
     }
     if (logger?.editId) {
       return <SkyEditScreen entryId={logger.editId} onClose={closeLogger} />;
@@ -234,6 +234,7 @@ export function SkyShell() {
   return (
     <main
       data-app="sky"
+      ref={mainRef}
       className={`daybook sky relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-1 flex-col sky-${sky}`}
     >
       {recovered ? (
@@ -330,7 +331,7 @@ export function SkyShell() {
         </nav>
       )}
 
-      <BabyDialog open={babyOpen} onClose={() => setBabyOpen(false)} />
+      <SkyBabyDialog open={babyOpen} onClose={() => setBabyOpen(false)} container={mainRef} />
     </main>
   );
 }

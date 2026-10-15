@@ -15,20 +15,26 @@ import { saveBaby } from "./log.ts";
 import type { BabyProfile, Locale } from "./types.ts";
 import { useDaybook } from "./store.tsx";
 
-export function BabyDialogForm({
+/** The draft and the save of the baby's details, shared by the classic and the Sky dialog. */
+export function useBabyForm({
   baby,
-  locale,
   now,
   onClose,
 }: {
   baby: BabyProfile;
-  locale: Locale;
   now: number;
   onClose: () => void;
 }) {
   const { commit } = useDaybook();
   const [name, setName] = useState(baby.name);
-  const [birthDate, setBirthDate] = useState(baby.birthDate ?? "");
+  const [birthDate, setBirthDateValue] = useState(baby.birthDate ?? "");
+  // True once a save put the requested date back to the stored one; any edit clears it.
+  const [snapped, setSnapped] = useState(false);
+
+  function setBirthDate(value: string) {
+    setSnapped(false);
+    setBirthDateValue(value);
+  }
 
   function save(event: FormEvent) {
     event.preventDefault();
@@ -42,11 +48,32 @@ export function BabyDialogForm({
     });
     if (!saved) return;
     if (birthDate && birthDate !== (storedBirthDate ?? "")) {
-      setBirthDate(storedBirthDate ?? "");
+      setBirthDateValue(storedBirthDate ?? "");
+      setSnapped(true);
       return;
     }
     onClose();
   }
+
+  return { name, setName, birthDate, setBirthDate, snapped, save };
+}
+
+export function BabyDialogForm({
+  baby,
+  locale,
+  now,
+  onClose,
+}: {
+  baby: BabyProfile;
+  locale: Locale;
+  now: number;
+  onClose: () => void;
+}) {
+  const { name, setName, birthDate, setBirthDate, save } = useBabyForm({
+    baby,
+    now,
+    onClose,
+  });
 
   return (
     <form className="flex flex-col gap-4" onSubmit={save}>

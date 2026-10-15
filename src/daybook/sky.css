@@ -2154,6 +2154,228 @@
   gap: 10px;
 }
 
+/* A Guardar that waits for a name: quieter than the live one, never white on a light sky. */
+.sky button.sky-btn-pri:disabled {
+  background: rgba(14, 10, 40, 0.6);
+  color: rgba(255, 255, 255, 0.6);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+
+.sky.sky-night button.sky-btn-pri:disabled {
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(217, 218, 242, 0.55);
+}
+
+/* New event type: icon picker, timer switch and the list of types already defined. */
+.sky-et-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sky-et-icons {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sky button.sky-et-icon {
+  box-sizing: border-box;
+  height: 48px;
+  min-width: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+}
+
+.sky.sky-night button.sky-et-icon {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sky-et-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sky button.sky-et-icon[aria-pressed="true"] {
+  background: #fff;
+  color: #2b1f4d;
+  border-color: rgba(255, 255, 255, 0.95);
+}
+
+.sky.sky-night button.sky-et-icon[aria-pressed="true"] {
+  background: rgba(200, 196, 255, 0.16);
+  color: #e9e7ff;
+  border-color: rgba(232, 228, 255, 0.6);
+}
+
+.sky-et-icon:focus-visible,
+.sky-et-switch:focus-visible,
+.sky-et-remove:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.75);
+  outline-offset: 2px;
+}
+
+.sky button.sky-et-switch {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+}
+
+.sky-et-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 50px;
+  height: 30px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sky-et-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(10, 8, 30, 0.35);
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sky-et-switch[aria-checked="true"] .sky-et-track {
+  background: #fff;
+}
+
+.sky-et-switch[aria-checked="true"] .sky-et-thumb {
+  transform: translateX(20px);
+  background: #2b1f4d;
+  box-shadow: none;
+}
+
+.sky.sky-night .sky-et-track {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sky.sky-night .sky-et-switch[aria-checked="true"] .sky-et-track {
+  background: rgba(214, 210, 255, 0.6);
+}
+
+.sky.sky-night .sky-et-switch[aria-checked="true"] .sky-et-thumb {
+  background: #14143a;
+}
+
+.sky-et-limit {
+  margin: 0;
+  padding: 18px 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.sky:not(.sky-night) .sky-edit .sky-et-limit {
+  background: rgba(14, 10, 40, 0.6);
+}
+
+.sky-et-list {
+  margin-top: 26px;
+}
+
+.sky-et-list-title {
+  margin: 0 4px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.sky-et-list ul {
+  margin: 0;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  list-style: none;
+}
+
+.sky-et-item {
+  min-height: 60px;
+}
+
+.sky-et-tile {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sky.sky-night .sky-et-tile {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sky-et-tile .daybook-glyph {
+  background: transparent;
+  color: inherit;
+}
+
+.sky-et-tile .daybook-glyph,
+.sky-et-tile .daybook-glyph svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sky-et-name {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.sky-et-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sky-et-sub {
+  font-size: 12px;
+}
+
+.sky button.sky-et-remove {
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffe3da;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.sky.sky-night button.sky-et-remove {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-et-track,
+  .sky-et-thumb {
+    transition: none;
+  }
+}
+
 /* Dia's three views: the day journal, the week list and the 7-day chart. */
 .sky-seg {
   display: flex;
@@ -2541,7 +2763,59 @@
   opacity: 0.8;
 }
 
+/* The baby's details (sky-baby-dialog.tsx): Registar's sheet, above the nav, with the close
+   beside the title instead of over the field. */
+.sky-baby-bg {
+  z-index: 30;
+}
+
+.sky-baby {
+  z-index: 31;
+  max-height: calc(100% - 16px);
+  outline: none;
+}
+
+.sky-baby[data-open],
+.sky-baby-bg[data-open] {
+  animation: sky-baby-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sky-baby-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sky-baby-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px 4px;
+}
+
+.sky-baby-head h2 {
+  margin: 0 0 6px;
+}
+
+.sky-baby-head p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.sky-baby-form {
+  display: flex;
+  flex-direction: column;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .sky .sky-baby,
+  .sky .sky-baby-bg,
   .sky .daybook-sheet-in,
   .sky .daybook-sheet-out,
   .sky .daybook-fade-in,

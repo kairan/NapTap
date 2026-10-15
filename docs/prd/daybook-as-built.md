@@ -231,7 +231,8 @@ Going back from a logger with edits shows "Alterações por guardar" with two bu
 Experimental Daybook shell (default tab **Hoje**). Bottom navigation: **Hoje**, **Dia**, **Conta**; Dia holds a switch between the day journal, **Semana** (the multi-day timeline) and **Estatísticas**.
 
 - **Início** one-tap writes sleep start/stop, breast side, end feed, and diaper condition; **Remédio** opens a confirm panel with the latest dose (same name, amount, and unit as the latest dose at or before now) and **Registar** writes it once. A five-second **Desfazer** bar appears after a successful one-tap or Registar. When medicine has no prior dose, the medicine form opens instead. Failed saves show the existing save-failed notice and change nothing.
-- **Mais detalhes** on sleep, breast, diaper, and medicine, plus health and custom types, open the Sky page in create mode (no entry until the parent taps Iniciar or Guardar). **Novo** (defining a new event type) still opens the classic screen.
+- **Mais detalhes** on sleep, breast, diaper, and medicine, plus health and custom types, open the Sky page in create mode (no entry until the parent taps Iniciar or Guardar). **Novo** (defining a new event type) opens the Sky event-type page, which also lists existing types to remove. On `/` it still opens the classic screen.
+- **Baby details** (the avatar, or the baby row in **Conta**) open a Sky sheet on the page with the name and birth date, not the classic dialog. A future birth date is not picked (the date field's maximum is today) and, if one is saved anyway, the sheet says it was not changed and stays open. `/` keeps the classic dialog.
 - **Estatísticas** shows a seven-day sleep chart (feeds and diapers as marks), per-day sleep totals, and average sleep when any day has sleep.
 - **Home** at `/` is unchanged: activity circles still create nothing until **Iniciar** or **Guardar**.
 
