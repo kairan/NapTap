@@ -569,3 +569,43 @@ test("a feed over an open sleep keeps Acordou on the card", async () => {
     root.unmount();
   });
 });
+
+test("the gauge names its band and says where awake time sits, with no clock time", async () => {
+  const baby = { name: "Isaac", birthDate: "2026-04-28" };
+  const awakeSince = (hour: number, minute: number) => ({
+    ...emptyState(),
+    baby,
+    entries: [sleepEntry("s1", new Date(2026, 8, 28, 6, 0, 0), new Date(2026, 8, 28, hour, minute, 0))],
+  });
+  // Now is 12:00. The typical band at five months is 1h 45min – 2h 15min.
+  const cases = [
+    { woke: [10, 0], label: "Acordado há 2h, dentro do típico (1h 45min – 2h 15min).", place: "inside" },
+    { woke: [10, 45], label: "Acordado há 1h 15min, antes do típico (1h 45min – 2h 15min).", place: "before" },
+    { woke: [8, 0], label: "Acordado há 4h, depois do típico (1h 45min – 2h 15min).", place: "after" },
+  ];
+  for (const { woke, label, place } of cases) {
+    const { container, root } = await renderSky(awakeSince(woke[0], woke[1]));
+    const gauge = container.querySelector('[data-testid="sky-gauge"]');
+    assert.ok(gauge);
+    assert.equal(gauge.getAttribute("role"), "img");
+    assert.equal(gauge.getAttribute("aria-hidden"), null);
+    assert.equal(gauge.getAttribute("aria-label"), label);
+    assert.equal(gauge.getAttribute("data-place"), place);
+    assert.doesNotMatch(gauge.getAttribute("aria-label") ?? "", /\d{1,2}:\d{2}/);
+    assert.equal(gauge.querySelector(".sky-gauge-lbl")?.textContent, "típico");
+    await act(async () => {
+      root.unmount();
+    });
+  }
+
+  const en = await renderSky({ ...awakeSince(10, 0), locale: "en" });
+  const gauge = en.container.querySelector('[data-testid="sky-gauge"]');
+  assert.equal(
+    gauge?.getAttribute("aria-label"),
+    "Awake for 2h, within the typical 1h 45min – 2h 15min.",
+  );
+  assert.equal(gauge?.querySelector(".sky-gauge-lbl")?.textContent, "typical");
+  await act(async () => {
+    en.root.unmount();
+  });
+});

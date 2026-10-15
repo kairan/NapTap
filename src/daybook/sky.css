@@ -31,6 +31,13 @@
 
 .sky {
   --c: #fff;
+  /* Two text roles under the 16px body: meta (hints, times, tile and axis labels) never goes
+     below 14px; a label inside its own solid pill may sit at 13px. Nothing is smaller. */
+  --sky-fs-meta: 14px;
+  --sky-fs-chip: 13px;
+  /* The home indicator's height on a phone that has one (the viewport is viewport-fit: cover).
+     The tab bar and everything that clears it add it, so nothing ends up behind either. */
+  --sky-safe: env(safe-area-inset-bottom, 0px);
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -83,11 +90,11 @@
 }
 
 .sky .sky-muted {
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .sky.sky-night .sky-muted {
-  color: rgba(217, 218, 242, 0.72);
+  color: rgba(217, 218, 242, 0.82);
 }
 
 .sky .sky-serif {
@@ -131,6 +138,40 @@
 .sky.sky-night .sky-glass {
   background: rgba(8, 10, 36, 0.68);
   border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Dawn and dusk are lit skies: their lower half is peach or rose. Glass over it carries more
+   ink than Dia's or Noite's, so white text holds 4.5:1 wherever the card sits on the gradient. */
+.sky.sky-dawn .sky-glass,
+.sky.sky-dusk .sky-glass {
+  background: rgba(18, 14, 52, 0.62);
+}
+
+.sky.sky-dawn .sky-q-orb,
+.sky.sky-dusk .sky-q-orb {
+  background: rgba(18, 14, 52, 0.5);
+}
+
+.sky.sky-dawn .sky-nav,
+.sky.sky-dusk .sky-nav,
+.sky.sky-dawn .sky-seg,
+.sky.sky-dusk .sky-seg {
+  background: rgba(18, 14, 52, 0.72);
+}
+
+.sky.sky-dawn .sky-tl,
+.sky.sky-dusk .sky-tl {
+  background: rgba(18, 14, 52, 0.66);
+}
+
+.sky.sky-dawn .sky-wk-chip,
+.sky.sky-dusk .sky-wk-chip {
+  background: rgba(18, 14, 52, 0.72);
+}
+
+.sky.sky-dawn .sky-wk .daybook-day-strip,
+.sky.sky-dusk .sky-wk .daybook-day-strip {
+  background: rgba(18, 14, 52, 0.66);
 }
 
 .sky-home {
@@ -199,8 +240,8 @@
 .sky-top small {
   display: block;
   margin-top: 2px;
-  font-size: 12.5px;
-  opacity: 0.7;
+  font-size: var(--sky-fs-meta);
+  opacity: 0.88;
 }
 
 .sky-av {
@@ -295,8 +336,13 @@
 .sky .sky-ea-custom { fill: #fff; }
 
 .sky .sky-ea-lbl {
-  fill: rgba(255, 255, 255, 0.92);
-  font-size: 12px;
+  fill: #fff;
+  /* The labels sit on the bare sky, not on glass: a dark halo carries them over the lit part. */
+  paint-order: stroke;
+  stroke: rgba(10, 8, 40, 0.7);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
   font-family: -apple-system, system-ui, sans-serif;
   text-anchor: middle;
@@ -336,8 +382,8 @@
 }
 
 .sky-center small {
-  font-size: 12px;
-  letter-spacing: 0.14em;
+  font-size: var(--sky-fs-meta);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #fff;
 }
@@ -365,8 +411,8 @@
 .sky-center > span {
   display: block;
   margin-top: 6px;
-  font-size: 13.5px;
-  opacity: 0.75;
+  font-size: var(--sky-fs-meta);
+  opacity: 0.9;
 }
 
 .sky-nowcard {
@@ -379,16 +425,30 @@
   align-items: flex-start;
   gap: 9px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--sky-fs-meta);
   line-height: 1.35;
 }
 
 .sky-gauge {
   position: relative;
   height: 6px;
-  margin: 12px 2px 0;
+  /* The room under the track holds the band's label. */
+  margin: 12px 2px 26px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.14);
+}
+
+/* Names the lighter band: the typical range for the baby's age. Centred under it, and kept
+   inside the card when the band sits near either end. */
+.sky-gauge-lbl {
+  position: absolute;
+  top: calc(100% + 9px);
+  max-width: 100%;
+  transform: translateX(-50%);
+  font-size: var(--sky-fs-meta);
+  line-height: 1.15;
+  white-space: nowrap;
+  color: #fff;
 }
 
 .sky-gauge-band {
@@ -517,8 +577,8 @@
 }
 
 .sky-btn-copy small {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--sky-fs-chip);
+  font-weight: 600;
   letter-spacing: 0;
   color: inherit;
 }
@@ -529,9 +589,9 @@
   min-height: 44px;
   margin-top: 4px;
   padding: 0 2px;
-  font-size: 13px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
-  opacity: 0.8;
+  opacity: 1;
   background: none;
 }
 
@@ -598,7 +658,7 @@
   scroll-snap-align: start;
   min-width: 52px;
   min-height: 44px;
-  font-size: 12px;
+  font-size: var(--sky-fs-chip);
   line-height: 1.15;
   text-align: center;
   opacity: 0.92;
@@ -616,9 +676,10 @@
   border-radius: 8px;
   background: rgba(6, 12, 32, 0.88);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--sky-fs-chip);
   line-height: 1.2;
   white-space: nowrap;
+  font-weight: 500;
 }
 
 .sky.sky-night .sky-q-label {
@@ -749,7 +810,7 @@
 
 .sky-li-grow small {
   display: block;
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   color: #fff;
   opacity: 1;
 }
@@ -760,7 +821,7 @@
 
 .sky-li-val {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #fff;
@@ -814,7 +875,7 @@
   justify-content: center;
   gap: 7px;
   background: none;
-  font-size: 13.5px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
@@ -860,7 +921,7 @@
   float: left;
   grid-column: 1 / -1;
   margin-bottom: 2px;
-  font-size: 13px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -879,6 +940,11 @@
   font-size: 14px;
   font-weight: 600;
   text-align: left;
+}
+
+/* The language choice sits on the bare sky, which is bright low on dawn and dusk. */
+.sky:not(.sky-night) .sky-theme-opt:not([aria-pressed="true"]) {
+  background: rgba(12, 14, 44, 0.5);
 }
 
 .sky-theme-opt:first-of-type {
@@ -927,7 +993,7 @@
 .sky-theme p {
   grid-column: 1 / -1;
   margin: 2px 2px 0;
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   color: #fff;
 }
 
@@ -1004,14 +1070,14 @@
   color: #d9daf2;
 }
 
-.sky-journal .sky-k-sleep { --c: #ddd6ff; --bg: rgba(221, 214, 255, 0.2); --bd: rgba(221, 214, 255, 0.4); }
+.sky-journal .sky-k-sleep { --c: #ece8ff; --bg: rgba(62, 52, 148, 0.82); --bd: rgba(221, 214, 255, 0.5); }
 .sky-journal .sky-k-breast { --c: #ffb3cf; --bg: rgba(255, 179, 207, 0.18); --bd: rgba(255, 179, 207, 0.38); }
 .sky-journal .sky-k-diaper { --c: #8fe8dc; --bg: rgba(143, 232, 220, 0.16); --bd: rgba(143, 232, 220, 0.36); }
 .sky-journal .sky-k-medicine { --c: #ffb08f; --bg: rgba(255, 176, 143, 0.18); --bd: rgba(255, 176, 143, 0.38); }
 .sky-journal .sky-k-health { --c: #ffe08f; --bg: rgba(255, 224, 143, 0.16); --bd: rgba(255, 224, 143, 0.36); }
 .sky-journal .sky-k-custom { --c: #fff; --bg: rgba(255, 255, 255, 0.1); --bd: rgba(255, 255, 255, 0.22); }
 
-.sky.sky-night .sky-journal .sky-k-sleep { --c: #b7bef8; --bg: rgba(58, 70, 176, 0.45); --bd: rgba(205, 209, 246, 0.45); }
+.sky.sky-night .sky-journal .sky-k-sleep { --c: #cdd1f6; --bg: rgba(58, 70, 176, 0.6); --bd: rgba(205, 209, 246, 0.45); }
 .sky.sky-night .sky-journal .sky-k-breast { --c: #ffb3cf; --bg: rgba(184, 63, 99, 0.35); --bd: rgba(243, 200, 212, 0.4); }
 .sky.sky-night .sky-journal .sky-k-diaper { --c: #8fe8dc; --bg: rgba(35, 130, 124, 0.35); --bd: rgba(185, 224, 219, 0.4); }
 .sky.sky-night .sky-journal .sky-k-medicine { --c: #ffb08f; --bg: rgba(185, 80, 47, 0.35); --bd: rgba(239, 199, 184, 0.4); }
@@ -1059,8 +1125,8 @@
 .sky-b-today {
   font-family: -apple-system, system-ui, sans-serif;
   font-style: normal;
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: 700;
+  font-size: var(--sky-fs-chip);
   line-height: 1;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1089,7 +1155,7 @@
 
 .sky-b-day small {
   display: block;
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   color: #fff;
 }
 
@@ -1172,12 +1238,13 @@
 
 .sky-sum span {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 5px;
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   color: #fff;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.2;
 }
 
 .sky-sum .sky-dot {
@@ -1248,8 +1315,8 @@
 .sky-live-copy small {
   display: block;
   margin-top: 1px;
-  font-size: 12px;
-  opacity: 0.8;
+  font-size: var(--sky-fs-meta);
+  opacity: 0.92;
 }
 
 .sky-live > button {
@@ -1259,7 +1326,7 @@
   background: #fff;
   color: #2b1f4d;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--sky-fs-meta);
   flex-shrink: 0;
 }
 
@@ -1295,7 +1362,7 @@
   left: 4px;
   width: 42px;
   text-align: right;
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   color: #fff;
   transform: translateY(-50%);
   font-variant-numeric: tabular-nums;
@@ -1365,7 +1432,7 @@
 
 .sky-sleep b {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1373,7 +1440,7 @@
 .sky-sleep span {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--sky-fs-chip);
   color: #fff;
   font-variant-numeric: tabular-nums;
 }
@@ -1397,7 +1464,7 @@
 }
 
 .sky-sleep.is-short b {
-  font-size: 12px;
+  font-size: var(--sky-fs-chip);
   line-height: 1;
 }
 
@@ -1410,7 +1477,7 @@
   text-align: center;
   border: 1.5px dashed rgba(255, 255, 255, 0.22);
   border-radius: 12px;
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   color: #fff;
 }
 
@@ -1423,13 +1490,13 @@
   gap: 4px;
   max-width: 100%;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--sky-fs-chip);
   line-height: 1;
 }
 
 .sky-wake.is-short b {
   display: inline;
-  font-size: 13px;
+  font-size: var(--sky-fs-meta);
   line-height: 1;
 }
 
@@ -1445,7 +1512,7 @@
 
 .sky-wake.is-live {
   border-color: #ffb08f;
-  background: rgba(255, 176, 143, 0.1);
+  background: rgba(46, 22, 44, 0.72);
   color: #ffcfb8;
 }
 
@@ -1486,10 +1553,10 @@
   height: 28px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 8px 0 6px;
+  gap: 5px;
+  padding: 0 6px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   text-align: left;
   background: rgba(6, 16, 40, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1499,7 +1566,7 @@
 }
 
 .sky-ev time {
-  font-size: 12px;
+  font-size: var(--sky-fs-chip);
   color: #fff;
   font-variant-numeric: tabular-nums;
 }
@@ -1570,7 +1637,7 @@
   border-radius: 7px;
   background: #ffb08f;
   color: #4a1d0e;
-  font-size: 12px;
+  font-size: var(--sky-fs-chip);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1662,7 +1729,7 @@
   overflow-wrap: break-word;
   word-break: normal;
   hyphens: auto;
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   line-height: 1.2;
 }
 
@@ -1782,7 +1849,7 @@
   position: absolute;
   right: 0;
   transform: translateY(-50%);
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #fff;
@@ -1818,7 +1885,7 @@
 
 .sky .sky-filter {
   color: #fff;
-  font-size: 12px;
+  font-size: var(--sky-fs-chip);
   font-weight: 600;
   line-height: 1.1;
   text-align: center;
@@ -1838,7 +1905,7 @@
 
 .sky-stats-day,
 .sky-stats-total {
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
   line-height: 1.2;
   color: #fff;
@@ -2017,7 +2084,7 @@
 
 .sky-ed-label {
   flex-shrink: 0;
-  font-size: 13.5px;
+  font-size: var(--sky-fs-meta);
   opacity: 0.85;
 }
 
@@ -2134,7 +2201,7 @@
 
 .sky-ed-note small {
   text-align: right;
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
   color: #fff;
 }
 
@@ -2208,7 +2275,7 @@
   border-radius: 14px;
   background: rgba(14, 10, 40, 0.6);
   text-align: center;
-  font-size: 13.5px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
   color: #ffe3da;
 }
@@ -2420,7 +2487,7 @@
 }
 
 .sky-et-sub {
-  font-size: 12px;
+  font-size: var(--sky-fs-meta);
 }
 
 .sky button.sky-et-remove {
@@ -2431,7 +2498,7 @@
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.12);
   color: #ffe3da;
-  font-size: 13.5px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
 }
 
@@ -2596,7 +2663,7 @@
   justify-content: center;
   gap: 2px;
   color: #fff;
-  font-size: 10px;
+  font-size: var(--sky-fs-chip);
   font-weight: 600;
   line-height: 1.1;
   text-align: center;
@@ -2653,7 +2720,12 @@
 }
 
 .sky-wk-day h2 {
-  margin: 0 0 6px 2px;
+  width: fit-content;
+  margin: 0 0 6px 0;
+  padding: 3px 12px 4px;
+  border-radius: 999px;
+  /* The heading sits on the bare sky, not on glass: a solid pill keeps it readable on dawn. */
+  background: rgba(6, 12, 32, 0.78);
   font-family: var(--font-sky-serif), Georgia, serif;
   font-size: 17px;
   font-weight: 500;
@@ -2672,7 +2744,7 @@
 }
 
 .sky.sky-day .sky-wk .daybook-day-strip {
-  background: rgba(12, 28, 66, 0.4);
+  background: rgba(8, 22, 52, 0.6);
 }
 
 .sky.sky-night .sky-wk .daybook-day-strip {
@@ -2689,8 +2761,8 @@
 }
 
 .sky .sky-wk .daybook-strip-hour {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 11px;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: var(--sky-fs-chip);
 }
 
 .sky.sky-night .sky-wk .daybook-strip-hour {
@@ -2763,7 +2835,7 @@
   margin: 14px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
   color: #fff;
 }
@@ -2792,11 +2864,11 @@
 }
 
 .sky-acc-group h2 {
-  font-size: 13px;
+  font-size: var(--sky-fs-meta);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  opacity: 0.8;
+  opacity: 0.92;
 }
 
 .sky-acc-baby {
@@ -2826,7 +2898,7 @@
 }
 
 .sky-acc-baby-text small {
-  font-size: 13px;
+  font-size: var(--sky-fs-meta);
 }
 
 .sky-acc-baby > svg {
@@ -2878,12 +2950,54 @@
 
 .sky-baby-head p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--sky-fs-meta);
 }
 
 .sky-baby-form {
   display: flex;
   flex-direction: column;
+}
+
+/* More contrast, asked for in the system settings: the sky stays, but glass gets solid ink, its
+   edges get a firm line, and the dimmed secondary text goes to full strength. */
+@media (prefers-contrast: more) {
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) :is(.sky-glass, .sky-tl, .sky-nav, .sky-seg) {
+    background: rgba(6, 8, 28, 0.92);
+    border-color: rgba(255, 255, 255, 0.72);
+  }
+
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night)
+    :is(.sky-q-orb, .sky-wk-chip, .sky-ev, .sky-b-day, .sky-theme-opt, .sky-ed-icon-btn, .sky-av) {
+    border-color: rgba(255, 255, 255, 0.72);
+  }
+
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) button.sky-btn:not(.sky-btn-pri) {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.72);
+  }
+
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) .sky-muted {
+    color: #fff;
+  }
+
+  .sky .sky-top small,
+  .sky .sky-center > span,
+  .sky .sky-live-copy small,
+  .sky .sky-acc-group h2,
+  .sky .sky-ed-label,
+  .sky .sky-q {
+    opacity: 1;
+  }
+
+  .sky .sky-form-link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .sky .sky-ea-track,
+  .sky .sky-ea-horizon {
+    stroke: rgba(255, 255, 255, 0.7);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

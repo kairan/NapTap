@@ -132,6 +132,25 @@ test("the nav names follow the language", async () => {
   });
 });
 
+test("the tab bar is a named navigation, in both languages", async () => {
+  const pt = await renderSky(emptyState());
+  assert.equal(
+    pt.container.querySelector("nav.sky-nav")?.getAttribute("aria-label"),
+    "Navegação principal",
+  );
+  await act(async () => {
+    pt.root.unmount();
+  });
+  const en = await renderSky({ ...emptyState(), locale: "en" });
+  assert.equal(
+    en.container.querySelector("nav.sky-nav")?.getAttribute("aria-label"),
+    "Main navigation",
+  );
+  await act(async () => {
+    en.root.unmount();
+  });
+});
+
 test("Dia switches between the journal, the week list and statistics, and Dia stays current", async () => {
   const entries = [
     sleepEntry("s1", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 27, 21, 0, 0)),

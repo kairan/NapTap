@@ -10,6 +10,7 @@ export type MessageKey =
   | "nav.account"
   | "account.language"
   | "nav.today"
+  | "nav.label"
   | "timer.start"
   | "timer.stop"
   | "timer.resume"
@@ -146,6 +147,9 @@ export type MessageKey =
   | "journal.feedsNoun"
   | "hint.typical"
   | "hint.wakeAtAge"
+  | "hint.gaugeBefore"
+  | "hint.gaugeInside"
+  | "hint.gaugeAfter"
   | "card.wasAwake"
   | "age.monthsPhrase"
   | "orb.sleep"
@@ -177,6 +181,7 @@ const PT: Record<MessageKey, string> = {
   "nav.account": "Conta",
   "account.language": "Idioma",
   "nav.today": "Hoje",
+  "nav.label": "Navegação principal",
   "timer.start": "Iniciar",
   "timer.stop": "Parar",
   "timer.resume": "Retomar",
@@ -317,6 +322,9 @@ const PT: Record<MessageKey, string> = {
   "journal.feedsNoun": "mamadas",
   "hint.typical": "típico",
   "hint.wakeAtAge": "Aos {age}, o típico é {min} – {max} acordado.",
+  "hint.gaugeBefore": "Acordado há {elapsed}, antes do típico ({min} – {max}).",
+  "hint.gaugeInside": "Acordado há {elapsed}, dentro do típico ({min} – {max}).",
+  "hint.gaugeAfter": "Acordado há {elapsed}, depois do típico ({min} – {max}).",
   "card.wasAwake": "Esteve acordado {time} antes de adormecer.",
   "age.monthsPhrase": "{n} meses",
   "orb.sleep": "Sono",
@@ -349,6 +357,7 @@ const EN: Record<MessageKey, string> = {
   "nav.account": "Account",
   "account.language": "Language",
   "nav.today": "Today",
+  "nav.label": "Main navigation",
   "timer.start": "Start",
   "timer.stop": "Stop",
   "timer.resume": "Resume",
@@ -488,6 +497,9 @@ const EN: Record<MessageKey, string> = {
   "journal.feedsNoun": "feeds",
   "hint.typical": "typical",
   "hint.wakeAtAge": "At {age}, typical is {min} – {max} awake.",
+  "hint.gaugeBefore": "Awake for {elapsed}, before the typical {min} – {max}.",
+  "hint.gaugeInside": "Awake for {elapsed}, within the typical {min} – {max}.",
+  "hint.gaugeAfter": "Awake for {elapsed}, past the typical {min} – {max}.",
   "card.wasAwake": "Was awake for {time} before this sleep.",
   "age.monthsPhrase": "{n} months",
   "orb.sleep": "Sleep",
