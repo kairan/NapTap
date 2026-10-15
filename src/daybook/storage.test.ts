@@ -122,6 +122,31 @@ test("parseDaybook defaults missing locale to Portuguese", () => {
   assert.equal(state.locale, "pt");
 });
 
+test("parseDaybook keeps a sleep's pause and drops one that is not a positive number", () => {
+  const sleepWith = (id: string, pausedMs: unknown) => ({
+    id,
+    kind: "sleep",
+    startedAt: "2026-09-28T14:00:00.000Z",
+    endedAt: "2026-09-28T15:00:00.000Z",
+    pausedMs,
+    note: "",
+  });
+  const state = parseDaybook({
+    version: 1,
+    locale: "en",
+    baby: { name: "", birthDate: null },
+    entries: [
+      sleepWith("a", 300_000),
+      sleepWith("b", -5),
+      sleepWith("c", "soon"),
+      sleepWith("d", 0),
+    ],
+  });
+  assert.ok(state);
+  const pauses = state.entries.map((entry) => (entry.kind === "sleep" ? entry.pausedMs : "n/a"));
+  assert.deepEqual(pauses, [300_000, undefined, undefined, undefined]);
+});
+
 test("parseDaybook drops unknown entry kinds", () => {
   const state = parseDaybook({
     version: 1,

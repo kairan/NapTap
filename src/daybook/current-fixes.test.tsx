@@ -244,7 +244,7 @@ test("C10 keep leaves the sleep and the logger open", async () => {
   });
   await click(container, '[data-action="trash"]');
   await click(container, '[data-action="delete-keep"]');
-  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
   assert.ok(container.querySelector('[data-action="trash"]'));
   assert.equal(closed, false);
   assert.equal(count, 1);
@@ -341,14 +341,14 @@ test("back closes delete confirm before discard", async () => {
   await setLocal(container, "sleep-start", "2026-09-28T09:30");
   await click(container, '[data-action="trash"]');
   await click(container, '[aria-label="Back"]');
-  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
-  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
+  assert.ok(container.querySelector('[data-action="discard-leave"]') === null);
   assert.equal(closed, false);
   await click(container, '[aria-label="Back"]');
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
   assert.equal(closed, false);
   await click(container, '[aria-label="Back"]');
-  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.ok(container.querySelector('[data-action="discard-leave"]') === null);
   assert.equal(closed, false);
   await act(async () => {
     root.unmount();
@@ -370,7 +370,7 @@ test("C13 new medicine trash closes without a confirm", async () => {
     );
   });
   await click(container, '[data-action="trash"]');
-  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
   assert.equal(closed, true);
   assert.equal(count, 0);
   await act(async () => {
@@ -480,7 +480,7 @@ test("C18 an open sleep hides the past sleep form", async () => {
     count = getStore().entries.length;
     return <SleepScreen onClose={() => undefined} />;
   });
-  assert.equal(container.querySelector("#past-sleep-end"), null);
+  assert.ok(container.querySelector("#past-sleep-end") === null);
   assert.match(container.innerHTML, /Em curso/);
   assert.equal(count, 1);
   await act(async () => {
@@ -520,7 +520,7 @@ test("back on a changed past sleep asks before closing", async () => {
   assert.equal(closed, false);
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
   await click(container, '[aria-label="Back"]');
-  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.ok(container.querySelector('[data-action="discard-leave"]') === null);
   assert.equal(closed, false);
   await click(container, '[aria-label="Back"]');
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
@@ -549,8 +549,8 @@ test("C19 circle caption uses text-sm", async () => {
 
 test("C20 home has no search or notifications", async () => {
   const { container, root } = await renderHost(emptyState(), () => <DaybookShell />);
-  assert.equal(container.querySelector('[aria-label="Search"]'), null);
-  assert.equal(container.querySelector('[aria-label="Notifications"]'), null);
+  assert.ok(container.querySelector('[aria-label="Search"]') === null);
+  assert.ok(container.querySelector('[aria-label="Notifications"]') === null);
   await act(async () => {
     root.unmount();
   });
@@ -579,7 +579,7 @@ test("C22 loggers omit group attachments and plus", async () => {
   ));
   assert.doesNotMatch(sleepBox.innerHTML, />Grupo</);
   assert.doesNotMatch(sleepBox.innerHTML, />Anexos</);
-  assert.equal(sleepBox.querySelector('[aria-label="Add"]'), null);
+  assert.ok(sleepBox.querySelector('[aria-label="Add"]') === null);
   await act(async () => {
     sleepRoot.unmount();
   });
@@ -589,7 +589,7 @@ test("C22 loggers omit group attachments and plus", async () => {
   ));
   assert.doesNotMatch(breastBox.innerHTML, />Grupo</);
   assert.doesNotMatch(breastBox.innerHTML, />Anexos</);
-  assert.equal(breastBox.querySelector('[aria-label="Add"]'), null);
+  assert.ok(breastBox.querySelector('[aria-label="Add"]') === null);
   await act(async () => {
     breastRoot.unmount();
   });
@@ -598,7 +598,7 @@ test("C22 loggers omit group attachments and plus", async () => {
   ));
   assert.doesNotMatch(medBox.innerHTML, />Grupo</);
   assert.doesNotMatch(medBox.innerHTML, />Anexos</);
-  assert.equal(medBox.querySelector('[aria-label="Add"]'), null);
+  assert.ok(medBox.querySelector('[aria-label="Add"]') === null);
   await act(async () => {
     medRoot.unmount();
   });
@@ -613,7 +613,7 @@ test("C23 timeline has no download control", async () => {
       onPickDay={() => undefined}
     />
   ));
-  assert.equal(container.querySelector('[aria-label="Download"]'), null);
+  assert.ok(container.querySelector('[aria-label="Download"]') === null);
   await act(async () => {
     root.unmount();
   });

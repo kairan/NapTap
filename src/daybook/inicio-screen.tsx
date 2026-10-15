@@ -10,7 +10,7 @@ import { dayJournal } from "./journal-layout.ts";
 import type { JournalEventKind } from "./journal-layout.ts";
 import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
 import { sideLetter, t } from "./i18n.ts";
-import { activeSide, openBreast, sideTotals } from "./log.ts";
+import { activeSide, openBreast, openSleep, sideTotals, sleepActiveMs } from "./log.ts";
 import { nowState, type NowState } from "./now-state.ts";
 import { nextBreastSide } from "./next-side.ts";
 import { latestMedicineAtOrBefore, type QuickAction } from "./quick-log.ts";
@@ -20,6 +20,7 @@ import {
   ageParts,
   formatAgo,
   formatClock,
+  formatDuration,
   formatLiveDuration,
   formatSummaryDuration,
 } from "./time.ts";
@@ -165,20 +166,22 @@ function StateActionIcon({
   return <Icon aria-hidden="true" size={18} strokeWidth={2.25} />;
 }
 
+// A running row counts seconds, like the old list; the big number above stays in minutes.
 function recentValueLabel(
   entry: DaybookEntry | undefined,
   rowValue: string,
   now: Date,
+  locale: Locale,
 ): string {
   if (!entry) return rowValue;
   if (entry.kind === "sleep" && entry.endedAt === null) {
-    return formatLiveDuration(now.getTime() - Date.parse(entry.startedAt));
+    return formatDuration(sleepActiveMs(entry, now), locale);
   }
   if (entry.kind === "breast" && entry.endedAt === null) {
     const side = activeSide(entry);
     if (side) {
       const totals = sideTotals(entry, now);
-      return formatSummaryDuration(totals[side]);
+      return formatDuration(totals[side], locale);
     }
     return "";
   }
@@ -249,10 +252,13 @@ export function InicioScreen({
   const nowDate = new Date(now);
   const today = startOfDay(nowDate);
   // The journal only changes when the log or the minute does, not on every one-second tick.
+  // It is read at the moment of the change, not the minute's start: a sleep begun seconds
+  // ago has no length yet at the minute's start and would stay out of the list until the next.
   const minute = Math.floor(now / 60_000);
   const journal = useMemo(() => {
-    const at = new Date(minute * 60_000);
+    const at = new Date(now);
     return dayJournal(store.entries, startOfDay(at), at);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` is read when the log or the minute changes
   }, [store.entries, minute]);
   const state = nowState(store.entries, nowDate);
   const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate);
@@ -326,7 +332,11 @@ export function InicioScreen({
       kind: JournalEventKind | "sleep";
       glyph: ReactNode;
       value: string;
+      // The quick action that ends this row, for a timer that is still running.
+      stop: { action: QuickAction; label: string } | null;
     }[] = [];
+    const runningSleepId = openSleep(store)?.id ?? null;
+    const runningFeedId = openBreast(store)?.id ?? null;
     for (const block of journal.sleepBlocks) {
       const entry = store.entries.find((item) => item.id === block.id);
       // A night that began yesterday is clipped to midnight in the journal. The row
@@ -351,7 +361,11 @@ export function InicioScreen({
         glyph: <ActivityGlyph kind="sleep" size="row" />,
         value: carriedOver
           ? formatSummaryDuration(clippedMs)
-          : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate),
+          : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
+        stop:
+          block.id === runningSleepId
+            ? { action: { type: "stop-sleep" }, label: t(locale, "action.woke") }
+            : null,
       });
     }
     for (const row of journal.eventRows) {
@@ -371,7 +385,11 @@ export function InicioScreen({
                 return <ActivityGlyph kind="custom" icon={icon} size="row" />;
               })()
             : <ActivityGlyph kind={kind as ActivityKind} size="row" />,
-        value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate),
+        value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
+        stop:
+          row.id === runningFeedId
+            ? { action: { type: "end-feed" }, label: t(locale, "action.end") }
+            : null,
       });
     }
     items.sort((a, b) => b.minute - a.minute);
@@ -701,12 +719,8 @@ export function InicioScreen({
 
         <section className="sky-glass sky-list">
           {recent.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`sky-li sky-k-${item.kind}`}
-                onClick={() => onEdit(item.id)}
-              >
+            <div key={item.id} className={`sky-li sky-k-${item.kind}`}>
+              <button type="button" className="sky-li-open" onClick={() => onEdit(item.id)}>
                 <span className="sky-li-ic">{item.glyph}</span>
                 <span className="sky-li-grow">
                   {item.title}
@@ -714,6 +728,18 @@ export function InicioScreen({
                 </span>
                 {item.value ? <span className="sky-li-val">{item.value}</span> : null}
               </button>
+              {item.stop ? (
+                <button
+                  type="button"
+                  className="sky-li-stop"
+                  data-action="stop-timer"
+                  aria-label={item.stop.label}
+                  onClick={() => item.stop && onQuickLog(item.stop.action)}
+                >
+                  <span className="sky-ed-stop-mark" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           ))}
           <button type="button" className="sky-more" onClick={onSeeDay}>
             {t(locale, "day.seeAll")}

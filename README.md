@@ -31,5 +31,6 @@ Clearing site data removes both histories. A missing or unreadable save starts f
 - `npm run lint` — ESLint
 - `npm run typecheck` — generate Next.js route types, then `tsc --noEmit`
 - `npm run test` — Vitest once
+- `npm run test:safe` — the same, inside a 6 GB memory limit (Linux with systemd). A test that prints a whole DOM when an assertion fails can eat all the RAM; this kills it at the limit instead of freezing the machine.
 - `npm run test:watch` — Vitest in watch mode
 - `npm run build` — production build

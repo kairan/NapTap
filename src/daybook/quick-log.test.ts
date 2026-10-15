@@ -61,7 +61,7 @@ test("medicine repeats latest dose at now; undo leaves original only", () => {
   assert.equal(newMed.unit, "drops");
   assert.equal(newMed.note, "");
   assert.equal(newMed.at, at12.toISOString());
-  assert.equal(result.openLogger, null);
+  assert.ok(result.openLogger === null);
   assert.ok(result.undo?.kind === "delete");
   state = applyQuickUndo(result.state, result.undo!);
   assert.equal(medicineEntries(state).length, 1);
@@ -71,21 +71,21 @@ test("medicine repeats latest dose at now; undo leaves original only", () => {
 test("medicine with no history opens logger and does not add an entry", () => {
   const result = quickLog(emptyState(), { type: "medicine" }, day(12, 0));
   assert.equal(result.state.entries.length, 0);
-  assert.equal(result.undo, null);
+  assert.ok(result.undo === null);
   assert.equal(result.openLogger, "medicine");
 });
 
 test("start-sleep adds one open sleep; second start-sleep does not add another", () => {
   const now = day(9, 0);
   const first = quickLog(emptyState(), { type: "start-sleep" }, now);
-  assert.equal(openSleep(first.state)?.endedAt, null);
+  assert.ok(openSleep(first.state)?.endedAt === null);
   assert.equal(
     first.state.entries.filter((e) => e.kind === "sleep" && e.endedAt === null).length,
     1,
   );
   const second = quickLog(first.state, { type: "start-sleep" }, now);
   assert.equal(second.state, first.state);
-  assert.equal(second.undo, null);
+  assert.ok(second.undo === null);
   assert.equal(
     second.state.entries.filter((e) => e.kind === "sleep" && e.endedAt === null).length,
     1,
@@ -102,7 +102,7 @@ test("stop-sleep sets endedAt; undo replace clears endedAt", () => {
   assert.ok(stopped.undo?.kind === "replace");
   const restored = applyQuickUndo(stopped.state, stopped.undo!);
   const again = restored.entries[0] as SleepEntry;
-  assert.equal(again.endedAt, null);
+  assert.ok(again.endedAt === null);
   assert.equal(restored.entries.length, 1);
 });
 
@@ -122,14 +122,14 @@ test("start-side left then right; undo right restores open left run", () => {
   assert.equal(breast1.runs[0].side, "left");
   assert.ok(breast1.runs[0].endedAt);
   assert.equal(breast1.runs[1].side, "right");
-  assert.equal(breast1.runs[1].endedAt, null);
+  assert.ok(breast1.runs[1].endedAt === null);
 
   assert.ok(right.undo?.kind === "replace");
   const restored = applyQuickUndo(right.state, right.undo!);
   const breastBack = openBreast(restored)! as BreastEntry;
   assert.equal(activeSide(breastBack), "left");
   assert.equal(breastBack.runs.length, 1);
-  assert.equal(breastBack.runs[0].endedAt, null);
+  assert.ok(breastBack.runs[0].endedAt === null);
 });
 
 test("end-feed closes session; undo replace reopens it", () => {
@@ -141,9 +141,9 @@ test("end-feed closes session; undo replace reopens it", () => {
   const ended = quickLog(state, { type: "end-feed" }, t2);
   const closed = ended.state.entries[0] as BreastEntry;
   assert.ok(closed.endedAt);
-  assert.equal(openBreast(ended.state), null);
+  assert.ok(openBreast(ended.state) === null);
   assert.ok(ended.undo?.kind === "replace");
   const restored = applyQuickUndo(ended.state, ended.undo!);
   assert.ok(openBreast(restored));
-  assert.equal((restored.entries[0] as BreastEntry).endedAt, null);
+  assert.ok((restored.entries[0] as BreastEntry).endedAt === null);
 });

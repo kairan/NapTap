@@ -147,11 +147,16 @@ function parseSleep(value: Record<string, unknown>): SleepEntry | null {
   }
   const endedAt = isIso(value.endedAt) ? value.endedAt : null;
   if (endedAt && Date.parse(endedAt) < Date.parse(value.startedAt)) return null;
+  const pausedMs =
+    typeof value.pausedMs === "number" && Number.isFinite(value.pausedMs) && value.pausedMs > 0
+      ? value.pausedMs
+      : 0;
   return {
     id: value.id,
     kind: "sleep",
     startedAt: value.startedAt,
     endedAt,
+    ...(pausedMs > 0 ? { pausedMs } : {}),
     note: noteOf(value.note),
   };
 }

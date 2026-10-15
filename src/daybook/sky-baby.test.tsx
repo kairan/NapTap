@@ -159,7 +159,7 @@ test("the close button has a localized name and does not sit over a field", asyn
   assert.ok(ptDialog.querySelector(".sky-baby-head")?.contains(ptClose));
   assert.equal(ptDialog.querySelector("form")?.contains(ptClose), false);
   await click(ptClose);
-  assert.equal(document.querySelector('[role="dialog"]'), null);
+  assert.ok(document.querySelector('[role="dialog"]') === null);
 
   const en = await mount({ ...isaac, locale: "en" });
   const enDialog = await openBaby(en.container);
@@ -178,7 +178,7 @@ test("Escape closes the sheet", async () => {
       new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }) as unknown as Event,
     );
   });
-  assert.equal(document.querySelector('[role="dialog"]'), null);
+  assert.ok(document.querySelector('[role="dialog"]') === null);
 });
 
 test("Guardar saves the name and the birth date and closes the sheet", async () => {
@@ -187,12 +187,12 @@ test("Guardar saves the name and the birth date and closes the sheet", async () 
     baby: { name: "", birthDate: null },
   });
   const dialog = await openBaby(container);
-  assert.equal(dialog.querySelector(".sky-baby-head p"), null);
+  assert.ok(dialog.querySelector(".sky-baby-head p") === null);
   await type(dialog.querySelector("#sky-baby-name"), "  Isaac ");
   await type(dialog.querySelector("#daybook-baby-birth"), "2026-06-01");
   await click(dialog.querySelector('button[type="submit"]'));
   assert.deepEqual(getStore().baby, { name: "Isaac", birthDate: "2026-06-01" });
-  assert.equal(document.querySelector('[role="dialog"]'), null);
+  assert.ok(document.querySelector('[role="dialog"]') === null);
 });
 
 test("a birth date in the future is put back to the saved one and the sheet stays open", async () => {
@@ -215,7 +215,7 @@ test("the birth date field stops at today, and a snapped-back date says why", as
   assert.equal(birth?.getAttribute("max"), "2026-09-28");
   // The browser must not block the submit with its own bubble: the sheet explains itself.
   assert.equal(dialog.querySelector("form")?.hasAttribute("novalidate"), true);
-  assert.equal(dialog.querySelector(".sky-ed-problem"), null);
+  assert.ok(dialog.querySelector(".sky-ed-problem") === null);
   await type(birth, "2027-01-01");
   await click(dialog.querySelector('button[type="submit"]'));
   assert.match(
@@ -224,7 +224,7 @@ test("the birth date field stops at today, and a snapped-back date says why", as
   );
   // Picking another date clears the explanation.
   await type(dialog.querySelector("#daybook-baby-birth"), "2026-06-01");
-  assert.equal(dialog.querySelector(".sky-ed-problem"), null);
+  assert.ok(dialog.querySelector(".sky-ed-problem") === null);
 });
 
 test("the snap-back explanation is in English too", async () => {
@@ -260,8 +260,8 @@ test("the classic dialog is not the Sky sheet", async () => {
   assert.ok(dialog);
   assert.equal(dialog.classList.contains("sky-sheet"), false);
   assert.ok(dialog.querySelector("#daybook-baby-birth"));
-  assert.equal(dialog.querySelector("#sky-baby-name"), null);
+  assert.ok(dialog.querySelector("#sky-baby-name") === null);
   // The classic dialog's field and behavior are as they were: no max, no Sky message.
   assert.equal(dialog.querySelector("#daybook-baby-birth")?.hasAttribute("max"), false);
-  assert.equal(dialog.querySelector(".sky-ed-problem"), null);
+  assert.ok(dialog.querySelector(".sky-ed-problem") === null);
 });

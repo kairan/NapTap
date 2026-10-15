@@ -1,3 +1,4 @@
+import { sleepActiveMs } from "./log.ts";
 import type { BreastEntry, DaybookEntry, SleepEntry } from "./types.ts";
 
 export type NowState =
@@ -168,11 +169,10 @@ export function nowState(
   }
 
   if (sleep) {
-    const startedMs = Date.parse(sleep.startedAt);
     return {
       kind: "sleeping",
       since: sleep.startedAt,
-      elapsedMs: Math.max(0, nowMs - startedMs),
+      elapsedMs: sleepActiveMs(sleep, now),
       sinceLastFeedMs: lastFeedMs,
     };
   }

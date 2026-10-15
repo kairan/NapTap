@@ -144,9 +144,9 @@ async function type(target: Element | null, value: string) {
 
 function assertSkyPage(container: ParentNode) {
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.equal(container.querySelector(".daybook-logger"), null);
-  assert.equal(container.querySelector('[data-logger-chrome="header"]'), null);
-  assert.equal(container.querySelector("nav"), null);
+  assert.ok(container.querySelector(".daybook-logger") === null);
+  assert.ok(container.querySelector('[data-logger-chrome="header"]') === null);
+  assert.ok(container.querySelector("nav") === null);
 }
 
 async function waitForClose() {
@@ -180,7 +180,7 @@ test("Novo opens a Sky page, not the classic header", async () => {
   assert.ok(container.querySelector(".sky-ed-ic.sky-k-custom"));
   assert.ok(container.querySelector(".sky-glass.sky-ed-card"));
   assert.ok(container.querySelector("button.sky-btn-pri.sky-ed-save"));
-  assert.equal(container.querySelector("header.bg-primary"), null);
+  assert.ok(container.querySelector("header.bg-primary") === null);
   await unmount();
 });
 
@@ -211,7 +211,7 @@ test("a new type is saved with its name, icon and timer, and the page closes", a
   assert.equal(saved.icon, "bath");
   assert.equal(saved.timed, true);
   await waitForClose();
-  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
   assert.ok(byText(container, "Passeio"));
   await unmount();
 });
@@ -248,8 +248,8 @@ test("at 12 types the form gives way to the limit and nothing can be added", asy
   const { container, getStore, unmount } = await renderSky({ eventTypes: twelveTypes() });
   await openNovo(container);
   assert.match(container.textContent ?? "", /Já tem 12 tipos de evento/);
-  assert.equal(nameInput(container), null);
-  assert.equal(byText(container, "Guardar"), null);
+  assert.ok(nameInput(container) === null);
+  assert.ok(byText(container, "Guardar") === null);
   assert.equal(getStore().eventTypes.length, 12);
   await unmount();
 });
@@ -291,7 +291,7 @@ test("after a failed save, removing a type clears the form retry notice", async 
   await click(byLabel(container, "Remover Banho"));
   await click(container.querySelector('[data-action="delete-remove"]'));
   assert.deepEqual(getStore().eventTypes, [bottle]);
-  assert.equal(container.querySelector(".sky-ed-problem"), null);
+  assert.ok(container.querySelector(".sky-ed-problem") === null);
   await unmount();
 });
 
@@ -299,17 +299,17 @@ test("leaving with a typed name asks first, and Descartar writes nothing", async
   const { container, getStore, unmount } = await renderSky();
   await openNovo(container);
   await click(byLabel(container, "Voltar"));
-  assert.equal(container.querySelector('[data-action="discard-confirm"]'), null);
+  assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
   assertSkyPage(container);
   await waitForClose();
-  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
   await openNovo(container);
   await type(nameInput(container), "Passeio");
   await click(byLabel(container, "Voltar"));
   assert.ok(container.querySelector('[data-action="discard-confirm"]'));
   await click(container.querySelector('[data-action="discard-leave"]'));
   await waitForClose();
-  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
   assert.equal(getStore().eventTypes.length, 0);
   await unmount();
 });
@@ -368,6 +368,6 @@ test("Guardar docks at the bottom while the types already defined scroll above i
   assert.ok(dock.querySelector("button.sky-ed-save"));
   assert.ok(dock.querySelector('button[aria-label="Voltar"]'));
   assert.ok(container.querySelector(".sky-ed-body .sky-et-list"));
-  assert.equal(dock.querySelector(".sky-et-remove"), null);
+  assert.ok(dock.querySelector(".sky-et-remove") === null);
   await unmount();
 });

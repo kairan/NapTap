@@ -141,7 +141,7 @@ test("diaper and breast minutes on the correct day; no sleep → null average", 
   assert.deepEqual(sep28.feedMinutes, [8 * 60]);
   assert.deepEqual(sep27.diaperMinutes, []);
   assert.deepEqual(sep27.feedMinutes, []);
-  assert.equal(chart.averageSleepMs, null);
+  assert.ok(chart.averageSleepMs === null);
   assert.equal(chart.averageDays, 0);
 });
 

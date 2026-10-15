@@ -38,6 +38,15 @@ Confirmed for the redesign on 11 October 2026:
 - The sky follows the local clock: dawn 06:00, day 09:00, dusk 17:00, night 21:00. An open sleep does not change the sky. Conta on `/sky` can pin one sky instead (Amanhecer, Dia, Entardecer, Noite); "Pela hora do dia" is the default. A pinned sky stays put. (Changed 13 October 2026: there is now a control. Changed 14 October 2026: an open sleep no longer turns the sky to night.)
 - Timeline stays as the multi-day screen after the Dia tab exists.
 
+Confirmed for the redesign on 15 October 2026, after the first hands-on test:
+
+- A running sleep or mamada has a round stop button on its row in Início's recent list (**Acordou** / **Terminar**, with the same Desfazer as the big buttons). Running rows in that list, and Dia's live card, count seconds like the classic list (`12min 7 s`). The big number on Início and on the edit page stays in whole minutes, and only the state word is announced. This replaces the earlier rule, from the same day, that no running timer counts seconds.
+- A stopped sleep, mamada or timed custom entry can be taken back up from its edit page (**Retomar**; on a mamada, pick the side). The time it stood stopped is a **pause**, not time asleep or at the breast.
+- Sleep has a **Pausa** like the mamada: it is left out of the sleep's length and the day's total, can be edited on the edit page (also while the sleep runs), and can never be longer than the sleep (or, on a mamada, longer than the time since it started less the time on the breast). The day strip still draws a sleep from its start to its end.
+- Times on the Sky pages are picked on 24 hour wheels that open under the row, with no AM or PM, whatever the phone's clock setting; the date uses the phone's own date picker. Pausa and other durations use hours, minutes and seconds wheels. The classic loggers at `/` keep the browser's pickers.
+- A sleep started this second shows in Início's recent list at once, not at the next minute.
+- For testing on a phone, a production build made with `NEXT_PUBLIC_SHOW_DEV_SAMPLE=1` keeps the sample-day button on Conta; a normal build hides it. This is temporary.
+
 Undecided, and out of this redesign: a second baby, a second parent, accounts, and sync.
 
 ## Brand Commitments

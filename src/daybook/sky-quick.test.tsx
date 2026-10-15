@@ -192,7 +192,7 @@ test("undo status stays until dismissed by another quick log or tab change", asy
   await act(async () => {
     (diaTab as HTMLElement).click();
   });
-  assert.equal(container.querySelector('[data-testid="sky-undo"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-undo"]') === null);
   await act(async () => {
     root.unmount();
   });
@@ -333,7 +333,7 @@ test("medicine Registar logs repeat dose; undo removes only the new one", async 
   assert.equal(newest.name, "Vit");
   assert.equal(newest.amount, 5);
   assert.equal(newest.unit, "drops");
-  assert.equal(container.querySelector('[data-testid="sky-medicine-panel"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-medicine-panel"]') === null);
   assert.match(
     container.querySelector('[data-testid="sky-undo"]')?.textContent ?? "",
     /Vit 5 gotas/,
@@ -392,10 +392,7 @@ test("medicine quick log without prior opens logger and adds no entry", async ()
   });
   assert.equal(getStore().entries.length, 0);
   assert.ok(container.querySelector('[data-field="medicine-name"]'));
-  assert.equal(
-    container.querySelector('nav'),
-    null,
-  );
+  assert.ok(container.querySelector('nav') === null);
   await act(async () => {
     root.unmount();
   });
@@ -538,13 +535,13 @@ test("opening an entry drops the pending Desfazer so it cannot overwrite the edi
     (wet as HTMLElement).click();
   });
   assert.ok(container.querySelector('[data-testid="sky-undo"]'));
-  const row = container.querySelector(".sky-li");
+  const row = container.querySelector(".sky-li-open");
   assert.ok(row);
   await act(async () => {
     (row as HTMLElement).click();
   });
   // Back on Início after the form closes, there is nothing left to undo.
-  assert.equal(container.querySelector('[data-testid="sky-undo"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-undo"]') === null);
   await act(async () => {
     root.unmount();
   });

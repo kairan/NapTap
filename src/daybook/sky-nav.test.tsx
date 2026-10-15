@@ -165,7 +165,7 @@ test("Dia switches between the journal, the week list and statistics, and Dia st
 
   await click(byText(viewSwitch(container), "button", "Semana"));
   assert.ok(container.querySelector('[data-testid="sky-timeline"]'));
-  assert.equal(container.querySelector('[data-testid="sky-track"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-track"]') === null);
   assert.ok(container.querySelector('[data-day="2026-09-27"]'));
   assert.equal(
     container.querySelector('nav button[aria-current="page"]')?.textContent?.trim(),
@@ -281,7 +281,7 @@ test("one day of sleep is said as one day, and no sleep is a plain empty state",
 
   const none = await renderSky(emptyState());
   await openStats(none.container, "Dia", "Estatísticas");
-  assert.equal(none.container.querySelector('[data-testid="sky-stats-average"]'), null);
+  assert.ok(none.container.querySelector('[data-testid="sky-stats-average"]') === null);
   assert.equal(
     none.container.querySelector('[data-testid="sky-stats-empty"]')?.textContent,
     "Ainda não há sono registado nestes 7 dias.",
@@ -430,7 +430,7 @@ test("the classic Conta at / has no heading, baby group or sky picker", () => {
 
 test("the Dia view switch sits above the tab bar, only on Dia, in every view", async () => {
   const { container, root } = await renderSky(emptyState());
-  assert.equal(container.querySelector(".sky-seg"), null);
+  assert.ok(container.querySelector(".sky-seg") === null);
 
   await click(byText(container, "nav button", "Dia"));
   for (const view of ["Diário", "Semana", "Estatísticas"]) {
@@ -441,7 +441,7 @@ test("the Dia view switch sits above the tab bar, only on Dia, in every view", a
     // One switch, as the last thing before the tab bar, and not inside the screen it changes.
     assert.equal(container.querySelectorAll(".sky-seg").length, 1);
     assert.equal(seg.nextElementSibling, nav);
-    assert.equal(seg.closest("nav"), null);
+    assert.ok(seg.closest("nav") === null);
     assert.equal(getComputedStyle(seg).position, "absolute");
     // 80px clears the tab bar, plus the home indicator's height where the phone has one.
     assert.equal(
@@ -453,7 +453,7 @@ test("the Dia view switch sits above the tab bar, only on Dia, in every view", a
   }
 
   await click(byText(container, "nav button", "Conta"));
-  assert.equal(container.querySelector(".sky-seg"), null);
+  assert.ok(container.querySelector(".sky-seg") === null);
   await act(async () => {
     root.unmount();
   });

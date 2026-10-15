@@ -92,6 +92,14 @@ function button(container: ParentNode, text: string): Element | null {
   );
 }
 
+function rowChip(container: ParentNode, label: string): string {
+  const row = [...container.querySelectorAll(".sky-ed-row")].find(
+    (item) => item.querySelector(".sky-ed-label")?.textContent === label,
+  );
+  assert.ok(row);
+  return row.querySelector(".sky-ed-shown")?.textContent?.trim() ?? "";
+}
+
 function rowValue(container: ParentNode, label: string): string {
   const row = [...container.querySelectorAll(".sky-ed-row")].find(
     (item) => item.querySelector(".sky-ed-label")?.textContent === label,
@@ -128,6 +136,38 @@ async function type(target: Element | null, value: string) {
   });
 }
 
+// The Sky stamp is a date and two 24 hour wheels under the row, not one datetime input.
+async function openDrum(container: ParentNode, chipId: string) {
+  const chip = container.querySelector(`#${chipId}`) as HTMLElement | null;
+  assert.ok(chip);
+  if (chip.getAttribute("aria-expanded") !== "true") {
+    await act(async () => {
+      chip.click();
+    });
+  }
+}
+
+async function pickOnWheel(container: ParentNode, wheelId: string, value: number) {
+  const item = container.querySelector(`#${wheelId} [data-value="${value}"]`) as HTMLElement | null;
+  assert.ok(item);
+  await act(async () => {
+    item.click();
+  });
+}
+
+async function setStamp(container: ParentNode, id: string, local: string) {
+  const [day, time] = local.split("T");
+  await type(container.querySelector(`#${id}`), day);
+  const [hour, minute] = time.split(":");
+  await openDrum(container, `${id}-time`);
+  await pickOnWheel(container, `${id}-hour`, Number(hour));
+  await pickOnWheel(container, `${id}-minute`, Number(minute));
+}
+
+function wheelValue(container: ParentNode, wheelId: string): string {
+  return (container.querySelector(`#${wheelId}`) as HTMLElement).getAttribute("aria-valuenow") ?? "";
+}
+
 function sleep(id: string, endedAt: string | null): DaybookEntry {
   return { id, kind: "sleep", startedAt: at(10), endedAt, note: "" };
 }
@@ -135,9 +175,9 @@ function sleep(id: string, endedAt: string | null): DaybookEntry {
 test("tapping an entry opens the Sky edit page, not the classic logger", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.equal(container.querySelector(".daybook-logger"), null);
-  assert.equal(container.querySelector('[data-logger-chrome="header"]'), null);
-  assert.equal(button(container, "Conta"), null);
+  assert.ok(container.querySelector(".daybook-logger") === null);
+  assert.ok(container.querySelector('[data-logger-chrome="header"]') === null);
+  assert.ok(button(container, "Conta") === null);
   assert.equal(container.querySelector("h1")?.textContent, "Sono");
   assert.match(container.textContent ?? "", /1h/);
   await act(async () => {
@@ -154,7 +194,7 @@ test("saving a note writes it to the entry and returns to the day", async () => 
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
-  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
   assert.ok(button(container, "Conta"));
   await act(async () => {
     root.unmount();
@@ -179,7 +219,7 @@ test("Voltar over the discard sheet dismisses it and keeps the form open", async
   await click(container.querySelector('button[aria-label="Voltar"]'));
   assert.ok(container.querySelector('[data-action="discard-confirm"]'));
   await click(container.querySelector('button[aria-label="Voltar"]'));
-  assert.equal(container.querySelector('[data-action="discard-confirm"]'), null);
+  assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
   assert.equal(container.querySelector("textarea")?.value, "changed");
   assert.equal(getStore().entries[0].note, "");
@@ -191,11 +231,11 @@ test("Voltar over the discard sheet dismisses it and keeps the form open", async
 test("leaving an untouched form closes it without asking", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
   await click(container.querySelector('button[aria-label="Voltar"]'));
-  assert.equal(container.querySelector('[data-action="discard-confirm"]'), null);
+  assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
-  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
   await act(async () => {
     root.unmount();
   });
@@ -211,7 +251,7 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
   assert.ok(keepBtn?.classList.contains("sky-btn-pri"));
   assert.equal(removeBtn?.classList.contains("sky-btn-pri"), false);
   await click(keepBtn);
-  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
   assert.equal(getStore().entries.length, 1);
   await click(container.querySelector('button[aria-label="Remover registo"]'));
   await click(container.querySelector('[data-action="delete-remove"]'));
@@ -219,7 +259,7 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
-  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
   await act(async () => {
     root.unmount();
   });
@@ -231,8 +271,225 @@ test("an open sleep shows Parar, which ends it and keeps the page open", async (
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "sleep" && stored.endedAt !== null, true);
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.equal(button(container, "Parar"), null);
+  assert.ok(button(container, "Parar") === null);
   assert.ok(container.querySelector("#sleep-end"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a stopped sleep can be resumed, which reopens it and drops its end", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  assert.ok(button(container, "Parar") === null);
+  await click(button(container, "Retomar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "sleep" && stored.endedAt === null, true);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(button(container, "Parar"));
+  assert.ok(button(container, "Retomar") === null);
+  assert.ok(container.querySelector("#sleep-end") === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a resumed sleep shows its stand-still as Pausa and leaves it out of the time slept", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  // Asleep 10:00 to 11:00, stopped until 15:00 (the test clock), then stopped again.
+  assert.equal(rowChip(container, "Pausa"), "0 s");
+  await click(button(container, "Retomar"));
+  await click(button(container, "Parar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "sleep" && stored.pausedMs, 4 * 3_600_000);
+  assert.equal(rowChip(container, "Pausa"), "4h");
+  assert.equal(container.querySelector(".sky-ed-big")?.textContent, "1h");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the pause on a finished sleep can be edited and saved", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(12))]);
+  await openDrum(container, "sleep-pause");
+  await pickOnWheel(container, "sleep-pause-minute", 20);
+  assert.equal(container.querySelector(".sky-ed-big")?.textContent, "1h 40min");
+  await click(button(container, "Guardar"));
+  assert.equal((getStore().entries[0] as { pausedMs?: number }).pausedMs, 20 * 60_000);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a stamp is picked on 24 hour wheels, whatever the phone's clock setting", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  assert.equal(container.querySelectorAll('input[type="datetime-local"]').length, 0);
+  assert.equal(container.querySelectorAll('input[type="time"]').length, 0);
+  assert.equal(container.querySelectorAll("select").length, 0);
+  // The wheels open under the row on a tap, and close on the next.
+  assert.ok(container.querySelector("#sleep-start-hour") === null);
+  await openDrum(container, "sleep-start-time");
+  const hours = [...container.querySelectorAll("#sleep-start-hour [data-value]")].map(
+    (item) => item.textContent,
+  );
+  assert.equal(hours.length, 24);
+  assert.equal(hours[0], "00");
+  assert.equal(hours[23], "23");
+  assert.equal(wheelValue(container, "sleep-start-hour"), "10");
+  // 10:00 becomes 22:30 by two picks, with no AM or PM to choose.
+  await pickOnWheel(container, "sleep-start-hour", 22);
+  await pickOnWheel(container, "sleep-start-minute", 30);
+  assert.match(rowChip(container, "Começou"), /^28 set\.$/);
+  assert.equal(container.querySelector("#sleep-start-time .sky-ed-shown")?.textContent, "22:30");
+  assert.ok(getStore().entries.length === 1);
+  await act(async () => {
+    (container.querySelector("#sleep-start-time") as HTMLElement).click();
+  });
+  assert.ok(container.querySelector("#sleep-start-hour") === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a wheel answers the arrow keys, Page keys, Home and End, and stops at its ends", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11))]);
+  await openDrum(container, "sleep-start-time");
+  const wheel = container.querySelector("#sleep-start-minute") as HTMLElement;
+  assert.equal(wheel.getAttribute("role"), "spinbutton");
+  const press = async (key: string) => {
+    await act(async () => {
+      wheel.dispatchEvent(
+        new dom.window.KeyboardEvent("keydown", { key, bubbles: true }) as unknown as Event,
+      );
+    });
+  };
+  assert.equal(wheelValue(container, "sleep-start-minute"), "0");
+  await press("ArrowDown");
+  assert.equal(wheelValue(container, "sleep-start-minute"), "1");
+  await press("PageDown");
+  assert.equal(wheelValue(container, "sleep-start-minute"), "6");
+  await press("ArrowUp");
+  assert.equal(wheelValue(container, "sleep-start-minute"), "5");
+  await press("End");
+  assert.equal(wheelValue(container, "sleep-start-minute"), "59");
+  await press("ArrowDown");
+  assert.equal(wheelValue(container, "sleep-start-minute"), "59");
+  await press("Home");
+  assert.equal(wheelValue(container, "sleep-start-minute"), "0");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("opening one set of wheels closes the other", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11))]);
+  await openDrum(container, "sleep-start-time");
+  assert.ok(container.querySelector("#sleep-start-hour"));
+  await openDrum(container, "sleep-end-time");
+  assert.ok(container.querySelector("#sleep-end-hour"));
+  assert.ok(container.querySelector("#sleep-start-hour") === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a running sleep lets the pause be set, and keeps running when saved", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", null)]);
+  assert.equal(rowChip(container, "Pausa"), "0 s");
+  assert.equal(container.querySelector(".sky-ed-big")?.textContent, "5h");
+  await openDrum(container, "sleep-pause");
+  await pickOnWheel(container, "sleep-pause-minute", 30);
+  // Asleep 10:00 to the 15:00 clock, less the half hour.
+  assert.equal(container.querySelector(".sky-ed-big")?.textContent, "4h 30min");
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.ok(stored?.kind === "sleep" && stored.endedAt === null);
+  assert.equal(stored.kind === "sleep" && stored.pausedMs, 30 * 60_000);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+function wheelItems(container: ParentNode, wheelId: string): number {
+  return container.querySelectorAll(`#${wheelId} [data-value]`).length;
+}
+
+test("the pause wheels stop at the length of the sleep, so a pause cannot outlast it", async () => {
+  // Asleep since 14:59 with the clock at 15:00: one minute so far.
+  const entry: DaybookEntry = { id: "s1", kind: "sleep", startedAt: at(14, 59), endedAt: null, note: "" };
+  const { container, root } = await openEntry([entry]);
+  await openDrum(container, "sleep-pause");
+  assert.equal(wheelItems(container, "sleep-pause-hour"), 1);
+  assert.equal(wheelItems(container, "sleep-pause-minute"), 2);
+  assert.equal(wheelItems(container, "sleep-pause-second"), 60);
+  // At the full minute there are no seconds left to add.
+  await pickOnWheel(container, "sleep-pause-minute", 1);
+  assert.equal(wheelItems(container, "sleep-pause-second"), 1);
+  assert.equal(rowChip(container, "Pausa"), "1min");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a pause set before the start was moved later is held to the new length", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(12))]);
+  // Asleep 10:00 to 12:00, two hours; a pause of two hours, then the start moves to 11:30.
+  await openDrum(container, "sleep-pause");
+  await pickOnWheel(container, "sleep-pause-hour", 2);
+  assert.equal(rowChip(container, "Pausa"), "2h");
+  await openDrum(container, "sleep-start-time");
+  await pickOnWheel(container, "sleep-start-hour", 11);
+  await pickOnWheel(container, "sleep-start-minute", 30);
+  assert.equal(rowChip(container, "Pausa"), "30min");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a stopped sleep cannot be resumed while another one is running", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11)), sleep("s2", null)]);
+  assert.ok(button(container, "Retomar") === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a finished mamada resumes on the side picked", async () => {
+  const breast: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(14, 40),
+    endedAt: at(14, 50),
+    runs: [{ side: "left", startedAt: at(14, 40), endedAt: at(14, 50) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([breast]);
+  await click(button(container, "(D) Retomar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "breast" && stored.endedAt === null, true);
+  assert.equal(stored.kind === "breast" && stored.runs.at(-1)?.side, "right");
+  assert.ok(button(container, "Terminar"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a finished timed custom entry resumes from its edit page", async () => {
+  const custom: DaybookEntry = {
+    id: "c2",
+    kind: "custom",
+    mode: "timer",
+    typeId: "t2",
+    startedAt: at(14, 30),
+    endedAt: at(14, 45),
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([custom], {
+    eventTypes: [{ id: "t2", name: "Banho", icon: "bath", timed: true }],
+  });
+  await click(button(container, "Retomar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "custom" && stored.mode === "timer" && stored.endedAt === null, true);
+  assert.ok(button(container, "Parar"));
   await act(async () => {
     root.unmount();
   });
@@ -273,7 +530,7 @@ test("a medicine dose needs a name and an amount before it saves", async () => {
   await click(button(container, "Guardar"));
   assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /Indica a dose/);
   await type(container.querySelector("#medicine-amount"), "3");
-  assert.equal(container.querySelector('[role="alert"]'), null);
+  assert.ok(container.querySelector('[role="alert"]') === null);
   await type(container.querySelector("#medicine-name"), "Paracetamol");
   await click(button(container, "Guardar"));
   const stored = getStore().entries[0];
@@ -390,23 +647,23 @@ test("new sleep and breast open the Sky form, not the classic logger", async () 
   });
   await openForm(container, "sleep");
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.equal(container.querySelector(".daybook-logger"), null);
-  assert.equal(container.querySelector("nav"), null);
+  assert.ok(container.querySelector(".daybook-logger") === null);
+  assert.ok(container.querySelector("nav") === null);
   await click(button(container, "Iniciar"));
   const started = getStore().entries.find((entry) => entry.kind === "sleep");
   assert.ok(started && started.kind === "sleep");
-  assert.equal(started.endedAt, null);
-  assert.equal(container.querySelector(".daybook-logger"), null);
+  assert.ok(started.endedAt === null);
+  assert.ok(container.querySelector(".daybook-logger") === null);
   await click(container.querySelector('button[aria-label="Voltar"]'));
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
   await openForm(container, "breast");
   assert.ok(button(container, "Esquerdo"));
-  assert.equal(container.querySelector(".daybook-logger"), null);
+  assert.ok(container.querySelector(".daybook-logger") === null);
   await click(button(container, "Esquerdo"));
   assert.ok(getStore().entries.some((entry) => entry.kind === "breast"));
-  assert.equal(container.querySelector(".daybook-logger"), null);
+  assert.ok(container.querySelector(".daybook-logger") === null);
   await act(async () => {
     root.unmount();
   });
@@ -457,13 +714,14 @@ test("an impossible past sleep stays on the form with the past-time explanation"
   });
   await openForm(container, "sleep");
   await click(button(container, "Já passou"));
-  const end = container.querySelector("#past-sleep-end");
-  await type(end, "2026-09-28T14:00");
+  await setStamp(container, "past-sleep-end", "2026-09-28T14:00");
   await click(button(container, "Guardar"));
   const alert = container.querySelector('[role="alert"]')?.textContent ?? "";
   assert.match(alert, /O fim não pode ser antes do início/);
   assert.doesNotMatch(alert, /Tenta outra vez/);
-  assert.equal((end as HTMLInputElement).value, "2026-09-28T14:00");
+  assert.equal((container.querySelector("#past-sleep-end") as HTMLInputElement).value, "2026-09-28");
+  assert.equal(wheelValue(container, "past-sleep-end-hour"), "14");
+  assert.equal(wheelValue(container, "past-sleep-end-minute"), "0");
   assert.equal(getStore().entries.length, 0);
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
   await act(async () => {
@@ -561,7 +819,7 @@ test("Voltar and Guardar share the bottom dock, and Remover stays alone in the h
     [...header.querySelectorAll("button")].map((item) => item.getAttribute("data-action")),
     ["trash"],
   );
-  assert.equal(dock.querySelector('[data-action="trash"]'), null);
+  assert.ok(dock.querySelector('[data-action="trash"]') === null);
   assert.equal(container.querySelectorAll('button[aria-label="Voltar"]').length, 1);
   await act(async () => {
     root.unmount();
@@ -577,7 +835,7 @@ test("a form with nothing to remove has no header, only the dock", async () => {
   });
   await openForm(container, "sleep");
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.equal(container.querySelector(".sky-ed-top"), null);
+  assert.ok(container.querySelector(".sky-ed-top") === null);
   assert.ok(container.querySelector('.sky-ed-dock button[aria-label="Voltar"]'));
   await act(async () => {
     root.unmount();
@@ -638,8 +896,8 @@ test("Parar and the side picks of a running mamada dock above Voltar and Guardar
   assert.ok(dock);
   assert.ok(dock.querySelector(".sky-ed-stop"));
   assert.equal(dock.querySelectorAll(".sky-ed-sides [data-side]").length, 2);
-  assert.equal(container.querySelector(".sky-ed-body .sky-ed-stop"), null);
-  assert.equal(container.querySelector(".sky-ed-body .sky-ed-sides"), null);
+  assert.ok(container.querySelector(".sky-ed-body .sky-ed-stop") === null);
+  assert.ok(container.querySelector(".sky-ed-body .sky-ed-sides") === null);
   await act(async () => {
     root.unmount();
   });

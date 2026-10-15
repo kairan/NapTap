@@ -223,7 +223,7 @@ test("week strip switches the visible sleep block by day", async () => {
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
   assert.ok(container.querySelector('[data-entry-id="sleep-28"]'));
-  assert.equal(container.querySelector('[data-entry-id="sleep-27"]'), null);
+  assert.ok(container.querySelector('[data-entry-id="sleep-27"]') === null);
   const weekGroup = container.querySelector('[role="group"][aria-label="Dia"]');
   assert.ok(weekGroup);
   const weekButtons = [...weekGroup.querySelectorAll("button")];
@@ -232,7 +232,7 @@ test("week strip switches the visible sleep block by day", async () => {
     (weekButtons[5] as HTMLElement).click();
   });
   assert.ok(container.querySelector('[data-entry-id="sleep-27"]'));
-  assert.equal(container.querySelector('[data-entry-id="sleep-28"]'), null);
+  assert.ok(container.querySelector('[data-entry-id="sleep-28"]') === null);
   await act(async () => {
     root.unmount();
   });
@@ -348,7 +348,7 @@ test("the + sheet is a modal dialog: focus moves in, Escape closes it, tabs leav
   await act(async () => {
     window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
   });
-  assert.equal(container.querySelector(".sky-sheet"), null);
+  assert.ok(container.querySelector(".sky-sheet") === null);
   assert.equal(document.activeElement, fab);
   await act(async () => {
     root.unmount();
@@ -368,7 +368,7 @@ test("another day's journal has no live banner, and the strip steps back to toda
   await act(async () => {
     (weekButtons()[5] as HTMLElement).click();
   });
-  assert.equal(container.querySelector(".sky-live"), null);
+  assert.ok(container.querySelector(".sky-live") === null);
   // Today is still the last day of the strip.
   assert.equal(weekButtons().length, 7);
   await act(async () => {
@@ -444,6 +444,17 @@ test("nowScrollTop places now about one third up from the visible bottom", () =>
   assert.equal(nowScrollTop(10, clientHeight, scrollHeight, 0), 0);
 });
 
+test("the live card counts seconds, like the old list", async () => {
+  const entries: DaybookEntry[] = [
+    sleepEntry("sleep-open", new Date(2026, 8, 28, 14, 59, 30), null),
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  assert.match(container.querySelector(".sky-live-copy b")?.textContent ?? "", /· 30 s$/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("a feed over an open sleep keeps a wake banner that ends the sleep", async () => {
   const entries: DaybookEntry[] = [
     sleepEntry("sleep-open", new Date(2026, 8, 28, 13, 0, 0), null),
@@ -497,7 +508,7 @@ test("a sleep block draws what its height allows and always names all of it", as
   const mid = block("mid");
   assert.equal(mid.querySelector(".sky-sleep-name")?.textContent, "Soneca");
   assert.equal(mid.querySelector(".sky-sleep-dur")?.textContent, "1h 12min");
-  assert.equal(mid.querySelector(":scope > span"), null);
+  assert.ok(mid.querySelector(":scope > span") === null);
   assert.equal(mid.getAttribute("aria-label"), "Soneca, 08:00 – 09:12, 1h 12min");
 
   // 26min is one line: name · duration, the name giving way first.

@@ -18,7 +18,7 @@ function breast(
 
 test("no entries → null", () => {
   const entries: readonly DaybookEntry[] = [];
-  assert.equal(nextBreastSide(entries), null);
+  assert.ok(nextBreastSide(entries) === null);
 });
 
 test("only an open breast session whose last run is left → null", () => {
@@ -27,7 +27,7 @@ test("only an open breast session whose last run is left → null", () => {
       { side: "left", startedAt: iso(2026, 9, 11, 10, 0), endedAt: null },
     ]),
   ];
-  assert.equal(nextBreastSide(entries), null);
+  assert.ok(nextBreastSide(entries) === null);
 });
 
 test("one completed session whose only run is left → right", () => {

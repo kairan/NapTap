@@ -161,19 +161,19 @@ test("event rows list instants and clipped custom timer on both days; sleep is n
   assert.ok(diaper);
   assert.equal(diaper.kind, "diaper");
   assert.equal(diaper.minute, 9 * 60 + 15);
-  assert.equal(diaper.endMinute, null);
+  assert.ok(diaper.endMinute === null);
 
   const medicine = journal.eventRows.find((r) => r.id === "med-1");
   assert.ok(medicine);
   assert.equal(medicine.kind, "medicine");
   assert.equal(medicine.minute, 8 * 60);
-  assert.equal(medicine.endMinute, null);
+  assert.ok(medicine.endMinute === null);
 
   const health = journal.eventRows.find((r) => r.id === "health-1");
   assert.ok(health);
   assert.equal(health.kind, "health");
   assert.equal(health.minute, 12 * 60);
-  assert.equal(health.endMinute, null);
+  assert.ok(health.endMinute === null);
 
   const instant = journal.eventRows.find((r) => r.id === "custom-instant");
   assert.ok(instant);
@@ -255,7 +255,7 @@ test("now marker on today only", () => {
   assert.deepEqual(today.now, { minute: 15 * 60 + 30 });
 
   const yesterday = dayJournal([], d(2026, 8, 27), now);
-  assert.equal(yesterday.now, null);
+  assert.ok(yesterday.now === null);
 });
 
 test("day totals use clipped sleep and start-day feeds and diapers", () => {
@@ -461,6 +461,19 @@ test("today with no sleeps shows early toNow gap; past empty day has no gaps and
   assert.equal(past.awakeGaps.length, 0);
   assert.equal(past.totals.sleepMs, 0);
   assert.equal(past.totals.sleepCount, 0);
-  assert.equal(past.now, null);
+  assert.ok(past.now === null);
   assert.equal(past.week.length, 7);
+});
+
+test("a sleep's pause is left out of the day's sleep total but not off the bar", () => {
+  const day = d(2026, 8, 28);
+  const now = d(2026, 8, 28, 18);
+  const paused: DaybookEntry = {
+    ...(sleep("s", d(2026, 8, 28, 10), d(2026, 8, 28, 12)) as Extract<DaybookEntry, { kind: "sleep" }>),
+    pausedMs: 30 * 60_000,
+  };
+  const journal = dayJournal([paused], day, now);
+  assert.equal(journal.totals.sleepMs, 90 * 60_000);
+  assert.equal(journal.sleepBlocks[0]?.startMinute, 600);
+  assert.equal(journal.sleepBlocks[0]?.endMinute, 720);
 });

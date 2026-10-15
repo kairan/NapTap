@@ -114,5 +114,5 @@ test("awakeBeforeSleepMs measures from the previous finished sleep to the open o
     { id: "b", kind: "sleep", startedAt: "2026-09-28T11:12:00.000Z", endedAt: null, note: "" },
   ];
   assert.equal(awakeBeforeSleepMs(entries, "2026-09-28T11:12:00.000Z"), (2 * 60 + 12) * 60_000);
-  assert.equal(awakeBeforeSleepMs([entries[1]], "2026-09-28T11:12:00.000Z"), null);
+  assert.ok(awakeBeforeSleepMs([entries[1]], "2026-09-28T11:12:00.000Z") === null);
 });

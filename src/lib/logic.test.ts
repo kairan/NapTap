@@ -155,10 +155,10 @@ test("an open bottle counts as now and as a feed today", () => {
 });
 
 test("corrupt and partial saves do not throw", () => {
-  assert.equal(parseStore(null), null);
-  assert.equal(parseStore("nope"), null);
-  assert.equal(parseStore({ version: 2, entries: [] }), null);
-  assert.equal(parseStore({ version: 1, entries: "bad" }), null);
+  assert.ok(parseStore(null) === null);
+  assert.ok(parseStore("nope") === null);
+  assert.ok(parseStore({ version: 2, entries: [] }) === null);
+  assert.ok(parseStore({ version: 1, entries: "bad" }) === null);
   const store = parseStore({
     version: 1,
     baby: { name: "  Sam  ", birthDate: "not-a-date" },
@@ -184,7 +184,7 @@ test("corrupt and partial saves do not throw", () => {
   });
   assert.ok(store);
   assert.equal(store?.baby.name, "Sam");
-  assert.equal(store?.baby.birthDate, null);
+  assert.ok(store?.baby.birthDate === null);
   assert.equal(store?.entries.length, 1);
   assert.equal(store?.entries[0]?.id, "s1");
 });

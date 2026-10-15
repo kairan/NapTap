@@ -74,7 +74,7 @@ test("duration input round-trips hours minutes and seconds", () => {
   assert.equal(toDurationInput(2 * 60_000 + 7_000), "00:02:07");
   assert.equal(fromDurationInput("00:02:07"), 2 * 60_000 + 7_000);
   assert.equal(fromDurationInput("00:02"), 2 * 60_000);
-  assert.equal(fromDurationInput("nope"), null);
+  assert.ok(fromDurationInput("nope") === null);
 });
 
 test("formatClock uses twenty-four hour HH:MM", () => {

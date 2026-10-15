@@ -68,8 +68,8 @@ test("noteCounterLabel shows 0/3000 and caps at 3000/3000", () => {
 
 test("babyInitial returns I for Isaac and null for blank names", () => {
   assert.equal(babyInitial("Isaac"), "I");
-  assert.equal(babyInitial(""), null);
-  assert.equal(babyInitial("   "), null);
+  assert.ok(babyInitial("") === null);
+  assert.ok(babyInitial(" ") === null);
 });
 
 test("/ page module renders DaybookApp", () => {

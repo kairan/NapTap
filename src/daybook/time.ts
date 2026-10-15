@@ -87,7 +87,7 @@ export function formatColumnDuration(ms: number): string {
 }
 
 // One seconds unit per locale, shared by every duration that still shows seconds.
-function secondsUnit(locale: Locale): string {
+export function secondsUnit(locale: Locale): string {
   return locale === "pt" ? "s" : "sec";
 }
 
