@@ -129,6 +129,7 @@ export function SkyTimelineScreen({
               day={day}
               showNow={day.key === todayKey}
               nowMinute={day.key === todayKey ? nowMinute : undefined}
+              labels={{ locale, eventTypes: store.eventTypes }}
             />
           </section>
         ))}

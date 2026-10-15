@@ -1,6 +1,8 @@
 import { Droplets, Moon, Pill, Sun, Thermometer } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { EVENT_ICON } from "./activity-glyph";
+import { t } from "./i18n.ts";
+import type { EventType, Locale } from "./types.ts";
 import type { StripBar, StripDay, StripMark } from "./view";
 
 const STRIP_HOURS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
@@ -10,6 +12,40 @@ const POINT_ICON: Partial<Record<StripMark["kind"], LucideIcon>> = {
   diaper: Droplets,
   health: Thermometer,
 };
+
+// What the strip says about each bar and mark when it is asked to: its kind and its times, as
+// text, so that the strip never relies on colour alone. Without it the strip stays as drawn.
+export type StripLabels = { locale: Locale; eventTypes: readonly EventType[] };
+
+function clockAt(minute: number): string {
+  const total = Math.round(minute) % 1440;
+  const hours = String(Math.floor(total / 60)).padStart(2, "0");
+  const minutes = String(total % 60).padStart(2, "0");
+  return `${hours}:${minutes}`;
+}
+
+function spanLabel(
+  name: string,
+  startMinute: number,
+  endMinute: number | null,
+  open: boolean,
+  locale: Locale,
+): string {
+  if (open) return `${name}, ${clockAt(startMinute)}, ${t(locale, "timer.inProgress")}`;
+  if (endMinute === null) return `${name}, ${clockAt(startMinute)}`;
+  return `${name}, ${clockAt(startMinute)} – ${clockAt(endMinute)}`;
+}
+
+function markName(mark: StripMark, labels: StripLabels): string {
+  if (mark.kind === "custom") {
+    return labels.eventTypes.find((type) => type.id === mark.typeId)?.name ?? "";
+  }
+  return t(labels.locale, `orb.${mark.kind}`);
+}
+
+function labelProps(label: string | undefined) {
+  return label === undefined ? {} : { role: "img" as const, "aria-label": label };
+}
 
 function minutePercent(minute: number): string {
   return `${(minute / 1440) * 100}%`;
@@ -53,10 +89,12 @@ export function DayStrip({
   day,
   showNow,
   nowMinute,
+  labels,
 }: {
   day: StripDay;
   showNow: boolean;
   nowMinute?: number;
+  labels?: StripLabels;
 }) {
   const spans = day.marks.filter(
     (mark) => mark.kind === "breast" && mark.endMinute !== null,
@@ -85,17 +123,17 @@ export function DayStrip({
           </span>
         ))}
         <Moon
-          className="absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
+          className="daybook-strip-phase absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
           style={{ left: minutePercent(3.05 * 60) }}
           aria-hidden="true"
         />
         <Sun
-          className="absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
+          className="daybook-strip-phase absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
           style={{ left: minutePercent(13 * 60) }}
           aria-hidden="true"
         />
         <Moon
-          className="absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
+          className="daybook-strip-phase absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
           style={{ left: minutePercent(21.05 * 60) }}
           aria-hidden="true"
         />
@@ -116,6 +154,16 @@ export function DayStrip({
             className={sleepClass(bar)}
             data-open={bar.open ? "true" : undefined}
             data-strip-icon={bar.icon ? "true" : undefined}
+            {...labelProps(
+              labels &&
+                spanLabel(
+                  t(labels.locale, "orb.sleep"),
+                  bar.startMinute,
+                  bar.endMinute,
+                  bar.open,
+                  labels.locale,
+                ),
+            )}
             style={{
               left: minutePercent(bar.startMinute),
               width: minutePercent(Math.max(bar.endMinute - bar.startMinute, 0)),
@@ -130,6 +178,16 @@ export function DayStrip({
           <div
             key={`${day.key}-span-${index}`}
             className="daybook-strip-breast absolute bottom-1.5"
+            {...labelProps(
+              labels &&
+                spanLabel(
+                  markName(mark, labels),
+                  mark.minute,
+                  mark.endMinute,
+                  false,
+                  labels.locale,
+                ),
+            )}
             style={{
               left: minutePercent(mark.minute),
               width: minutePercent(
@@ -153,6 +211,16 @@ export function DayStrip({
                 className={`daybook-strip-custom daybook-strip-mark-icon-${mark.icon ?? "star"} absolute bottom-1.5 flex items-center justify-center${
                   mark.open ? " is-open" : ""
                 }${edge}`}
+                {...labelProps(
+                  labels &&
+                    spanLabel(
+                      markName(mark, labels),
+                      mark.minute,
+                      mark.endMinute,
+                      Boolean(mark.open),
+                      labels.locale,
+                    ),
+                )}
                 style={{
                   left: minutePercent(mark.minute),
                   width: minutePercent(Math.max(length, 0)),
@@ -175,6 +243,10 @@ export function DayStrip({
             <div
               key={`${day.key}-mark-${index}`}
               className={`daybook-strip-mark ${tone} absolute top-1 -translate-x-1/2`}
+              {...labelProps(
+                labels &&
+                  spanLabel(markName(mark, labels), mark.minute, null, false, labels.locale),
+              )}
               style={{
                 left: minutePercent(mark.minute),
                 animationDelay: drawDelay(mark.minute),

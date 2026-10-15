@@ -33,6 +33,9 @@ export type MessageKey =
   | "stats.average"
   | "stats.title"
   | "stats.averageSleep"
+  | "stats.averageOverOne"
+  | "stats.averageOverMany"
+  | "stats.noSleep"
   | "stats.legend"
   | "action.fullForm"
   | "action.medicineOtherDose"
@@ -207,6 +210,9 @@ const PT: Record<MessageKey, string> = {
   "stats.average": "média",
   "stats.title": "Últimos 7 dias",
   "stats.averageSleep": "média de sono por dia",
+  "stats.averageOverOne": "em 1 dia",
+  "stats.averageOverMany": "em {n} dias",
+  "stats.noSleep": "Ainda não há sono registado nestes 7 dias.",
   "stats.legend": "Cada coluna é um dia, da meia-noite à meia-noite.",
   "action.fullForm": "Mais detalhes",
   "action.medicineOtherDose": "Outra dose",
@@ -382,6 +388,9 @@ const EN: Record<MessageKey, string> = {
   "stats.average": "average",
   "stats.title": "Last 7 days",
   "stats.averageSleep": "average sleep per day",
+  "stats.averageOverOne": "over 1 day",
+  "stats.averageOverMany": "over {n} days",
+  "stats.noSleep": "No sleep logged in these 7 days yet.",
   "stats.legend": "Each column is one day, midnight to midnight.",
   "action.fullForm": "More details",
   "action.medicineOtherDose": "Different dose",

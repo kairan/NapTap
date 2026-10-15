@@ -5,6 +5,7 @@ import {
   dateLine,
   formatAgo,
   formatClock,
+  formatColumnDuration,
   formatDuration,
   formatLiveDuration,
   fromDurationInput,
@@ -96,4 +97,14 @@ test("formatLiveDuration shows whole minutes and never seconds", () => {
   assert.equal(formatLiveDuration((72 * 60 + 7) * 1000), "1h 12min");
   assert.equal(formatLiveDuration((6 * 60 + 17) * 60_000 + 42_000), "6h 17min");
   assert.equal(formatLiveDuration(-5_000), "<1min");
+});
+
+test("formatColumnDuration keeps a day's total to about four characters", () => {
+  const min = 60_000;
+  assert.equal(formatColumnDuration(0), "0m");
+  assert.equal(formatColumnDuration(45 * min), "45m");
+  assert.equal(formatColumnDuration(8 * 60 * min), "8h");
+  assert.equal(formatColumnDuration((7 * 60 + 1) * min), "7h01");
+  assert.equal(formatColumnDuration((7 * 60 + 31) * min + 59_000), "7h31");
+  assert.equal(formatColumnDuration(-5), "0m");
 });

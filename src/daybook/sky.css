@@ -260,8 +260,9 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* The tab bar is absolute. This margin ends the scroller above it. */
-  margin-bottom: 84px;
+  /* The tab bar is absolute. This margin ends the scroller above it, with a gap, so the last
+     row (Ver o dia todo) scrolls fully clear of it. */
+  margin-bottom: calc(84px + var(--sky-safe));
   padding: 0 16px 16px;
   scrollbar-width: none;
 }
@@ -847,7 +848,7 @@
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: 12px;
+  bottom: calc(12px + var(--sky-safe));
   z-index: 20;
   display: flex;
   gap: 2px;
@@ -1028,7 +1029,7 @@
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: 78px;
+  bottom: calc(78px + var(--sky-safe));
   z-index: 30;
   display: flex;
   align-items: center;
@@ -1038,16 +1039,16 @@
 }
 
 .sky-dock-inset {
-  padding-bottom: 92px;
+  padding-bottom: calc(92px + var(--sky-safe));
 }
 
 /* Week and Statistics: the view switch (Dia, Semana, Estatísticas) rides above the tab bar. */
 .sky-dock-inset.has-switch {
-  padding-bottom: 146px;
+  padding-bottom: calc(146px + var(--sky-safe));
 }
 
 .sky-undo.is-over-switch {
-  bottom: 140px;
+  bottom: calc(140px + var(--sky-safe));
 }
 
 .sky-journal {
@@ -1335,7 +1336,7 @@
   min-height: 0;
   overflow-y: auto;
   position: relative;
-  margin: 12px 12px 146px;
+  margin: 12px 12px calc(146px + var(--sky-safe));
   border-radius: 26px;
   background: rgba(28, 18, 52, 0.34);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1418,10 +1419,10 @@
 
 .sky-sleep {
   position: absolute;
-  left: 54px;
-  width: 112px;
+  left: 50px;
+  width: 120px;
   z-index: 1;
-  padding: 6px 9px;
+  padding: 5px 8px;
   overflow: hidden;
   border-radius: 12px;
   text-align: left;
@@ -1431,18 +1432,37 @@
 }
 
 .sky-sleep b {
-  display: block;
+  display: flex;
+  flex-direction: column;
   font-size: var(--sky-fs-meta);
   font-weight: 600;
+  line-height: 1.2;
+}
+
+/* A long name ends in an ellipsis; a duration or a time is never cut. */
+.sky-sleep-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sky-sleep span {
+.sky-sleep-dur {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-sleep > span {
   display: block;
   margin-top: 2px;
   font-size: var(--sky-fs-chip);
   color: #fff;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sky-sleep.is-open > span {
+  color: inherit;
 }
 
 .sky-sleep.is-edge {
@@ -1458,20 +1478,29 @@
 }
 
 .sky-sleep.is-short {
-  padding: 0 9px;
+  padding: 0 8px;
   display: flex;
   align-items: center;
 }
 
+/* Too short for two lines: name and duration share one, the name giving way first. */
 .sky-sleep.is-short b {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
   font-size: var(--sky-fs-chip);
-  line-height: 1;
+  line-height: 1.2;
+}
+
+.sky-sleep.is-short .sky-sleep-dur {
+  flex: none;
 }
 
 .sky-wake {
   position: absolute;
-  left: 54px;
-  width: 112px;
+  left: 50px;
+  width: 120px;
   display: grid;
   place-items: center;
   text-align: center;
@@ -1646,7 +1675,7 @@
   position: absolute;
   left: 18px;
   right: auto;
-  bottom: 154px;
+  bottom: calc(154px + var(--sky-safe));
   z-index: 3;
   width: 62px;
   height: 62px;
@@ -1834,7 +1863,7 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 36px;
+  width: 28px;
   align-self: stretch;
   min-height: 0;
 }
@@ -1910,6 +1939,11 @@
   line-height: 1.2;
   color: #fff;
   text-align: center;
+}
+
+.sky-stats-total {
+  font-size: var(--sky-fs-chip);
+  white-space: nowrap;
 }
 
 /* Edit page: the Sky form for one entry, existing or new (sky-form.tsx). */
@@ -2519,7 +2553,7 @@
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: 80px;
+  bottom: calc(80px + var(--sky-safe));
   z-index: 20;
   display: flex;
   gap: 4px;
@@ -2760,6 +2794,14 @@
   background: rgba(255, 255, 255, 0.14);
 }
 
+/* On a narrow phone the hour numbers (13px) and the sun and moon between them no longer fit
+   side by side; the shaded night already says which half of the day is which. */
+@media (max-width: 380px) {
+  .sky .sky-wk .daybook-strip-phase {
+    display: none;
+  }
+}
+
 .sky .sky-wk .daybook-strip-hour {
   color: rgba(255, 255, 255, 0.94);
   font-size: var(--sky-fs-chip);
@@ -2788,6 +2830,9 @@
 .sky .sky-wk .daybook-strip-breast {
   border-color: #ffb3cf;
   background: rgba(255, 179, 207, 0.22);
+  /* Shorter than a sleep bar, so a thin feed and a short nap differ by shape, not only by pink
+     and lavender. Each bar also names itself to a screen reader (day-strip.tsx). */
+  height: 1.15rem;
 }
 
 .sky .sky-wk .daybook-strip-mark-medicine {
@@ -2817,13 +2862,15 @@
 }
 
 .sky-stats-card {
-  margin: 12px 16px 0;
-  padding: 16px 14px 14px;
+  margin: 12px 12px 0;
+  padding: 16px 10px 14px;
 }
 
+/* Seven columns and the hour scale share the card. At 320px a column is about 30px, which
+   holds a day's total ("7h01") on one line; the card's padding and the gaps are what pay for it. */
 .sky-stats-chart {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   height: 260px;
   margin-top: 16px;
 }

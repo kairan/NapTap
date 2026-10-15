@@ -76,7 +76,7 @@ test("averageSleepMs ignores days with zero sleep", () => {
   assert.equal(chart.averageSleepMs, 5_400_000);
 });
 
-test("averageSleepMs counts a logged day that has no sleep", () => {
+test("averageSleepMs leaves out a day that has feeds or diapers but no sleep", () => {
   const now = d(2026, 8, 28, 15, 0);
   const entries: DaybookEntry[] = [
     sleep("s1", d(2026, 8, 27, 23, 0), d(2026, 8, 28, 2, 0)),
@@ -89,8 +89,22 @@ test("averageSleepMs counts a logged day that has no sleep", () => {
     },
   ];
   const chart = weekChart(entries, now);
-  // 2026-09-27 holds 1h of the night, 2026-09-28 holds 2h, and 09-26 is logged with none.
-  assert.equal(chart.averageSleepMs, (3_600_000 + 7_200_000) / 3);
+  // 2026-09-27 holds 1h of the night and 2026-09-28 holds 2h; 09-26 has a diaper, no sleep.
+  assert.equal(chart.averageSleepMs, (3_600_000 + 7_200_000) / 2);
+  assert.equal(chart.averageDays, 2);
+});
+
+test("averageDays counts the days the average covers, up to seven", () => {
+  const now = d(2026, 8, 28, 15, 0);
+  const one = weekChart([sleep("s1", d(2026, 8, 28, 1, 0), d(2026, 8, 28, 4, 0))], now);
+  assert.equal(one.averageDays, 1);
+  assert.equal(one.averageSleepMs, 3 * 3_600_000);
+  const entries = Array.from({ length: 7 }, (_, i) =>
+    sleep(`s${i}`, d(2026, 8, 22 + i, 1, 0), d(2026, 8, 22 + i, 3, 0)),
+  );
+  const full = weekChart(entries, now);
+  assert.equal(full.averageDays, 7);
+  assert.equal(full.averageSleepMs, 2 * 3_600_000);
 });
 
 test("diaper and breast minutes on the correct day; no sleep → null average", () => {
@@ -128,6 +142,7 @@ test("diaper and breast minutes on the correct day; no sleep → null average", 
   assert.deepEqual(sep27.diaperMinutes, []);
   assert.deepEqual(sep27.feedMinutes, []);
   assert.equal(chart.averageSleepMs, null);
+  assert.equal(chart.averageDays, 0);
 });
 
 test("open sleep on today clips to now; yesterday has no slice", () => {

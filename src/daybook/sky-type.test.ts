@@ -33,3 +33,23 @@ test("a more-contrast preference strengthens the glass, its borders and the dimm
   assert.match(block[1], /\.sky-muted/);
   assert.match(block[1], /opacity: 1/);
 });
+
+function rule(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = css.match(new RegExp(`(?:^|\\n)${escaped} \\{\\n([\\s\\S]*?)\\n\\}`));
+  assert.ok(match, `${selector} rule`);
+  return match[1];
+}
+
+test("the tab bar and what clears it add the home indicator's height", () => {
+  assert.match(css, /--sky-safe:\s*env\(safe-area-inset-bottom/);
+  assert.match(rule(".sky-nav"), /bottom: calc\(12px \+ var\(--sky-safe\)\)/);
+  assert.match(rule(".sky-scroll"), /margin-bottom: calc\(84px \+ var\(--sky-safe\)\)/);
+  assert.match(rule(".sky-dock-inset"), /padding-bottom: calc\(92px \+ var\(--sky-safe\)\)/);
+  assert.match(rule(".sky-seg"), /bottom: calc\(80px \+ var\(--sky-safe\)\)/);
+});
+
+test("the week strip drops its sun and moon where they would sit on the hour numbers", () => {
+  const block = css.match(/@media \(max-width: 380px\) \{\n  \.sky \.sky-wk \.daybook-strip-phase \{\n    display: none;/);
+  assert.ok(block);
+});

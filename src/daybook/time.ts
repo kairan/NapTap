@@ -70,6 +70,17 @@ export function formatSummaryDuration(ms: number): string {
   return `${minutes}min`;
 }
 
+// A day's total in the 7-day chart, where a column is about 30px wide: "7h01", "8h", "45m".
+// The same minutes as formatSummaryDuration, in fewer characters; the column also carries the
+// full text for a screen reader.
+export function formatColumnDuration(ms: number): string {
+  const totalMinutes = Math.floor(Math.max(0, ms) / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours > 0) return minutes > 0 ? `${hours}h${String(minutes).padStart(2, "0")}` : `${hours}h`;
+  return `${minutes}m`;
+}
+
 // One seconds unit per locale, shared by every duration that still shows seconds.
 function secondsUnit(locale: Locale): string {
   return locale === "pt" ? "s" : "sec";
