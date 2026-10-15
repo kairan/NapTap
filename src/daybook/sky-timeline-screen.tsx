@@ -116,6 +116,7 @@ export function SkyTimelineScreen({
               onClick={() => pickFilter(item.key)}
             >
               {item.glyph}
+              <span>{item.label}</span>
             </button>
           ))}
         </div>

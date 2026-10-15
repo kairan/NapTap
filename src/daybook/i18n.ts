@@ -60,6 +60,7 @@ export type MessageKey =
   | "sky.theme.day"
   | "sky.theme.dusk"
   | "sky.theme.night"
+  | "sky.medicine.amount"
   | "account.devSample"
   | "account.devSampleConfirm"
   | "account.baby"
@@ -221,6 +222,7 @@ const PT: Record<MessageKey, string> = {
   "sky.theme.day": "Pleno dia",
   "sky.theme.dusk": "Entardecer",
   "sky.theme.night": "Noite",
+  "sky.medicine.amount": "Dose",
   "account.devSample": "Carregar dia de exemplo (hoje e ontem)",
   "account.devSampleConfirm": "Isto substitui todos os dados locais do diário. Continuar?",
   "account.baby": "Bebé",
@@ -236,7 +238,7 @@ const PT: Record<MessageKey, string> = {
   "card.notes": "Notas",
   "card.attachments": "Anexos",
   "card.time": "Hora",
-  "card.amount": "Dose",
+  "card.amount": "Montante",
   "medicine.title": "Medicamentos",
   "medicine.name": "Nome",
   "delete.title": "Remover este registo?",
@@ -382,6 +384,7 @@ const EN: Record<MessageKey, string> = {
   "sky.theme.day": "Daytime",
   "sky.theme.dusk": "Dusk",
   "sky.theme.night": "Night",
+  "sky.medicine.amount": "Dose",
   "account.devSample": "Load sample day (today and yesterday)",
   "account.devSampleConfirm": "This replaces all local daybook data. Continue?",
   "account.baby": "Baby",
@@ -397,7 +400,7 @@ const EN: Record<MessageKey, string> = {
   "card.notes": "Notes",
   "card.attachments": "Attachments",
   "card.time": "Time",
-  "card.amount": "Dose",
+  "card.amount": "Amount",
   "medicine.title": "Medicine",
   "medicine.name": "Name",
   "delete.title": "Remove this from the log?",

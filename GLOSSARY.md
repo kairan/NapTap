@@ -69,7 +69,7 @@ The baby-care log at `/` on NapTap: one phone, no account, Portuguese or English
 
 | Term | Definition |
 | --- | --- |
-| **Medicine dose** | Instant: name (≤80 chars), amount above 0 and up to 10 000, unit drops or ml. The Sky field for that amount is labeled **Dose**. |
+| **Medicine dose** | Instant: name (≤80 chars), amount above 0 and up to 10 000, unit drops or ml. Classic loggers label the amount **Montante** / **Amount** (`card.amount`); the Sky edit page uses **Dose** (`sky.medicine.amount`). |
 | **Diaper change** | Instant: wet, dirty, or both. |
 | **Health note** | Instant: title ≤80 characters. |
 

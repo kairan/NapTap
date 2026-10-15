@@ -204,8 +204,10 @@ test("sky live state and action labels match Portuguese and English", () => {
   assert.equal(t("en", "action.sleep"), "Start sleep");
   assert.equal(t("pt", "state.lastFeed").replace("{time}", "2h"), "última mamada há 2h");
   assert.equal(t("en", "state.lastFeed").replace("{time}", "2h"), "last feed 2h ago");
-  assert.equal(t("pt", "card.amount"), "Dose");
-  assert.equal(t("en", "card.amount"), "Dose");
+  assert.equal(t("pt", "card.amount"), "Montante");
+  assert.equal(t("en", "card.amount"), "Amount");
+  assert.equal(t("pt", "sky.medicine.amount"), "Dose");
+  assert.equal(t("en", "sky.medicine.amount"), "Dose");
   assert.equal(t("pt", "sky.theme.day"), "Pleno dia");
   assert.equal(t("en", "sky.theme.day"), "Daytime");
   assert.equal(t("pt", "summary.diapers"), "fraldas");

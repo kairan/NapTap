@@ -766,7 +766,7 @@ export function InstantForm({
             </div>
             <div className="sky-ed-row">
               <label className="sky-ed-label" htmlFor="medicine-amount">
-                {t(locale, "card.amount")}
+                {t(locale, "sky.medicine.amount")}
               </label>
               <span className="sky-ed-val">
                 <input
@@ -779,7 +779,7 @@ export function InstantForm({
                   onChange={(event) => edit(setAmount, event.target.value)}
                 />
                 <select
-                  aria-label={t(locale, "card.amount")}
+                  aria-label={t(locale, "sky.medicine.amount")}
                   className="sky-ed-unit"
                   value={unit}
                   onChange={(event) => edit(setUnit, event.target.value as DoseUnit)}
