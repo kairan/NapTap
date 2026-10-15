@@ -9,11 +9,12 @@ import { dayJournal } from "./journal-layout.ts";
 import { t } from "./i18n.ts";
 import type { JournalEventRow } from "./journal-layout.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
+import { sleepActiveMs } from "./log.ts";
 import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
 import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
-import type { ActivityKind, EventIcon, Locale } from "./types.ts";
+import type { ActivityKind, EventIcon, Locale, SleepEntry } from "./types.ts";
 import { dateLine, parseDayKey } from "./view.ts";
 
 const HOUR_PX = 44;
@@ -218,9 +219,19 @@ export function DiaScreen({
     });
     if (state.sleepingSince) {
       const sleepingSince = Date.parse(state.sleepingSince);
+      // Same open sleep as the sleep-only card, so a pause stays out of this length too.
+      const sleep = store.entries.find(
+        (entry): entry is SleepEntry =>
+          entry.kind === "sleep" &&
+          entry.endedAt === null &&
+          entry.startedAt === state.sleepingSince,
+      );
       lives.push({
         kind: "sleeping",
-        elapsed: formatDuration(nowDate.getTime() - sleepingSince, locale),
+        elapsed: formatDuration(
+          sleep ? sleepActiveMs(sleep, nowDate) : Math.max(0, nowDate.getTime() - sleepingSince),
+          locale,
+        ),
         since: formatClock(new Date(state.sleepingSince)),
         label: t(locale, "action.woke"),
         action: { type: "stop-sleep" },

@@ -483,6 +483,29 @@ test("a feed over an open sleep keeps a wake banner that ends the sleep", async 
   });
 });
 
+test("a feed over a paused sleep leaves the pause out of the sleep card", async () => {
+  const sleep = sleepEntry("sleep-open", new Date(2026, 8, 28, 13, 0, 0), null);
+  assert.ok(sleep.kind === "sleep");
+  const entries: DaybookEntry[] = [
+    { ...sleep, pausedMs: 30 * 60_000 },
+    {
+      id: "feed-open",
+      kind: "breast",
+      startedAt: new Date(2026, 8, 28, 14, 30, 0).toISOString(),
+      endedAt: null,
+      runs: [{ side: "left", startedAt: new Date(2026, 8, 28, 14, 30, 0).toISOString(), endedAt: null }],
+      note: "",
+    },
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  // Asleep 13:00 to 15:00, less the 30 minute pause. The wall clock would say 2h.
+  const card = container.querySelector(".sky-live.sky-k-sleep .sky-live-copy b");
+  assert.equal(card?.textContent, "A dormir · 1h 30min");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("a sleep block draws what its height allows and always names all of it", async () => {
   const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute, 0);
   const entries = [
