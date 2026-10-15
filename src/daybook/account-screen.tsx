@@ -77,6 +77,7 @@ export function AccountScreen({ showSkyTheme = false }: { showSkyTheme?: boolean
         <Button
           type="button"
           variant="secondary"
+          className="sky-account-dev"
           onClick={loadDevSample}
         >
           {t(locale, "account.devSample")}
@@ -85,6 +86,7 @@ export function AccountScreen({ showSkyTheme = false }: { showSkyTheme?: boolean
       <Button
         type="button"
         variant={locale === "pt" ? "default" : "outline"}
+        aria-pressed={locale === "pt"}
         onClick={() => choose("pt")}
       >
         {t(locale, "locale.portuguese")}
@@ -92,6 +94,7 @@ export function AccountScreen({ showSkyTheme = false }: { showSkyTheme?: boolean
       <Button
         type="button"
         variant={locale === "en" ? "default" : "outline"}
+        aria-pressed={locale === "en"}
         onClick={() => choose("en")}
       >
         {t(locale, "locale.english")}

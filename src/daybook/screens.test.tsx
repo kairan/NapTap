@@ -143,6 +143,7 @@ test("account screen shows only Português and English choices", () => {
   assert.equal((html.match(/>Português</g) ?? []).length, 1);
   assert.equal((html.match(/>English</g) ?? []).length, 1);
   assert.equal((html.match(/<button/g) ?? []).length, 2);
+  assert.match(html, /aria-pressed="true"[^>]*>Português/);
 });
 
 test("sleep idle screen shows Portuguese and English copy", () => {
