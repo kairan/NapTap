@@ -32,15 +32,18 @@ const bath: EventType = { id: "t2", name: "Banho", icon: "bath", timed: true };
 function ReactiveSky({
   initial,
   failWrites,
+  failCommitCount = failWrites ? Number.POSITIVE_INFINITY : 0,
   onStore,
 }: {
   initial: DaybookState;
-  failWrites: boolean;
+  failWrites?: boolean;
+  failCommitCount?: number;
   onStore: (read: () => DaybookState) => void;
 }) {
   const storeRef = useRef(initial);
   const [store, setStore] = useState(initial);
   const [saveError, setSaveError] = useState(false);
+  const [commitsLeftToFail, setCommitsLeftToFail] = useState(failCommitCount);
   useEffect(() => {
     onStore(() => storeRef.current);
   }, [onStore]);
@@ -54,8 +57,9 @@ function ReactiveSky({
     commit(recipe) {
       const next = recipe(storeRef.current);
       if (next === storeRef.current) return false;
-      if (failWrites) {
+      if (commitsLeftToFail > 0) {
         setSaveError(true);
+        setCommitsLeftToFail((left) => left - 1);
         return false;
       }
       storeRef.current = next;
@@ -73,7 +77,11 @@ function ReactiveSky({
   );
 }
 
-async function renderSky(state: Partial<DaybookState> = {}, failWrites = false) {
+async function renderSky(
+  state: Partial<DaybookState> = {},
+  options: { failWrites?: boolean; failCommitCount?: number } = {},
+) {
+  const { failWrites = false, failCommitCount } = options;
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root: Root = createRoot(container);
@@ -83,6 +91,7 @@ async function renderSky(state: Partial<DaybookState> = {}, failWrites = false) 
       <ReactiveSky
         initial={{ ...emptyState(), ...state }}
         failWrites={failWrites}
+        failCommitCount={failCommitCount}
         onStore={(read) => {
           getStore = read;
         }}
@@ -246,7 +255,10 @@ test("at 12 types the form gives way to the limit and nothing can be added", asy
 });
 
 test("a failed write keeps the form open, the draft and the log unchanged", async () => {
-  const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle] }, true);
+  const { container, getStore, unmount } = await renderSky(
+    { eventTypes: [bottle] },
+    { failWrites: true },
+  );
   await openNovo(container);
   await type(nameInput(container), "Passeio");
   await click(byLabel(container, "Estrela"));
@@ -255,9 +267,31 @@ test("a failed write keeps the form open, the draft and the log unchanged", asyn
   assertSkyPage(container);
   assert.equal((nameInput(container) as HTMLInputElement).value, "Passeio");
   assert.equal(byLabel(container, "Estrela")?.getAttribute("aria-pressed"), "true");
-  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /guardar/i);
+  assert.match(
+    container.querySelector(".sky-ed-problem")?.textContent ?? "",
+    new RegExp(t("pt", "notice.saveFailedRetry")),
+  );
   await waitForClose();
   assertSkyPage(container);
+  await unmount();
+});
+
+test("after a failed save, removing a type clears the form retry notice", async () => {
+  const { container, getStore, unmount } = await renderSky(
+    { eventTypes: [bottle, bath] },
+    { failCommitCount: 1 },
+  );
+  await openNovo(container);
+  await type(nameInput(container), "Passeio");
+  await click(byText(container, "Guardar"));
+  assert.match(
+    container.querySelector(".sky-ed-problem")?.textContent ?? "",
+    new RegExp(t("pt", "notice.saveFailedRetry")),
+  );
+  await click(byLabel(container, "Remover Banho"));
+  await click(container.querySelector('[data-action="delete-remove"]'));
+  assert.deepEqual(getStore().eventTypes, [bottle]);
+  assert.equal(container.querySelector(".sky-ed-problem"), null);
   await unmount();
 });
 

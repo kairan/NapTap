@@ -36,12 +36,13 @@ export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
   function confirmRemove() {
     if (!removeId || !draft.remove(removeId)) return;
     setRemoveId(null);
+    setFailed(false);
   }
 
   const problem = duplicate
     ? t(locale, "eventType.duplicate")
     : failed
-      ? t(locale, "notice.saveFailed")
+      ? t(locale, "notice.saveFailedRetry")
       : null;
 
   return (
