@@ -357,3 +357,17 @@ test("the page is complete in English", async () => {
   assert.equal(t("en", "eventType.iconLabel"), "Icon");
   await unmount();
 });
+
+test("Guardar docks at the bottom while the types already defined scroll above it", async () => {
+  const { container, unmount } = await renderSky({
+    eventTypes: [{ id: "t1", name: "Biberão", icon: "bottle", timed: false }],
+  });
+  await openNovo(container);
+  const dock = container.querySelector(".sky-ed-dock");
+  assert.ok(dock);
+  assert.ok(dock.querySelector("button.sky-ed-save"));
+  assert.ok(dock.querySelector('button[aria-label="Voltar"]'));
+  assert.ok(container.querySelector(".sky-ed-body .sky-et-list"));
+  assert.equal(dock.querySelector(".sky-et-remove"), null);
+  await unmount();
+});

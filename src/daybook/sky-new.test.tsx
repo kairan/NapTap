@@ -459,3 +459,21 @@ test("the new page is labelled in English when the log is English", async () => 
   assert.ok(container.querySelector(`button[aria-label="${t("en", "edit.back")}"]`));
   await unmount();
 });
+
+test("the side picks and Iniciar dock above Voltar, in the bottom of the page", async () => {
+  const { container, unmount } = await renderSky({ eventTypes: [bath] });
+  await click(container.querySelector('[data-action="open-form-breast"]'));
+  const dock = container.querySelector(".sky-ed-dock");
+  assert.ok(dock);
+  assert.equal(dock.querySelectorAll(".sky-ed-sides [data-side]").length, 2);
+  assert.ok(dock.querySelector('button[aria-label="Voltar"]'));
+  assert.equal(container.querySelector(".sky-ed-body .sky-ed-sides"), null);
+  assert.equal(container.querySelector(".sky-ed-top"), null);
+  await click(byLabel(container, "Voltar"));
+  await waitForClose();
+
+  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  assert.ok(container.querySelector('.sky-ed-dock [data-action="start-sleep"]'));
+  assert.equal(container.querySelector(".sky-ed-body [data-action=\"start-sleep\"]"), null);
+  await unmount();
+});

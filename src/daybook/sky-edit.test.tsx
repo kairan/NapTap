@@ -530,3 +530,62 @@ test("the edit page is labelled in English when the log is English", async () =>
     root.unmount();
   });
 });
+
+test("Voltar and Guardar share the bottom dock, and Remover stays alone in the header", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11))]);
+  const dock = container.querySelector(".sky-ed-dock");
+  const header = container.querySelector(".sky-ed-top");
+  assert.ok(dock);
+  assert.ok(header);
+  assert.ok(dock.querySelector('button[aria-label="Voltar"]'));
+  assert.equal(button(dock, "Guardar")?.getAttribute("type"), "submit");
+  // The dock follows the scrolling body, so it never scrolls away with the form.
+  assert.equal(dock.previousElementSibling?.className, "sky-ed-body");
+  // The trash is the only thing in the header, and it is not beside Guardar.
+  assert.deepEqual(
+    [...header.querySelectorAll("button")].map((item) => item.getAttribute("data-action")),
+    ["trash"],
+  );
+  assert.equal(dock.querySelector('[data-action="trash"]'), null);
+  assert.equal(container.querySelectorAll('button[aria-label="Voltar"]').length, 1);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a form with nothing to remove has no header, only the dock", async () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root: Root = createRoot(container);
+  await act(async () => {
+    root.render(<ReactiveSky initial={emptyState()} onStore={() => undefined} />);
+  });
+  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.equal(container.querySelector(".sky-ed-top"), null);
+  assert.ok(container.querySelector('.sky-ed-dock button[aria-label="Voltar"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Parar and the side picks of a running mamada dock above Voltar and Guardar", async () => {
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(14, 50),
+    endedAt: null,
+    runs: [{ side: "left", startedAt: at(14, 50), endedAt: null }],
+    note: "",
+  };
+  const { container, root } = await openEntry([feed]);
+  const dock = container.querySelector(".sky-ed-dock");
+  assert.ok(dock);
+  assert.ok(dock.querySelector(".sky-ed-stop"));
+  assert.equal(dock.querySelectorAll(".sky-ed-sides [data-side]").length, 2);
+  assert.equal(container.querySelector(".sky-ed-body .sky-ed-stop"), null);
+  assert.equal(container.querySelector(".sky-ed-body .sky-ed-sides"), null);
+  await act(async () => {
+    root.unmount();
+  });
+});

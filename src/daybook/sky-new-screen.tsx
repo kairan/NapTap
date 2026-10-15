@@ -167,12 +167,14 @@ function SleepNew({ onClose }: { onClose: () => void }) {
       quietSave
       remove={null}
       onClose={onClose}
+      actions={
+        <StartButton
+          label={t(locale, "timer.start")}
+          action="start-sleep"
+          onClick={() => commit((state) => startSleep(state, new Date(now)))}
+        />
+      }
     >
-      <StartButton
-        label={t(locale, "timer.start")}
-        action="start-sleep"
-        onClick={() => commit((state) => startSleep(state, new Date(now)))}
-      />
       {showPast ? (
         <Card>
           <StampRow
@@ -219,21 +221,22 @@ function BreastNew({ onClose }: { onClose: () => void }) {
       save={null}
       remove={null}
       onClose={onClose}
-    >
-      <div className="sky-ed-sides">
-        {SIDES.map((side) => (
-          <button
-            key={side}
-            type="button"
-            className={side === primarySide ? "sky-btn sky-btn-pri" : "sky-btn"}
-            data-side={side}
-            onClick={() => commit((state) => startSide(state, side, new Date(now)))}
-          >
-            {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
-          </button>
-        ))}
-      </div>
-    </EditFrame>
+      actions={
+        <div className="sky-ed-sides">
+          {SIDES.map((side) => (
+            <button
+              key={side}
+              type="button"
+              className={side === primarySide ? "sky-btn sky-btn-pri" : "sky-btn"}
+              data-side={side}
+              onClick={() => commit((state) => startSide(state, side, new Date(now)))}
+            >
+              {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
+            </button>
+          ))}
+        </div>
+      }
+    />
   );
 }
 
@@ -267,12 +270,13 @@ function CustomTimerNew({
       save={null}
       remove={null}
       onClose={onClose}
-    >
-      <StartButton
-        label={t(locale, "timer.start")}
-        action="start-custom-timer"
-        onClick={() => commit((state) => startCustomTimer(state, eventType.id, new Date(now)))}
-      />
-    </EditFrame>
+      actions={
+        <StartButton
+          label={t(locale, "timer.start")}
+          action="start-custom-timer"
+          onClick={() => commit((state) => startCustomTimer(state, eventType.id, new Date(now)))}
+        />
+      }
+    />
   );
 }
