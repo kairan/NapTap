@@ -57,6 +57,11 @@ export function formatClock(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+export function formatClockAtMinute(minute: number): string {
+  const total = Math.round(minute) % 1440;
+  return formatClock(new Date(2000, 0, 1, Math.floor(total / 60), total % 60));
+}
+
 export function formatDayStamp(day: Date, locale: Locale): string {
   const months = locale === "pt" ? PT_MONTHS : EN_MONTHS;
   return `${day.getDate()} ${months[day.getMonth()]}`;

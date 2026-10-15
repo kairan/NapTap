@@ -5,6 +5,7 @@ import {
   dateLine,
   formatAgo,
   formatClock,
+  formatClockAtMinute,
   formatColumnDuration,
   formatDuration,
   formatLiveDuration,
@@ -79,6 +80,12 @@ test("duration input round-trips hours minutes and seconds", () => {
 test("formatClock uses twenty-four hour HH:MM", () => {
   assert.equal(formatClock(new Date(2026, 8, 28, 14, 41)), "14:41");
   assert.equal(formatClock(new Date(2026, 8, 28, 9, 5)), "09:05");
+});
+
+test("formatClockAtMinute maps day minutes to twenty-four hour HH:MM", () => {
+  assert.equal(formatClockAtMinute(14 * 60 + 30), "14:30");
+  assert.equal(formatClockAtMinute(9 * 60 + 5), "09:05");
+  assert.equal(formatClockAtMinute(14 * 60 + 30.4), "14:30");
 });
 
 test("dateLine formats today in Portuguese and English", () => {

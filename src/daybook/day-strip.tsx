@@ -2,6 +2,7 @@ import { Droplets, Moon, Pill, Sun, Thermometer } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { EVENT_ICON } from "./activity-glyph";
 import { t } from "./i18n.ts";
+import { formatClockAtMinute } from "./time.ts";
 import type { EventType, Locale } from "./types.ts";
 import type { StripBar, StripDay, StripMark } from "./view";
 
@@ -17,11 +18,8 @@ const POINT_ICON: Partial<Record<StripMark["kind"], LucideIcon>> = {
 // text, so that the strip never relies on colour alone. Without it the strip stays as drawn.
 export type StripLabels = { locale: Locale; eventTypes: readonly EventType[] };
 
-function clockAt(minute: number): string {
-  const total = Math.round(minute) % 1440;
-  const hours = String(Math.floor(total / 60)).padStart(2, "0");
-  const minutes = String(total % 60).padStart(2, "0");
-  return `${hours}:${minutes}`;
+function joinLabelParts(parts: string[]): string {
+  return parts.filter((part) => part.length > 0).join(", ");
 }
 
 function spanLabel(
@@ -31,14 +29,23 @@ function spanLabel(
   open: boolean,
   locale: Locale,
 ): string {
-  if (open) return `${name}, ${clockAt(startMinute)}, ${t(locale, "timer.inProgress")}`;
-  if (endMinute === null) return `${name}, ${clockAt(startMinute)}`;
-  return `${name}, ${clockAt(startMinute)} – ${clockAt(endMinute)}`;
+  const start = formatClockAtMinute(startMinute);
+  if (open) {
+    return joinLabelParts([name, start, t(locale, "timer.inProgress")]);
+  }
+  if (endMinute === null) {
+    return joinLabelParts([name, start]);
+  }
+  const range = `${start} – ${formatClockAtMinute(endMinute)}`;
+  return joinLabelParts([name, range]);
 }
 
 function markName(mark: StripMark, labels: StripLabels): string {
   if (mark.kind === "custom") {
-    return labels.eventTypes.find((type) => type.id === mark.typeId)?.name ?? "";
+    return (
+      labels.eventTypes.find((type) => type.id === mark.typeId)?.name ??
+      t(labels.locale, "eventType.add")
+    );
   }
   return t(labels.locale, `orb.${mark.kind}`);
 }
