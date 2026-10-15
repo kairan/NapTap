@@ -274,3 +274,51 @@ test("the classic Conta at / has no heading, baby group or sky picker", () => {
   assert.doesNotMatch(html, /<h1|<h2|sky-account|sky-theme"/);
   assert.match(html, /Português/);
 });
+
+test("the Dia view switch sits above the tab bar, only on Dia, in every view", async () => {
+  const { container, root } = await renderSky(emptyState());
+  assert.equal(container.querySelector(".sky-seg"), null);
+
+  await click(byText(container, "nav button", "Dia"));
+  for (const view of ["Dia", "Semana", "Estatísticas"]) {
+    await click(byText(viewSwitch(container), "button", view));
+    const seg = viewSwitch(container);
+    const nav = container.querySelector("nav.sky-nav");
+    assert.ok(nav);
+    // One switch, as the last thing before the tab bar, and not inside the screen it changes.
+    assert.equal(container.querySelectorAll(".sky-seg").length, 1);
+    assert.equal(seg.nextElementSibling, nav);
+    assert.equal(seg.closest("nav"), null);
+    assert.equal(getComputedStyle(seg).position, "absolute");
+    assert.equal(getComputedStyle(seg).bottom, "80px");
+    // The buttons stay one thumb-sized target tall.
+    assert.equal(getComputedStyle(seg.querySelector("button") as Element).minHeight, "44px");
+  }
+
+  await click(byText(container, "nav button", "Conta"));
+  assert.equal(container.querySelector(".sky-seg"), null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the Dia header is one row: the day and the baby, with no switch above it", async () => {
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    baby: { name: "Isaac", birthDate: "2026-06-01" },
+  });
+  await click(byText(container, "nav button", "Dia"));
+  const head = container.querySelector(".sky-b-head");
+  assert.ok(head);
+  assert.deepEqual(
+    [...head.children].map((child) => child.tagName),
+    ["H1", "BUTTON"],
+  );
+  assert.equal(getComputedStyle(head).display, "flex");
+  assert.equal(head.querySelector("button")?.getAttribute("aria-label"), "Isaac");
+  // Nothing sits between the top of the screen and the day's title.
+  assert.equal(container.querySelector(".sky-journal")?.firstElementChild, head);
+  await act(async () => {
+    root.unmount();
+  });
+});

@@ -6,7 +6,6 @@ import { dayKey, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
 import { t } from "./i18n.ts";
-import { SkyDiaSwitch, type DiaView } from "./sky-dia-switch";
 import { customFilterKey, FILTER_KINDS, kindFilterLabel } from "./timeline-screen";
 import { dateLine, dayBounds, parseDayKey, timelineDays } from "./view.ts";
 import { useDaybook } from "./store.tsx";
@@ -18,15 +17,11 @@ export function SkyTimelineScreen({
   onFilter,
   pinnedDay,
   onPickDay,
-  view,
-  onView,
 }: {
   filter: string;
   onFilter: (filter: string) => void;
   pinnedDay: string | null;
   onPickDay: (dayKey: string | null) => void;
-  view: DiaView;
-  onView: (view: DiaView) => void;
 }) {
   const { store, now } = useDaybook();
   const locale = store.locale;
@@ -80,7 +75,6 @@ export function SkyTimelineScreen({
 
   return (
     <div className="sky-wk" data-testid="sky-timeline">
-      <SkyDiaSwitch locale={locale} view={view} onView={onView} />
       <h1 className="sr-only">{t(locale, "dia.view.week")}</h1>
 
       <div className="sky-wk-bar">

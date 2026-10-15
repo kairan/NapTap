@@ -20,7 +20,7 @@ import { t } from "./i18n.ts";
 import { SkyEditScreen } from "./sky-edit-screen";
 import { SkyEventTypeScreen } from "./sky-event-type-screen";
 import { SkyNewScreen } from "./sky-new-screen";
-import type { DiaView } from "./sky-dia-switch";
+import { SkyDiaSwitch, type DiaView } from "./sky-dia-switch";
 import { SkyStatsScreen } from "./sky-stats-screen";
 import { SkyTimelineScreen } from "./sky-timeline-screen";
 import type { LoggerTarget } from "./sky-logger.ts";
@@ -204,13 +204,11 @@ export function SkyShell() {
           onFilter={setFilter}
           pinnedDay={pinnedDay}
           onPickDay={setPinnedDay}
-          view={diaView}
-          onView={setDiaView}
         />
       );
     }
     if (tab === "dia" && diaView === "stats") {
-      return <SkyStatsScreen view={diaView} onView={setDiaView} />;
+      return <SkyStatsScreen />;
     }
     if (tab === "dia") {
       return (
@@ -221,8 +219,6 @@ export function SkyShell() {
           onAvatar={() => setBabyOpen(true)}
           onSelectDay={setSelectedDay}
           onQuickLog={runQuickLog}
-          view={diaView}
-          onView={setDiaView}
         />
       );
     }
@@ -230,6 +226,9 @@ export function SkyShell() {
   }
 
   const dockInset = !logger && tab !== "inicio" && !(tab === "dia" && diaView === "day");
+  // Week and Statistics clear the view switch as well as the tab bar. The day journal clears
+  // both inside its own layout (.sky-tl), because its + sheet has to reach the screen edge.
+  const switchInset = dockInset && tab === "dia";
 
   return (
     <main
@@ -270,7 +269,9 @@ export function SkyShell() {
       ) : null}
 
       <div
-        className={`flex min-h-0 flex-1 flex-col overflow-hidden${dockInset ? " sky-dock-inset" : ""}`}
+        className={`flex min-h-0 flex-1 flex-col overflow-hidden${
+          dockInset ? ` sky-dock-inset${switchInset ? " has-switch" : ""}` : ""
+        }`}
       >
         <div
           key={logger ? loggerKey(logger) : `${tab}-${tab === "dia" ? diaView : ""}`}
@@ -287,7 +288,11 @@ export function SkyShell() {
       </div>
 
       {logger ? null : pendingUndo ? (
-        <div className="sky-undo sky-glass" role="status" data-testid="sky-undo">
+        <div
+          className={`sky-undo sky-glass${tab === "dia" ? " is-over-switch" : ""}`}
+          role="status"
+          data-testid="sky-undo"
+        >
           <span>
             {t(locale, "notice.logged")}
             {pendingUndo.detail ? ` · ${pendingUndo.detail}` : ""}
@@ -301,6 +306,10 @@ export function SkyShell() {
           </button>
         </div>
       ) : null}
+
+      {logger || tab !== "dia" ? null : (
+        <SkyDiaSwitch locale={locale} view={diaView} onView={setDiaView} />
+      )}
 
       {logger ? null : (
         <nav className="sky-nav">
