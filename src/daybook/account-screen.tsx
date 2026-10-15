@@ -117,7 +117,9 @@ export function AccountScreen({
             <span>{t(locale, `sky.theme.${theme}`)}</span>
           </button>
         ))}
-        <p className="sky-muted">{t(locale, "sky.theme.autoHint")}</p>
+        <p className="sky-muted">
+          {t(locale, store.skyTheme === "auto" ? "sky.theme.autoHint" : "sky.theme.pinnedHint")}
+        </p>
       </fieldset>
       {devSample}
     </div>

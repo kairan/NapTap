@@ -60,6 +60,7 @@ export type MessageKey =
   | "sky.theme"
   | "sky.theme.auto"
   | "sky.theme.autoHint"
+  | "sky.theme.pinnedHint"
   | "sky.theme.dawn"
   | "sky.theme.day"
   | "sky.theme.dusk"
@@ -113,7 +114,9 @@ export type MessageKey =
   | "day.goToday"
   | "day.strip"
   | "dia.view"
+  | "dia.view.day"
   | "dia.view.week"
+  | "sky.newType"
   | "eventType.add"
   | "eventType.title"
   | "eventType.name"
@@ -228,6 +231,7 @@ const PT: Record<MessageKey, string> = {
   "sky.theme": "Céu",
   "sky.theme.auto": "Pela hora do dia",
   "sky.theme.autoHint": "Muda com a hora do dia.",
+  "sky.theme.pinnedHint": "O céu fica assim, a qualquer hora.",
   "sky.theme.dawn": "Amanhecer",
   "sky.theme.day": "Pleno dia",
   "sky.theme.dusk": "Entardecer",
@@ -249,7 +253,7 @@ const PT: Record<MessageKey, string> = {
   "card.attachments": "Anexos",
   "card.time": "Hora",
   "card.amount": "Montante",
-  "medicine.title": "Medicamentos",
+  "medicine.title": "Remédio",
   "medicine.name": "Nome",
   "delete.title": "Remover este registo?",
   "delete.named": "Remover {what} das {time}?",
@@ -281,7 +285,9 @@ const PT: Record<MessageKey, string> = {
   "day.goToday": "Ir para hoje",
   "day.strip": "Dia",
   "dia.view": "Vista",
+  "dia.view.day": "Diário",
   "dia.view.week": "Semana",
+  "sky.newType": "Novo tipo",
   "eventType.add": "Novo",
   "eventType.title": "Novo tipo de evento",
   "eventType.name": "Nome",
@@ -396,6 +402,7 @@ const EN: Record<MessageKey, string> = {
   "sky.theme": "Sky",
   "sky.theme.auto": "By time of day",
   "sky.theme.autoHint": "Changes with the hour of the day.",
+  "sky.theme.pinnedHint": "The sky stays like this at any hour.",
   "sky.theme.dawn": "Dawn",
   "sky.theme.day": "Daytime",
   "sky.theme.dusk": "Dusk",
@@ -449,7 +456,9 @@ const EN: Record<MessageKey, string> = {
   "day.goToday": "Go to today",
   "day.strip": "Day",
   "dia.view": "View",
+  "dia.view.day": "Journal",
   "dia.view.week": "Week",
+  "sky.newType": "New type",
   "eventType.add": "New",
   "eventType.title": "New event type",
   "eventType.name": "Name",

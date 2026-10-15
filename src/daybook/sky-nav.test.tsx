@@ -141,7 +141,7 @@ test("Dia switches between the journal, the week list and statistics, and Dia st
   const labels = [...viewSwitch(container).querySelectorAll("button")].map((button) =>
     button.textContent?.trim(),
   );
-  assert.deepEqual(labels, ["Dia", "Semana", "Estatísticas"]);
+  assert.deepEqual(labels, ["Diário", "Semana", "Estatísticas"]);
   assert.ok(container.querySelector('[data-testid="sky-track"]'));
 
   await click(byText(viewSwitch(container), "button", "Semana"));
@@ -165,7 +165,7 @@ test("Dia switches between the journal, the week list and statistics, and Dia st
   await click(byText(container, "nav button", "Dia"));
   assert.ok(container.querySelector('[data-testid="sky-week-chart"]'));
 
-  await click(byText(viewSwitch(container), "button", "Dia"));
+  await click(byText(viewSwitch(container), "button", "Diário"));
   assert.ok(container.querySelector('[data-testid="sky-track"]'));
   await act(async () => {
     root.unmount();
@@ -280,7 +280,7 @@ test("the Dia view switch sits above the tab bar, only on Dia, in every view", a
   assert.equal(container.querySelector(".sky-seg"), null);
 
   await click(byText(container, "nav button", "Dia"));
-  for (const view of ["Dia", "Semana", "Estatísticas"]) {
+  for (const view of ["Diário", "Semana", "Estatísticas"]) {
     await click(byText(viewSwitch(container), "button", view));
     const seg = viewSwitch(container);
     const nav = container.querySelector("nav.sky-nav");

@@ -99,6 +99,13 @@ async function click(target: Element | null) {
   });
 }
 
+// Início keeps Sono and Mamada as its two big buttons; the full form is in Registar on Dia.
+async function openForm(container: ParentNode, kind: "sleep" | "breast") {
+  await click(container.querySelectorAll("nav button")[1] ?? null);
+  await click(container.querySelector("button.sky-fab"));
+  await click(container.querySelector(`[data-action="open-form-${kind}"]`));
+}
+
 async function type(target: Element | null, value: string) {
   assert.ok(target);
   const proto =
@@ -373,7 +380,7 @@ test("new sleep and breast open the Sky form, not the classic logger", async () 
       />,
     );
   });
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
   assert.equal(container.querySelector(".daybook-logger"), null);
   assert.equal(container.querySelector("nav"), null);
@@ -386,7 +393,7 @@ test("new sleep and breast open the Sky form, not the classic logger", async () 
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
-  await click(container.querySelector('[data-action="open-form-breast"]'));
+  await openForm(container, "breast");
   assert.ok(button(container, "Esquerdo"));
   assert.equal(container.querySelector(".daybook-logger"), null);
   await click(button(container, "Esquerdo"));
@@ -414,7 +421,7 @@ test("after a completed left feed, BreastCreate highlights Direito as primary", 
       <ReactiveSky initial={{ ...emptyState(), entries: [breast] }} onStore={() => undefined} />,
     );
   });
-  await click(container.querySelector('[data-action="open-form-breast"]'));
+  await openForm(container, "breast");
   const leftBtn = button(container, "Esquerdo");
   const rightBtn = button(container, "Direito");
   assert.ok(leftBtn && rightBtn);
@@ -440,7 +447,7 @@ test("an impossible past sleep stays on the form with the past-time explanation"
       />,
     );
   });
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   await click(button(container, "Já passou"));
   const end = container.querySelector("#past-sleep-end");
   await type(end, "2026-09-28T14:00");
@@ -560,7 +567,7 @@ test("a form with nothing to remove has no header, only the dock", async () => {
   await act(async () => {
     root.render(<ReactiveSky initial={emptyState()} onStore={() => undefined} />);
   });
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
   assert.equal(container.querySelector(".sky-ed-top"), null);
   assert.ok(container.querySelector('.sky-ed-dock button[aria-label="Voltar"]'));

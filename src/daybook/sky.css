@@ -664,6 +664,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* "Novo tipo" defines a kind of event rather than logging one: a plus in the orb, set apart
+   from the loggers by a wider gap. */
+.sky-q-new {
+  margin-inline-start: 12px;
+}
+
 .sky-q-orb {
   width: 56px;
   height: 56px;
@@ -1651,8 +1657,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   /* A word breaks only when it cannot fit a tile alone (a long custom type name), and then
-     at a hyphen where the browser has the locale's dictionary. Registar's own labels fit whole:
-     "Medicamentos" is the widest, 85px at 12px, in a 87px label at 390px wide. */
+     at a hyphen where the browser has the locale's dictionary. Registar's own labels fit whole;
+     "Novo tipo" may take two lines. */
   overflow-wrap: break-word;
   word-break: normal;
   hyphens: auto;
@@ -1661,10 +1667,11 @@
 }
 
 /* The sheet is modal: it covers the tab bar instead of sliding under it. */
-.sky:has(.is-open-sheet) .sky-nav {
+.sky:has(.is-open-sheet) .sky-nav,
+.sky:has(.is-open-sheet) .sky-seg {
   opacity: 0;
   pointer-events: none;
-  /* Keeps the five tabs out of the tab order and the accessibility tree too. */
+  /* Keeps the tabs and the view switch out of the tab order and the accessibility tree too. */
   visibility: hidden;
 }
 

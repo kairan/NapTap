@@ -499,6 +499,7 @@ export function DiaScreen({
                     type="button"
                     className={`sky-qcard sky-k-${kind}`}
                     aria-label={label}
+                    data-action={`open-form-${kind}`}
                     onClick={() => openKind(kind)}
                   >
                     <span className="sky-qcard-ic">
@@ -535,7 +536,7 @@ export function DiaScreen({
                 <span className="sky-qcard-ic">
                   <ActivityGlyph kind="custom" icon="star" size="row" />
                 </span>
-                <span>{t(locale, "eventType.add")}</span>
+                <span>{t(locale, "sky.newType")}</span>
               </button>
             </div>
           </div>

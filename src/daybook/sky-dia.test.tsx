@@ -182,7 +182,7 @@ test("the Registar tiles name their language, so a long word hyphenates by it", 
   });
   const grid = container.querySelector(".sky-qgrid");
   assert.equal(grid?.getAttribute("lang"), "pt");
-  assert.match(grid?.textContent ?? "", /Medicamentos/);
+  assert.match(grid?.textContent ?? "", /Remédio/);
   await act(async () => {
     root.unmount();
   });
@@ -304,11 +304,28 @@ test("the + sheet lists every kind with short labels and full accessible names, 
   const items = [...container.querySelectorAll(".sky-sheet button")];
   assert.deepEqual(
     items.map((item) => item.textContent?.trim()),
-    ["Sono", "Mamada", "Fralda", "Medicamentos", "Saúde", "Novo"],
+    ["Sono", "Mamada", "Fralda", "Remédio", "Saúde", "Novo tipo"],
   );
   assert.deepEqual(
     items.slice(0, 5).map((item) => item.getAttribute("aria-label")),
-    ["Sono", "Mamada", "Fralda", "Medicamentos", "Saúde"],
+    ["Sono", "Mamada", "Fralda", "Remédio", "Saúde"],
+  );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the Dia view switch gives way to the + sheet like the tab bar does", async () => {
+  const { container, root } = await renderSky(emptyState());
+  const seg = container.querySelector(".sky-seg") as HTMLElement | null;
+  assert.ok(seg);
+  await act(async () => {
+    (container.querySelector("button.sky-fab") as HTMLElement).click();
+  });
+  assert.equal(getComputedStyle(seg).visibility, "hidden");
+  assert.equal(
+    getComputedStyle(container.querySelector("nav.sky-nav") as Element).visibility,
+    "hidden",
   );
   await act(async () => {
     root.unmount();

@@ -671,7 +671,7 @@ test("tapping Vitamina D on home opens the medicine card", async () => {
   await act(async () => {
     (row as HTMLElement).click();
   });
-  assert.match(container.textContent ?? "", /Medicamentos/);
+  assert.match(container.textContent ?? "", /Remédio/);
   const name = [...container.querySelectorAll("input")].find(
     (input) => inputValue(input) === "Vitamina D",
   );

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Plus, Sun } from "lucide-react";
 import { startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
@@ -526,32 +526,6 @@ export function InicioScreen({
           <div className="sky-quick" ref={quickRow}>
             <button
               type="button"
-              className="sky-q sky-q-form sky-k-sleep"
-              data-action="open-form-sleep"
-              aria-haspopup="dialog"
-              aria-label={t(locale, "orb.sleep")}
-              onClick={() => onOpenLogger({ kind: "sleep", editId: null })}
-            >
-              <span className="sky-q-orb">
-                <ActivityGlyph kind="sleep" size="row" />
-              </span>
-              <span className="sky-q-label">{t(locale, "orb.sleep")}</span>
-            </button>
-            <button
-              type="button"
-              className="sky-q sky-q-form sky-k-breast"
-              data-action="open-form-breast"
-              aria-haspopup="dialog"
-              aria-label={t(locale, "orb.breast")}
-              onClick={() => onOpenLogger({ kind: "breast", editId: null })}
-            >
-              <span className="sky-q-orb">
-                <ActivityGlyph kind="breast" size="row" />
-              </span>
-              <span className="sky-q-label">{t(locale, "orb.breast")}</span>
-            </button>
-            <button
-              type="button"
               className="sky-q sky-k-diaper"
               data-testid="sky-orb-diaper"
               aria-expanded={diaperOpen}
@@ -606,14 +580,14 @@ export function InicioScreen({
             ))}
             <button
               type="button"
-              className="sky-q sky-q-form sky-k-custom"
+              className="sky-q sky-q-form sky-q-new sky-k-custom"
               aria-haspopup="dialog"
               onClick={() => onOpenLogger({ kind: "new-type" })}
             >
               <span className="sky-q-orb">
-                <ActivityGlyph kind="custom" icon="star" size="row" />
+                <Plus aria-hidden="true" size={21} strokeWidth={2} />
               </span>
-              <span className="sky-q-label">{t(locale, "eventType.add")}</span>
+              <span className="sky-q-label">{t(locale, "sky.newType")}</span>
             </button>
           </div>
 

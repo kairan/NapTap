@@ -106,6 +106,13 @@ async function click(target: Element | null) {
   });
 }
 
+// Início keeps Sono and Mamada as its two big buttons; the full form is in Registar on Dia.
+async function openForm(container: ParentNode, kind: "sleep" | "breast") {
+  await click(container.querySelectorAll("nav button")[1] ?? null);
+  await click(container.querySelector("button.sky-fab"));
+  await click(container.querySelector(`[data-action="open-form-${kind}"]`));
+}
+
 function byText(container: ParentNode, text: string): Element | null {
   return (
     [...container.querySelectorAll("button")].find(
@@ -155,12 +162,12 @@ async function waitForClose() {
 const kinds = [
   {
     name: "sleep",
-    open: (c: ParentNode) => click(c.querySelector('[data-action="open-form-sleep"]')),
+    open: (c: ParentNode) => openForm(c, "sleep"),
     title: /Sono/,
   },
   {
     name: "breast",
-    open: (c: ParentNode) => click(c.querySelector('[data-action="open-form-breast"]')),
+    open: (c: ParentNode) => openForm(c, "breast"),
     title: /Mamada/,
   },
   {
@@ -171,7 +178,7 @@ const kinds = [
   {
     name: "medicine",
     open: (c: ParentNode) => click(byLabel(c, t("pt", "orb.medicine"))),
-    title: /Medicamentos/,
+    title: /Remédio/,
   },
   {
     name: "diaper",
@@ -205,7 +212,7 @@ for (const kind of kinds) {
 }
 
 test("the + sheet on Dia opens the Sky page for every kind", async () => {
-  for (const [index, label] of ["Sono", "Mamada", "Fralda", "Medicamentos", "Saúde"].entries()) {
+  for (const [index, label] of ["Sono", "Mamada", "Fralda", "Remédio", "Saúde"].entries()) {
     const { container, unmount } = await renderSky();
     await click(container.querySelectorAll("nav button")[1] ?? null);
     await click(container.querySelector("button.sky-fab"));
@@ -219,7 +226,7 @@ test("the + sheet on Dia opens the Sky page for every kind", async () => {
 
 test("a sleep starts from Iniciar and stays on the Sky page, in lavender, after Parar", async () => {
   const { container, getStore, unmount } = await renderSky();
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   assert.ok(container.querySelector(".sky-ed-ic.sky-k-sleep"));
   assert.ok(container.querySelector(".sky-ed-ic .daybook-glyph-sleep svg.lucide-moon"));
   await click(container.querySelector('[data-action="start-sleep"]'));
@@ -237,7 +244,7 @@ test("a sleep starts from Iniciar and stays on the Sky page, in lavender, after 
 
 test("a past sleep needs a start and an end, and an end before the start is refused", async () => {
   const { container, getStore, unmount } = await renderSky();
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   // The past times stay out of the way until "Já passou" asks for them.
   assert.equal(container.querySelector("#past-sleep-start"), null);
   assert.equal(byText(container, "Guardar"), null);
@@ -264,7 +271,7 @@ test("a past sleep needs a start and an end, and an end before the start is refu
 
 test("a breast session starts on a side, switches side and ends from the Sky page", async () => {
   const { container, getStore, unmount } = await renderSky();
-  await click(container.querySelector('[data-action="open-form-breast"]'));
+  await openForm(container, "breast");
   assert.equal(container.querySelectorAll('[data-side]').length, 2);
   await click(container.querySelector('[data-side="left"]'));
   assertSkyPage(container);
@@ -292,7 +299,7 @@ test("a breast session starts on a side, switches side and ends from the Sky pag
 
 test("a breast side button pauses the running side", async () => {
   const { container, getStore, unmount } = await renderSky();
-  await click(container.querySelector('[data-action="open-form-breast"]'));
+  await openForm(container, "breast");
   await click(container.querySelector('[data-side="right"]'));
   await click(container.querySelector('[data-side="right"]'));
   const [entry] = getStore().entries;
@@ -405,7 +412,7 @@ test("opening a sleep while one is running goes straight to that sleep", async (
       },
     ],
   });
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   assertSkyPage(container);
   assert.ok(byText(container, "Parar"));
   assert.equal(container.querySelector('[data-action="start-sleep"]'), null);
@@ -450,7 +457,7 @@ test("a failed write adds nothing and the form stays open with the save-failed n
 
 test("the new page is labelled in English when the log is English", async () => {
   const { container, unmount } = await renderSky({ locale: "en" });
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   assertSkyPage(container);
   assert.match(container.textContent ?? "", /Sleep/);
   assert.ok(byText(container, "Start"));
@@ -462,7 +469,7 @@ test("the new page is labelled in English when the log is English", async () => 
 
 test("the side picks and Iniciar dock above Voltar, in the bottom of the page", async () => {
   const { container, unmount } = await renderSky({ eventTypes: [bath] });
-  await click(container.querySelector('[data-action="open-form-breast"]'));
+  await openForm(container, "breast");
   const dock = container.querySelector(".sky-ed-dock");
   assert.ok(dock);
   assert.equal(dock.querySelectorAll(".sky-ed-sides [data-side]").length, 2);
@@ -472,7 +479,7 @@ test("the side picks and Iniciar dock above Voltar, in the bottom of the page", 
   await click(byLabel(container, "Voltar"));
   await waitForClose();
 
-  await click(container.querySelector('[data-action="open-form-sleep"]'));
+  await openForm(container, "sleep");
   assert.ok(container.querySelector('.sky-ed-dock [data-action="start-sleep"]'));
   assert.equal(container.querySelector(".sky-ed-body [data-action=\"start-sleep\"]"), null);
   await unmount();
