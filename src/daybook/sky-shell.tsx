@@ -7,7 +7,6 @@ import { startOfDay } from "../lib/time.ts";
 import { AccountScreen } from "./account-screen";
 import { BabyDialog } from "./baby-dialog";
 import { DiaScreen } from "./dia-screen";
-import { EventTypeScreen } from "./event-type-screen";
 import { skyAppearance } from "./appearance.ts";
 import {
   applyQuickUndo,
@@ -19,6 +18,7 @@ import {
 import { InicioScreen } from "./inicio-screen";
 import { t } from "./i18n.ts";
 import { SkyEditScreen } from "./sky-edit-screen";
+import { SkyEventTypeScreen } from "./sky-event-type-screen";
 import { SkyNewScreen } from "./sky-new-screen";
 import type { DiaView } from "./sky-dia-switch";
 import { SkyStatsScreen } from "./sky-stats-screen";
@@ -171,10 +171,9 @@ export function SkyShell() {
   }
 
   function renderBody() {
-    // Every entry, existing or new, is a Sky page. Only defining a new event type is still
-    // the classic screen.
+    // Every entry, existing or new, and defining a new event type, is a Sky page.
     if (logger?.kind === "new-type") {
-      return <EventTypeScreen onClose={closeLogger} />;
+      return <SkyEventTypeScreen onClose={closeLogger} />;
     }
     if (logger?.editId) {
       return <SkyEditScreen entryId={logger.editId} onClose={closeLogger} />;

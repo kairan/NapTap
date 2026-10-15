@@ -32,9 +32,12 @@ export function EditFrame({
   locale,
   save,
   quietSave = false,
+  saveDisabled = false,
   remove,
   removeTitle,
+  confirmRemoveOther,
   onClose,
+  after,
   children,
 }: {
   tone: string;
@@ -50,11 +53,20 @@ export function EditFrame({
   save: (() => boolean) | null;
   /** The quieter Guardar of a page whose strongest action is somewhere else (Iniciar). */
   quietSave?: boolean;
+  /** A page whose Guardar waits for something, such as a name. */
+  saveDisabled?: boolean;
   /** Null while the entry does not exist yet: there is nothing to remove. */
   remove: (() => boolean) | null;
   /** The remove question naming the entry, such as "Remover a mamada das 16:03?". */
   removeTitle?: string;
+  /**
+   * A remove question about something other than the entry, such as one of the event types
+   * listed on the page. Back dismisses it first, like the others.
+   */
+  confirmRemoveOther?: { title: string; onKeep: () => void; onRemove: () => void } | null;
   onClose: () => void;
+  /** Below Guardar, for what belongs to the page but not to the form. */
+  after?: ReactNode;
   children: ReactNode;
 }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -63,6 +75,10 @@ export function EditFrame({
   function requestClose() {
     closeLogger({
       confirms: [
+        {
+          open: !!confirmRemoveOther,
+          dismiss: () => confirmRemoveOther?.onKeep(),
+        },
         { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
         { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
       ],
@@ -142,10 +158,12 @@ export function EditFrame({
           <button
             type="submit"
             className={`sky-btn${quietSave ? "" : " sky-btn-pri"} sky-ed-save`}
+            disabled={saveDisabled}
           >
             {t(locale, "timer.save")}
           </button>
         ) : null}
+        {after}
       </form>
 
       {confirmDiscard ? (
@@ -156,6 +174,17 @@ export function EditFrame({
           primary={t(locale, "discard.save")}
           onSecondary={onClose}
           onPrimary={saveAndClose}
+        />
+      ) : null}
+      {confirmRemoveOther ? (
+        <Confirm
+          name="delete"
+          danger
+          title={confirmRemoveOther.title}
+          secondary={t(locale, "delete.keep")}
+          primary={t(locale, "delete.remove")}
+          onSecondary={confirmRemoveOther.onKeep}
+          onPrimary={confirmRemoveOther.onRemove}
         />
       ) : null}
       {confirmDelete && remove ? (

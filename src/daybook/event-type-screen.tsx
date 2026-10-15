@@ -3,36 +3,20 @@
 import { useState, type FormEvent } from "react";
 import { ActivityGlyph } from "./activity-glyph";
 import { DeleteConfirm, DiscardConfirm, LoggerShell, SaveButton } from "./edit-card";
-import { t, type MessageKey } from "./i18n.ts";
+import { t } from "./i18n.ts";
 import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
-import { EVENT_TYPE_NAME_MAX, MAX_EVENT_TYPES, addEventType, removeEventType } from "./log.ts";
-import { EVENT_ICONS, type EventIcon } from "./types.ts";
+import { ICON_LABEL, useEventTypeDraft } from "./event-type-draft.ts";
+import { EVENT_TYPE_NAME_MAX } from "./log.ts";
+import { EVENT_ICONS } from "./types.ts";
 import { useDaybook } from "./store.tsx";
 
-const ICON_LABEL: Record<EventIcon, MessageKey> = {
-  bottle: "eventType.icon.bottle",
-  bath: "eventType.icon.bath",
-  baby: "eventType.icon.baby",
-  solids: "eventType.icon.solids",
-  star: "eventType.icon.star",
-  spark: "eventType.icon.spark",
-};
-
 export function EventTypeScreen({ onClose }: { onClose: () => void }) {
-  const { store, commit } = useDaybook();
+  const { store } = useDaybook();
   const locale = store.locale;
-  const [name, setName] = useState("");
-  const [icon, setIcon] = useState<EventIcon>("bottle");
-  const [timed, setTimed] = useState(false);
+  const draft = useEventTypeDraft();
+  const { name, setName, icon, setIcon, timed, setTimed, trimmed, atLimit, duplicate } = draft;
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [removeId, setRemoveId] = useState<string | null>(null);
-  const trimmed = name.trim();
-  const atLimit = store.eventTypes.length >= MAX_EVENT_TYPES;
-  const duplicate =
-    trimmed.length > 0 &&
-    store.eventTypes.some(
-      (type) => type.name.localeCompare(trimmed, undefined, { sensitivity: "accent" }) === 0,
-    );
 
   function requestClose() {
     closeLogger({
@@ -46,15 +30,9 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
     });
   }
 
-  function saveType(): boolean {
-    if (!trimmed || duplicate || atLimit) return false;
-    return commit((state) => addEventType(state, { name: trimmed, icon, timed }));
-  }
-
   function save(event: FormEvent) {
     event.preventDefault();
-    if (!saveType()) return;
-    setName("");
+    if (!draft.save()) return;
     setConfirmDiscard(false);
     onClose();
   }
@@ -65,7 +43,7 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
 
   function confirmRemove() {
     if (!removeId) return;
-    afterSuccessfulSave(commit((state) => removeEventType(state, removeId)), () => {
+    afterSuccessfulSave(draft.remove(removeId), () => {
       setRemoveId(null);
     });
   }
@@ -164,11 +142,10 @@ export function EventTypeScreen({ onClose }: { onClose: () => void }) {
         open={confirmDiscard}
         onDiscard={onClose}
         onSave={() => {
-          if (!saveType()) {
+          if (!draft.save()) {
             setConfirmDiscard(false);
             return;
           }
-          setName("");
           setConfirmDiscard(false);
           onClose();
         }}
