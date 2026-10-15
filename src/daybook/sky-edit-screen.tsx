@@ -13,8 +13,12 @@ import {
   createCustomEntry,
   createInstant,
   deleteEntry,
+  openBreast,
+  openSleep,
   pauseBreast,
   pauseDurationMs,
+  resumeCustomTimer,
+  resumeSleep,
   saveCustomTimer,
   saveTimed,
   sideTotals,
@@ -29,6 +33,7 @@ import {
   DurationRow,
   EditFrame,
   NoteRow,
+  ResumeButton,
   Row,
   StampRow,
   StaticStamp,
@@ -63,8 +68,17 @@ const DIAPER_KEYS = {
 
 const BREAST_SIDES: readonly Side[] = ["left", "right"];
 
-/** While a side runs, each button names its move: stop this side, or switch to the other. */
-function sideLabel(locale: Locale, side: Side, running: Side | null): string {
+/**
+ * While a side runs, each button names its move: stop this side, or switch to the other.
+ * On a finished session they take it back up on that side.
+ */
+function sideLabel(
+  locale: Locale,
+  side: Side,
+  running: Side | null,
+  finished: boolean,
+): string {
+  if (finished) return `(${sideLetter(side, locale)}) ${t(locale, "timer.resume")}`;
   if (running === null) return t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight");
   const verb = running === side ? t(locale, "timer.stop") : t(locale, "timer.resume");
   return `(${sideLetter(side, locale)}) ${verb}`;
@@ -227,14 +241,24 @@ function SleepEdit({
   const nowDate = new Date(now);
   const form = useInterval(entry);
   const running = entry.endedAt === null;
+  const [pauseEdit, setPauseEdit] = useState<number | null>(null);
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
+  const storedPauseMs = entry.pausedMs ?? 0;
+  // The pause is part of the sleep, so it can be no longer than the sleep so far.
+  const spanMs = elapsedMs(entry, form.startedAt, form.endedAt, now);
+  const pauseMs = Math.min(pauseEdit ?? storedPauseMs, spanMs);
 
   function save(): boolean {
     const saved = commit((state) =>
       saveTimed(
         state,
         entry.id,
-        { note: form.note, startedAt: form.startedAt, endedAt: form.endedAt },
+        {
+          note: form.note,
+          startedAt: form.startedAt,
+          endedAt: form.endedAt,
+          pauseMs,
+        },
         nowDate,
       ),
     );
@@ -267,12 +291,12 @@ function SleepEdit({
       title={t(locale, "orb.sleep")}
       subtitle={runningSubtitle(locale, entry.endedAt, now)}
       hero={durationLabel(
-        elapsedMs(entry, form.startedAt, form.endedAt, now),
-        entry.endedAt === null,
+        Math.max(0, elapsedMs(entry, form.startedAt, form.endedAt, now) - pauseMs),
+        running,
         locale,
       )}
       running={running}
-      dirty={form.dirty}
+      dirty={form.dirty || pauseMs !== storedPauseMs}
       problem={saveProblem}
       locale={locale}
       save={save}
@@ -285,7 +309,12 @@ function SleepEdit({
             label={t(locale, "timer.stop")}
             onClick={() => commit((state) => stopSleep(state, entry.id, nowDate))}
           />
-        ) : null
+        ) : openSleep(store) ? null : (
+          <ResumeButton
+            label={t(locale, "timer.resume")}
+            onClick={() => commit((state) => resumeSleep(state, entry.id, nowDate))}
+          />
+        )
       }
     >
       <Card>
@@ -305,6 +334,17 @@ function SleepEdit({
             onChange={editEndedAtLocal}
           />
         )}
+        <DurationRow
+          id="sleep-pause"
+          label={t(locale, "card.pause")}
+          valueMs={pauseMs}
+          maxMs={spanMs}
+          locale={locale}
+          onChange={(value) => {
+            setPauseEdit(value);
+            setSaveProblem(null);
+          }}
+        />
         <NoteRow locale={locale} value={form.note} onChange={editNote} />
       </Card>
     </EditFrame>
@@ -333,7 +373,12 @@ function BreastEdit({
   const running = side !== null;
   const totals = sideTotals(entry, nowDate);
   const storedPauseMs = pauseDurationMs(entry, nowDate);
-  const pauseMs = pauseEdit ?? storedPauseMs;
+  // The session ends no later than now: start, the time on the breast, then the pause.
+  const maxPauseMs = Math.max(
+    0,
+    now - Date.parse(keepStoredInstant(startedAtLocal, entry.startedAt)) - totals.left - totals.right,
+  );
+  const pauseMs = Math.min(pauseEdit ?? storedPauseMs, maxPauseMs);
   const dirty =
     note !== entry.note || startedAtLocal !== initialStart || pauseMs !== storedPauseMs;
   const subtitle = running
@@ -380,7 +425,7 @@ function BreastEdit({
               onClick={() => commit((state) => stopBreast(state, entry.id, nowDate))}
             />
           ) : null}
-          {entry.endedAt === null ? (
+          {entry.endedAt === null || !openBreast(store) ? (
             <div className="sky-ed-sides" role="group" aria-label={t(locale, "orb.breast")}>
               {BREAST_SIDES.map((choice) => (
                 <button
@@ -399,10 +444,10 @@ function BreastEdit({
                   {side === choice ? (
                     <span className="sky-ed-stop-mark" aria-hidden="true" />
                   ) : null}
-                  {running && side !== choice ? (
+                  {(running && side !== choice) || entry.endedAt !== null ? (
                     <Play className="size-3.5 fill-current" aria-hidden="true" />
                   ) : null}
-                  {sideLabel(locale, choice, side)}
+                  {sideLabel(locale, choice, side, entry.endedAt !== null)}
                 </button>
               ))}
             </div>
@@ -426,6 +471,7 @@ function BreastEdit({
             id="breast-pause"
             label={t(locale, "card.pause")}
             valueMs={pauseMs}
+            maxMs={maxPauseMs}
             locale={locale}
             onChange={(value) => {
               setPauseEdit(value);
@@ -478,6 +524,13 @@ function CustomTimerEdit({
   const nowDate = new Date(now);
   const form = useInterval(entry);
   const running = entry.endedAt === null;
+  const otherOpen = store.entries.some(
+    (other) =>
+      other.kind === "custom" &&
+      other.mode === "timer" &&
+      other.typeId === entry.typeId &&
+      other.endedAt === null,
+  );
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
 
   function save(): boolean {
@@ -521,7 +574,12 @@ function CustomTimerEdit({
             label={t(locale, "timer.stop")}
             onClick={() => commit((state) => stopCustomTimer(state, entry.id, nowDate))}
           />
-        ) : null
+        ) : otherOpen ? null : (
+          <ResumeButton
+            label={t(locale, "timer.resume")}
+            onClick={() => commit((state) => resumeCustomTimer(state, entry.id))}
+          />
+        )
       }
     >
       <Card>

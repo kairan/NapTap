@@ -31,7 +31,7 @@ function sleep(
 test("no entries → neutral, sinceLastFeedMs null", () => {
   const state = nowState([], d(2026, 8, 28, 10, 0));
   assert.equal(state.kind, "neutral");
-  assert.equal(state.sinceLastFeedMs, null);
+  assert.ok(state.sinceLastFeedMs === null);
 });
 
 test("only completed breast session, no sleep → neutral with sinceLastFeedMs", () => {
@@ -61,7 +61,7 @@ test("completed sleep ended 08:00, now 10:00 → awake", () => {
   if (state.kind !== "awake") return;
   assert.equal(state.since, ended.toISOString());
   assert.equal(state.elapsedMs, 2 * 3_600_000);
-  assert.equal(state.sinceLastFeedMs, null);
+  assert.ok(state.sinceLastFeedMs === null);
 });
 
 test("open sleep crossing midnight → sleeping, elapsed not clipped", () => {
@@ -156,7 +156,7 @@ test("open breast paused after finished left run → paused, elapsed from last r
   const state = nowState(entries, now);
   assert.equal(state.kind, "feeding");
   if (state.kind !== "feeding") return;
-  assert.equal(state.side, null);
+  assert.ok(state.side === null);
   assert.equal(state.paused, true);
   assert.equal(state.elapsedMs, 4 * 60_000);
   assert.equal(state.since, runEnd.toISOString());
@@ -200,7 +200,7 @@ test("feeding without an open sleep has no sleepingSince", () => {
     },
   ];
   const state = nowState(entries, d(2026, 8, 28, 15, 12));
-  assert.equal(state.kind === "feeding" && state.sleepingSince, null);
+  assert.ok((state.kind === "feeding" && state.sleepingSince) === null);
 });
 
 test("completed feed and sleep, now awake → sinceLastFeedMs from feed end", () => {

@@ -139,6 +139,34 @@ async function type(target: Element | null, value: string) {
   });
 }
 
+// The Sky stamp is a date and two 24 hour wheels under the row, not one datetime input.
+async function openDrum(container: ParentNode, chipId: string) {
+  const chip = container.querySelector(`#${chipId}`) as HTMLElement | null;
+  assert.ok(chip);
+  if (chip.getAttribute("aria-expanded") !== "true") {
+    await act(async () => {
+      chip.click();
+    });
+  }
+}
+
+async function pickOnWheel(container: ParentNode, wheelId: string, value: number) {
+  const item = container.querySelector(`#${wheelId} [data-value="${value}"]`) as HTMLElement | null;
+  assert.ok(item);
+  await act(async () => {
+    item.click();
+  });
+}
+
+async function setStamp(container: ParentNode, id: string, local: string) {
+  const [day, time] = local.split("T");
+  await type(container.querySelector(`#${id}`), day);
+  const [hour, minute] = time.split(":");
+  await openDrum(container, `${id}-time`);
+  await pickOnWheel(container, `${id}-hour`, Number(hour));
+  await pickOnWheel(container, `${id}-minute`, Number(minute));
+}
+
 function endedAt(entry: DaybookEntry | undefined): string | null | undefined {
   if (!entry) return undefined;
   if (entry.kind === "sleep" || entry.kind === "breast") return entry.endedAt;
@@ -148,9 +176,9 @@ function endedAt(entry: DaybookEntry | undefined): string | null | undefined {
 
 function assertSkyPage(container: ParentNode) {
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.equal(container.querySelector(".daybook-logger"), null);
-  assert.equal(container.querySelector('[data-logger-chrome="header"]'), null);
-  assert.equal(container.querySelector("nav"), null);
+  assert.ok(container.querySelector(".daybook-logger") === null);
+  assert.ok(container.querySelector('[data-logger-chrome="header"]') === null);
+  assert.ok(container.querySelector("nav") === null);
 }
 
 async function waitForClose() {
@@ -232,7 +260,7 @@ test("a sleep starts from Iniciar and stays on the Sky page, in lavender, after 
   await click(container.querySelector('[data-action="start-sleep"]'));
   const [started] = getStore().entries;
   assert.equal(started.kind, "sleep");
-  assert.equal(endedAt(started), null);
+  assert.ok(endedAt(started) === null);
   assertSkyPage(container);
   assert.ok(byText(container, "Parar"));
   await click(byText(container, "Parar"));
@@ -246,26 +274,26 @@ test("a past sleep needs a start and an end, and an end before the start is refu
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "sleep");
   // The past times stay out of the way until "Já passou" asks for them.
-  assert.equal(container.querySelector("#past-sleep-start"), null);
-  assert.equal(byText(container, "Guardar"), null);
+  assert.ok(container.querySelector("#past-sleep-start") === null);
+  assert.ok(byText(container, "Guardar") === null);
   await click(byText(container, t("pt", "sleep.past")));
-  await type(container.querySelector("#past-sleep-start"), "2026-09-28T13:00");
+  await setStamp(container, "past-sleep-start", "2026-09-28T13:00");
   await click(byText(container, "Guardar"));
   assert.equal(getStore().entries.length, 0);
   assert.ok(container.querySelector('[role="alert"]'));
-  await type(container.querySelector("#past-sleep-end"), "2026-09-28T12:00");
-  assert.equal(container.querySelector('[role="alert"]'), null);
+  await setStamp(container, "past-sleep-end", "2026-09-28T12:00");
+  assert.ok(container.querySelector('[role="alert"]') === null);
   await click(byText(container, "Guardar"));
   assert.equal(getStore().entries.length, 0);
   assert.ok(container.querySelector('[role="alert"]'));
-  await type(container.querySelector("#past-sleep-end"), "2026-09-28T14:00");
+  await setStamp(container, "past-sleep-end", "2026-09-28T14:00");
   await click(byText(container, "Guardar"));
   const [saved] = getStore().entries;
   assert.equal(saved.kind, "sleep");
   assert.equal(saved.kind === "sleep" ? saved.startedAt : "", new Date(2026, 8, 28, 13).toISOString());
   assert.equal(saved.kind === "sleep" ? saved.endedAt : "", new Date(2026, 8, 28, 14).toISOString());
   await waitForClose();
-  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
   await unmount();
 });
 
@@ -318,7 +346,7 @@ test("a medicine dose needs a name and an amount, and saves with its unit and no
   assert.equal(getStore().entries.length, 0);
   assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /dose/);
   await type(container.querySelector('[data-field="medicine-amount"]'), "2,5");
-  const unit = container.querySelector("select") as HTMLSelectElement | null;
+  const unit = container.querySelector("select.sky-ed-unit") as HTMLSelectElement | null;
   assert.ok(unit);
   await act(async () => {
     unit.value = "ml";
@@ -346,7 +374,7 @@ test("a diaper change needs a condition and can be back-dated", async () => {
   assert.equal(getStore().entries.length, 0);
   assert.ok(container.querySelector('[role="alert"]'));
   await click(byText(container, t("pt", "diaper.both")));
-  await type(container.querySelector("#diaper-at"), "2026-09-28T14:10");
+  await setStamp(container, "diaper-at", "2026-09-28T14:10");
   await click(byText(container, "Guardar"));
   const [saved] = getStore().entries;
   assert.equal(saved.kind, "diaper");
@@ -391,7 +419,7 @@ test("a timed custom entry starts from Iniciar and stops from the Sky page", asy
   await click(container.querySelector('[data-action="start-custom-timer"]'));
   const [started] = getStore().entries;
   assert.equal(started.kind, "custom");
-  assert.equal(endedAt(started), null);
+  assert.ok(endedAt(started) === null);
   assertSkyPage(container);
   await click(byText(container, "Parar"));
   const [stopped] = getStore().entries;
@@ -415,7 +443,7 @@ test("opening a sleep while one is running goes straight to that sleep", async (
   await openForm(container, "sleep");
   assertSkyPage(container);
   assert.ok(byText(container, "Parar"));
-  assert.equal(container.querySelector('[data-action="start-sleep"]'), null);
+  assert.ok(container.querySelector('[data-action="start-sleep"]') === null);
   await unmount();
 });
 
@@ -424,7 +452,7 @@ test("leaving a changed new form asks first, and Descartar adds nothing", async 
   await click(byLabel(container, t("pt", "health.title")));
   await click(byLabel(container, t("pt", "edit.back")));
   await waitForClose();
-  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
 
   await click(byLabel(container, t("pt", "health.title")));
   await type(container.querySelector('[data-field="health-title"]'), "Febre");
@@ -433,14 +461,14 @@ test("leaving a changed new form asks first, and Descartar adds nothing", async 
   await click(byText(container, t("pt", "discard.discard")));
   await waitForClose();
   assert.equal(getStore().entries.length, 0);
-  assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
   await unmount();
 });
 
 test("a new form has no remove control, since nothing is stored yet", async () => {
   const { container, unmount } = await renderSky();
   await click(byLabel(container, t("pt", "health.title")));
-  assert.equal(container.querySelector('[data-action="trash"]'), null);
+  assert.ok(container.querySelector('[data-action="trash"]') === null);
   await unmount();
 });
 
@@ -474,13 +502,13 @@ test("the side picks and Iniciar dock above Voltar, in the bottom of the page", 
   assert.ok(dock);
   assert.equal(dock.querySelectorAll(".sky-ed-sides [data-side]").length, 2);
   assert.ok(dock.querySelector('button[aria-label="Voltar"]'));
-  assert.equal(container.querySelector(".sky-ed-body .sky-ed-sides"), null);
-  assert.equal(container.querySelector(".sky-ed-top"), null);
+  assert.ok(container.querySelector(".sky-ed-body .sky-ed-sides") === null);
+  assert.ok(container.querySelector(".sky-ed-top") === null);
   await click(byLabel(container, "Voltar"));
   await waitForClose();
 
   await openForm(container, "sleep");
   assert.ok(container.querySelector('.sky-ed-dock [data-action="start-sleep"]'));
-  assert.equal(container.querySelector(".sky-ed-body [data-action=\"start-sleep\"]"), null);
+  assert.ok(container.querySelector(".sky-ed-body [data-action=\"start-sleep\"]") === null);
   await unmount();
 });

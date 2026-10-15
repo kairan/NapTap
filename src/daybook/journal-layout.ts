@@ -81,12 +81,18 @@ function clipSleepBlock(
   const rawStart = Date.parse(entry.startedAt);
   const startMs = Math.max(rawStart, dayStart.getTime());
   const endMs = Math.min(entryEndMs(entry, now), dayEnd.getTime());
-  if (endMs <= startMs) return null;
+  // A sleep started this very tick is already running, though it has no length yet.
+  if (startMs >= dayEnd.getTime()) return null;
+  if (endMs < startMs || (endMs === startMs && entry.endedAt !== null)) return null;
   const dayStartMs = dayStart.getTime();
   const open =
     entry.endedAt === null &&
     now.getTime() >= dayStartMs &&
     now.getTime() < dayEnd.getTime();
+  // The pause has no place on the bar, so the day gets its share of it.
+  const wholeMs = entryEndMs(entry, now) - rawStart;
+  const pausedMs =
+    wholeMs > 0 ? Math.min(entry.pausedMs ?? 0, wholeMs) * ((endMs - startMs) / wholeMs) : 0;
   return {
     block: {
       id: entry.id,
@@ -95,8 +101,17 @@ function clipSleepBlock(
       endMinute: (endMs - dayStartMs) / 60_000,
       open,
     },
-    durationMs: endMs - startMs,
+    durationMs: endMs - startMs - pausedMs,
   };
+}
+
+/** How much of a sleep the given day holds, less that day's share of its pause. */
+export function sleepShareMs(
+  entry: Extract<DaybookEntry, { kind: "sleep" }>,
+  day: Date,
+  now: Date,
+): number {
+  return clipSleepBlock(entry, day, now)?.durationMs ?? 0;
 }
 
 function sleepMsForDay(entries: readonly DaybookEntry[], day: Date, now: Date): number {

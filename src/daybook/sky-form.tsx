@@ -1,17 +1,17 @@
 "use client";
 
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Play, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { fromDatetimeLocal } from "../lib/time.ts";
 import { t } from "./i18n.ts";
 import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
+import { Drum, useDrum, Wheel, WheelSep, pad2 } from "./sky-drum.tsx";
 import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
 import {
   formatClock,
   formatDayStamp,
-  formatDuration,
-  fromDurationInput,
-  toDurationInput,
+  formatExactDuration,
+  secondsUnit,
 } from "./time.ts";
 import type { Locale } from "./types.ts";
 
@@ -289,6 +289,11 @@ export function Row({ label, children }: { label: string; children: ReactNode })
   );
 }
 
+/**
+ * A date and a time of day. The browser's own datetime picker follows the phone's
+ * 12 or 24 hour setting, so the time is picked on two wheels of 24 hour numbers that
+ * open under the row. The date stays the phone's own date picker, laid over its chip.
+ */
 export function StampRow({
   id,
   label,
@@ -302,21 +307,62 @@ export function StampRow({
   locale: Locale;
   onChange: (value: string) => void;
 }) {
+  const [open, toggle] = useDrum(id);
   const date = fromDatetimeLocal(value);
+  const day = value.slice(0, 10);
+  const hour = date ? date.getHours() : 0;
+  const minute = date ? date.getMinutes() : 0;
+  const compose = (nextDay: string, nextHour: number, nextMinute: number) =>
+    nextDay ? `${nextDay}T${pad2(nextHour)}:${pad2(nextMinute)}` : "";
   return (
-    <label className="sky-ed-row sky-ed-pick" htmlFor={id}>
-      <span className="sky-ed-label">{label}</span>
-      <span className="sky-ed-val">
-        <span className="sky-ed-chip">{date ? formatDayStamp(date, locale) : "—"}</span>
-        {date ? <span className="sky-ed-chip">{formatClock(date)}</span> : null}
-      </span>
-      <input
-        id={id}
-        type="datetime-local"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
+    <>
+      <div className="sky-ed-row" role="group" aria-label={label}>
+        <span className="sky-ed-label">{label}</span>
+        <span className="sky-ed-val">
+          <span className="sky-ed-chip sky-ed-over">
+            <span className="sky-ed-shown">{date ? formatDayStamp(date, locale) : "—"}</span>
+            <input
+              id={id}
+              type="date"
+              aria-label={t(locale, "pick.date")}
+              value={day}
+              onChange={(event) => onChange(compose(event.target.value, hour, minute))}
+            />
+          </span>
+          <button
+            type="button"
+            id={`${id}-time`}
+            className="sky-ed-chip sky-ed-time"
+            aria-expanded={open}
+            aria-controls={`${id}-drum`}
+            aria-label={`${label}, ${t(locale, "pick.time")}`}
+            disabled={!day}
+            onClick={toggle}
+          >
+            <span className="sky-ed-shown">{date ? formatClock(date) : "—"}</span>
+          </button>
+        </span>
+      </div>
+      {open && day ? (
+        <Drum id={`${id}-drum`}>
+          <Wheel
+            id={`${id}-hour`}
+            label={t(locale, "pick.hour")}
+            value={hour}
+            max={23}
+            onChange={(next) => onChange(compose(day, next, minute))}
+          />
+          <WheelSep>:</WheelSep>
+          <Wheel
+            id={`${id}-minute`}
+            label={t(locale, "pick.minute")}
+            value={minute}
+            max={59}
+            onChange={(next) => onChange(compose(day, hour, next))}
+          />
+        </Drum>
+      ) : null}
+    </>
   );
 }
 
@@ -330,36 +376,85 @@ export function StaticStamp({ label, at, locale }: { label: string; at: string; 
   );
 }
 
+/**
+ * A length of time: hours, minutes and seconds on three wheels that open under the row.
+ * With maxMs the wheels stop at that length, so a pause cannot be longer than what it
+ * sits inside.
+ */
 export function DurationRow({
   id,
   label,
   valueMs,
+  maxMs,
   locale,
   onChange,
 }: {
   id: string;
   label: string;
   valueMs: number;
+  maxMs?: number;
   locale: Locale;
   onChange: (ms: number) => void;
 }) {
+  const [open, toggle] = useDrum(id);
+  const capSeconds =
+    maxMs === undefined ? 23 * 3600 + 59 * 60 + 59 : Math.max(0, Math.floor(maxMs / 1000));
+  const totalSeconds = Math.min(capSeconds, Math.max(0, Math.floor(valueMs / 1000)));
+  const hours = Math.min(23, Math.floor(totalSeconds / 3600));
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const capHours = Math.min(23, Math.floor(capSeconds / 3600));
+  const capMinutes = Math.floor((capSeconds % 3600) / 60);
+  const minuteMax = hours >= capHours ? capMinutes : 59;
+  const secondMax = hours >= capHours && minutes >= capMinutes ? capSeconds % 60 : 59;
+  const compose = (h: number, m: number, s: number) =>
+    Math.min(capSeconds, (h * 60 + m) * 60 + s) * 1000;
   return (
-    <label className="sky-ed-row sky-ed-pick" htmlFor={id}>
-      <span className="sky-ed-label">{label}</span>
-      <span className="sky-ed-val">
-        <span className="sky-ed-chip sky-tabular">{formatDuration(valueMs, locale)}</span>
-      </span>
-      <input
-        id={id}
-        type="time"
-        step="1"
-        value={toDurationInput(valueMs)}
-        onChange={(event) => {
-          const next = fromDurationInput(event.target.value);
-          if (next !== null) onChange(next);
-        }}
-      />
-    </label>
+    <>
+      <div className="sky-ed-row" role="group" aria-label={label}>
+        <span className="sky-ed-label">{label}</span>
+        <span className="sky-ed-val">
+          <button
+            type="button"
+            id={id}
+            className="sky-ed-chip sky-ed-time sky-tabular"
+            aria-expanded={open}
+            aria-controls={`${id}-drum`}
+            onClick={toggle}
+          >
+            <span className="sky-ed-shown">{formatExactDuration(valueMs, locale)}</span>
+          </button>
+        </span>
+      </div>
+      {open ? (
+        <Drum id={`${id}-drum`}>
+          <Wheel
+            id={`${id}-hour`}
+            label={t(locale, "pick.hour")}
+            value={hours}
+            max={capHours}
+            unit="h"
+            onChange={(next) => onChange(compose(next, minutes, seconds))}
+          />
+          <Wheel
+            id={`${id}-minute`}
+            label={t(locale, "pick.minute")}
+            value={minutes}
+            max={minuteMax}
+            unit="min"
+            onChange={(next) => onChange(compose(hours, next, seconds))}
+          />
+          <Wheel
+            id={`${id}-second`}
+            label={t(locale, "pick.second")}
+            value={seconds}
+            max={secondMax}
+            unit={secondsUnit(locale)}
+            onChange={(next) => onChange(compose(hours, minutes, next))}
+          />
+        </Drum>
+      ) : null}
+    </>
   );
 }
 
@@ -385,6 +480,16 @@ export function NoteRow({
       />
       <small>{noteCounterLabel(value.length)}</small>
     </div>
+  );
+}
+
+/** Takes a stopped timer back to running, from its edit page. */
+export function ResumeButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="sky-btn sky-btn-pri sky-ed-stop" onClick={onClick}>
+      <Play className="size-3.5 fill-current" aria-hidden="true" />
+      {label}
+    </button>
   );
 }
 

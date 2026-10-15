@@ -221,8 +221,8 @@ async function assertBackClearsConfirmThenAsksDiscard(
 ) {
   assertBackIsHitTarget(container);
   await clickFirst(container, '[aria-label="Back"]');
-  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
-  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
+  assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
+  assert.ok(container.querySelector('[data-action="discard-leave"]') === null);
   assert.equal(getClosed(), false);
   await clickFirst(container, '[aria-label="Back"]');
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
@@ -236,8 +236,8 @@ async function assertBackDismissesOpenDiscard(
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
   assertBackIsHitTarget(container);
   await clickFirst(container, '[aria-label="Back"]');
-  assert.equal(container.querySelector('[data-action="discard-leave"]'), null);
-  assert.equal(container.querySelector('[data-action="delete-confirm"]'), null);
+  assert.ok(container.querySelector('[data-action="discard-leave"]') === null);
+  assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
   assert.equal(getClosed(), false);
   await clickFirst(container, '[aria-label="Back"]');
   assert.ok(container.querySelector('[data-action="discard-leave"]'));
@@ -296,7 +296,7 @@ test("sleep back with edited notes asks to discard or save", async () => {
   assert.match(container.textContent ?? "", /Alterações por guardar/);
   assert.match(container.textContent ?? "", /Descartar/);
   assert.match(container.textContent ?? "", /Guardar/);
-  assert.equal(container.querySelector('[data-action="discard-cancel"]'), null);
+  assert.ok(container.querySelector('[data-action="discard-cancel"]') === null);
   await clickFirst(container, '[data-action="discard-save"]');
   assert.equal(closed, true);
   assert.equal(openSleep(harness.getStore())?.note, "Teste");
@@ -446,7 +446,7 @@ test("running sleep has no inert control and stays open", async () => {
     }} />,
     api,
   );
-  assert.equal(container.querySelector('button[data-inert="true"]'), null);
+  assert.ok(container.querySelector('button[data-inert="true"]') === null);
   assert.equal(closed, false);
   assert.equal(commits, 0);
   assert.ok(openSleep(harness.getStore()));
@@ -725,7 +725,7 @@ test("home summary starts collapsed with header counts and expands the totals", 
     />,
     api,
   );
-  assert.equal(container.querySelector('[data-summary="open"]'), null);
+  assert.ok(container.querySelector('[data-summary="open"]') === null);
   const header = [
     ...container.querySelectorAll('[data-filter-place="header"]'),
   ];
@@ -748,7 +748,7 @@ test("home summary starts collapsed with header counts and expands the totals", 
   );
   assert.match(container.textContent ?? "", /1h 4min/);
   await clickFirst(container, '[data-action="toggle-summary"]');
-  assert.equal(container.querySelector('[data-summary="open"]'), null);
+  assert.ok(container.querySelector('[data-summary="open"]') === null);
   assert.match(container.textContent ?? "", /17:51 - 17:56/);
   await act(async () => {
     root.unmount();
@@ -805,8 +805,8 @@ test("home summary kind filters narrow the entry list and strip", async () => {
   assert.match(rows(), /27 set\., 19:48 - 02:44/);
   assert.doesNotMatch(rows(), /Vitamina D/);
   assert.doesNotMatch(rows(), /17:51 - 17:56/);
-  assert.equal(container.querySelector(".daybook-strip-breast"), null);
-  assert.equal(container.querySelector(".daybook-strip-mark-medicine"), null);
+  assert.ok(container.querySelector(".daybook-strip-breast") === null);
+  assert.ok(container.querySelector(".daybook-strip-mark-medicine") === null);
 
   await clickFirst(container, '[data-action="filter-kind"][data-kind="medicine"]');
   assert.equal(filterPressed(container, "sleep"), true);
@@ -842,7 +842,7 @@ test("home summary filter keeps applying after collapse", async () => {
   const { container, root } = await renderSampleHome();
   await clickFirst(container, '[data-action="filter-kind"][data-kind="sleep"]');
   assert.doesNotMatch(entryListText(container), /Vitamina D/);
-  assert.equal(container.querySelector('[data-summary="open"]'), null);
+  assert.ok(container.querySelector('[data-summary="open"]') === null);
   await clickFirst(container, '[data-action="toggle-summary"]');
   assert.equal(
     container.querySelector('[data-summary="open"]') === null,
@@ -850,7 +850,7 @@ test("home summary filter keeps applying after collapse", async () => {
   );
   assert.doesNotMatch(entryListText(container), /Vitamina D/);
   await clickFirst(container, '[data-action="toggle-summary"]');
-  assert.equal(container.querySelector('[data-summary="open"]'), null);
+  assert.ok(container.querySelector('[data-summary="open"]') === null);
   assert.doesNotMatch(entryListText(container), /Vitamina D/);
   assert.match(entryListText(container), /27 set\., 19:48 - 02:44/);
   await act(async () => {
@@ -990,7 +990,7 @@ test("Guardar on an open sleep commits, closes, and keeps endedAt null", async (
   assert.equal(commits, 1);
   const open = openSleep(harness.getStore());
   assert.ok(open);
-  assert.equal(open.endedAt, null);
+  assert.ok(open.endedAt === null);
   await act(async () => {
     root.unmount();
   });
@@ -1020,7 +1020,7 @@ test("Guardar on a running breast keeps the start when the field is unchanged", 
   assert.equal(saved.kind, "breast");
   if (saved.kind === "breast") {
     assert.equal(saved.startedAt, start.toISOString());
-    assert.equal(saved.endedAt, null);
+    assert.ok(saved.endedAt === null);
     assert.equal(saved.runs[0]?.startedAt, start.toISOString());
   }
   await act(async () => {
@@ -1090,8 +1090,8 @@ test("breast Parar on the running side pauses and the duration stops increasing"
   });
   const breast = openBreast(harness.getStore());
   assert.ok(breast);
-  assert.equal(activeSide(breast), null);
-  assert.equal(breast.endedAt, null);
+  assert.ok(activeSide(breast) === null);
+  assert.ok(breast.endedAt === null);
   assert.equal(breast.runs[0]?.endedAt, new Date(mondayMs).toISOString());
   await act(async () => {
     root.unmount();
@@ -1116,7 +1116,7 @@ test("prev-day moves to yesterday and hides the now mark", async () => {
   assert.ok(container.querySelector('[data-now-mark="true"]'));
   await clickFirst(container, '[data-action="prev-day"]');
   assert.match(container.textContent ?? "", /Ontem, domingo, 27 set\./);
-  assert.equal(container.querySelector('[data-now-mark="true"]'), null);
+  assert.ok(container.querySelector('[data-now-mark="true"]') === null);
   await act(async () => {
     root.unmount();
   });
@@ -1365,7 +1365,7 @@ test("timeline date picker jumps to that day and hides later days", async () => 
   await act(async () => {
     props.onChange?.({ target: { value: "2026-08-26" } });
   });
-  assert.equal(container.querySelector('[data-day="2026-09-28"]'), null);
+  assert.ok(container.querySelector('[data-day="2026-09-28"]') === null);
   assert.ok(container.querySelector('[data-day="2026-08-26"]'));
   assert.match(container.textContent ?? "", /Quarta, 26 ago\./);
   await act(async () => {
@@ -1509,8 +1509,8 @@ test("timeline kind filter keeps only that kind on the strip", async () => {
     "true",
   );
   assert.ok(container.querySelector(".daybook-strip-bar-sleep"));
-  assert.equal(container.querySelector(".daybook-strip-breast"), null);
-  assert.equal(container.querySelector(".daybook-strip-mark-medicine"), null);
+  assert.ok(container.querySelector(".daybook-strip-breast") === null);
+  assert.ok(container.querySelector(".daybook-strip-mark-medicine") === null);
   await clickFirst(container, '[data-action="timeline-filter-clear"]');
   assert.ok(container.querySelector(".daybook-strip-breast"));
   assert.ok(container.querySelector(".daybook-strip-mark-medicine"));

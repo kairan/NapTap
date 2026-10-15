@@ -31,7 +31,10 @@ export function AccountScreen({
     commit(() => sampleStateForNow());
   }
 
-  const showDevSample = process.env.NODE_ENV === "development";
+  // Production builds can opt in with NEXT_PUBLIC_SHOW_DEV_SAMPLE=1 while testing.
+  const showDevSample =
+    process.env.NODE_ENV === "development" ||
+    process.env.NEXT_PUBLIC_SHOW_DEV_SAMPLE === "1";
   const devSample = showDevSample ? (
     <Button
       type="button"

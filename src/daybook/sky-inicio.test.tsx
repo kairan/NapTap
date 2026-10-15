@@ -147,7 +147,7 @@ test("awake after completed sleep shows live state, typical hint, and Sono start
   const status = container.querySelector('[role="status"]');
   assert.ok(status);
   assert.match(status.textContent ?? "", /acordado há/);
-  assert.equal(status.getAttribute("aria-label"), null);
+  assert.ok(status.getAttribute("aria-label") === null);
   // The minutes sit beside the live region, not in it, so they change without a word.
   assert.doesNotMatch(status.textContent ?? "", /\d/);
   assert.match(container.querySelector(".sky-center")?.textContent ?? "", /\d/);
@@ -184,7 +184,7 @@ test("open sleep yields sleeping status and no typical hint, and the sky stays o
   const status = container.querySelector('[role="status"]');
   assert.ok(status);
   assert.match(status.textContent ?? "", /A dormir/);
-  assert.equal(container.querySelector('[data-testid="sky-hint"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-hint"]') === null);
   assert.doesNotMatch(mainEl(container).className, /sky-night/);
   assert.match(mainEl(container).className, /sky-day/);
   await act(async () => {
@@ -288,12 +288,12 @@ test("medicine and diaper confirm panels close each other", async () => {
   await act(async () => {
     (medicine as HTMLElement).click();
   });
-  assert.equal(container.querySelector('[data-testid="sky-diaper-panel"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]') === null);
   assert.ok(container.querySelector('[data-testid="sky-medicine-panel"]'));
   await act(async () => {
     (diaper as HTMLElement).click();
   });
-  assert.equal(container.querySelector('[data-testid="sky-medicine-panel"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-medicine-panel"]') === null);
   assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]'));
   await act(async () => {
     root.unmount();
@@ -319,7 +319,7 @@ test("Fralda orb toggles diaper panel; Molhada logs and closes panel", async () 
     (wet as HTMLElement).click();
   });
   assert.equal(getStore().entries.filter((e) => e.kind === "diaper").length, 1);
-  assert.equal(container.querySelector('[data-testid="sky-diaper-panel"]'), null);
+  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]') === null);
   assert.equal(orb.getAttribute("aria-expanded"), "false");
   await act(async () => {
     root.unmount();
@@ -330,8 +330,8 @@ test("orb names match the visible labels, and form orbs open a dialog", async ()
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
   // Sono and Mamada are the two big buttons; they are not repeated as orbs.
-  assert.equal(container.querySelector('[data-action="open-form-sleep"]'), null);
-  assert.equal(container.querySelector('[data-action="open-form-breast"]'), null);
+  assert.ok(container.querySelector('[data-action="open-form-sleep"]') === null);
+  assert.ok(container.querySelector('[data-action="open-form-breast"]') === null);
   assert.deepEqual(
     [...container.querySelectorAll(".sky-quick .sky-q-label")].map((label) =>
       label.textContent?.trim(),
@@ -342,7 +342,7 @@ test("orb names match the visible labels, and form orbs open a dialog", async ()
   assert.ok(diaperOrb);
   assert.match(diaperOrb.textContent ?? "", /Fralda/);
   assert.equal(diaperOrb.getAttribute("aria-label"), t("pt", "diaper.title"));
-  assert.equal(diaperOrb.getAttribute("aria-haspopup"), null);
+  assert.ok(diaperOrb.getAttribute("aria-haspopup") === null);
   assert.doesNotMatch(diaperOrb.className, /sky-q-form/);
   await act(async () => {
     root.unmount();
@@ -415,25 +415,91 @@ test("the sky hint describes the chosen sky: it changes with the hour only on au
   });
 });
 
-test("a running sleep shows whole minutes only, in the hero and in the recent list", async () => {
-  const cases: [Date, string][] = [
-    [new Date(2026, 8, 28, 11, 47, 53), "12min"],
-    [new Date(2026, 8, 28, 10, 48, 0), "1h 12min"],
-    [new Date(2026, 8, 28, 11, 59, 30), "<1min"],
+test("a running sleep shows whole minutes in the hero and counts seconds in the recent list", async () => {
+  const cases: [Date, string, string][] = [
+    [new Date(2026, 8, 28, 11, 47, 53), "12min", "12min 7 s"],
+    [new Date(2026, 8, 28, 10, 48, 0), "1h 12min", "1h 12min"],
+    [new Date(2026, 8, 28, 11, 59, 30), "<1min", "30 s"],
   ];
-  for (const [start, expected] of cases) {
+  for (const [start, expected, row] of cases) {
     const { container, root } = await renderSky({
       ...emptyState(),
       entries: [sleepEntry("sleep-open", start, null)],
     });
     await openInicio(container);
     assert.equal(container.querySelector(".sky-live-num")?.textContent, expected);
-    assert.equal(container.querySelector(".sky-li-val")?.textContent, expected);
+    assert.equal(container.querySelector(".sky-li-val")?.textContent, row);
     assert.doesNotMatch(container.querySelector(".sky-center")?.textContent ?? "", /\d\s?sec?\b/);
     await act(async () => {
       root.unmount();
     });
   }
+});
+
+test("a sleep started this very second is in the recent list at once", async () => {
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    entries: [sleepEntry("sleep-new", new Date(nowMs), null)],
+  });
+  await openInicio(container);
+  assert.equal(container.querySelectorAll(".sky-li-val").length, 1);
+  assert.equal(container.querySelector(".sky-li-val")?.textContent, "0 s");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a running sleep row has a stop button that wakes the baby, and a finished row has none", async () => {
+  const { container, root, getStore } = await renderSky({
+    ...emptyState(),
+    entries: [
+      sleepEntry("done", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 9, 0, 0)),
+      sleepEntry("open", new Date(2026, 8, 28, 11, 0, 0), null),
+    ],
+  });
+  await openInicio(container);
+  const stops = container.querySelectorAll(".sky-li-stop");
+  assert.equal(stops.length, 1);
+  assert.equal(stops[0]?.getAttribute("aria-label"), "Acordou");
+  assert.ok(stops[0]?.closest(".sky-li")?.textContent?.includes("11:00"));
+  // The stop sits beside the row's open button, never inside it.
+  assert.ok(!stops[0]?.closest(".sky-li-open"));
+  await click(stops[0] ?? null);
+  const stored = getStore().entries.find((entry) => entry.id === "open");
+  assert.ok(stored?.kind === "sleep" && stored.endedAt !== null);
+  assert.equal(container.querySelectorAll(".sky-li-stop").length, 0);
+  assert.ok(container.querySelector('[data-testid="sky-undo"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a running mamada row counts the side's seconds and its stop ends the feed", async () => {
+  const start = new Date(2026, 8, 28, 11, 59, 20);
+  const { container, root, getStore } = await renderSky({
+    ...emptyState(),
+    entries: [
+      {
+        id: "feed",
+        kind: "breast",
+        startedAt: start.toISOString(),
+        endedAt: null,
+        runs: [{ side: "left", startedAt: start.toISOString(), endedAt: null }],
+        note: "",
+      },
+    ],
+  });
+  await openInicio(container);
+  assert.equal(container.querySelector(".sky-li-val")?.textContent, "40 s");
+  const stop = container.querySelector(".sky-li-stop");
+  assert.equal(stop?.getAttribute("aria-label"), "Terminar");
+  await click(stop);
+  const stored = getStore().entries[0];
+  assert.ok(stored?.kind === "breast" && stored.endedAt !== null);
+  assert.equal(container.querySelectorAll(".sky-li-stop").length, 0);
+  await act(async () => {
+    root.unmount();
+  });
 });
 
 test("the live region carries the state only, so a running timer does not announce itself", async () => {
@@ -445,7 +511,7 @@ test("the live region carries the state only, so a running timer does not announ
   const regions = container.querySelectorAll('[role="status"]');
   assert.equal(regions.length, 1);
   assert.equal(regions[0].textContent, "A dormir");
-  assert.equal(container.querySelector(".sky-center [aria-live]"), null);
+  assert.ok(container.querySelector(".sky-center [aria-live]") === null);
   assert.ok(container.querySelector(".sky-live-num"));
   assert.equal(regions[0].contains(container.querySelector(".sky-live-num")), false);
   await act(async () => {
@@ -497,7 +563,7 @@ test("the card shows a gauge when awake, was-awake when asleep, and side times w
     entries: [...awake.entries, { ...sleepEntry("s2", new Date(2026, 8, 28, 11, 0, 0), null) }],
   };
   const s = await renderSky(asleep);
-  assert.equal(s.container.querySelector('[data-testid="sky-gauge"]'), null);
+  assert.ok(s.container.querySelector('[data-testid="sky-gauge"]') === null);
   assert.match(
     s.container.querySelector('[data-testid="sky-was-awake"]')?.textContent ?? "",
     /1h/,
@@ -524,6 +590,33 @@ test("a night that began yesterday keeps its real start and shows only today's s
   assert.match(row.querySelector(".sky-li-val")?.textContent ?? "", /^7h$/);
   await act(async () => {
     root.unmount();
+  });
+});
+
+test("an overnight row leaves its share of the pause out and counts seconds while it runs", async () => {
+  // Asleep since 22:00 yesterday, paused for an hour; the clock is 12:00. Today holds 12 of
+  // the 14 hours, so today takes 12/14 of the hour off.
+  const open: DaybookEntry = {
+    ...(sleepEntry("night", new Date(2026, 8, 27, 22, 0, 0), null) as Extract<
+      DaybookEntry,
+      { kind: "sleep" }
+    >),
+    pausedMs: 3_600_000,
+  };
+  const { container, root } = await renderSky({ ...emptyState(), entries: [open] });
+  await openInicio(container);
+  const value = container.querySelector(".sky-li-val")?.textContent ?? "";
+  assert.equal(value, "11h 8min");
+  await act(async () => {
+    root.unmount();
+  });
+  // A night that began half a minute before midnight holds exactly today's 12 hours.
+  const shortNight = sleepEntry("short", new Date(2026, 8, 27, 23, 59, 30), null);
+  const again = await renderSky({ ...emptyState(), entries: [shortNight] });
+  await openInicio(again.container);
+  assert.match(again.container.querySelector(".sky-li-val")?.textContent ?? "", /^12h$/);
+  await act(async () => {
+    again.root.unmount();
   });
 });
 
@@ -588,7 +681,7 @@ test("the gauge names its band and says where awake time sits, with no clock tim
     const gauge = container.querySelector('[data-testid="sky-gauge"]');
     assert.ok(gauge);
     assert.equal(gauge.getAttribute("role"), "img");
-    assert.equal(gauge.getAttribute("aria-hidden"), null);
+    assert.ok(gauge.getAttribute("aria-hidden") === null);
     assert.equal(gauge.getAttribute("aria-label"), label);
     assert.equal(gauge.getAttribute("data-place"), place);
     assert.doesNotMatch(gauge.getAttribute("aria-label") ?? "", /\d{1,2}:\d{2}/);

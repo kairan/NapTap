@@ -77,6 +77,11 @@ export type MessageKey =
   | "unit.ml"
   | "card.duration"
   | "card.pause"
+  | "pick.date"
+  | "pick.time"
+  | "pick.hour"
+  | "pick.minute"
+  | "pick.second"
   | "card.started"
   | "card.ended"
   | "card.group"
@@ -255,6 +260,11 @@ const PT: Record<MessageKey, string> = {
   "unit.ml": "ml",
   "card.duration": "Duração",
   "card.pause": "Pausa",
+  "pick.date": "Data",
+  "pick.time": "Hora",
+  "pick.hour": "Hora",
+  "pick.minute": "Minutos",
+  "pick.second": "Segundos",
   "card.started": "Começou",
   "card.ended": "Terminou",
   "card.group": "Grupo",
@@ -433,6 +443,11 @@ const EN: Record<MessageKey, string> = {
   "unit.ml": "ml",
   "card.duration": "Duration",
   "card.pause": "Pause",
+  "pick.date": "Date",
+  "pick.time": "Time",
+  "pick.hour": "Hour",
+  "pick.minute": "Minutes",
+  "pick.second": "Seconds",
   "card.started": "Started",
   "card.ended": "Ended",
   "card.group": "Group",

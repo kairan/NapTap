@@ -264,6 +264,28 @@ export function stopSleep(
   };
 }
 
+/** How long the baby slept: start to end (or now), less the pause. */
+export function sleepActiveMs(entry: SleepEntry, now: Date): number {
+  const end = entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
+  return Math.max(0, end - Date.parse(entry.startedAt) - (entry.pausedMs ?? 0));
+}
+
+/** Takes a stopped sleep back up. The time it stood stopped becomes its pause. */
+export function resumeSleep(state: DaybookState, id: string, now: Date): DaybookState {
+  const current = state.entries.find((entry) => entry.id === id);
+  if (!current || current.kind !== "sleep" || current.endedAt === null) return state;
+  if (openSleep(state)) return state;
+  const gapMs = Math.max(0, now.getTime() - Date.parse(current.endedAt));
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === id && entry.kind === "sleep"
+        ? { ...entry, endedAt: null, pausedMs: (entry.pausedMs ?? 0) + gapMs }
+        : entry,
+    ),
+  };
+}
+
 export function continueSide(
   state: DaybookState,
   id: string,
@@ -368,7 +390,13 @@ export function saveTimed(
       const note = trimNote(input.note);
       if (entry.kind === "sleep") {
         const times = nextIntervalTimes(entry, input, now);
-        return { ...entry, note, ...times };
+        const endMs = times.endedAt ? Date.parse(times.endedAt) : now.getTime();
+        const spanMs = Math.max(0, endMs - Date.parse(times.startedAt));
+        const pausedMs = Math.max(0, Math.min(input.pauseMs ?? entry.pausedMs ?? 0, spanMs));
+        const saved: SleepEntry = { ...entry, note, ...times };
+        if (pausedMs > 0) saved.pausedMs = pausedMs;
+        else delete saved.pausedMs;
+        return saved;
       }
       const nextStart = isValidStart(input.startedAt, now, entry.endedAt)
         ? input.startedAt
@@ -631,6 +659,28 @@ export function stopCustomTimer(
       entry.mode === "timer" &&
       entry.endedAt === null
         ? { ...entry, endedAt: now.toISOString() }
+        : entry,
+    ),
+  };
+}
+
+export function resumeCustomTimer(state: DaybookState, id: string): DaybookState {
+  const current = state.entries.find((entry) => entry.id === id);
+  if (!current || current.kind !== "custom" || current.mode !== "timer") return state;
+  if (current.endedAt === null) return state;
+  const alreadyOpen = state.entries.some(
+    (entry) =>
+      entry.kind === "custom" &&
+      entry.mode === "timer" &&
+      entry.typeId === current.typeId &&
+      entry.endedAt === null,
+  );
+  if (alreadyOpen) return state;
+  return {
+    ...state,
+    entries: state.entries.map((entry) =>
+      entry.id === id && entry.kind === "custom" && entry.mode === "timer"
+        ? { ...entry, endedAt: null }
         : entry,
     ),
   };

@@ -25,6 +25,8 @@ export type SleepEntry = {
   kind: "sleep";
   startedAt: string;
   endedAt: string | null;
+  /** Time inside start..end the baby was not asleep, from stopping and resuming. */
+  pausedMs?: number;
   note: string;
 };
 

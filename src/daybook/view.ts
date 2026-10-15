@@ -1,6 +1,6 @@
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
 import { sideLetter, t } from "./i18n.ts";
-import { activeSide, sideTotals } from "./log.ts";
+import { activeSide, sideTotals, sleepActiveMs } from "./log.ts";
 import {
   ageParts,
   dateLine as formatDateLine,
@@ -339,7 +339,7 @@ export function circleLabel(
         entry.kind === "sleep" && entry.endedAt === null,
     );
     if (open) {
-      return formatDuration(now.getTime() - Date.parse(open.startedAt), locale);
+      return formatDuration(sleepActiveMs(open, now), locale);
     }
     const latest = latestCompletedEntry(ofKind, kind);
     if (!latest) return null;
@@ -430,8 +430,7 @@ export function daySummary(
     if (kind === "sleep") {
       const total = ofKind.reduce((sum, entry) => {
         if (entry.kind !== "sleep") return sum;
-        const end = entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
-        return sum + Math.max(0, end - Date.parse(entry.startedAt));
+        return sum + sleepActiveMs(entry, now);
       }, 0);
       return [
         {
@@ -556,9 +555,7 @@ function toHomeRow(
       timeLabel: entry.endedAt
         ? formatTimeRange(start, end, day, locale)
         : formatClock(start),
-      valueLabel: entry.endedAt
-        ? formatDuration(end.getTime() - start.getTime(), locale)
-        : formatDuration(now.getTime() - start.getTime(), locale),
+      valueLabel: formatDuration(sleepActiveMs(entry, now), locale),
       nameLabel: "",
       sun: sleepSun(start),
       night: !sleepSun(start),

@@ -87,7 +87,7 @@ export function formatColumnDuration(ms: number): string {
 }
 
 // One seconds unit per locale, shared by every duration that still shows seconds.
-function secondsUnit(locale: Locale): string {
+export function secondsUnit(locale: Locale): string {
   return locale === "pt" ? "s" : "sec";
 }
 
@@ -116,6 +116,20 @@ export function formatDuration(ms: number, locale: Locale): string {
     return seconds > 0 ? `${minutes}min ${seconds} ${unit}` : `${minutes}min`;
   }
   return `${seconds} ${unit}`;
+}
+
+// A length with its seconds kept at every size, for a value the parent sets to the second:
+// "1h 0min 20 s", where formatDuration would show "1h".
+export function formatExactDuration(ms: number, locale: Locale): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  if (hours === 0) return formatDuration(ms, locale);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  let label = `${hours}h`;
+  if (minutes > 0 || seconds > 0) label += ` ${minutes}min`;
+  if (seconds > 0) label += ` ${seconds} ${secondsUnit(locale)}`;
+  return label;
 }
 
 export function toDurationInput(ms: number): string {

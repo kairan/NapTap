@@ -14,12 +14,15 @@ import {
   pauseBreast,
   pauseDurationMs,
   removeEventType,
+  resumeCustomTimer,
+  resumeSleep,
   saveBaby,
   startCustomTimer,
   stopCustomTimer,
   saveTimed,
   setLocale,
   sideTotals,
+  sleepActiveMs,
   startSide,
   startSleep,
   stopBreast,
@@ -63,7 +66,7 @@ test("startSleep creates one open sleep at now", () => {
   assert.ok(sleep);
   assert.equal(sleep.kind, "sleep");
   assert.equal(sleep.startedAt, now.toISOString());
-  assert.equal(sleep.endedAt, null);
+  assert.ok(sleep.endedAt === null);
   assert.equal(state.entries.length, 1);
 });
 
@@ -80,9 +83,105 @@ test("stopSleep sets endedAt to now", () => {
   const later = new Date(2026, 8, 28, 15, 0, 0);
   const stopped = stopSleep(started, sleep.id, later);
   const entry = openSleep(stopped);
-  assert.equal(entry, null);
+  assert.ok(entry === null);
   const completed = stopped.entries[0] as SleepEntry;
   assert.equal(completed.endedAt, later.toISOString());
+});
+
+test("resumeSleep reopens a stopped sleep, keeps its start and turns the stop into a pause", () => {
+  const started = startSleep(emptyState(), now);
+  const sleep = sleepEntry(started);
+  const stoppedAt = new Date(2026, 8, 28, 15, 0, 0);
+  const stopped = stopSleep(started, sleep.id, stoppedAt);
+  const resumedAt = new Date(stoppedAt.getTime() + 7 * 60_000);
+  const resumed = resumeSleep(stopped, sleep.id, resumedAt);
+  assert.equal(openSleep(resumed)?.id, sleep.id);
+  const entry = resumed.entries[0] as SleepEntry;
+  assert.equal(entry.startedAt, sleep.startedAt);
+  assert.equal(entry.pausedMs, 7 * 60_000);
+  // Stopping again and resuming adds to the same pause.
+  const again = stopSleep(resumed, sleep.id, new Date(resumedAt.getTime() + 20 * 60_000));
+  const twice = resumeSleep(again, sleep.id, new Date(resumedAt.getTime() + 25 * 60_000));
+  assert.equal((twice.entries[0] as SleepEntry).pausedMs, 12 * 60_000);
+});
+
+test("sleepActiveMs leaves the pause out of the sleep", () => {
+  const entry: SleepEntry = {
+    id: "s",
+    kind: "sleep",
+    startedAt: new Date(2026, 8, 28, 14, 0, 0).toISOString(),
+    endedAt: new Date(2026, 8, 28, 15, 0, 0).toISOString(),
+    pausedMs: 10 * 60_000,
+    note: "",
+  };
+  assert.equal(sleepActiveMs(entry, new Date(2026, 8, 28, 18, 0, 0)), 50 * 60_000);
+  assert.equal(sleepActiveMs({ ...entry, endedAt: null }, new Date(2026, 8, 28, 14, 30, 0)), 20 * 60_000);
+  assert.equal(sleepActiveMs({ ...entry, pausedMs: 9 * 3_600_000 }, new Date(2026, 8, 28, 18, 0, 0)), 0);
+});
+
+test("saveTimed sets a sleep's pause within its length, and a zero pause clears it", () => {
+  const started = startSleep(emptyState(), now);
+  const sleep = sleepEntry(started);
+  const end = new Date(2026, 8, 28, 15, 0, 0);
+  const stopped = stopSleep(started, sleep.id, end);
+  const input = { note: "", startedAt: sleep.startedAt, endedAt: end.toISOString() };
+  const paused = saveTimed(stopped, sleep.id, { ...input, pauseMs: 5 * 60_000 }, end);
+  assert.equal((paused.entries[0] as SleepEntry).pausedMs, 5 * 60_000);
+  const kept = saveTimed(paused, sleep.id, input, end);
+  assert.equal((kept.entries[0] as SleepEntry).pausedMs, 5 * 60_000);
+  const clamped = saveTimed(paused, sleep.id, { ...input, pauseMs: 99 * 3_600_000 }, end);
+  const span = end.getTime() - Date.parse(sleep.startedAt);
+  assert.equal((clamped.entries[0] as SleepEntry).pausedMs, span);
+  const cleared = saveTimed(paused, sleep.id, { ...input, pauseMs: 0 }, end);
+  assert.equal("pausedMs" in (cleared.entries[0] as SleepEntry), false);
+});
+
+test("resumeSleep leaves the log alone while another sleep is open or this one is running", () => {
+  const first = startSleep(emptyState(), now);
+  const firstId = sleepEntry(first).id;
+  const stopped = stopSleep(first, firstId, new Date(2026, 8, 28, 15, 0, 0));
+  const later = new Date(2026, 8, 28, 16, 0, 0);
+  const second = startSleep(stopped, later);
+  assert.equal(resumeSleep(second, firstId, later), second);
+  assert.equal(resumeSleep(first, firstId, later), first);
+  assert.equal(resumeSleep(first, "missing", later), first);
+});
+
+test("resumeCustomTimer reopens a stopped timer unless that type already has one open", () => {
+  const typed = addEventType(emptyState(), { name: "Passeio", icon: "baby", timed: true });
+  const typeId = typed.eventTypes[0]?.id;
+  assert.ok(typeId);
+  const started = startCustomTimer(typed, typeId, now);
+  const first = started.entries[0];
+  assert.ok(first);
+  const stopped = stopCustomTimer(started, first.id, new Date(2026, 8, 28, 15, 0, 0));
+  const resumed = resumeCustomTimer(stopped, first.id);
+  assert.ok((resumed.entries[0] as { endedAt: string | null }).endedAt === null);
+  const again = startCustomTimer(stopped, typeId, new Date(2026, 8, 28, 16, 0, 0));
+  assert.equal(resumeCustomTimer(again, first.id), again);
+});
+
+test("continueSide reopens a finished breast session on the chosen side", () => {
+  const started = startSide(emptyState(), "left", now);
+  const breast = openBreast(started);
+  assert.ok(breast);
+  const stopped = stopBreast(started, breast.id, new Date(2026, 8, 28, 15, 0, 0));
+  const resumed = continueSide(stopped, breast.id, "right", new Date(2026, 8, 28, 15, 5, 0));
+  assert.equal(openBreast(resumed)?.id, breast.id);
+  assert.equal(activeSide(openBreast(resumed) as BreastEntry), "right");
+});
+
+test("the time between stopping a mamada and resuming it is Pausa, not feeding time", () => {
+  const started = startSide(emptyState(), "left", new Date(2026, 8, 28, 14, 0, 0));
+  const breast = openBreast(started);
+  assert.ok(breast);
+  const stopped = stopBreast(started, breast.id, new Date(2026, 8, 28, 14, 10, 0));
+  const resumed = continueSide(stopped, breast.id, "left", new Date(2026, 8, 28, 14, 15, 0));
+  const finished = stopBreast(resumed, breast.id, new Date(2026, 8, 28, 14, 20, 0));
+  const entry = finished.entries[0] as BreastEntry;
+  const end = new Date(2026, 8, 28, 14, 30, 0);
+  assert.equal(sideTotals(entry, end).left, 15 * 60_000);
+  assert.equal(pauseDurationMs(entry, end), 5 * 60_000);
 });
 
 test("stopBreast closes the open run and sets endedAt", () => {
@@ -91,7 +190,7 @@ test("stopBreast closes the open run and sets endedAt", () => {
   assert.ok(breast);
   const later = new Date(2026, 8, 28, 15, 0, 0);
   const stopped = stopBreast(started, breast.id, later);
-  assert.equal(openBreast(stopped), null);
+  assert.ok(openBreast(stopped) === null);
   const completed = stopped.entries[0] as BreastEntry;
   assert.ok(completed.endedAt);
   assert.equal(completed.runs.every((run) => run.endedAt !== null), true);
@@ -140,7 +239,7 @@ test("saveTimed stores a trimmed note cut at 3000 characters and leaves an open 
   const entry = saved.entries[0] as SleepEntry;
   assert.equal(entry.note.length, 3000);
   assert.equal(entry.note, "x".repeat(3000));
-  assert.equal(entry.endedAt, null);
+  assert.ok(entry.endedAt === null);
 });
 
 test("saveTimed keeps a start moved ten minutes earlier", () => {
@@ -224,7 +323,7 @@ test("createCompletedSleep stores a finished sleep", () => {
   assert.equal(entry.startedAt, start.toISOString());
   assert.equal(entry.endedAt, end.toISOString());
   assert.equal(entry.note, "");
-  assert.equal(openSleep(state), null);
+  assert.ok(openSleep(state) === null);
 });
 
 test("createCompletedSleep stores a sleep that starts and ends together", () => {
@@ -289,7 +388,7 @@ test("deleteEntry removes the sleep", () => {
   const sleep = sleepEntry(started);
   const deleted = deleteEntry(started, sleep.id);
   assert.equal(deleted.entries.length, 0);
-  assert.equal(openSleep(deleted), null);
+  assert.ok(openSleep(deleted) === null);
 });
 
 function breastEntry(state: ReturnType<typeof startSide>): BreastEntry {
@@ -320,7 +419,7 @@ test("startSide right while the left runs pauses the left and starts the right",
   assert.equal(entry.runs.length, 2);
   assert.equal(entry.runs[0].endedAt, switched.toISOString());
   assert.equal(entry.runs[1].side, "right");
-  assert.equal(entry.runs[1].endedAt, null);
+  assert.ok(entry.runs[1].endedAt === null);
   assert.equal(activeSide(entry), "right");
 });
 
@@ -362,7 +461,7 @@ test("saveTimed while a side runs leaves endedAt null", () => {
     now,
   );
   const entry = saved.entries[0] as BreastEntry;
-  assert.equal(entry.endedAt, null);
+  assert.ok(entry.endedAt === null);
   assert.equal(entry.note, "note");
 });
 
@@ -728,7 +827,7 @@ test("startCustomTimer opens one running entry and stopCustomTimer ends it", () 
   const entry = started.entries[0];
   assert.equal(entry?.kind, "custom");
   if (entry?.kind !== "custom" || entry.mode !== "timer") return;
-  assert.equal(entry.endedAt, null);
+  assert.ok(entry.endedAt === null);
   const later = new Date(today.getTime() + 60_000);
   const stopped = stopCustomTimer(started, entry.id, later);
   const done = stopped.entries[0];

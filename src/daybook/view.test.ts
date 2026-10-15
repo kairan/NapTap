@@ -43,8 +43,8 @@ function entriesFrom(state: ReturnType<typeof emptyState>): DaybookEntry[] {
 }
 
 test("circleLabel is null when a kind has never been logged", () => {
-  assert.equal(circleLabel([], "sleep", monday, "pt"), null);
-  assert.equal(circleLabel([], "medicine", monday, "en"), null);
+  assert.ok(circleLabel([], "sleep", monday, "pt") === null);
+  assert.ok(circleLabel([], "medicine", monday, "en") === null);
 });
 
 test("circleLabel shows under one minute ago for a sleep that ended thirty seconds ago", () => {
@@ -562,7 +562,7 @@ test("the Isaac strip keeps crib sleeps, breast spans, and a point dose", () => 
   assert.equal(feeds.length, 8);
   assert.equal(feeds.every((mark) => mark.endMinute !== null && mark.endMinute > mark.minute), true);
   const dose = day!.marks.find((mark) => mark.kind === "medicine");
-  assert.equal(dose?.endMinute, null);
+  assert.ok(dose?.endMinute === null);
   assert.equal(Math.round(dose?.minute ?? 0), 13 * 60 + 54);
 });
 
