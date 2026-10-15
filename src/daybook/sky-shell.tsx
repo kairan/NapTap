@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { startOfDay } from "../lib/time.ts";
 import { AccountScreen } from "./account-screen";
-import { BabyDialog } from "./baby-dialog";
+import { SkyBabyDialog } from "./sky-baby-dialog";
 import { DiaScreen } from "./dia-screen";
 import { skyAppearance } from "./appearance.ts";
 import {
@@ -56,6 +56,7 @@ export function SkyShell() {
   const [filter, setFilter] = useState("all");
   const [pinnedDay, setPinnedDay] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pendingUndo, setPendingUndo] = useState<{
     undo: QuickUndo;
@@ -233,6 +234,7 @@ export function SkyShell() {
   return (
     <main
       data-app="sky"
+      ref={mainRef}
       className={`daybook sky relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-1 flex-col sky-${sky}`}
     >
       {recovered ? (
@@ -329,7 +331,7 @@ export function SkyShell() {
         </nav>
       )}
 
-      <BabyDialog open={babyOpen} onClose={() => setBabyOpen(false)} />
+      <SkyBabyDialog open={babyOpen} onClose={() => setBabyOpen(false)} container={mainRef} />
     </main>
   );
 }

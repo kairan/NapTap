@@ -2747,7 +2747,59 @@
   opacity: 0.8;
 }
 
+/* The baby's details (sky-baby-dialog.tsx): Registar's sheet, above the nav, with the close
+   beside the title instead of over the field. */
+.sky-baby-bg {
+  z-index: 30;
+}
+
+.sky-baby {
+  z-index: 31;
+  max-height: calc(100% - 16px);
+  outline: none;
+}
+
+.sky-baby[data-open],
+.sky-baby-bg[data-open] {
+  animation: sky-baby-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sky-baby-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sky-baby-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px 4px;
+}
+
+.sky-baby-head h2 {
+  margin: 0 0 6px;
+}
+
+.sky-baby-head p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.sky-baby-form {
+  display: flex;
+  flex-direction: column;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .sky .sky-baby,
+  .sky .sky-baby-bg,
   .sky .daybook-sheet-in,
   .sky .daybook-sheet-out,
   .sky .daybook-fade-in,
