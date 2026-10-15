@@ -11,7 +11,7 @@ import type { JournalEventRow } from "./journal-layout.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
-import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
+import { formatClock, formatLiveDuration, formatSummaryDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 import type { ActivityKind, EventIcon, Locale } from "./types.ts";
 import { dateLine, parseDayKey } from "./view.ts";
@@ -205,7 +205,7 @@ export function DiaScreen({
   if (showLive && state.kind === "feeding") {
     lives.push({
       kind: "feeding",
-      elapsed: formatDuration(state.elapsedMs, locale),
+      elapsed: formatLiveDuration(state.elapsedMs),
       since: formatClock(new Date(state.since)),
       label: t(locale, "action.end"),
       action: { type: "end-feed" },
@@ -215,7 +215,7 @@ export function DiaScreen({
       const sleepingSince = Date.parse(state.sleepingSince);
       lives.push({
         kind: "sleeping",
-        elapsed: formatDuration(Math.max(0, nowDate.getTime() - sleepingSince), locale),
+        elapsed: formatLiveDuration(nowDate.getTime() - sleepingSince),
         since: formatClock(new Date(state.sleepingSince)),
         label: t(locale, "action.woke"),
         action: { type: "stop-sleep" },
@@ -225,7 +225,7 @@ export function DiaScreen({
   } else if (showLive && state.kind === "sleeping") {
     lives.push({
       kind: "sleeping",
-      elapsed: formatDuration(state.elapsedMs, locale),
+      elapsed: formatLiveDuration(state.elapsedMs),
       since: formatClock(new Date(state.since)),
       label: t(locale, "action.woke"),
       action: { type: "stop-sleep" },

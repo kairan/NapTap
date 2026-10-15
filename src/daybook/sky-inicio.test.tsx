@@ -112,6 +112,13 @@ async function openInicio(container: ParentNode): Promise<void> {
   });
 }
 
+async function click(target: Element | null) {
+  assert.ok(target);
+  await act(async () => {
+    (target as HTMLElement).click();
+  });
+}
+
 function mainEl(container: ParentNode): HTMLElement {
   const main = container.querySelector("main[data-app=sky]");
   assert.ok(main);
@@ -131,8 +138,11 @@ test("awake after completed sleep shows live state, typical hint, and Sono start
   await openInicio(container);
   const status = container.querySelector('[role="status"]');
   assert.ok(status);
-  assert.match(status.getAttribute("aria-label") ?? "", /Acordado/);
-  assert.match(status.textContent ?? "", /\d/);
+  assert.match(status.textContent ?? "", /acordado há/);
+  assert.equal(status.getAttribute("aria-label"), null);
+  // The minutes sit beside the live region, not in it, so they change without a word.
+  assert.doesNotMatch(status.textContent ?? "", /\d/);
+  assert.match(container.querySelector(".sky-center")?.textContent ?? "", /\d/);
   const hint = container.querySelector('[data-testid="sky-hint"]');
   assert.ok(hint);
   const hintText = hint.textContent ?? "";
@@ -382,6 +392,44 @@ test("Conta on /sky picks a sky theme that pins the background and is saved", as
   assert.equal(getStore().skyTheme, "night");
   assert.match(mainEl(container).className, /sky-night/);
   assert.equal(options[4].getAttribute("aria-pressed"), "true");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a running sleep shows whole minutes only, in the hero and in the recent list", async () => {
+  const cases: [Date, string][] = [
+    [new Date(2026, 8, 28, 11, 47, 53), "12min"],
+    [new Date(2026, 8, 28, 10, 48, 0), "1h 12min"],
+    [new Date(2026, 8, 28, 11, 59, 30), "<1min"],
+  ];
+  for (const [start, expected] of cases) {
+    const { container, root } = await renderSky({
+      ...emptyState(),
+      entries: [sleepEntry("sleep-open", start, null)],
+    });
+    await openInicio(container);
+    assert.equal(container.querySelector(".sky-live-num")?.textContent, expected);
+    assert.equal(container.querySelector(".sky-li-val")?.textContent, expected);
+    assert.doesNotMatch(container.querySelector(".sky-center")?.textContent ?? "", /\d\s?sec?\b/);
+    await act(async () => {
+      root.unmount();
+    });
+  }
+});
+
+test("the live region carries the state only, so a running timer does not announce itself", async () => {
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    entries: [sleepEntry("sleep-open", new Date(2026, 8, 28, 11, 47, 53), null)],
+  });
+  await openInicio(container);
+  const regions = container.querySelectorAll('[role="status"]');
+  assert.equal(regions.length, 1);
+  assert.equal(regions[0].textContent, "A dormir");
+  assert.equal(container.querySelector(".sky-center [aria-live]"), null);
+  assert.ok(container.querySelector(".sky-live-num"));
+  assert.equal(regions[0].contains(container.querySelector(".sky-live-num")), false);
   await act(async () => {
     root.unmount();
   });

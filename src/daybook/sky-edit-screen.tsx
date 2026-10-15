@@ -35,7 +35,7 @@ import {
   StopButton,
 } from "./sky-form.tsx";
 import { useDaybook } from "./store.tsx";
-import { formatAgo, formatDuration } from "./time.ts";
+import { formatAgo, formatDuration, formatLiveDuration } from "./time.ts";
 import type {
   BreastEntry,
   CustomEntry,
@@ -201,6 +201,11 @@ function elapsedMs(
   return Math.max(0, end - Date.parse(startedAt));
 }
 
+// A running timer shows whole minutes, like Início; once it has an end the page shows it exact.
+function durationLabel(ms: number, running: boolean, locale: Locale): string {
+  return running ? formatLiveDuration(ms) : formatDuration(ms, locale);
+}
+
 function SleepEdit({
   entry,
   locale,
@@ -255,7 +260,11 @@ function SleepEdit({
       glyph={<ActivityGlyph kind="sleep" size="row" />}
       title={t(locale, "orb.sleep")}
       subtitle={runningSubtitle(locale, entry.endedAt, now)}
-      hero={formatDuration(elapsedMs(entry, form.startedAt, form.endedAt, now), locale)}
+      hero={durationLabel(
+        elapsedMs(entry, form.startedAt, form.endedAt, now),
+        entry.endedAt === null,
+        locale,
+      )}
       running={running}
       dirty={form.dirty}
       problem={saveProblem}
@@ -348,7 +357,7 @@ function BreastEdit({
       glyph={<ActivityGlyph kind="breast" size="row" />}
       title={t(locale, "orb.breast")}
       subtitle={subtitle}
-      hero={formatDuration(totals.left + totals.right, locale)}
+      hero={durationLabel(totals.left + totals.right, running, locale)}
       running={running}
       dirty={dirty}
       problem={saveProblem}
@@ -397,10 +406,10 @@ function BreastEdit({
     >
       <Card>
         <Row label={t(locale, "breast.sideLeft")}>
-          <span className="sky-tabular">{formatDuration(totals.left, locale)}</span>
+          <span className="sky-tabular">{durationLabel(totals.left, running, locale)}</span>
         </Row>
         <Row label={t(locale, "breast.sideRight")}>
-          <span className="sky-tabular">{formatDuration(totals.right, locale)}</span>
+          <span className="sky-tabular">{durationLabel(totals.right, running, locale)}</span>
         </Row>
         {running ? null : (
           <DurationRow
@@ -483,7 +492,11 @@ function CustomTimerEdit({
       glyph={<ActivityGlyph kind="custom" icon={icon} size="row" />}
       title={name}
       subtitle={runningSubtitle(locale, entry.endedAt, now)}
-      hero={formatDuration(elapsedMs(entry, form.startedAt, form.endedAt, now), locale)}
+      hero={durationLabel(
+        elapsedMs(entry, form.startedAt, form.endedAt, now),
+        entry.endedAt === null,
+        locale,
+      )}
       running={running}
       dirty={form.dirty}
       problem={saveProblem}
