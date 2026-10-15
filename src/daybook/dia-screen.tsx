@@ -18,6 +18,8 @@ import type { ActivityKind, EventIcon, Locale } from "./types.ts";
 import { ageLineLong, dateLine, parseDayKey } from "./view.ts";
 
 const HOUR_PX = 44;
+// Below this a gap block cannot hold the label above the duration; they share one line.
+const AWAKE_TWO_LINES_PX = 38;
 // .sky-canvas margin-top. The scroller already ends above the tab bar, so the
 // scroll inset is 0; this margin is part of the now line's offset.
 const CANVAS_TOP = 14;
@@ -346,10 +348,13 @@ export function DiaScreen({
             const gapMs = (gap.endMinute - gap.startMinute) * 60_000;
             const top = y(gap.startMinute) + 4;
             const height = Math.max(18, y(gap.endMinute) - top - 4);
+            const classes = ["sky-wake"];
+            if (gap.toNow) classes.push("is-live");
+            if (height < AWAKE_TWO_LINES_PX) classes.push("is-short");
             return (
               <div
                 key={`gap-${index}`}
-                className={gap.toNow ? "sky-wake is-live" : "sky-wake"}
+                className={classes.join(" ")}
                 style={{ top, height }}
                 data-gap-tonow={gap.toNow ? "true" : "false"}
               >
@@ -486,7 +491,7 @@ export function DiaScreen({
           >
             <div className="sky-grab" />
             <h2>{t(locale, "journal.add")}</h2>
-            <div className="sky-qgrid">
+            <div className="sky-qgrid" lang={locale}>
               {(["sleep", "breast", "diaper", "medicine", "health"] as const).map((kind) => {
                 const label =
                   kind === "sleep" || kind === "breast"
