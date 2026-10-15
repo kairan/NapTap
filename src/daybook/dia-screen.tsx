@@ -8,14 +8,13 @@ import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
 import { dayJournal } from "./journal-layout.ts";
 import { t } from "./i18n.ts";
 import type { JournalEventRow } from "./journal-layout.ts";
-import { SkyDiaSwitch, type DiaView } from "./sky-dia-switch";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
 import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 import type { ActivityKind, EventIcon, Locale } from "./types.ts";
-import { ageLineLong, dateLine, parseDayKey } from "./view.ts";
+import { dateLine, parseDayKey } from "./view.ts";
 
 const HOUR_PX = 44;
 // Below this a gap block cannot hold the label above the duration on two lines.
@@ -70,8 +69,6 @@ type DiaScreenProps = {
   onAvatar: () => void;
   onSelectDay: (key: string) => void;
   onQuickLog: (action: QuickAction) => void;
-  view: DiaView;
-  onView: (view: DiaView) => void;
 };
 
 function y(minute: number): number {
@@ -106,8 +103,6 @@ export function DiaScreen({
   onAvatar,
   onSelectDay,
   onQuickLog,
-  view,
-  onView,
 }: DiaScreenProps) {
   const { store, now } = useDaybook();
   const locale = store.locale;
@@ -240,25 +235,19 @@ export function DiaScreen({
 
   return (
     <div className={`sky-journal${chooserOpen ? " is-open-sheet" : ""}`}>
-      <SkyDiaSwitch locale={locale} view={view} onView={onView} />
       <header className="sky-b-head">
-        <div className="sky-b-meta">
-          <small>
-            {[trimmedName, ageLineLong(store.baby, nowDate, locale)].filter(Boolean).join(" · ")}
-          </small>
-          <button
-            type="button"
-            className="sky-b-av"
-            aria-label={trimmedName || t(locale, "nav.account")}
-            onClick={onAvatar}
-          >
-            {initial ?? "·"}
-          </button>
-        </div>
         <h1>
           {heading.title}
           {heading.today ? <span className="sky-b-today">{t(locale, "date.today")}</span> : null}
         </h1>
+        <button
+          type="button"
+          className="sky-b-av"
+          aria-label={trimmedName || t(locale, "nav.account")}
+          onClick={onAvatar}
+        >
+          {initial ?? "·"}
+        </button>
       </header>
 
       <div className="sky-b-week" role="group" aria-label={t(locale, "day.strip")}>

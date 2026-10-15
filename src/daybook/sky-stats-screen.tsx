@@ -1,7 +1,6 @@
 "use client";
 
 import { t } from "./i18n.ts";
-import { SkyDiaSwitch, type DiaView } from "./sky-dia-switch";
 import { formatSummaryDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 import { weekChart } from "./week-chart.ts";
@@ -9,13 +8,7 @@ import { weekChart } from "./week-chart.ts";
 const TRACK_MINUTES = 1440;
 const HOUR_LABELS = [0, 6, 12, 18, 24] as const;
 
-export function SkyStatsScreen({
-  view,
-  onView,
-}: {
-  view: DiaView;
-  onView: (view: DiaView) => void;
-}) {
+export function SkyStatsScreen() {
   const { store, now } = useDaybook();
   const locale = store.locale;
   const nowDate = new Date(now);
@@ -23,7 +16,6 @@ export function SkyStatsScreen({
 
   return (
     <div className="sky-stats">
-      <SkyDiaSwitch locale={locale} view={view} onView={onView} />
       <h1 className="sr-only">{t(locale, "nav.statistics")}</h1>
       <section className="sky-glass sky-stats-card" aria-labelledby="sky-stats-title">
         <h2 id="sky-stats-title" className="sky-serif text-xl">

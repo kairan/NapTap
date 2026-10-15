@@ -264,13 +264,15 @@ function SleepEdit({
       remove={() => commit((state) => deleteEntry(state, entry.id))}
       removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}
+      actions={
+        running ? (
+          <StopButton
+            label={t(locale, "timer.stop")}
+            onClick={() => commit((state) => stopSleep(state, entry.id, nowDate))}
+          />
+        ) : null
+      }
     >
-      {running ? (
-        <StopButton
-          label={t(locale, "timer.stop")}
-          onClick={() => commit((state) => stopSleep(state, entry.id, nowDate))}
-        />
-      ) : null}
       <Card>
         <StampRow
           id="sleep-start"
@@ -355,38 +357,44 @@ function BreastEdit({
       remove={() => commit((state) => deleteEntry(state, entry.id))}
       removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}
+      actions={
+        <>
+          {running ? (
+            <StopButton
+              label={t(locale, "action.end")}
+              onClick={() => commit((state) => stopBreast(state, entry.id, nowDate))}
+            />
+          ) : null}
+          {entry.endedAt === null ? (
+            <div className="sky-ed-sides" role="group" aria-label={t(locale, "orb.breast")}>
+              {BREAST_SIDES.map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  className={`sky-btn${side === choice ? " is-on" : ""}`}
+                  data-side={choice}
+                  onClick={() =>
+                    commit((state) =>
+                      side === choice
+                        ? pauseBreast(state, entry.id, nowDate)
+                        : continueSide(state, entry.id, choice, nowDate),
+                    )
+                  }
+                >
+                  {side === choice ? (
+                    <span className="sky-ed-stop-mark" aria-hidden="true" />
+                  ) : null}
+                  {running && side !== choice ? (
+                    <Play className="size-3.5 fill-current" aria-hidden="true" />
+                  ) : null}
+                  {sideLabel(locale, choice, side)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </>
+      }
     >
-      {running ? (
-        <StopButton
-          label={t(locale, "action.end")}
-          onClick={() => commit((state) => stopBreast(state, entry.id, nowDate))}
-        />
-      ) : null}
-      {entry.endedAt === null ? (
-        <div className="sky-ed-sides" role="group" aria-label={t(locale, "orb.breast")}>
-          {BREAST_SIDES.map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              className={`sky-btn${side === choice ? " is-on" : ""}`}
-              data-side={choice}
-              onClick={() =>
-                commit((state) =>
-                  side === choice
-                    ? pauseBreast(state, entry.id, nowDate)
-                    : continueSide(state, entry.id, choice, nowDate),
-                )
-              }
-            >
-              {side === choice ? <span className="sky-ed-stop-mark" aria-hidden="true" /> : null}
-              {running && side !== choice ? (
-                <Play className="size-3.5 fill-current" aria-hidden="true" />
-              ) : null}
-              {sideLabel(locale, choice, side)}
-            </button>
-          ))}
-        </div>
-      ) : null}
       <Card>
         <Row label={t(locale, "breast.sideLeft")}>
           <span className="sky-tabular">{formatDuration(totals.left, locale)}</span>
@@ -484,13 +492,15 @@ function CustomTimerEdit({
       remove={() => commit((state) => deleteEntry(state, entry.id))}
       removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}
+      actions={
+        running ? (
+          <StopButton
+            label={t(locale, "timer.stop")}
+            onClick={() => commit((state) => stopCustomTimer(state, entry.id, nowDate))}
+          />
+        ) : null
+      }
     >
-      {running ? (
-        <StopButton
-          label={t(locale, "timer.stop")}
-          onClick={() => commit((state) => stopCustomTimer(state, entry.id, nowDate))}
-        />
-      ) : null}
       <Card>
         <StampRow
           id="custom-timer-start"
@@ -723,22 +733,24 @@ export function InstantForm({
       remove={entry ? () => commit((state) => deleteEntry(state, entry.id)) : null}
       removeTitle={entry ? removeEntryQuestion(entry, locale, store.eventTypes) : undefined}
       onClose={onClose}
+      actions={
+        kind === "diaper" ? (
+          <div className="sky-ed-choices" role="group" aria-label={t(locale, TITLES.diaper)}>
+            {DIAPER_CHOICES.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                aria-pressed={condition === choice}
+                className="sky-btn"
+                onClick={() => edit(setCondition, choice)}
+              >
+                {t(locale, DIAPER_KEYS[choice])}
+              </button>
+            ))}
+          </div>
+        ) : null
+      }
     >
-      {kind === "diaper" ? (
-        <div className="sky-ed-choices" role="group" aria-label={t(locale, TITLES.diaper)}>
-          {DIAPER_CHOICES.map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              aria-pressed={condition === choice}
-              className="sky-btn"
-              onClick={() => edit(setCondition, choice)}
-            >
-              {t(locale, DIAPER_KEYS[choice])}
-            </button>
-          ))}
-        </div>
-      ) : null}
       <Card>
         <StampRow
           id={`${kind}-at`}

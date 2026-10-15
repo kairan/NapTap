@@ -37,6 +37,7 @@ export function EditFrame({
   removeTitle,
   confirmRemoveOther,
   onClose,
+  actions,
   after,
   children,
 }: {
@@ -65,9 +66,14 @@ export function EditFrame({
    */
   confirmRemoveOther?: { title: string; onKeep: () => void; onRemove: () => void } | null;
   onClose: () => void;
-  /** Below Guardar, for what belongs to the page but not to the form. */
+  /**
+   * The page's main actions (Iniciar, Parar, a side, a diaper condition). They dock at the
+   * bottom with Voltar and Guardar, where one thumb reaches them.
+   */
+  actions?: ReactNode;
+  /** Below the form in the scroll, for what belongs to the page but not to the form. */
   after?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -119,16 +125,8 @@ export function EditFrame({
 
   return (
     <div className="sky-edit" data-testid="sky-edit">
-      <header className="sky-ed-top">
-        <button
-          type="button"
-          className="sky-ed-icon-btn"
-          aria-label={t(locale, "edit.back")}
-          onClick={requestClose}
-        >
-          <ArrowLeft aria-hidden="true" size={22} />
-        </button>
-        {remove ? (
+      {remove ? (
+        <header className="sky-ed-top">
           <button
             type="button"
             className="sky-ed-icon-btn"
@@ -138,32 +136,49 @@ export function EditFrame({
           >
             <Trash2 aria-hidden="true" size={20} />
           </button>
-        ) : null}
-      </header>
+        </header>
+      ) : null}
 
-      <form className="sky-ed-body" onSubmit={submit}>
-        <div className="sky-ed-hero">
-          <span className={`sky-ed-ic ${tone}${running ? " is-running" : ""}`}>{glyph}</span>
-          <h1 className="sky-serif">{title}</h1>
-          {subtitle ? <p className="sky-muted">{subtitle}</p> : null}
-          {hero ? <span className="sky-ed-big sky-serif">{hero}</span> : null}
+      <form className="sky-ed-form" onSubmit={submit}>
+        <div className={`sky-ed-body${children || after ? "" : " is-bare"}`}>
+          <div className="sky-ed-hero">
+            <span className={`sky-ed-ic ${tone}${running ? " is-running" : ""}`}>{glyph}</span>
+            <h1 className="sky-serif">{title}</h1>
+            {subtitle ? <p className="sky-muted">{subtitle}</p> : null}
+            {hero ? <span className="sky-ed-big sky-serif">{hero}</span> : null}
+          </div>
+          {children}
+          {after}
         </div>
-        {children}
-        {problem ? (
-          <p role="alert" className="sky-ed-problem">
-            {problem}
-          </p>
-        ) : null}
-        {save ? (
-          <button
-            type="submit"
-            className={`sky-btn${quietSave ? "" : " sky-btn-pri"} sky-ed-save`}
-            disabled={saveDisabled}
-          >
-            {t(locale, "timer.save")}
-          </button>
-        ) : null}
-        {after}
+
+        <div className="sky-ed-dock">
+          {problem ? (
+            <p role="alert" className="sky-ed-problem">
+              {problem}
+            </p>
+          ) : null}
+          {actions}
+          <div className="sky-ed-foot">
+            <button
+              type="button"
+              className="sky-btn sky-ed-back"
+              aria-label={t(locale, "edit.back")}
+              onClick={requestClose}
+            >
+              <ArrowLeft aria-hidden="true" />
+              {t(locale, "edit.back")}
+            </button>
+            {save ? (
+              <button
+                type="submit"
+                className={`sky-btn${quietSave ? "" : " sky-btn-pri"} sky-ed-save`}
+                disabled={saveDisabled}
+              >
+                {t(locale, "timer.save")}
+              </button>
+            ) : null}
+          </div>
+        </div>
       </form>
 
       {confirmDiscard ? (

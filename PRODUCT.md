@@ -48,6 +48,8 @@ Voice is plain pt-PT and plain English. New labels ship in both.
 
 Binding direction, chosen 11 October 2026: new screens share the Sky system in `design/explore/index.html?variant=E`. Início is that home. Dia uses the day-journal layout in `?variant=B` on the same system. The paper-board home is not the direction.
 
+Dia stays on the dark Sky system and follows the sky (decided 15 October 2026), not mock B's cream paper.
+
 ## Evidence on Hand
 
 - `docs/prd/daybook-as-built.md` and `GLOSSARY.md` record the app on `main`.

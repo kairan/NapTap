@@ -11,8 +11,8 @@ const VIEWS: { view: DiaView; label: MessageKey }[] = [
   { view: "stats", label: "nav.statistics" },
 ];
 
-// Dia's three views: the day journal, the days before it, and the 7-day chart. It sits
-// first in all three so it does not move when the view changes.
+// Dia's three views: the day journal, the days before it, and the 7-day chart. The shell
+// docks it above the tab bar, where a thumb reaches it, and it stays put when the view changes.
 export function SkyDiaSwitch({
   locale,
   view,
