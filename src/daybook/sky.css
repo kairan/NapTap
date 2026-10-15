@@ -773,13 +773,16 @@
   flex: 1 0 auto;
   min-width: max-content;
   height: 46px;
-  padding: 0 4px;
+  padding: 0 8px;
   border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   background: none;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1.15;
-  text-align: center;
   white-space: nowrap;
   opacity: 0.92;
 }
@@ -787,6 +790,12 @@
 .sky-nav button:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+.sky-nav button svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
 }
 
 .sky-nav button[aria-current="page"] {
@@ -840,10 +849,6 @@
 
 .sky-theme-opt:first-of-type {
   grid-column: 1 / -1;
-}
-
-.sky-lang .sky-theme-opt:first-of-type {
-  grid-column: auto;
 }
 
 .sky-theme-opt[aria-pressed="true"] {
@@ -1671,9 +1676,13 @@
 
 /* Chart marks read these, so a themed sky can restyle them without touching the screen. */
 .sky {
-  --stat-sleep: #3a46b0;
+  --stat-sleep: #ddd6ff;
   --stat-feed: #ffb3cf;
   --stat-diaper: #8fe8dc;
+}
+
+.sky.sky-night {
+  --stat-sleep: #b7bef8;
 }
 
 .sky .sky-stat-sleep {
@@ -1765,30 +1774,6 @@
 .sky .sky-filter:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
-}
-
-.sky-stats-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  margin: 10px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.sky-stats-legend i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
-  border-radius: 3px;
-  vertical-align: -1px;
-}
-
-.sky-stats-legend .sky-stat-feed,
-.sky-stats-legend .sky-stat-diaper {
-  border-radius: 50%;
 }
 
 .sky-stats-day,
@@ -2139,6 +2124,377 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* Dia's three views: the day journal, the week list and the 7-day chart. */
+.sky-seg {
+  display: flex;
+  gap: 4px;
+  margin: 8px 16px 0;
+  padding: 2px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: rgba(28, 18, 52, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.sky.sky-day .sky-seg {
+  background: rgba(12, 28, 66, 0.45);
+}
+
+.sky.sky-night .sky-seg {
+  background: rgba(8, 10, 36, 0.78);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.sky-seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sky.sky-night .sky-seg button {
+  color: #d9daf2;
+}
+
+.sky-seg button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.92);
+  color: #2b1f4d;
+}
+
+.sky.sky-night .sky-seg button[aria-pressed="true"] {
+  color: #1c1d4a;
+}
+
+.sky-seg button[aria-pressed="true"]:focus-visible,
+.sky.sky-night .sky-seg button[aria-pressed="true"]:focus-visible {
+  outline-color: rgba(43, 31, 77, 0.85);
+  outline-offset: -4px;
+}
+
+/* Week view: the multi-day list with the Sky look (sky-timeline-screen.tsx). */
+.sky-wk {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.sky-wk-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 12px 16px 0;
+}
+
+.sky-wk-date {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sky-wk-date:focus-within {
+  outline: 2px solid rgba(255, 255, 255, 0.92);
+  outline-offset: 2px;
+}
+
+.sky.sky-night .sky-wk-date:focus-within {
+  outline-color: rgba(200, 196, 255, 0.95);
+}
+
+.sky-wk-date svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+/* The label shows the date in the app's language. The native input sits over it, invisible,
+   so a tap anywhere on it opens the browser's picker. */
+.sky-wk-date input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  color-scheme: light;
+}
+
+.sky.sky-night .sky-wk-date input {
+  color-scheme: dark;
+}
+
+.sky-wk-date input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.sky-wk-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sky-wk-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.sky-wk-chip {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(28, 18, 52, 0.4);
+  border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent);
+  transition: opacity 0.2s, background-color 0.2s;
+}
+
+.sky.sky-day .sky-wk-chip {
+  background: rgba(12, 28, 66, 0.45);
+}
+
+.sky.sky-night .sky-wk-chip {
+  background: rgba(8, 10, 36, 0.68);
+}
+
+.sky-wk-chip .daybook-glyph {
+  width: 22px;
+  height: 22px;
+  background: transparent;
+  color: var(--c);
+}
+
+.sky-wk-chip .daybook-glyph svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sky-wk-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--c) 30%, rgba(8, 10, 36, 0.5));
+  border-color: var(--c);
+}
+
+.sky-wk-chip.is-dim {
+  opacity: 0.55;
+}
+
+.sky-wk-days {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 16px 16px 16px;
+}
+
+.sky-wk-day h2 {
+  margin: 0 0 6px 2px;
+  font-family: var(--font-sky-serif), Georgia, serif;
+  font-size: 17px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.sky.sky-night .sky-wk-day h2 {
+  color: #d9daf2;
+}
+
+.sky .sky-wk .daybook-day-strip {
+  margin-inline: 0;
+  border-radius: 18px;
+  background: rgba(28, 18, 52, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.sky.sky-day .sky-wk .daybook-day-strip {
+  background: rgba(12, 28, 66, 0.4);
+}
+
+.sky.sky-night .sky-wk .daybook-day-strip {
+  background: rgba(8, 10, 36, 0.68);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.sky .sky-wk .daybook-strip-shade {
+  background: rgba(8, 10, 36, 0.28);
+}
+
+.sky .sky-wk .daybook-strip-grid {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sky .sky-wk .daybook-strip-hour {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+}
+
+.sky.sky-night .sky-wk .daybook-strip-hour {
+  color: rgba(217, 218, 242, 0.78);
+}
+
+.sky .sky-wk .daybook-strip-bar-sleep {
+  border-color: #ddd6ff;
+  background: rgba(221, 214, 255, 0.3);
+  color: #ddd6ff;
+}
+
+.sky.sky-night .sky-wk .daybook-strip-bar-sleep {
+  border-color: #b7bef8;
+  background: rgba(58, 70, 176, 0.5);
+  color: #cdd1f6;
+}
+
+.sky .sky-wk .daybook-strip-bar-sleep.is-open {
+  background: transparent;
+}
+
+.sky .sky-wk .daybook-strip-breast {
+  border-color: #ffb3cf;
+  background: rgba(255, 179, 207, 0.22);
+}
+
+.sky .sky-wk .daybook-strip-mark-medicine {
+  color: #ffb08f;
+}
+
+.sky .sky-wk .daybook-strip-mark-diaper {
+  color: #8fe8dc;
+}
+
+.sky .sky-wk .daybook-strip-mark-health {
+  color: #ffe08f;
+}
+
+.sky .sky-wk .daybook-strip-now {
+  background: #fff;
+}
+
+/* Statistics: one card that sizes to its chart. */
+.sky-stats {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 0 0 16px;
+}
+
+/* The switch above brings its own 16px side margin, so Dia, Semana and Estatísticas line up. */
+.sky-stats-card {
+  margin: 12px 16px 0;
+  padding: 16px 14px 14px;
+}
+
+.sky-stats-chart {
+  display: flex;
+  gap: 6px;
+  height: 260px;
+  margin-top: 16px;
+}
+
+.sky-stats-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.sky-stats-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Conta: baby, language, sky. */
+.sky-account {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.sky-acc-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sky-acc-group h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.sky-acc-baby {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.sky-acc-baby-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sky-acc-baby-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sky-acc-baby-text small {
+  font-size: 13px;
+}
+
+.sky-acc-baby > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  opacity: 0.8;
 }
 
 @media (prefers-reduced-motion: reduce) {

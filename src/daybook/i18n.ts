@@ -9,6 +9,7 @@ export type MessageKey =
   | "nav.development"
   | "nav.account"
   | "account.language"
+  | "nav.today"
   | "timer.start"
   | "timer.stop"
   | "timer.resume"
@@ -29,6 +30,9 @@ export type MessageKey =
   | "notice.logged"
   | "notice.undo"
   | "stats.average"
+  | "stats.title"
+  | "stats.averageSleep"
+  | "stats.legend"
   | "action.fullForm"
   | "action.medicineOtherDose"
   | "action.medicineAgain"
@@ -58,6 +62,7 @@ export type MessageKey =
   | "sky.theme.night"
   | "account.devSample"
   | "account.devSampleConfirm"
+  | "account.baby"
   | "unit.drops"
   | "unit.ml"
   | "card.duration"
@@ -93,6 +98,8 @@ export type MessageKey =
   | "day.next"
   | "day.goToday"
   | "day.strip"
+  | "dia.view"
+  | "dia.view.week"
   | "eventType.add"
   | "eventType.title"
   | "eventType.name"
@@ -149,6 +156,7 @@ const PT: Record<MessageKey, string> = {
   "nav.development": "Desenvolvimento",
   "nav.account": "Conta",
   "account.language": "Idioma",
+  "nav.today": "Hoje",
   "timer.start": "Iniciar",
   "timer.stop": "Parar",
   "timer.resume": "Retomar",
@@ -172,6 +180,9 @@ const PT: Record<MessageKey, string> = {
   "notice.logged": "Registado",
   "notice.undo": "Desfazer",
   "stats.average": "média",
+  "stats.title": "Últimos 7 dias",
+  "stats.averageSleep": "média de sono por dia",
+  "stats.legend": "Cada coluna é um dia, da meia-noite à meia-noite.",
   "action.fullForm": "Formulário",
   "action.medicineOtherDose": "Outra dose",
   "action.medicineAgain": "Registar de novo · {name}, {dose}",
@@ -202,6 +213,7 @@ const PT: Record<MessageKey, string> = {
   "sky.theme.night": "Noite",
   "account.devSample": "Carregar dia de exemplo (hoje e ontem)",
   "account.devSampleConfirm": "Isto substitui todos os dados locais do diário. Continuar?",
+  "account.baby": "Bebé",
   "unit.drops": "gotas",
   "unit.ml": "ml",
   "card.duration": "Duração",
@@ -237,6 +249,8 @@ const PT: Record<MessageKey, string> = {
   "day.next": "Dia seguinte",
   "day.goToday": "Ir para hoje",
   "day.strip": "Dia",
+  "dia.view": "Vista",
+  "dia.view.week": "Semana",
   "eventType.add": "Novo",
   "eventType.title": "Novo tipo de evento",
   "eventType.name": "Nome",
@@ -294,6 +308,7 @@ const EN: Record<MessageKey, string> = {
   "nav.development": "Development",
   "nav.account": "Account",
   "account.language": "Language",
+  "nav.today": "Today",
   "timer.start": "Start",
   "timer.stop": "Stop",
   "timer.resume": "Resume",
@@ -316,6 +331,9 @@ const EN: Record<MessageKey, string> = {
   "notice.logged": "Logged",
   "notice.undo": "Undo",
   "stats.average": "average",
+  "stats.title": "Last 7 days",
+  "stats.averageSleep": "average sleep per day",
+  "stats.legend": "Each column is one day, midnight to midnight.",
   "action.fullForm": "Form",
   "action.medicineOtherDose": "Different dose",
   "action.medicineAgain": "Log again · {name}, {dose}",
@@ -346,6 +364,7 @@ const EN: Record<MessageKey, string> = {
   "sky.theme.night": "Night",
   "account.devSample": "Load sample day (today and yesterday)",
   "account.devSampleConfirm": "This replaces all local daybook data. Continue?",
+  "account.baby": "Baby",
   "unit.drops": "drops",
   "unit.ml": "ml",
   "card.duration": "Duration",
@@ -381,6 +400,8 @@ const EN: Record<MessageKey, string> = {
   "day.next": "Next day",
   "day.goToday": "Go to today",
   "day.strip": "Day",
+  "dia.view": "View",
+  "dia.view.week": "Week",
   "eventType.add": "New",
   "eventType.title": "New event type",
   "eventType.name": "Name",

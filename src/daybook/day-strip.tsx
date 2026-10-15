@@ -78,7 +78,7 @@ export function DayStrip({
         {STRIP_HOURS.map((hour) => (
           <span
             key={hour}
-            className="absolute top-0.5 -translate-x-1/2 text-[10px] leading-none text-[#9aa3ad]"
+            className="daybook-strip-hour absolute top-0.5 -translate-x-1/2 text-[10px] leading-none text-[#9aa3ad]"
             style={{ left: minutePercent(hour * 60) }}
           >
             {hour}
