@@ -59,13 +59,13 @@ test("formatDuration shows hours and minutes", () => {
 });
 
 test("formatDuration shows minutes and seconds", () => {
-  assert.equal(formatDuration((7 * 60 + 10) * 1000, "pt"), "7min 10seg");
-  assert.equal(formatDuration((7 * 60 + 10) * 1000, "en"), "7min 10sec");
+  assert.equal(formatDuration((7 * 60 + 10) * 1000, "pt"), "7min 10 s");
+  assert.equal(formatDuration((7 * 60 + 10) * 1000, "en"), "7min 10 sec");
 });
 
 test("formatDuration shows seconds only", () => {
-  assert.equal(formatDuration(44_000, "pt"), "44seg");
-  assert.equal(formatDuration(44_000, "en"), "44sec");
+  assert.equal(formatDuration(44_000, "pt"), "44 s");
+  assert.equal(formatDuration(44_000, "en"), "44 sec");
 });
 
 test("duration input round-trips hours minutes and seconds", () => {
@@ -87,10 +87,12 @@ test("dateLine formats today in Portuguese and English", () => {
 });
 
 test("formatLiveDuration shows seconds under an hour and drops them once hours show", () => {
-  assert.equal(formatLiveDuration(0), "0s");
-  assert.equal(formatLiveDuration(5_000), "5s");
-  assert.equal(formatLiveDuration(9 * 60_000 + 5_000), "9min 05s");
-  assert.equal(formatLiveDuration(59 * 60_000 + 59_000), "59min 59s");
-  assert.equal(formatLiveDuration(60 * 60_000 + 7_000), "1h");
-  assert.equal(formatLiveDuration((6 * 60 + 17) * 60_000 + 42_000), "6h 17min");
+  assert.equal(formatLiveDuration(0, "pt"), "0 s");
+  assert.equal(formatLiveDuration(5_000, "pt"), "5 s");
+  assert.equal(formatLiveDuration(5_000, "en"), "5 sec");
+  assert.equal(formatLiveDuration(9 * 60_000 + 5_000, "pt"), "9min 05 s");
+  assert.equal(formatLiveDuration(9 * 60_000 + 5_000, "en"), "9min 05 sec");
+  assert.equal(formatLiveDuration(59 * 60_000 + 59_000, "pt"), "59min 59 s");
+  assert.equal(formatLiveDuration(60 * 60_000 + 7_000, "en"), "1h");
+  assert.equal(formatLiveDuration((6 * 60 + 17) * 60_000 + 42_000, "pt"), "6h 17min");
 });

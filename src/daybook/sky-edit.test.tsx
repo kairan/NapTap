@@ -122,7 +122,7 @@ test("tapping an entry opens the Sky edit page, not the classic logger", async (
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
   assert.equal(container.querySelector(".daybook-logger"), null);
   assert.equal(container.querySelector('[data-logger-chrome="header"]'), null);
-  assert.equal(button(container, "Histórico"), null);
+  assert.equal(button(container, "Conta"), null);
   assert.equal(container.querySelector("h1")?.textContent, "Sono");
   assert.match(container.textContent ?? "", /1h/);
   await act(async () => {
@@ -140,7 +140,7 @@ test("saving a note writes it to the entry and returns to the day", async () => 
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
   assert.equal(container.querySelector('[data-testid="sky-edit"]'), null);
-  assert.ok(button(container, "Histórico"));
+  assert.ok(button(container, "Conta"));
   await act(async () => {
     root.unmount();
   });
@@ -192,6 +192,7 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
   assert.ok(container.querySelector('[data-action="delete-confirm"]'));
   const keepBtn = container.querySelector('[data-action="delete-keep"]');
   const removeBtn = container.querySelector('[data-action="delete-remove"]');
+  assert.match(container.textContent ?? "", /Remover o sono das 10:00\?/);
   assert.ok(keepBtn?.classList.contains("sky-btn-pri"));
   assert.equal(removeBtn?.classList.contains("sky-btn-pri"), false);
   await click(keepBtn);
@@ -255,7 +256,7 @@ test("a medicine dose needs a name and an amount before it saves", async () => {
   const { container, root, getStore } = await openEntry([medicine]);
   await type(container.querySelector("#medicine-amount"), "");
   await click(button(container, "Guardar"));
-  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /montante/);
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /Indica a dose/);
   await type(container.querySelector("#medicine-amount"), "3");
   assert.equal(container.querySelector('[role="alert"]'), null);
   await type(container.querySelector("#medicine-name"), "Paracetamol");

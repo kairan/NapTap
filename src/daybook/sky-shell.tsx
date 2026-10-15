@@ -1,11 +1,11 @@
 "use client";
 
+import { CalendarDays, Home, User } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { startOfDay } from "../lib/time.ts";
 import { AccountScreen } from "./account-screen";
 import { BabyDialog } from "./baby-dialog";
-import { CustomEventScreen } from "./custom-event-screen";
 import { DiaScreen } from "./dia-screen";
 import { EventTypeScreen } from "./event-type-screen";
 import { skyAppearance } from "./appearance.ts";
@@ -17,16 +17,18 @@ import {
   type QuickUndo,
 } from "./quick-log.ts";
 import { InicioScreen } from "./inicio-screen";
-import { InstantScreen } from "./instant-screen";
 import { t } from "./i18n.ts";
 import { SkyEditScreen } from "./sky-edit-screen";
+import { SkyNewScreen } from "./sky-new-screen";
+import type { DiaView } from "./sky-dia-switch";
 import { SkyStatsScreen } from "./sky-stats-screen";
-import { TimelineScreen } from "./timeline-screen";
+import { SkyTimelineScreen } from "./sky-timeline-screen";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { useDaybook } from "./store.tsx";
 import { medicineValueLabel, parseDayKey } from "./view.ts";
 
-type Tab = "inicio" | "dia" | "timeline" | "statistics" | "account";
+// Hoje, Dia and Conta. The week list and the statistics live inside Dia.
+type Tab = "inicio" | "dia" | "account";
 
 function loggerKey(logger: LoggerTarget): string {
   if (logger.kind === "new-type") return "new-type";
@@ -47,6 +49,7 @@ export function SkyShell() {
   } = useDaybook();
   const locale = store.locale;
   const [tab, setTab] = useState<Tab>("inicio");
+  const [diaView, setDiaView] = useState<DiaView>("day");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [logger, setLogger] = useState<LoggerTarget | null>(null);
   const [babyOpen, setBabyOpen] = useState(false);
@@ -168,42 +171,23 @@ export function SkyShell() {
   }
 
   function renderBody() {
-    // Sleep and feed, new or existing, stay on the Sky form. Other new entries still
-    // use the classic loggers below.
-    if (logger?.kind === "sleep" || logger?.kind === "breast") {
-      return (
-        <SkyEditScreen entryId={logger.editId} kind={logger.kind} onClose={closeLogger} />
-      );
-    }
-    if (logger && logger.kind !== "new-type" && logger.editId) {
-      return <SkyEditScreen entryId={logger.editId} onClose={closeLogger} />;
-    }
-    if (logger?.kind === "medicine" || logger?.kind === "diaper" || logger?.kind === "health") {
-      return (
-        <InstantScreen
-          kind={logger.kind}
-          entryId={logger.editId ?? undefined}
-          onClose={closeLogger}
-        />
-      );
-    }
-    if (logger?.kind === "custom") {
-      return (
-        <CustomEventScreen
-          typeId={logger.typeId}
-          entryId={logger.editId ?? undefined}
-          onClose={closeLogger}
-        />
-      );
-    }
+    // Every entry, existing or new, is a Sky page. Only defining a new event type is still
+    // the classic screen.
     if (logger?.kind === "new-type") {
       return <EventTypeScreen onClose={closeLogger} />;
+    }
+    if (logger?.editId) {
+      return <SkyEditScreen entryId={logger.editId} onClose={closeLogger} />;
+    }
+    if (logger) {
+      return <SkyNewScreen target={logger} onClose={closeLogger} />;
     }
     if (tab === "inicio") {
       return (
         <InicioScreen
           onSeeDay={() => {
             setSelectedDay(null);
+            setDiaView("day");
             changeTab("dia");
           }}
           onOpenLogger={openLogger}
@@ -212,6 +196,21 @@ export function SkyShell() {
           onAvatar={() => setBabyOpen(true)}
         />
       );
+    }
+    if (tab === "dia" && diaView === "week") {
+      return (
+        <SkyTimelineScreen
+          filter={filter}
+          onFilter={setFilter}
+          pinnedDay={pinnedDay}
+          onPickDay={setPinnedDay}
+          view={diaView}
+          onView={setDiaView}
+        />
+      );
+    }
+    if (tab === "dia" && diaView === "stats") {
+      return <SkyStatsScreen view={diaView} onView={setDiaView} />;
     }
     if (tab === "dia") {
       return (
@@ -222,27 +221,15 @@ export function SkyShell() {
           onAvatar={() => setBabyOpen(true)}
           onSelectDay={setSelectedDay}
           onQuickLog={runQuickLog}
+          view={diaView}
+          onView={setDiaView}
         />
       );
     }
-    if (tab === "timeline") {
-      return (
-        <TimelineScreen
-          headingKey="nav.history"
-          filter={filter}
-          onFilter={setFilter}
-          pinnedDay={pinnedDay}
-          onPickDay={setPinnedDay}
-        />
-      );
-    }
-    if (tab === "statistics") {
-      return <SkyStatsScreen />;
-    }
-    return <AccountScreen showSkyTheme />;
+    return <AccountScreen showSkyTheme onOpenBaby={() => setBabyOpen(true)} />;
   }
 
-  const dockInset = !logger && tab !== "inicio" && tab !== "dia";
+  const dockInset = !logger && tab !== "inicio" && !(tab === "dia" && diaView === "day");
 
   return (
     <main
@@ -255,7 +242,7 @@ export function SkyShell() {
         </p>
       ) : null}
       {saveError ? (
-        <p className="relative z-[60] px-4 pt-3 text-center text-xs text-destructive">
+        <p className="sky-save-alert" role="alert">
           {t(locale, "notice.saveFailed")}
         </p>
       ) : null}
@@ -285,7 +272,7 @@ export function SkyShell() {
         className={`flex min-h-0 flex-1 flex-col overflow-hidden${dockInset ? " sky-dock-inset" : ""}`}
       >
         <div
-          key={logger ? loggerKey(logger) : tab}
+          key={logger ? loggerKey(logger) : `${tab}-${tab === "dia" ? diaView : ""}`}
           className={`flex min-h-0 flex-1 flex-col ${
             closing
               ? "daybook-sheet-out pointer-events-none"
@@ -321,34 +308,23 @@ export function SkyShell() {
             aria-current={tab === "inicio" ? "page" : undefined}
             onClick={() => changeTab("inicio")}
           >
-            {t(locale, "nav.home")}
+            <Home aria-hidden="true" />
+            {t(locale, "nav.today")}
           </button>
           <button
             type="button"
             aria-current={tab === "dia" ? "page" : undefined}
             onClick={() => changeTab("dia")}
           >
+            <CalendarDays aria-hidden="true" />
             {t(locale, "day.strip")}
-          </button>
-          <button
-            type="button"
-            aria-current={tab === "timeline" ? "page" : undefined}
-            onClick={() => changeTab("timeline")}
-          >
-            {t(locale, "nav.history")}
-          </button>
-          <button
-            type="button"
-            aria-current={tab === "statistics" ? "page" : undefined}
-            onClick={() => changeTab("statistics")}
-          >
-            {t(locale, "nav.summary")}
           </button>
           <button
             type="button"
             aria-current={tab === "account" ? "page" : undefined}
             onClick={() => changeTab("account")}
           >
+            <User aria-hidden="true" />
             {t(locale, "nav.account")}
           </button>
         </nav>

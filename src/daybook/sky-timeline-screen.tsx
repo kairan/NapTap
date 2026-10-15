@@ -1,0 +1,144 @@
+"use client";
+
+import { CalendarDays } from "lucide-react";
+import { useRef } from "react";
+import { dayKey, startOfDay } from "../lib/time.ts";
+import { ActivityGlyph } from "./activity-glyph";
+import { DayStrip } from "./day-strip";
+import { t } from "./i18n.ts";
+import { SkyDiaSwitch, type DiaView } from "./sky-dia-switch";
+import { customFilterKey, FILTER_KINDS, kindFilterLabel } from "./timeline-screen";
+import { dateLine, dayBounds, parseDayKey, timelineDays } from "./view.ts";
+import { useDaybook } from "./store.tsx";
+
+// The multi-day screen on /sky ("Semana" in Dia). Same data and filter as the classic
+// TimelineScreen at /, drawn with the Sky tokens.
+export function SkyTimelineScreen({
+  filter,
+  onFilter,
+  pinnedDay,
+  onPickDay,
+  view,
+  onView,
+}: {
+  filter: string;
+  onFilter: (filter: string) => void;
+  pinnedDay: string | null;
+  onPickDay: (dayKey: string | null) => void;
+  view: DiaView;
+  onView: (view: DiaView) => void;
+}) {
+  const { store, now } = useDaybook();
+  const locale = store.locale;
+  const nowDate = new Date(now);
+  const todayKey = dayKey(nowDate);
+  const bounds = dayBounds(store.entries, nowDate);
+  const days = timelineDays(
+    store.entries,
+    nowDate,
+    filter,
+    pinnedDay,
+    locale,
+    store.eventTypes,
+  );
+  const nowMinute = (nowDate.getTime() - startOfDay(nowDate).getTime()) / 60_000;
+  const dateInput = useRef<HTMLInputElement>(null);
+  const shownDay = pinnedDay ?? todayKey;
+
+  function pickFilter(kind: string) {
+    onFilter(filter === kind ? "all" : kind);
+  }
+
+  function pickDay(value: string) {
+    if (!value || value === todayKey) onPickDay(null);
+    else onPickDay(value);
+  }
+
+  function openPicker() {
+    // The browser shows the date in its own language; the label above it is ours.
+    try {
+      dateInput.current?.showPicker?.();
+    } catch {
+      // Not allowed without a user gesture or not supported: the input itself still works.
+    }
+  }
+
+  const filters = [
+    ...FILTER_KINDS.map((kind) => ({
+      key: kind as string,
+      label: kindFilterLabel(locale, kind),
+      glyph: <ActivityGlyph kind={kind} size="row" />,
+      tone: kind,
+    })),
+    ...store.eventTypes.map((type) => ({
+      key: customFilterKey(type),
+      label: type.name,
+      glyph: <ActivityGlyph kind="custom" icon={type.icon} size="row" />,
+      tone: "custom",
+    })),
+  ];
+
+  return (
+    <div className="sky-wk" data-testid="sky-timeline">
+      <SkyDiaSwitch locale={locale} view={view} onView={onView} />
+      <h1 className="sr-only">{t(locale, "dia.view.week")}</h1>
+
+      <div className="sky-wk-bar">
+        <label className="sky-wk-date sky-glass">
+          <CalendarDays aria-hidden="true" />
+          <span>{dateLine(parseDayKey(shownDay), nowDate, locale)}</span>
+          <input
+            ref={dateInput}
+            type="date"
+            lang={locale}
+            data-action="timeline-day"
+            aria-label={dateLine(parseDayKey(shownDay), nowDate, locale)}
+            min={bounds.first}
+            max={bounds.last}
+            value={shownDay}
+            onClick={openPicker}
+            onChange={(event) => pickDay(event.target.value)}
+          />
+        </label>
+
+        <div className="sky-wk-filters">
+          {filters.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              data-action="timeline-filter"
+              data-kind={item.key}
+              aria-label={item.label}
+              aria-pressed={filter === item.key}
+              className={`sky-wk-chip sky-k-${item.tone}${
+                filter === "all" || filter === item.key ? "" : " is-dim"
+              }`}
+              onClick={() => pickFilter(item.key)}
+            >
+              {item.glyph}
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="sky-wk-days">
+        {days.map((day, index) => (
+          <section
+            key={day.key}
+            data-day={day.key}
+            className="daybook-rise sky-wk-day"
+            style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+          >
+            <h2>{dateLine(parseDayKey(day.key), nowDate, locale)}</h2>
+            <DayStrip
+              day={day}
+              showNow={day.key === todayKey}
+              nowMinute={day.key === todayKey ? nowMinute : undefined}
+            />
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

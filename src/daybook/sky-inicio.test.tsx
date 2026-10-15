@@ -104,7 +104,7 @@ function ReactiveSky({
 
 async function openInicio(container: ParentNode): Promise<void> {
   const inicio = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Início",
+    (button) => button.textContent?.trim() === "Hoje",
   );
   assert.ok(inicio);
   await act(async () => {
@@ -343,7 +343,7 @@ test("/sky opens on Início", async () => {
   const { container, root } = await renderSky(emptyState());
   const current = container.querySelector('nav button[aria-current="page"]');
   assert.ok(current);
-  assert.equal(current.textContent?.trim(), "Início");
+  assert.equal(current.textContent?.trim(), "Hoje");
   assert.ok(container.querySelector(".sky-arc"));
   await act(async () => {
     root.unmount();
@@ -360,7 +360,7 @@ test("Conta on /sky picks a sky theme that pins the background and is saved", as
     (conta as HTMLElement).click();
   });
   assert.equal(container.querySelector("h1")?.textContent, "Conta");
-  const language = container.querySelector(".sky-lang");
+  const language = container.querySelector('[aria-labelledby="sky-acc-language"]');
   assert.ok(language);
   const portuguese = [...language.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === "Português",
@@ -373,7 +373,7 @@ test("Conta on /sky picks a sky theme that pins the background and is saved", as
   const options = [...picker.querySelectorAll("button")];
   assert.deepEqual(
     options.map((button) => button.textContent?.trim()),
-    ["Pela hora do dia", "Amanhecer", "Dia", "Entardecer", "Noite"],
+    ["Pela hora do dia", "Amanhecer", "Pleno dia", "Entardecer", "Noite"],
   );
   assert.equal(options[0].getAttribute("aria-pressed"), "true");
   await act(async () => {

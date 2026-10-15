@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
-import { eventRowTitle } from "./event-title.ts";
+import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
 import { dayJournal } from "./journal-layout.ts";
 import { t } from "./i18n.ts";
 import type { JournalEventRow } from "./journal-layout.ts";
+import { SkyDiaSwitch, type DiaView } from "./sky-dia-switch";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
@@ -60,6 +61,8 @@ type DiaScreenProps = {
   onAvatar: () => void;
   onSelectDay: (key: string) => void;
   onQuickLog: (action: QuickAction) => void;
+  view: DiaView;
+  onView: (view: DiaView) => void;
 };
 
 function y(minute: number): number {
@@ -94,6 +97,8 @@ export function DiaScreen({
   onAvatar,
   onSelectDay,
   onQuickLog,
+  view,
+  onView,
 }: DiaScreenProps) {
   const { store, now } = useDaybook();
   const locale = store.locale;
@@ -108,6 +113,7 @@ export function DiaScreen({
   const state = nowState(store.entries, nowDate);
   const [chooserOpen, setChooserOpen] = useState(false);
   const fabRef = useRef<HTMLButtonElement>(null);
+  const openedOn = useRef<string | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<HTMLDivElement>(null);
 
@@ -127,13 +133,27 @@ export function DiaScreen({
     };
   }, [chooserOpen]);
 
+  // Open on what matters instead of 00:00: today on now (placed by nowScrollTop), any other
+  // day on its first entry. Once per day shown, so the clock ticking never moves a journal
+  // the parent is reading.
+  const firstMinute = Math.min(
+    ...journal.sleepBlocks.map((block) => block.startMinute),
+    ...journal.eventRows.map((row) => row.minute),
+  );
+  const nowMinute = journal.now?.minute ?? null;
   useEffect(() => {
-    if (!journal.now) return;
     const el = tlRef.current;
-    if (!el) return;
-    const nowY = y(journal.now.minute) + CANVAS_TOP;
-    el.scrollTop = nowScrollTop(nowY, el.clientHeight, el.scrollHeight, 0);
-  }, [activeKey, journal.now]);
+    if (!el || openedOn.current === activeKey) return;
+    openedOn.current = activeKey;
+    if (nowMinute !== null) {
+      const nowY = y(nowMinute) + CANVAS_TOP;
+      el.scrollTop = nowScrollTop(nowY, el.clientHeight, el.scrollHeight, 0);
+    } else if (Number.isFinite(firstMinute)) {
+      el.scrollTop = Math.max(0, y(firstMinute) - HOUR_PX);
+    } else {
+      el.scrollTop = 0;
+    }
+  }, [activeKey, nowMinute, firstMinute]);
 
   const weekday = locale === "pt" ? PT_WEEKDAY : EN_WEEKDAY;
   const maxWeekSleep = Math.max(...journal.week.map((item) => item.sleepMs), 0);
@@ -143,12 +163,14 @@ export function DiaScreen({
   const heading = journalTitle(day, nowDate, locale);
   const trimmedName = store.baby.name.trim();
 
-  function sleepBlockLabel(label: "soneca" | "noite"): string {
-    return label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night");
+  function sleepBlockLabel(block: (typeof journal.sleepBlocks)[number]): string {
+    const entry = store.entries.find((item) => item.id === block.id);
+    if (entry?.kind === "sleep") return sleepEntryTitle(block.open, entry.startedAt, locale);
+    return block.label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night");
   }
 
   function sleepAriaName(block: (typeof journal.sleepBlocks)[number]): string {
-    const label = sleepBlockLabel(block.label);
+    const label = sleepBlockLabel(block);
     const start = new Date(dayStart.getTime() + block.startMinute * 60_000);
     if (block.open) {
       return `${label}, ${formatClock(start)}, ${t(locale, "timer.inProgress")}`;
@@ -209,6 +231,7 @@ export function DiaScreen({
 
   return (
     <div className={`sky-journal${chooserOpen ? " is-open-sheet" : ""}`}>
+      <SkyDiaSwitch locale={locale} view={view} onView={onView} />
       <header className="sky-b-head">
         <div className="sky-b-meta">
           <small>
@@ -271,7 +294,7 @@ export function DiaScreen({
           <b>{journal.totals.diaperCount}</b>
           <span>
             <i className="sky-dot" aria-hidden="true" />
-            {t(locale, "diaper.title")}
+            {t(locale, "summary.diapers")}
           </span>
         </div>
       </section>
@@ -368,7 +391,7 @@ export function DiaScreen({
                 onClick={() => onEdit(block.id)}
               >
                 <b>
-                  {sleepBlockLabel(block.label)}
+                  {sleepBlockLabel(block)}
                   {spanMs > 0 ? ` · ${formatSummaryDuration(spanMs)}` : ""}
                 </b>
                 {block.open ? (
