@@ -47,6 +47,11 @@ Confirmed for the redesign on 15 October 2026, after the first hands-on test:
 - A sleep started this second shows in Início's recent list at once, not at the next minute.
 - For testing on a phone, a production build made with `NEXT_PUBLIC_SHOW_DEV_SAMPLE=1` keeps the sample-day button on Conta; a normal build hides it. This is temporary.
 
+Confirmed for the redesign on 16 October 2026:
+
+- Início's recent list shows today's six latest rows, newest first, where it showed three. It runs down to the dock, and the page scrolls when the list is longer than the screen.
+- The day and dawn skies are calmer. Day is a flatter, lighter blue. Dawn keeps its peach to a thin band at the horizon and shows no stars. Cards and lists take their sky's own tint (blue on day, violet on dawn) instead of near-black slabs, including Dia's day journal. White text stays above 5.8:1 on every card, and dusk and night are unchanged. With the system's more-contrast setting on, lists stay solid ink with a firm edge.
+
 Undecided, and out of this redesign: a second baby, a second parent, accounts, and sync.
 
 ## Brand Commitments
