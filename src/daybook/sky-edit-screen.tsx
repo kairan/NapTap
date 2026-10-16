@@ -15,7 +15,6 @@ import {
   deleteEntry,
   openBreast,
   openSleep,
-  pauseBreast,
   pauseDurationMs,
   resumeCustomTimer,
   resumeSleep,
@@ -419,7 +418,8 @@ function BreastEdit({
       onClose={onClose}
       actions={
         <>
-          {running ? (
+          {/* Stopping the running side ends the feed, so only a paused feed needs Terminar. */}
+          {!running && entry.endedAt === null ? (
             <StopButton
               label={t(locale, "action.end")}
               onClick={() => commit((state) => stopBreast(state, entry.id, nowDate))}
@@ -436,7 +436,7 @@ function BreastEdit({
                   onClick={() =>
                     commit((state) =>
                       side === choice
-                        ? pauseBreast(state, entry.id, nowDate)
+                        ? stopBreast(state, entry.id, nowDate)
                         : continueSide(state, entry.id, choice, nowDate),
                     )
                   }
