@@ -1,6 +1,5 @@
 import {
   createInstant,
-  deleteEntry,
   openBreast,
   openSleep,
   pauseBreast,
@@ -9,7 +8,7 @@ import {
   stopBreast,
   stopSleep,
 } from "./log.ts";
-import type { DaybookEntry, DaybookState, DoseUnit, MedicineEntry } from "./types.ts";
+import type { DaybookState, MedicineEntry } from "./types.ts";
 
 export type QuickAction =
   | { type: "start-sleep" }
@@ -20,35 +19,16 @@ export type QuickAction =
   | { type: "diaper"; condition: "wet" | "dirty" | "both" }
   | { type: "medicine" };
 
-export type QuickUndo =
-  | { kind: "delete"; id: string }
-  | { kind: "replace"; entry: DaybookEntry };
-
 export type QuickLogResult = {
   state: DaybookState;
-  undo: QuickUndo | null;
   openLogger: "medicine" | null;
-  // The dose a medicine tap wrote, so the toast can name it during the undo window.
-  dose: { name: string; amount: number; unit: DoseUnit } | null;
 };
 
-function snapshotEntry<T extends DaybookEntry>(entry: T): T {
-  return structuredClone(entry);
-}
-
-function unchanged(
+function result(
   state: DaybookState,
   openLogger: QuickLogResult["openLogger"] = null,
 ): QuickLogResult {
-  return { state, undo: null, openLogger, dose: null };
-}
-
-function newEntryId(before: DaybookState, after: DaybookState): string | null {
-  const beforeIds = new Set(before.entries.map((entry) => entry.id));
-  for (const entry of after.entries) {
-    if (!beforeIds.has(entry.id)) return entry.id;
-  }
-  return null;
+  return { state, openLogger };
 }
 
 export function latestMedicineAtOrBefore(
@@ -70,20 +50,6 @@ export function latestMedicineAtOrBefore(
   return latest;
 }
 
-export function applyQuickUndo(state: DaybookState, undo: QuickUndo): DaybookState {
-  if (undo.kind === "delete") {
-    if (!state.entries.some((entry) => entry.id === undo.id)) return state;
-    return deleteEntry(state, undo.id);
-  }
-  if (!state.entries.some((entry) => entry.id === undo.entry.id)) return state;
-  return {
-    ...state,
-    entries: state.entries.map((entry) =>
-      entry.id === undo.entry.id ? undo.entry : entry,
-    ),
-  };
-}
-
 export function quickLog(
   state: DaybookState,
   action: QuickAction,
@@ -91,123 +57,61 @@ export function quickLog(
 ): QuickLogResult {
   switch (action.type) {
     case "start-sleep": {
-      if (openSleep(state)) return unchanged(state);
-      const next = startSleep(state, now);
-      const sleep = openSleep(next);
-      if (!sleep) return unchanged(next);
-      return {
-        state: next,
-        undo: { kind: "delete", id: sleep.id },
-        openLogger: null,
-        dose: null,
-      };
+      if (openSleep(state)) return result(state);
+      return result(startSleep(state, now));
     }
     case "stop-sleep": {
       const open = openSleep(state);
-      if (!open) return unchanged(state);
-      const entry = snapshotEntry(open);
-      const next = stopSleep(state, open.id, now);
-      return {
-        state: next,
-        undo: { kind: "replace", entry },
-        openLogger: null,
-        dose: null,
-      };
+      if (!open) return result(state);
+      return result(stopSleep(state, open.id, now));
     }
-    case "start-side": {
-      const open = openBreast(state);
-      if (!open) {
-        const next = startSide(state, action.side, now);
-        const id = newEntryId(state, next);
-        return {
-          state: next,
-          undo: id ? { kind: "delete", id } : null,
-          openLogger: null,
-        dose: null,
-        };
-      }
-      const entry = snapshotEntry(open);
-      const next = startSide(state, action.side, now);
-      if (next === state) return unchanged(state);
-      return {
-        state: next,
-        undo: { kind: "replace", entry },
-        openLogger: null,
-        dose: null,
-      };
-    }
+    case "start-side":
+      return result(startSide(state, action.side, now));
     case "end-feed": {
       const open = openBreast(state);
-      if (!open) return unchanged(state);
-      const entry = snapshotEntry(open);
-      const next = stopBreast(state, open.id, now);
-      return {
-        state: next,
-        undo: { kind: "replace", entry },
-        openLogger: null,
-        dose: null,
-      };
+      if (!open) return result(state);
+      return result(stopBreast(state, open.id, now));
     }
     case "pause-feed": {
       const open = openBreast(state);
-      if (!open) return unchanged(state);
-      const entry = snapshotEntry(open);
-      const next = pauseBreast(state, open.id, now);
-      if (next === state) return unchanged(state);
-      return {
-        state: next,
-        undo: { kind: "replace", entry },
-        openLogger: null,
-        dose: null,
-      };
+      if (!open) return result(state);
+      return result(pauseBreast(state, open.id, now));
     }
     case "diaper": {
-      const next = createInstant(
-        state,
-        {
-          kind: "diaper",
-          condition: action.condition,
-          at: now.toISOString(),
-          note: "",
-        },
-        now,
+      return result(
+        createInstant(
+          state,
+          {
+            kind: "diaper",
+            condition: action.condition,
+            at: now.toISOString(),
+            note: "",
+          },
+          now,
+        ),
       );
-      const id = newEntryId(state, next);
-      if (!id) return unchanged(state);
-      return {
-        state: next,
-        undo: { kind: "delete", id },
-        openLogger: null,
-        dose: null,
-      };
     }
     case "medicine": {
       const prior = latestMedicineAtOrBefore(state, now);
       if (!prior) {
-        return unchanged(state, "medicine");
+        return result(state, "medicine");
       }
-      const next = createInstant(
-        state,
-        {
-          kind: "medicine",
-          name: prior.name,
-          amount: prior.amount,
-          unit: prior.unit,
-          at: now.toISOString(),
-          note: "",
-        },
-        now,
+      return result(
+        createInstant(
+          state,
+          {
+            kind: "medicine",
+            name: prior.name,
+            amount: prior.amount,
+            unit: prior.unit,
+            at: now.toISOString(),
+            note: "",
+          },
+          now,
+        ),
       );
-      const id = newEntryId(state, next);
-      if (!id) return unchanged(state);
-      return {
-        state: next,
-        undo: { kind: "delete", id },
-        openLogger: null,
-        dose: { name: prior.name, amount: prior.amount, unit: prior.unit },
-      };
     }
     default:
-      return unchanged(state);
+      return result(state);
   }
 }

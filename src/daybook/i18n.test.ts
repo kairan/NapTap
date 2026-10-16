@@ -184,11 +184,7 @@ test("day navigation labels match Portuguese and English", () => {
   assert.equal(t("en", "day.seeAll"), "See the whole day");
 });
 
-test("sky undo and quick-form labels match Portuguese and English", () => {
-  assert.equal(t("pt", "notice.logged"), "Registado");
-  assert.equal(t("en", "notice.logged"), "Logged");
-  assert.equal(t("pt", "notice.undo"), "Desfazer");
-  assert.equal(t("en", "notice.undo"), "Undo");
+test("sky quick-form labels match Portuguese and English", () => {
   assert.equal(t("pt", "action.fullForm"), "Mais detalhes");
   assert.equal(t("en", "action.fullForm"), "More details");
   assert.equal(t("pt", "stats.average"), "média");

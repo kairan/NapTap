@@ -1093,19 +1093,6 @@
   width: 100%;
 }
 
-.sky-undo {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: calc(78px + var(--sky-safe));
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px;
-}
-
 .sky-dock-inset {
   padding-bottom: calc(92px + var(--sky-safe));
 }
@@ -1113,10 +1100,6 @@
 /* Week and Statistics: the view switch (Dia, Semana, Estatísticas) rides above the tab bar. */
 .sky-dock-inset.has-switch {
   padding-bottom: calc(146px + var(--sky-safe));
-}
-
-.sky-undo.is-over-switch {
-  bottom: calc(140px + var(--sky-safe));
 }
 
 .sky-journal {

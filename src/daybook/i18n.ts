@@ -28,8 +28,6 @@ export type MessageKey =
   | "notice.legacyHint"
   | "notice.legacyOpen"
   | "notice.legacyDismiss"
-  | "notice.logged"
-  | "notice.undo"
   | "stats.average"
   | "stats.title"
   | "stats.averageSleep"
@@ -210,8 +208,6 @@ const PT: Record<MessageKey, string> = {
     "Este telemóvel ainda tem o registo NapTap antigo. O Daybook guarda um registo separado.",
   "notice.legacyOpen": "Abrir NapTap antigo",
   "notice.legacyDismiss": "Fechar",
-  "notice.logged": "Registado",
-  "notice.undo": "Desfazer",
   "stats.average": "média",
   "stats.title": "Últimos 7 dias",
   "stats.averageSleep": "média de sono por dia",
@@ -393,8 +389,6 @@ const EN: Record<MessageKey, string> = {
     "This phone still has your previous NapTap log. Daybook keeps a separate log.",
   "notice.legacyOpen": "Open legacy NapTap",
   "notice.legacyDismiss": "Dismiss",
-  "notice.logged": "Logged",
-  "notice.undo": "Undo",
   "stats.average": "average",
   "stats.title": "Last 7 days",
   "stats.averageSleep": "average sleep per day",

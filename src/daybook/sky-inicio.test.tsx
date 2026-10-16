@@ -133,7 +133,7 @@ function mainEl(container: ParentNode): HTMLElement {
   return main as HTMLElement;
 }
 
-test("awake after completed sleep shows live state, typical hint, and Sono starts sleep with undo", async () => {
+test("awake after completed sleep shows live state, typical hint, and Sono starts sleep with no toast", async () => {
   const entries = [
     sleepEntry("sleep-morning", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
   ];
@@ -168,7 +168,7 @@ test("awake after completed sleep shows live state, typical hint, and Sono start
     (sono as HTMLElement).click();
   });
   assert.equal(getStore().entries.length, countBefore + 1);
-  assert.ok(container.querySelector('[data-testid="sky-undo"]'));
+  assert.doesNotMatch(container.textContent ?? "", /Desfazer|Registado/);
   assert.match(status.textContent ?? "", /A dormir/);
   await act(async () => {
     root.unmount();
@@ -496,7 +496,7 @@ test("a running sleep row has a stop button that wakes the baby, and a finished 
   const stored = getStore().entries.find((entry) => entry.id === "open");
   assert.ok(stored?.kind === "sleep" && stored.endedAt !== null);
   assert.equal(container.querySelectorAll(".sky-li-stop").length, 0);
-  assert.ok(container.querySelector('[data-testid="sky-undo"]'));
+  assert.doesNotMatch(container.textContent ?? "", /Desfazer|Registado/);
   await act(async () => {
     root.unmount();
   });
