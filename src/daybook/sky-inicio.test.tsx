@@ -445,7 +445,11 @@ test("the recent list shows today's six latest rows, newest first", async () => 
   });
   const { container, root } = await renderSky({ ...emptyState(), entries: naps });
   await openInicio(container);
-  assert.equal(container.querySelectorAll(".sky-li").length, 6);
+  const clocks = [...container.querySelectorAll(".sky-li small")].map((node) =>
+    node.textContent?.trim(),
+  );
+  // The latest six, newest first; the two oldest naps (00:30 and 02:00) are cut.
+  assert.deepEqual(clocks, ["11:00", "09:30", "08:00", "06:30", "05:00", "03:30"]);
   await act(async () => {
     root.unmount();
   });
