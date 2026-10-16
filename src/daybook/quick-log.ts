@@ -3,9 +3,11 @@ import {
   openBreast,
   openSleep,
   pauseBreast,
+  startCustomTimer,
   startSide,
   startSleep,
   stopBreast,
+  stopCustomTimer,
   stopSleep,
 } from "./log.ts";
 import type { DaybookState, MedicineEntry } from "./types.ts";
@@ -16,6 +18,8 @@ export type QuickAction =
   | { type: "start-side"; side: "left" | "right" }
   | { type: "end-feed" }
   | { type: "pause-feed" }
+  | { type: "start-custom"; typeId: string }
+  | { type: "stop-custom"; typeId: string }
   | { type: "diaper"; condition: "wet" | "dirty" | "both" }
   | { type: "medicine" };
 
@@ -76,6 +80,19 @@ export function quickLog(
       const open = openBreast(state);
       if (!open) return result(state);
       return result(pauseBreast(state, open.id, now));
+    }
+    case "start-custom":
+      return result(startCustomTimer(state, action.typeId, now));
+    case "stop-custom": {
+      const open = state.entries.find(
+        (entry) =>
+          entry.kind === "custom" &&
+          entry.mode === "timer" &&
+          entry.typeId === action.typeId &&
+          entry.endedAt === null,
+      );
+      if (!open) return result(state);
+      return result(stopCustomTimer(state, open.id, now));
     }
     case "diaper": {
       return result(

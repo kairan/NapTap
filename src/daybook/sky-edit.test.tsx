@@ -483,7 +483,8 @@ test("a finished mamada resumes on the side picked", async () => {
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "breast" && stored.endedAt === null, true);
   assert.equal(stored.kind === "breast" && stored.runs.at(-1)?.side, "right");
-  assert.ok(button(container, "Terminar"));
+  assert.ok(button(container, "Terminar") === null);
+  assert.ok(button(container, "(D) Parar"));
   await act(async () => {
     root.unmount();
   });
@@ -511,7 +512,7 @@ test("a finished timed custom entry resumes from its edit page", async () => {
   });
 });
 
-test("an open breast session shows Terminar, which ends it", async () => {
+test("Parar on a running side ends the mamada, and only a paused one shows Terminar", async () => {
   const breast: DaybookEntry = {
     id: "b1",
     kind: "breast",
@@ -522,12 +523,29 @@ test("an open breast session shows Terminar, which ends it", async () => {
   };
   const { container, root, getStore } = await openEntry([breast]);
   assert.equal(container.querySelector("h1")?.textContent, "Mamada");
-  await click(button(container, "Terminar"));
+  assert.ok(button(container, "Terminar") === null);
+  await click(button(container, "(E) Parar"));
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "breast" && stored.endedAt !== null, true);
   assert.ok(container.querySelector("#breast-pause"));
   await act(async () => {
     root.unmount();
+  });
+
+  const paused: DaybookEntry = {
+    id: "b2",
+    kind: "breast",
+    startedAt: at(14, 40),
+    endedAt: null,
+    runs: [{ side: "left", startedAt: at(14, 40), endedAt: at(14, 45) }],
+    note: "",
+  };
+  const second = await openEntry([paused]);
+  await click(button(second.container, "Terminar"));
+  const ended = second.getStore().entries[0];
+  assert.equal(ended.kind === "breast" && ended.endedAt !== null, true);
+  await act(async () => {
+    second.root.unmount();
   });
 });
 
@@ -898,7 +916,7 @@ test("a running mamada keeps an unused side at zero and a finished side's second
   });
 });
 
-test("Parar and the side picks of a running mamada dock above Voltar and Guardar", async () => {
+test("the side picks of a running mamada dock above Voltar and Guardar", async () => {
   const feed: DaybookEntry = {
     id: "b1",
     kind: "breast",
@@ -910,7 +928,7 @@ test("Parar and the side picks of a running mamada dock above Voltar and Guardar
   const { container, root } = await openEntry([feed]);
   const dock = container.querySelector(".sky-ed-dock");
   assert.ok(dock);
-  assert.ok(dock.querySelector(".sky-ed-stop"));
+  assert.ok(dock.querySelector(".sky-ed-stop") === null);
   assert.equal(dock.querySelectorAll(".sky-ed-sides [data-side]").length, 2);
   assert.ok(container.querySelector(".sky-ed-body .sky-ed-stop") === null);
   assert.ok(container.querySelector(".sky-ed-body .sky-ed-sides") === null);

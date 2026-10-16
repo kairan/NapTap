@@ -127,6 +127,14 @@ function byNavText(container: ParentNode, text: string): Element | null {
   );
 }
 
+function byText(container: ParentNode, text: string): Element | null {
+  return (
+    [...container.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === text,
+    ) ?? null
+  );
+}
+
 function mainEl(container: ParentNode): HTMLElement {
   const main = container.querySelector("main[data-app=sky]");
   assert.ok(main);
@@ -728,5 +736,287 @@ test("the gauge names its band and says where awake time sits, with no clock tim
   assert.equal(gauge?.querySelector(".sky-gauge-lbl")?.textContent, "typical");
   await act(async () => {
     en.root.unmount();
+  });
+});
+
+test("the card folds away with its chevron, Sono and Mamada lead the orb row, and it is remembered", async () => {
+  window.localStorage.clear();
+  const state: DaybookState = {
+    ...emptyState(),
+    baby: { name: "Isaac", birthDate: "2026-04-28" },
+    entries: [
+      sleepEntry("sleep-morning", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
+    ],
+  };
+  const first = await renderSky(state);
+  await openInicio(first.container);
+  // Open by default: the card holds Sono and Mamada, and the orb row has neither.
+  assert.ok(first.container.querySelector(".sky-nowcard"));
+  assert.ok(first.container.querySelector('[data-testid="sky-orb-sleep"]') === null);
+  const hide = first.container.querySelector('[data-testid="sky-card-hide"]');
+  assert.equal(hide?.getAttribute("aria-label"), "Esconder o cartão");
+  assert.equal(hide?.getAttribute("aria-expanded"), "true");
+
+  await click(hide ?? null);
+  assert.ok(first.container.querySelector(".sky-nowcard") === null);
+  assert.ok(first.container.querySelector('[data-testid="sky-hint"]') === null);
+  const orbs = [...first.container.querySelectorAll(".sky-quick .sky-q")].map((orb) =>
+    orb.querySelector(".sky-q-label")?.textContent,
+  );
+  assert.deepEqual(orbs.slice(0, 5), ["Sono", "Mamada", "Fralda", "Remédio", "Saúde"]);
+
+  // The Sono orb opens a panel, like Fralda; the panel's button does what the card's did.
+  const sleepOrb = () => first.container.querySelector('[data-testid="sky-orb-sleep"]');
+  const sleepPanel = () => first.container.querySelector('[data-testid="sky-sleep-panel"]');
+  assert.equal(sleepOrb()?.getAttribute("aria-expanded"), "false");
+  const before = first.getStore().entries.length;
+  await click(sleepOrb());
+  assert.equal(first.getStore().entries.length, before);
+  assert.ok(sleepPanel());
+  assert.equal(sleepOrb()?.getAttribute("aria-expanded"), "true");
+  assert.equal(sleepOrb()?.getAttribute("aria-controls"), sleepPanel()?.id);
+  await click(byText(first.container, "Dormir agora"));
+  assert.equal(first.getStore().entries.length, before + 1);
+  // A timer's panel stays open and now offers Acordou.
+  assert.ok(sleepPanel());
+  assert.ok(sleepOrb()?.hasAttribute("data-running"));
+  assert.equal(sleepOrb()?.querySelector(".sky-q-label")?.textContent, "Sono");
+  await click(byText(first.container, "Acordou"));
+  const slept = first.getStore().entries.find((entry) => entry.kind === "sleep" && entry.id !== "sleep-morning");
+  assert.ok(slept && slept.kind === "sleep" && slept.endedAt !== null);
+  assert.ok(!sleepOrb()?.hasAttribute("data-running"));
+  assert.ok(sleepPanel());
+  assert.ok(byText(first.container, "Dormir agora"));
+  await act(async () => {
+    first.root.unmount();
+  });
+
+  // A later visit starts folded; the chevron brings the card back and the orbs go.
+  const second = await renderSky(state);
+  await openInicio(second.container);
+  assert.ok(second.container.querySelector(".sky-nowcard") === null);
+  const show = second.container.querySelector('[data-testid="sky-card-show"]');
+  assert.equal(show?.getAttribute("aria-label"), "Mostrar o cartão");
+  await click(show ?? null);
+  assert.ok(second.container.querySelector(".sky-nowcard"));
+  assert.ok(second.container.querySelector('[data-testid="sky-orb-sleep"]') === null);
+  assert.ok(window.localStorage.getItem("naptap.sky.nowCardHidden") === null);
+  await act(async () => {
+    second.root.unmount();
+  });
+});
+
+test("folded, the Mamada orb opens a panel that starts the suggested side and then ends the feed", async () => {
+  window.localStorage.setItem("naptap.sky.nowCardHidden", "1");
+  const { container, root, getStore } = await renderSky({
+    ...emptyState(),
+    baby: { name: "Isaac", birthDate: "2026-04-28" },
+    entries: [
+      {
+        id: "breast-done",
+        kind: "breast",
+        startedAt: new Date(2026, 8, 28, 10, 30, 0).toISOString(),
+        endedAt: new Date(2026, 8, 28, 10, 45, 0).toISOString(),
+        runs: [
+          {
+            side: "left",
+            startedAt: new Date(2026, 8, 28, 10, 30, 0).toISOString(),
+            endedAt: new Date(2026, 8, 28, 10, 45, 0).toISOString(),
+          },
+        ],
+        note: "",
+      },
+    ],
+  });
+  await openInicio(container);
+  const orb = () => container.querySelector('[data-testid="sky-orb-breast"]');
+  const panel = () => container.querySelector('[data-testid="sky-breast-panel"]');
+  assert.equal(orb()?.querySelector(".sky-q-label")?.textContent, "Mamada");
+  await click(orb());
+  assert.equal(getStore().entries.length, 1);
+  assert.ok(panel());
+  assert.equal(orb()?.getAttribute("aria-expanded"), "true");
+  // Both sides are offered; the next one is filled and says so.
+  const sides = [...(panel()?.querySelectorAll(".sky-btn") ?? [])];
+  assert.equal(sides.length, 2);
+  const [left, right] = sides;
+  assert.ok(left && right);
+  assert.match(left.textContent ?? "", /^Esquerdo$/);
+  assert.match(right.textContent ?? "", /Direito.*próximo lado/);
+  assert.ok(right.classList.contains("sky-btn-pri"));
+  assert.ok(!left.classList.contains("sky-btn-pri"));
+  await click(right);
+  assert.equal(getStore().entries.length, 2);
+  // The panel stays open and now holds the feed's controls.
+  assert.ok(panel());
+  assert.ok(orb()?.hasAttribute("data-running"));
+  const open = getStore().entries.find((entry) => entry.id !== "breast-done");
+  assert.ok(open && open.kind === "breast" && open.runs[0]?.side === "right");
+
+  // Feeding: the panel holds what the open card holds.
+  const labels = [...(panel()?.querySelectorAll(".sky-btn") ?? [])].map((button) =>
+    button.textContent?.trim(),
+  );
+  assert.deepEqual(labels, ["Parar D", "E ▶"]);
+  // Parar ends the feed and the panel stays, back on the two sides.
+  await click(byText(container, "Parar D"));
+  const feed = getStore().entries.find((entry) => entry.id === open.id);
+  assert.ok(feed && feed.kind === "breast");
+  assert.ok(feed.endedAt !== null);
+  assert.ok(!orb()?.hasAttribute("data-running"));
+  assert.ok(panel());
+  assert.deepEqual(
+    [...(panel()?.querySelectorAll(".sky-btn") ?? [])].map((button) => button.textContent?.trim()),
+    ["Esquerdopróximo lado", "Direito"],
+  );
+  window.localStorage.clear();
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("folded, a feed left paused offers its side and Terminar, so it can still be ended", async () => {
+  window.localStorage.setItem("naptap.sky.nowCardHidden", "1");
+  const started = new Date(2026, 8, 28, 11, 30, 0).toISOString();
+  const { container, getStore, root } = await renderSky({
+    ...emptyState(),
+    entries: [
+      {
+        id: "feed-paused",
+        kind: "breast",
+        startedAt: started,
+        endedAt: null,
+        runs: [{ side: "left", startedAt: started, endedAt: new Date(2026, 8, 28, 11, 35, 0).toISOString() }],
+        note: "",
+      },
+    ],
+  });
+  await openInicio(container);
+  await click(container.querySelector('[data-testid="sky-orb-breast"]'));
+  const panel = () => container.querySelector('[data-testid="sky-breast-panel"]');
+  assert.deepEqual(
+    [...(panel()?.querySelectorAll(".sky-btn") ?? [])].map((button) => button.textContent?.trim()),
+    ["E ▶", "D ▶", "Terminar"],
+  );
+  await click(byText(container, "Terminar"));
+  const feed = getStore().entries.find((entry) => entry.id === "feed-paused");
+  assert.ok(feed && feed.kind === "breast" && feed.endedAt !== null);
+  assert.ok(panel());
+  window.localStorage.clear();
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("folded, a second tap or Escape closes the Sono and Mamada panels, and only one panel is open", async () => {
+  window.localStorage.setItem("naptap.sky.nowCardHidden", "1");
+  const { container, root, getStore } = await renderSky(emptyState());
+  await openInicio(container);
+  const q = (id: string) => container.querySelector(`[data-testid="${id}"]`);
+  await click(q("sky-orb-sleep"));
+  assert.ok(q("sky-sleep-panel"));
+  await click(q("sky-orb-sleep"));
+  assert.ok(q("sky-sleep-panel") === null);
+  assert.equal(q("sky-orb-sleep")?.getAttribute("aria-expanded"), "false");
+
+  await click(q("sky-orb-diaper"));
+  assert.ok(q("sky-diaper-panel"));
+  await click(q("sky-orb-sleep"));
+  assert.ok(q("sky-diaper-panel") === null);
+  assert.ok(q("sky-sleep-panel"));
+  await click(q("sky-orb-breast"));
+  assert.ok(q("sky-sleep-panel") === null);
+  assert.ok(q("sky-breast-panel"));
+  assert.equal(q("sky-orb-breast")?.getAttribute("aria-controls"), q("sky-breast-panel")?.id);
+  await click(q("sky-orb-diaper"));
+  assert.ok(q("sky-breast-panel") === null);
+  assert.ok(q("sky-diaper-panel"));
+
+  for (const [orb, panel] of [
+    ["sky-orb-sleep", "sky-sleep-panel"],
+    ["sky-orb-breast", "sky-breast-panel"],
+  ]) {
+    await click(q(orb));
+    assert.ok(q(panel));
+    await act(async () => {
+      window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    assert.ok(q(panel) === null);
+  }
+  assert.equal(getStore().entries.length, 0);
+
+  // Unfolding the card takes the Sono and Mamada panels with their orbs.
+  await click(q("sky-orb-sleep"));
+  await click(q("sky-card-show"));
+  assert.ok(q("sky-sleep-panel") === null);
+  await click(q("sky-card-hide"));
+  assert.ok(q("sky-sleep-panel") === null);
+  window.localStorage.clear();
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("folded, Mais detalhes in the Mamada panel, and in the Sono panel during a sleep, opens the full logger", async () => {
+  window.localStorage.setItem("naptap.sky.nowCardHidden", "1");
+  const { container, root } = await renderSky(emptyState());
+  await openInicio(container);
+  const q = (id: string) => container.querySelector(`[data-testid="${id}"]`);
+  await click(q("sky-orb-sleep"));
+  // A new sleep only has Iniciar, so there is no form to open from here.
+  assert.ok(byText(q("sky-sleep-panel") ?? container, "Mais detalhes") === null);
+  await act(async () => {
+    root.unmount();
+  });
+
+  const second = await renderSky(emptyState());
+  await openInicio(second.container);
+  await click(second.container.querySelector('[data-testid="sky-orb-breast"]'));
+  const panel = second.container.querySelector('[data-testid="sky-breast-panel"]');
+  await click(byText(panel ?? second.container, "Mais detalhes"));
+  assert.ok(second.container.querySelector('[data-testid="sky-orb-breast"]') === null);
+  assert.ok(second.container.querySelector('[data-testid="sky-edit"] .sky-ed-ic.sky-k-breast'));
+  await act(async () => {
+    second.root.unmount();
+  });
+
+  // During a feed (and a sleep), Mais detalhes opens the running entry, as its row does.
+  const third = await renderSky({
+    ...emptyState(),
+    entries: [
+      sleepEntry("sleep-open", new Date(2026, 8, 28, 11, 0, 0), null),
+      {
+        id: "feed-open",
+        kind: "breast",
+        startedAt: new Date(2026, 8, 28, 11, 30, 0).toISOString(),
+        endedAt: null,
+        runs: [{ side: "left", startedAt: new Date(2026, 8, 28, 11, 30, 0).toISOString(), endedAt: null }],
+        note: "",
+      },
+    ],
+  });
+  await openInicio(third.container);
+  const tq = (id: string) => third.container.querySelector(`[data-testid="${id}"]`);
+  await click(tq("sky-orb-breast"));
+  await click(byText(tq("sky-breast-panel") ?? third.container, "Mais detalhes"));
+  assert.ok(third.container.querySelector('[data-testid="sky-edit"] [data-action="trash"]'));
+  assert.ok(third.container.querySelector('[data-testid="sky-edit"] .sky-k-breast'));
+  await act(async () => {
+    third.root.unmount();
+  });
+  const fourth = await renderSky({
+    ...emptyState(),
+    entries: [sleepEntry("sleep-open", new Date(2026, 8, 28, 11, 0, 0), null)],
+  });
+  await openInicio(fourth.container);
+  const fq = (id: string) => fourth.container.querySelector(`[data-testid="${id}"]`);
+  await click(fq("sky-orb-sleep"));
+  assert.ok(byText(fq("sky-sleep-panel") ?? fourth.container, "Acordou"));
+  await click(byText(fq("sky-sleep-panel") ?? fourth.container, "Mais detalhes"));
+  assert.ok(fourth.container.querySelector('[data-testid="sky-edit"] [data-action="trash"]'));
+  assert.ok(fourth.container.querySelector('[data-testid="sky-edit"] .sky-k-sleep'));
+  window.localStorage.clear();
+  await act(async () => {
+    fourth.root.unmount();
   });
 });

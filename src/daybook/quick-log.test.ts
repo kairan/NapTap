@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { activeSide, openBreast, openSleep } from "./log.ts";
 import { quickLog } from "./quick-log.ts";
 import { emptyState } from "./storage.ts";
-import type { BreastEntry, DiaperEntry, MedicineEntry, SleepEntry } from "./types.ts";
+import type { BreastEntry, DiaperEntry, EventType, MedicineEntry, SleepEntry } from "./types.ts";
 
 const day = (h: number, m = 0) => new Date(2026, 9, 11, h, m, 0);
 
@@ -122,4 +122,23 @@ test("end-feed closes the session", () => {
   const closed = ended.state.entries[0] as BreastEntry;
   assert.ok(closed.endedAt);
   assert.ok(openBreast(ended.state) === null);
+});
+
+test("start-custom and stop-custom run a timed type's timer, and skip untimed or unknown types", () => {
+  const eventTypes: EventType[] = [
+    { id: "bath", name: "Banho", icon: "bath", timed: true },
+    { id: "bottle", name: "Biberão", icon: "bottle", timed: false },
+  ];
+  const base = { ...emptyState(), eventTypes };
+  const started = quickLog(base, { type: "start-custom", typeId: "bath" }, day(10, 0)).state;
+  assert.equal(started.entries.length, 1);
+  const [entry] = started.entries;
+  assert.ok(entry.kind === "custom" && entry.mode === "timer" && entry.endedAt === null);
+  // A second start does not add another open timer.
+  assert.equal(quickLog(started, { type: "start-custom", typeId: "bath" }, day(10, 1)).state.entries.length, 1);
+  const stopped = quickLog(started, { type: "stop-custom", typeId: "bath" }, day(10, 5)).state;
+  const [ended] = stopped.entries;
+  assert.ok(ended.kind === "custom" && ended.mode === "timer" && ended.endedAt === day(10, 5).toISOString());
+  assert.equal(quickLog(base, { type: "start-custom", typeId: "bottle" }, day(10, 0)).state.entries.length, 0);
+  assert.equal(quickLog(base, { type: "stop-custom", typeId: "bath" }, day(10, 0)).state.entries.length, 0);
 });

@@ -221,11 +221,6 @@ const kinds = [
     open: (c: ParentNode) => click(byText(c, "Biberão")),
     title: /Biberão/,
   },
-  {
-    name: "timer custom",
-    open: (c: ParentNode) => click(byText(c, "Banho")),
-    title: /Banho/,
-  },
 ];
 
 for (const kind of kinds) {
@@ -297,7 +292,7 @@ test("a past sleep needs a start and an end, and an end before the start is refu
   await unmount();
 });
 
-test("a breast session starts on a side, switches side and ends from the Sky page", async () => {
+test("a breast session starts on a side, switches side and ends with Parar on the running side", async () => {
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "breast");
   assert.equal(container.querySelectorAll('[data-side]').length, 2);
@@ -318,14 +313,16 @@ test("a breast session starts on a side, switches side and ends from the Sky pag
       ["right", true],
     ],
   );
-  await click(byText(container, "Terminar"));
+  // Parar on the running side ends the feed, so there is no separate Terminar.
+  assert.ok(byText(container, "Terminar") === null);
+  await click(container.querySelector('[data-side="right"]'));
   entry = getStore().entries[0];
   assert.equal(typeof endedAt(entry), "string");
   assert.equal(getStore().entries.length, 1);
   await unmount();
 });
 
-test("a breast side button pauses the running side", async () => {
+test("a breast side button ends the feed from the running side", async () => {
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "breast");
   await click(container.querySelector('[data-side="right"]'));
@@ -413,18 +410,56 @@ test("an instant custom entry saves under its type with a note", async () => {
   await unmount();
 });
 
-test("a timed custom entry starts from Iniciar and stops from the Sky page", async () => {
+test("a timed custom orb opens a panel that starts and stops it, and stays open", async () => {
   const { container, getStore, unmount } = await renderSky({ eventTypes: [bath] });
-  await click(byText(container, "Banho"));
-  await click(container.querySelector('[data-action="start-custom-timer"]'));
+  const orb = () => byText(container, "Banho");
+  const panel = () => container.querySelector('[data-testid="sky-custom-panel"]');
+  assert.ok(panel() === null);
+  await click(orb());
+  assert.ok(panel());
+  assert.equal(orb()?.getAttribute("aria-expanded"), "true");
+  assert.equal(getStore().entries.length, 0);
+  assert.ok(byText(panel() ?? container, "Mais detalhes") === null);
+  await click(byText(panel() ?? container, "Iniciar"));
   const [started] = getStore().entries;
   assert.equal(started.kind, "custom");
   assert.ok(endedAt(started) === null);
-  assertSkyPage(container);
-  await click(byText(container, "Parar"));
+  assert.ok(panel());
+  assert.ok(orb()?.hasAttribute("data-running"));
+  await click(byText(panel() ?? container, "Parar"));
   const [stopped] = getStore().entries;
   assert.equal(typeof endedAt(stopped), "string");
+  assert.equal(getStore().entries.length, 1);
+  assert.ok(panel());
+  assert.ok(byText(panel() ?? container, "Iniciar"));
+  assert.ok(!orb()?.hasAttribute("data-running"));
+  // A second tap on the orb closes the panel.
+  await click(orb());
+  assert.ok(panel() === null);
+  await unmount();
+});
+
+test("while a timed custom entry runs, Mais detalhes opens its edit page", async () => {
+  const { container, unmount } = await renderSky({ eventTypes: [bath] });
+  await click(byText(container, "Banho"));
+  await click(byText(container.querySelector('[data-testid="sky-custom-panel"]') ?? container, "Iniciar"));
+  await click(byText(container.querySelector('[data-testid="sky-custom-panel"]') ?? container, "Mais detalhes"));
   assertSkyPage(container);
+  assert.match(container.textContent ?? "", /Banho/);
+  assert.ok(container.querySelector('[data-action="trash"]'));
+  await unmount();
+});
+
+test("with two timed types, only the open one's circle points at the panel", async () => {
+  const walk: EventType = { id: "t3", name: "Passeio", icon: "star", timed: true };
+  const { container, unmount } = await renderSky({ eventTypes: [bath, walk] });
+  await click(byText(container, "Banho"));
+  const panel = container.querySelector('[data-testid="sky-custom-panel"]');
+  assert.ok(panel);
+  assert.equal(byText(container, "Banho")?.getAttribute("aria-controls"), panel.id);
+  assert.equal(byText(container, "Banho")?.getAttribute("aria-expanded"), "true");
+  assert.ok(byText(container, "Passeio")?.getAttribute("aria-controls") === null);
+  assert.equal(byText(container, "Passeio")?.getAttribute("aria-expanded"), "false");
   await unmount();
 });
 

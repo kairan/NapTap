@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Moon, Plus, Sun } from "lucide-react";
+import { ChevronDown, ChevronUp, Moon, Plus, Sun } from "lucide-react";
 import { startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
@@ -13,6 +13,7 @@ import { sideLetter, t } from "./i18n.ts";
 import { activeSide, openBreast, openSleep, sideTotals, sleepActiveMs } from "./log.ts";
 import { nowState, type NowState } from "./now-state.ts";
 import { nextBreastSide } from "./next-side.ts";
+import { readNowCardHidden, writeNowCardHidden } from "./now-card-pref.ts";
 import { latestMedicineAtOrBefore, type QuickAction } from "./quick-log.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { SunPath, sunAnchor } from "./sun-path.tsx";
@@ -28,6 +29,9 @@ import { useDaybook } from "./store.tsx";
 import type { ActivityKind, DaybookEntry, Locale } from "./types.ts";
 import { ageLineLong, homeRows, medicineValueLabel } from "./view.ts";
 import { awakeBeforeSleepMs, wakeWindowHint, type WakeWindowHint } from "./wake-window.ts";
+
+// The panels that open under the orb row. Sono and Mamada only while the card is folded.
+type QuickPanel = "sleep" | "breast" | "diaper" | "medicine" | `custom:${string}`;
 
 type InicioScreenProps = {
   onSeeDay: () => void;
@@ -273,34 +277,63 @@ export function InicioScreen({
   // The meta line is left out when it would be empty, so it does not keep its top margin.
   const showSince = state.kind !== "neutral";
   const showLastFeed = state.sinceLastFeedMs !== null && state.kind !== "feeding";
+  const sleepPanelId = useId();
+  const breastPanelId = useId();
+  const customPanelId = useId();
   const diaperPanelId = useId();
   const medicinePanelId = useId();
-  const [diaperOpen, setDiaperOpen] = useState(false);
-  const [medicineOpen, setMedicineOpen] = useState(false);
+  // One panel under the orb row at a time: opening one closes the others.
+  const [openPanel, setOpenPanel] = useState<QuickPanel | null>(null);
+  const sleepOpen = openPanel === "sleep";
+  const breastOpen = openPanel === "breast";
+  const diaperOpen = openPanel === "diaper";
+  const medicineOpen = openPanel === "medicine";
+  // Início is only drawn on the phone, after the log is read, so this can read storage at once.
+  const [cardHidden, setCardHidden] = useState(() =>
+    readNowCardHidden(typeof window === "undefined" ? undefined : window.localStorage),
+  );
   const medicineSubmitting = useRef(false);
   const quickRow = useSideScroll(store.eventTypes.length);
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
 
   useEffect(() => {
-    if (!diaperOpen && !medicineOpen) return;
+    if (openPanel === null) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setDiaperOpen(false);
-        setMedicineOpen(false);
-      }
+      if (event.key === "Escape") setOpenPanel(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [diaperOpen, medicineOpen]);
+  }, [openPanel]);
 
-  function logDiaper(condition: "wet" | "dirty" | "both") {
-    onQuickLog({ type: "diaper", condition });
-    setDiaperOpen(false);
+  function setCard(hidden: boolean) {
+    setCardHidden(hidden);
+    writeNowCardHidden(typeof window === "undefined" ? undefined : window.localStorage, hidden);
+    // The Sono and Mamada orbs leave with the fold, and their panels with them.
+    if (!hidden) setOpenPanel((open) => (open === "sleep" || open === "breast" ? null : open));
   }
 
-  function toggleDiaperPanel() {
-    setMedicineOpen(false);
-    setDiaperOpen((open) => !open);
+  function togglePanel(panel: QuickPanel) {
+    setOpenPanel((open) => (open === panel ? null : panel));
+  }
+
+  // An instant panel's action logs and folds the panel away, as Fralda's buttons do.
+  function logFromPanel(action: QuickAction) {
+    setOpenPanel(null);
+    onQuickLog(action);
+  }
+
+  // A timer's panel stays open: what it offers next (stop, switch side) is right there.
+  function timerFromPanel(action: QuickAction) {
+    onQuickLog(action);
+  }
+
+  function openLoggerFromPanel(target: LoggerTarget) {
+    setOpenPanel(null);
+    onOpenLogger(target);
+  }
+
+  function logDiaper(condition: "wet" | "dirty" | "both") {
+    logFromPanel({ type: "diaper", condition });
   }
 
   function toggleMedicinePanel() {
@@ -308,19 +341,28 @@ export function InicioScreen({
       onQuickLog({ type: "medicine" });
       return;
     }
-    setDiaperOpen(false);
-    setMedicineOpen((open) => {
-      if (!open) medicineSubmitting.current = false;
-      return !open;
-    });
+    if (!medicineOpen) medicineSubmitting.current = false;
+    togglePanel("medicine");
   }
 
   function logMedicineRepeat() {
     if (medicineSubmitting.current) return;
     medicineSubmitting.current = true;
-    setMedicineOpen(false);
-    onQuickLog({ type: "medicine" });
+    logFromPanel({ type: "medicine" });
   }
+
+  const runningSleepId = openSleep(store)?.id ?? null;
+  const customTypeId = openPanel?.startsWith("custom:") ? openPanel.slice("custom:".length) : null;
+  const customType = store.eventTypes.find((type) => type.id === customTypeId && type.timed) ?? null;
+  const runningCustom = (typeId: string) =>
+    store.entries.find(
+      (entry) =>
+        entry.kind === "custom" &&
+        entry.mode === "timer" &&
+        entry.typeId === typeId &&
+        entry.endedAt === null,
+    ) ?? null;
+  const customRunning = customType ? runningCustom(customType.id) : null;
 
   const rowValues = new Map(
     homeRows(store.entries, today, nowDate, locale, store.eventTypes).map((row) => [
@@ -341,7 +383,6 @@ export function InicioScreen({
       // The quick action that ends this row, for a timer that is still running.
       stop: { action: QuickAction; label: string } | null;
     }[] = [];
-    const runningSleepId = openSleep(store)?.id ?? null;
     const runningFeedId = openBreast(store)?.id ?? null;
     for (const block of journal.sleepBlocks) {
       const entry = store.entries.find((item) => item.id === block.id);
@@ -411,6 +452,8 @@ export function InicioScreen({
   const wasAwakeMs =
     state.kind === "sleeping" ? awakeBeforeSleepMs(store.entries, state.since) : null;
   const feedSide = state.kind === "feeding" ? state.side : null;
+  // A sleep still open under a feed counts: the orb then wakes the baby, as the card does.
+  const asleep = state.kind === "sleeping" || (state.kind === "feeding" && Boolean(state.sleepingSince));
   const lastFeedSide =
     openFeed?.runs[openFeed.runs.length - 1]?.side ?? nextSide;
   const resumeSide = feedSide ?? lastFeedSide;
@@ -478,7 +521,31 @@ export function InicioScreen({
           </div>
         </section>
 
+        {cardHidden ? (
+          <div className="sky-nowcard-peek">
+            <button
+              type="button"
+              className="sky-nowcard-toggle is-peek"
+              aria-expanded={false}
+              aria-label={t(locale, "card.show")}
+              data-testid="sky-card-show"
+              onClick={() => setCard(false)}
+            >
+              <ChevronUp aria-hidden="true" size={18} strokeWidth={2.25} />
+            </button>
+          </div>
+        ) : (
         <section className="sky-glass sky-nowcard">
+          <button
+            type="button"
+            className="sky-nowcard-toggle"
+            aria-expanded
+            aria-label={t(locale, "card.hide")}
+            data-testid="sky-card-hide"
+            onClick={() => setCard(true)}
+          >
+            <ChevronDown aria-hidden="true" size={18} strokeWidth={2.25} />
+          </button>
           {hint.kind === "needs-birth-date" ? (
             <button type="button" className="sky-form-link" onClick={onAvatar}>
               {t(locale, "age.setBirthDate")}
@@ -587,9 +654,42 @@ export function InicioScreen({
             </div>
           ) : null}
         </section>
+        )}
 
         <section className="sky-quick-wrap">
           <div className="sky-quick" ref={quickRow}>
+            {cardHidden ? (
+              <>
+                <button
+                  type="button"
+                  className="sky-q sky-k-sleep"
+                  data-testid="sky-orb-sleep"
+                  data-running={asleep ? "" : undefined}
+                  aria-expanded={sleepOpen}
+                  aria-controls={sleepPanelId}
+                  onClick={() => togglePanel("sleep")}
+                >
+                  <span className="sky-q-orb">
+                    <ActivityGlyph kind="sleep" size="row" />
+                  </span>
+                  <span className="sky-q-label">{t(locale, "orb.sleep")}</span>
+                </button>
+                <button
+                  type="button"
+                  className="sky-q sky-k-breast"
+                  data-testid="sky-orb-breast"
+                  data-running={state.kind === "feeding" ? "" : undefined}
+                  aria-expanded={breastOpen}
+                  aria-controls={breastPanelId}
+                  onClick={() => togglePanel("breast")}
+                >
+                  <span className="sky-q-orb">
+                    <ActivityGlyph kind="breast" size="row" />
+                  </span>
+                  <span className="sky-q-label">{t(locale, "orb.breast")}</span>
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
               className="sky-q sky-k-diaper"
@@ -597,7 +697,7 @@ export function InicioScreen({
               aria-expanded={diaperOpen}
               aria-controls={diaperPanelId}
               aria-label={t(locale, "diaper.title")}
-              onClick={toggleDiaperPanel}
+              onClick={() => togglePanel("diaper")}
             >
               <span className="sky-q-orb">
                 <ActivityGlyph kind="diaper" size="row" />
@@ -634,9 +734,16 @@ export function InicioScreen({
               <button
                 key={type.id}
                 type="button"
-                className="sky-q sky-q-form sky-k-custom"
-                aria-haspopup="dialog"
-                onClick={() => onOpenLogger({ kind: "custom", typeId: type.id, editId: null })}
+                className={type.timed ? "sky-q sky-k-custom" : "sky-q sky-q-form sky-k-custom"}
+                data-running={type.timed && runningCustom(type.id) ? "" : undefined}
+                aria-haspopup={type.timed ? undefined : "dialog"}
+                aria-expanded={type.timed ? customType?.id === type.id : undefined}
+                aria-controls={type.timed && customType?.id === type.id ? customPanelId : undefined}
+                onClick={() =>
+                  type.timed
+                    ? togglePanel(`custom:${type.id}`)
+                    : onOpenLogger({ kind: "custom", typeId: type.id, editId: null })
+                }
               >
                 <span className="sky-q-orb">
                   <ActivityGlyph kind="custom" icon={type.icon} size="row" />
@@ -657,6 +764,142 @@ export function InicioScreen({
             </button>
           </div>
 
+          {cardHidden && sleepOpen ? (
+            <div
+              id={sleepPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-sleep-panel"
+            >
+              <button
+                type="button"
+                className="sky-btn sky-btn-pri sky-panel-wide"
+                onClick={() => timerFromPanel({ type: asleep ? "stop-sleep" : "start-sleep" })}
+              >
+                <StateActionIcon labelKey={asleep ? "action.woke" : "orb.sleep"} />
+                {t(locale, asleep ? "action.woke" : "action.sleep")}
+              </button>
+              {asleep ? (
+                <button
+                  type="button"
+                  className="sky-form-link"
+                  onClick={() => openLoggerFromPanel({ kind: "sleep", editId: runningSleepId })}
+                >
+                  {t(locale, "action.fullForm")}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {customType ? (
+            <div
+              id={customPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-custom-panel"
+            >
+              <button
+                type="button"
+                className="sky-btn sky-btn-pri sky-panel-wide"
+                onClick={() =>
+                  timerFromPanel(
+                    customRunning
+                      ? { type: "stop-custom", typeId: customType.id }
+                      : { type: "start-custom", typeId: customType.id },
+                  )
+                }
+              >
+                {t(locale, customRunning ? "timer.stop" : "timer.start")}
+              </button>
+              {customRunning ? (
+                <button
+                  type="button"
+                  className="sky-form-link"
+                  onClick={() =>
+                    openLoggerFromPanel({
+                      kind: "custom",
+                      typeId: customType.id,
+                      editId: customRunning.id,
+                    })
+                  }
+                >
+                  {t(locale, "action.fullForm")}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {cardHidden && breastOpen ? (
+            <div
+              id={breastPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-breast-panel"
+            >
+              {state.kind === "feeding" ? (
+                // Parar ends the feed, so a running side has no separate Terminar. A feed
+                // left paused (from the card or the edit page) keeps Terminar to end it.
+                <div className={feedSide ? "sky-diaper-acts sky-diaper-acts-2" : "sky-diaper-acts"}>
+                  {feedSide ? (
+                    <button
+                      type="button"
+                      className="sky-btn sky-btn-pri"
+                      onClick={() => timerFromPanel({ type: "end-feed" })}
+                    >
+                      {t(locale, "timer.stop")} {sideLetter(feedSide, locale)}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="sky-btn sky-btn-pri"
+                      onClick={() => timerFromPanel({ type: "start-side", side: resumeSide })}
+                    >
+                      {sideLetter(resumeSide, locale)} ▶
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="sky-btn"
+                    onClick={() => timerFromPanel({ type: "start-side", side: otherFeedSide })}
+                  >
+                    {sideLetter(otherFeedSide, locale)} ▶
+                  </button>
+                  {feedSide ? null : (
+                    <button
+                      type="button"
+                      className="sky-btn"
+                      onClick={() => timerFromPanel({ type: "end-feed" })}
+                    >
+                      {t(locale, "action.end")}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="sky-diaper-acts sky-diaper-acts-2">
+                  {(["left", "right"] as const).map((side) => (
+                    <button
+                      key={side}
+                      type="button"
+                      className={side === nextSide ? "sky-btn sky-btn-pri" : "sky-btn"}
+                      data-next={side === nextSide ? "" : undefined}
+                      onClick={() => timerFromPanel({ type: "start-side", side })}
+                    >
+                      <span className="sky-btn-copy">
+                        <span>
+                          {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
+                        </span>
+                        {side === nextSide ? <small>{t(locale, "breast.next")}</small> : null}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() =>
+                  openLoggerFromPanel({ kind: "breast", editId: openFeed?.id ?? null })
+                }
+              >
+                {t(locale, "action.fullForm")}
+              </button>
+            </div>
+          ) : null}
           {diaperOpen ? (
             <div
               id={diaperPanelId}
@@ -678,10 +921,7 @@ export function InicioScreen({
               <button
                 type="button"
                 className="sky-form-link"
-                onClick={() => {
-                  setDiaperOpen(false);
-                  onOpenLogger({ kind: "diaper", editId: null });
-                }}
+                onClick={() => openLoggerFromPanel({ kind: "diaper", editId: null })}
               >
                 {t(locale, "action.fullForm")}
               </button>
@@ -718,10 +958,7 @@ export function InicioScreen({
               <button
                 type="button"
                 className="sky-form-link"
-                onClick={() => {
-                  setMedicineOpen(false);
-                  onOpenLogger({ kind: "medicine", editId: null });
-                }}
+                onClick={() => openLoggerFromPanel({ kind: "medicine", editId: null })}
               >
                 {t(locale, "action.medicineOtherDose")}
               </button>
