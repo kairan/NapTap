@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Play, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Play, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { fromDatetimeLocal } from "../lib/time.ts";
 import { t } from "./i18n.ts";
@@ -125,8 +125,17 @@ export function EditFrame({
 
   return (
     <div className="sky-edit" data-testid="sky-edit">
-      {remove ? (
-        <header className="sky-ed-top">
+      <header className="sky-ed-top">
+        <button
+          type="button"
+          className="sky-ed-icon-btn"
+          aria-label={t(locale, "edit.back")}
+          data-action="back"
+          onClick={requestClose}
+        >
+          <ArrowLeft aria-hidden="true" size={20} />
+        </button>
+        {remove ? (
           <button
             type="button"
             className="sky-ed-icon-btn"
@@ -136,8 +145,8 @@ export function EditFrame({
           >
             <Trash2 aria-hidden="true" size={20} />
           </button>
-        </header>
-      ) : null}
+        ) : null}
+      </header>
 
       <form className="sky-ed-form" onSubmit={submit}>
         <div className={`sky-ed-body${children || after ? "" : " is-bare"}`}>
@@ -151,34 +160,26 @@ export function EditFrame({
           {after}
         </div>
 
-        <div className="sky-ed-dock">
-          {problem ? (
-            <p role="alert" className="sky-ed-problem">
-              {problem}
-            </p>
-          ) : null}
-          {actions}
-          <div className="sky-ed-foot">
-            <button
-              type="button"
-              className="sky-btn sky-ed-back"
-              aria-label={t(locale, "edit.back")}
-              onClick={requestClose}
-            >
-              <ArrowLeft aria-hidden="true" />
-              {t(locale, "edit.back")}
-            </button>
+        {problem || actions || save ? (
+          <div className="sky-ed-dock">
+            {problem ? (
+              <p role="alert" className="sky-ed-problem">
+                {problem}
+              </p>
+            ) : null}
+            {actions}
             {save ? (
               <button
                 type="submit"
                 className={`sky-btn${quietSave ? "" : " sky-btn-pri"} sky-ed-save`}
                 disabled={saveDisabled}
               >
+                <Check aria-hidden="true" size={18} strokeWidth={2.25} />
                 {t(locale, "timer.save")}
               </button>
             ) : null}
           </div>
-        </div>
+        ) : null}
       </form>
 
       {confirmDiscard ? (

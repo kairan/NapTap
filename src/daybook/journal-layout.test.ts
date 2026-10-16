@@ -477,3 +477,24 @@ test("a sleep's pause is left out of the day's sleep total but not off the bar",
   assert.equal(journal.sleepBlocks[0]?.startMinute, 600);
   assert.equal(journal.sleepBlocks[0]?.endMinute, 720);
 });
+
+test("a timed custom entry started this very second is already a running row, and a stopped empty one is not", () => {
+  const now = d(2026, 8, 28, 22, 5, 0);
+  const running: DaybookEntry = {
+    id: "bath-open",
+    kind: "custom",
+    mode: "timer",
+    typeId: "bath",
+    startedAt: now.toISOString(),
+    endedAt: null,
+    note: "",
+  };
+  const stoppedAtOnce: DaybookEntry = {
+    ...running,
+    id: "bath-empty",
+    endedAt: now.toISOString(),
+  };
+  const rows = dayJournal([running, stoppedAtOnce], d(2026, 8, 28), now).eventRows;
+  assert.equal(rows.find((row) => row.id === "bath-open")?.open, true);
+  assert.equal(rows.find((row) => row.id === "bath-empty"), undefined);
+});

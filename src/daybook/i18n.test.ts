@@ -229,9 +229,7 @@ test("journal labels match Portuguese and English", () => {
   assert.equal(t("en", "journal.feedMany"), "{n} feeds");
 });
 
-test("sky sleep past and medicine-again labels match Portuguese and English", () => {
-  assert.equal(t("pt", "sleep.past"), "Já passou");
-  assert.equal(t("en", "sleep.past"), "Already happened");
+test("sky medicine-again labels match Portuguese and English", () => {
   assert.equal(t("pt", "action.medicineAgain"), "Registar de novo · {name}, {dose}");
   assert.equal(t("en", "action.medicineAgain"), "Log again · {name}, {dose}");
   assert.equal(t("pt", "orb.sleep"), "Sono");

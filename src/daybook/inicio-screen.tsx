@@ -192,6 +192,9 @@ function recentValueLabel(
     }
     return "";
   }
+  if (entry.kind === "custom" && entry.mode === "timer" && entry.endedAt === null) {
+    return formatDuration(Math.max(0, now.getTime() - Date.parse(entry.startedAt)), locale);
+  }
   if (entry.kind === "breast") {
     // The title already names the side; the mock shows only the time.
     const totals = sideTotals(entry, now);
@@ -440,7 +443,12 @@ export function InicioScreen({
         stop:
           row.id === runningFeedId
             ? { action: { type: "end-feed" }, label: t(locale, "action.end") }
-            : null,
+            : entry?.kind === "custom" && entry.mode === "timer" && entry.endedAt === null
+              ? {
+                  action: { type: "stop-custom", typeId: entry.typeId },
+                  label: t(locale, "timer.stop"),
+                }
+              : null,
       });
     }
     items.sort((a, b) => b.minute - a.minute);

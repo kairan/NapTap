@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fromDatetimeLocal, toDatetimeLocal } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { t } from "./i18n.ts";
 import { nextBreastSide } from "./next-side.ts";
 import {
-  createCompletedSleep,
   openBreast,
   openSleep,
   startCustomTimer,
@@ -18,7 +16,7 @@ import {
   InstantForm,
   SkyEditScreen,
 } from "./sky-edit-screen";
-import { Card, EditFrame, StampRow } from "./sky-form.tsx";
+import { EditFrame } from "./sky-form.tsx";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { useDaybook } from "./store.tsx";
 import type { CustomEntry, EventType, Side } from "./types.ts";
@@ -106,65 +104,18 @@ function SleepNew({ onClose }: { onClose: () => void }) {
   const { store, now, commit } = useDaybook();
   const locale = store.locale;
   const startedId = useStartedId(openSleep(store)?.id);
-  const [showPast, setShowPast] = useState(false);
-  const [initialStart] = useState(() => toDatetimeLocal(new Date(now)));
-  const [pastStart, setPastStart] = useState(initialStart);
-  const [pastEnd, setPastEnd] = useState("");
-  const [pastError, setPastError] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
 
   if (startedId) return <SkyEditScreen entryId={startedId} onClose={onClose} />;
-
-  function savePast(): boolean {
-    const startedAt = fromDatetimeLocal(pastStart)?.toISOString();
-    const endedAt = fromDatetimeLocal(pastEnd)?.toISOString();
-    if (!startedAt || !endedAt) {
-      setPastError(true);
-      setSaveFailed(false);
-      return false;
-    }
-    // Same state means the times were rejected. A write that does not land is a failed save.
-    let rejected = false;
-    const saved = commit((state) => {
-      const next = createCompletedSleep(state, startedAt, endedAt, new Date(now));
-      if (next === state) rejected = true;
-      return next;
-    });
-    if (rejected) {
-      setPastError(true);
-      setSaveFailed(false);
-      return false;
-    }
-    if (!saved) {
-      setSaveFailed(true);
-      setPastError(false);
-      return false;
-    }
-    return true;
-  }
-
-  function pick(set: (value: string) => void, value: string) {
-    set(value);
-    setPastError(false);
-    setSaveFailed(false);
-  }
-
-  const problem = saveFailed
-    ? t(locale, "notice.saveFailedRetry")
-    : pastError
-      ? t(locale, "sleep.pastInvalid")
-      : null;
 
   return (
     <EditFrame
       tone="sky-k-sleep"
       glyph={<ActivityGlyph kind="sleep" size="row" />}
       title={t(locale, "orb.sleep")}
-      dirty={showPast && (pastStart !== initialStart || pastEnd !== "")}
-      problem={problem}
+      dirty={false}
+      problem={null}
       locale={locale}
-      save={showPast ? savePast : null}
-      quietSave
+      save={null}
       remove={null}
       onClose={onClose}
       actions={
@@ -174,30 +125,7 @@ function SleepNew({ onClose }: { onClose: () => void }) {
           onClick={() => commit((state) => startSleep(state, new Date(now)))}
         />
       }
-    >
-      {showPast ? (
-        <Card>
-          <StampRow
-            id="past-sleep-start"
-            label={t(locale, "card.started")}
-            value={pastStart}
-            locale={locale}
-            onChange={(value) => pick(setPastStart, value)}
-          />
-          <StampRow
-            id="past-sleep-end"
-            label={t(locale, "card.ended")}
-            value={pastEnd}
-            locale={locale}
-            onChange={(value) => pick(setPastEnd, value)}
-          />
-        </Card>
-      ) : (
-        <button type="button" className="sky-btn" onClick={() => setShowPast(true)}>
-          {t(locale, "sleep.past")}
-        </button>
-      )}
-    </EditFrame>
+    />
   );
 }
 

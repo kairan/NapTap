@@ -2058,7 +2058,7 @@
 .sky-ed-top {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   padding: 8px 16px 0;
 }
 
@@ -2078,7 +2078,7 @@
 }
 
 /* The form is a column of two parts: the body scrolls, the dock never does. The dock sits in
-   the bottom third, where one thumb reaches Voltar, Guardar and the page's main actions. */
+   the bottom third, where one thumb reaches Guardar and the page's main actions. */
 .sky-ed-form {
   display: flex;
   min-height: 0;
@@ -2094,11 +2094,6 @@
   overflow-y: auto;
   padding: 0 16px 20px;
   scrollbar-width: none;
-}
-
-/* No header above (nothing to remove): give the hero the room the header would have. */
-.sky-edit > .sky-ed-form:first-child .sky-ed-body {
-  padding-top: 20px;
 }
 
 /* A page that is only its main actions, such as Mamada: the hero sits in the middle of the
@@ -2118,21 +2113,6 @@
 
 .sky.sky-night .sky-ed-dock {
   border-top-color: rgba(255, 255, 255, 0.08);
-}
-
-.sky-ed-foot {
-  display: flex;
-  gap: 10px;
-}
-
-/* Voltar: the quiet half of the foot. Alone, it takes the whole row. */
-.sky-ed-back {
-  flex: 1 0 auto;
-  padding: 0 18px;
-}
-
-.sky-ed-back:only-child {
-  flex: 1;
 }
 
 .sky-ed-body::-webkit-scrollbar {
@@ -2594,6 +2574,11 @@
 .sky-ed-save {
   flex: 1;
   min-width: 0;
+}
+
+/* Alone in the dock's column, Guardar keeps its own height instead of sharing the row. */
+.sky-ed-dock .sky-ed-save {
+  flex: none;
 }
 
 .sky-ed-confirm-acts {
