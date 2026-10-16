@@ -270,6 +270,9 @@ export function InicioScreen({
   const initial = babyInitial(store.baby.name);
   const primary = primaryQuickAction(state);
   const hintCopy = hintText(hint, store.baby.birthDate, nowDate, locale);
+  // The meta line is left out when it would be empty, so it does not keep its top margin.
+  const showSince = state.kind !== "neutral";
+  const showLastFeed = state.sinceLastFeedMs !== null && state.kind !== "feeding";
   const diaperPanelId = useId();
   const medicinePanelId = useId();
   const [diaperOpen, setDiaperOpen] = useState(false);
@@ -455,21 +458,23 @@ export function InicioScreen({
                 minutes below it change without a word. */}
             <small role="status">{stateKicker(state, locale)}</small>
             {state.kind !== "neutral" ? <LiveDuration ms={state.elapsedMs} /> : null}
-            <p className="sky-center-meta">
-              {state.kind !== "neutral" ? (
-                <span>
-                  {t(locale, "state.since")} {formatClock(new Date(state.since))}
-                </span>
-              ) : null}
-              {state.sinceLastFeedMs !== null && state.kind !== "feeding" ? (
-                <span>
-                  {t(locale, "state.lastFeed").replace(
-                    "{time}",
-                    formatLiveDuration(state.sinceLastFeedMs),
-                  )}
-                </span>
-              ) : null}
-            </p>
+            {showSince || showLastFeed ? (
+              <p className="sky-center-meta">
+                {showSince ? (
+                  <span>
+                    {t(locale, "state.since")} {formatClock(new Date(state.since))}
+                  </span>
+                ) : null}
+                {showLastFeed ? (
+                  <span>
+                    {t(locale, "state.lastFeed").replace(
+                      "{time}",
+                      formatLiveDuration(state.sinceLastFeedMs ?? 0),
+                    )}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
           </div>
         </section>
 
