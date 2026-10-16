@@ -139,7 +139,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test("wet diaper quick log shows undo and undo removes entry", async () => {
+test("wet diaper quick log adds one wet entry and shows no toast or undo", async () => {
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
   await openDiaperPanel(container);
@@ -152,47 +152,8 @@ test("wet diaper quick log shows undo and undo removes entry", async () => {
   });
   assert.equal(diaperCount(getStore()), 1);
   assert.equal(getStore().entries.find((e) => e.kind === "diaper")?.condition, "wet");
-  const undoBar = container.querySelector('[data-testid="sky-undo"]');
-  assert.ok(undoBar);
-  assert.match(undoBar.textContent ?? "", /Desfazer/);
-  const undoBtn = [...undoBar.querySelectorAll("button")].find((b) =>
-    (b.textContent ?? "").includes("Desfazer"),
-  );
-  assert.ok(undoBtn);
-  await act(async () => {
-    (undoBtn as HTMLElement).click();
-  });
-  assert.equal(diaperCount(getStore()), 0);
-  await act(async () => {
-    root.unmount();
-  });
-});
-
-test("undo status stays until dismissed by another quick log or tab change", async () => {
-  vi.useFakeTimers();
-  const { container, root } = await renderSky(emptyState());
-  await openInicio(container);
-  await openDiaperPanel(container);
-  const wet = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Molhada",
-  );
-  assert.ok(wet);
-  await act(async () => {
-    (wet as HTMLElement).click();
-  });
-  assert.ok(container.querySelector('[data-testid="sky-undo"]'));
-  await act(async () => {
-    vi.advanceTimersByTime(5000);
-  });
-  assert.ok(container.querySelector('[data-testid="sky-undo"]'));
-  const diaTab = [...container.querySelectorAll("nav button")].find(
-    (button) => button.textContent?.trim() === "Dia",
-  );
-  assert.ok(diaTab);
-  await act(async () => {
-    (diaTab as HTMLElement).click();
-  });
   assert.ok(container.querySelector('[data-testid="sky-undo"]') === null);
+  assert.doesNotMatch(container.textContent ?? "", /Desfazer|Registado/);
   await act(async () => {
     root.unmount();
   });
@@ -299,7 +260,7 @@ test("medicine orb with prior opens confirm panel and does not write", async () 
   });
 });
 
-test("medicine Registar logs repeat dose; undo removes only the new one", async () => {
+test("medicine Registar logs the repeat dose without a toast", async () => {
   const prior: MedicineEntry = {
     id: "med-1",
     kind: "medicine",
@@ -334,17 +295,7 @@ test("medicine Registar logs repeat dose; undo removes only the new one", async 
   assert.equal(newest.amount, 5);
   assert.equal(newest.unit, "drops");
   assert.ok(container.querySelector('[data-testid="sky-medicine-panel"]') === null);
-  assert.match(
-    container.querySelector('[data-testid="sky-undo"]')?.textContent ?? "",
-    /Vit 5 gotas/,
-  );
-  const undoBtn = container.querySelector('[data-testid="sky-undo"] button');
-  assert.ok(undoBtn);
-  await act(async () => {
-    (undoBtn as HTMLElement).click();
-  });
-  assert.equal(getStore().entries.filter((e) => e.kind === "medicine").length, 1);
-  assert.ok(getStore().entries.some((e) => e.id === prior.id));
+  assert.doesNotMatch(container.textContent ?? "", /Desfazer|Registado/);
   await act(async () => {
     root.unmount();
   });
@@ -492,57 +443,3 @@ test("statistics week chart shows sleep span, average, and today column", async 
   });
 });
 
-test("Desfazer stays up when the undo write fails", async () => {
-  let writes = 0;
-  const { container, root } = await renderSky(emptyState(), {
-    commit(recipe) {
-      writes += 1;
-      if (writes > 1) return false;
-      recipe(emptyState());
-      return true;
-    },
-  });
-  await openInicio(container);
-  await openDiaperPanel(container);
-  const wet = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Molhada",
-  );
-  assert.ok(wet);
-  await act(async () => {
-    (wet as HTMLElement).click();
-  });
-  const undoBtn = container.querySelector('[data-testid="sky-undo"] button');
-  assert.ok(undoBtn);
-  await act(async () => {
-    (undoBtn as HTMLElement).click();
-  });
-  assert.ok(container.querySelector('[data-testid="sky-undo"]'));
-  await act(async () => {
-    root.unmount();
-  });
-});
-
-test("opening an entry drops the pending Desfazer so it cannot overwrite the edit", async () => {
-  vi.useFakeTimers();
-  const { container, root } = await renderSky(emptyState());
-  await openInicio(container);
-  await openDiaperPanel(container);
-  const wet = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Molhada",
-  );
-  assert.ok(wet);
-  await act(async () => {
-    (wet as HTMLElement).click();
-  });
-  assert.ok(container.querySelector('[data-testid="sky-undo"]'));
-  const row = container.querySelector(".sky-li-open");
-  assert.ok(row);
-  await act(async () => {
-    (row as HTMLElement).click();
-  });
-  // Back on Início after the form closes, there is nothing left to undo.
-  assert.ok(container.querySelector('[data-testid="sky-undo"]') === null);
-  await act(async () => {
-    root.unmount();
-  });
-});

@@ -121,7 +121,7 @@ function nextIntervalTimes(
 }
 
 // When a hand-edited log holds more than one open entry, the latest start is the one
-// the now card shows, so it is also the one stop, undo and quick-log act on.
+// the now card shows, so it is also the one stop and quick-log act on.
 function latestOpen<T extends SleepEntry | BreastEntry>(
   entries: readonly DaybookEntry[],
   kind: T["kind"],
