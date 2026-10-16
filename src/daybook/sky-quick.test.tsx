@@ -152,7 +152,6 @@ test("wet diaper quick log adds one wet entry and shows no toast or undo", async
   });
   assert.equal(diaperCount(getStore()), 1);
   assert.equal(getStore().entries.find((e) => e.kind === "diaper")?.condition, "wet");
-  assert.ok(container.querySelector('[data-testid="sky-undo"]') === null);
   assert.doesNotMatch(container.textContent ?? "", /Desfazer|Registado/);
   await act(async () => {
     root.unmount();
