@@ -235,7 +235,8 @@ function customTimerRow(
   if (rawEnd <= dayStartMs || rawStart >= dayEnd) return null;
   const startMs = Math.max(rawStart, dayStartMs);
   const endMs = Math.min(rawEnd, dayEnd);
-  if (endMs <= startMs) return null;
+  // A timer started this very second has no length yet but is already a row, as a sleep is.
+  if (endMs < startMs || (endMs === startMs && entry.endedAt !== null)) return null;
   const open =
     entry.endedAt === null && now.getTime() >= dayStartMs && now.getTime() < dayEnd;
   return {

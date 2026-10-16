@@ -48,7 +48,6 @@ export type MessageKey =
   | "sleep.title"
   | "sleep.start"
   | "sleep.end"
-  | "sleep.past"
   | "sleep.pastInvalid"
   | "breast.title"
   | "breast.idleLeft"
@@ -230,7 +229,6 @@ const PT: Record<MessageKey, string> = {
   "sleep.title": "A dormir",
   "sleep.start": "Início",
   "sleep.end": "Fim",
-  "sleep.past": "Já passou",
   "sleep.pastInvalid":
     "Indica um início e um fim no passado. O fim não pode ser antes do início.",
   "breast.title": "Amamentação",
@@ -413,7 +411,6 @@ const EN: Record<MessageKey, string> = {
   "sleep.title": "Sleep",
   "sleep.start": "Start",
   "sleep.end": "End",
-  "sleep.past": "Already happened",
   "sleep.pastInvalid":
     "Enter a start and an end in the past. The end cannot be before the start.",
   "breast.title": "Breastfeeding",

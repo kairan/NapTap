@@ -366,7 +366,7 @@ test("Guardar docks at the bottom while the types already defined scroll above i
   const dock = container.querySelector(".sky-ed-dock");
   assert.ok(dock);
   assert.ok(dock.querySelector("button.sky-ed-save"));
-  assert.ok(dock.querySelector('button[aria-label="Voltar"]'));
+  assert.ok(container.querySelector('.sky-ed-top button[aria-label="Voltar"]'));
   assert.ok(container.querySelector(".sky-ed-body .sky-et-list"));
   assert.ok(dock.querySelector(".sky-et-remove") === null);
   await unmount();

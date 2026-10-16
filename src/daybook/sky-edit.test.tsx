@@ -155,15 +155,6 @@ async function pickOnWheel(container: ParentNode, wheelId: string, value: number
   });
 }
 
-async function setStamp(container: ParentNode, id: string, local: string) {
-  const [day, time] = local.split("T");
-  await type(container.querySelector(`#${id}`), day);
-  const [hour, minute] = time.split(":");
-  await openDrum(container, `${id}-time`);
-  await pickOnWheel(container, `${id}-hour`, Number(hour));
-  await pickOnWheel(container, `${id}-minute`, Number(minute));
-}
-
 function wheelValue(container: ParentNode, wheelId: string): string {
   return (container.querySelector(`#${wheelId}`) as HTMLElement).getAttribute("aria-valuenow") ?? "";
 }
@@ -731,38 +722,6 @@ test("after a completed left feed, BreastCreate highlights Direito as primary", 
   });
 });
 
-test("an impossible past sleep stays on the form with the past-time explanation", async () => {
-  const container = document.createElement("div");
-  document.body.appendChild(container);
-  const root = createRoot(container);
-  let getStore: () => DaybookState = () => emptyState();
-  await act(async () => {
-    root.render(
-      <ReactiveSky
-        initial={emptyState()}
-        onStore={(read) => {
-          getStore = read;
-        }}
-      />,
-    );
-  });
-  await openForm(container, "sleep");
-  await click(button(container, "Já passou"));
-  await setStamp(container, "past-sleep-end", "2026-09-28T14:00");
-  await click(button(container, "Guardar"));
-  const alert = container.querySelector('[role="alert"]')?.textContent ?? "";
-  assert.match(alert, /O fim não pode ser antes do início/);
-  assert.doesNotMatch(alert, /Tenta outra vez/);
-  assert.equal((container.querySelector("#past-sleep-end") as HTMLInputElement).value, "2026-09-28");
-  assert.equal(wheelValue(container, "past-sleep-end-hour"), "14");
-  assert.equal(wheelValue(container, "past-sleep-end-minute"), "0");
-  assert.equal(getStore().entries.length, 0);
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  await act(async () => {
-    root.unmount();
-  });
-});
-
 test("a failed sleep save keeps the note and shows retry copy", async () => {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -838,20 +797,20 @@ test("the edit page is labelled in English when the log is English", async () =>
   });
 });
 
-test("Voltar and Guardar share the bottom dock, and Remover stays alone in the header", async () => {
+test("Voltar leads the header with Remover, and Guardar has the bottom dock to itself", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
   const dock = container.querySelector(".sky-ed-dock");
   const header = container.querySelector(".sky-ed-top");
   assert.ok(dock);
   assert.ok(header);
-  assert.ok(dock.querySelector('button[aria-label="Voltar"]'));
+  assert.ok(dock.querySelector('button[aria-label="Voltar"]') === null);
   assert.equal(button(dock, "Guardar")?.getAttribute("type"), "submit");
   // The dock follows the scrolling body, so it never scrolls away with the form.
   assert.equal(dock.previousElementSibling?.className, "sky-ed-body");
-  // The trash is the only thing in the header, and it is not beside Guardar.
+  // Voltar starts the header and the trash ends it; neither is beside Guardar.
   assert.deepEqual(
     [...header.querySelectorAll("button")].map((item) => item.getAttribute("data-action")),
-    ["trash"],
+    ["back", "trash"],
   );
   assert.ok(dock.querySelector('[data-action="trash"]') === null);
   assert.equal(container.querySelectorAll('button[aria-label="Voltar"]').length, 1);
@@ -860,7 +819,7 @@ test("Voltar and Guardar share the bottom dock, and Remover stays alone in the h
   });
 });
 
-test("a form with nothing to remove has no header, only the dock", async () => {
+test("a form with nothing to remove has Voltar alone in the header", async () => {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root: Root = createRoot(container);
@@ -869,8 +828,11 @@ test("a form with nothing to remove has no header, only the dock", async () => {
   });
   await openForm(container, "sleep");
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.ok(container.querySelector(".sky-ed-top") === null);
-  assert.ok(container.querySelector('.sky-ed-dock button[aria-label="Voltar"]'));
+  assert.deepEqual(
+    [...container.querySelectorAll(".sky-ed-top button")].map((item) => item.getAttribute("data-action")),
+    ["back"],
+  );
+  assert.ok(container.querySelector('.sky-ed-dock button[aria-label="Voltar"]') === null);
   await act(async () => {
     root.unmount();
   });

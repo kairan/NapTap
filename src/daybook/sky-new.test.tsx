@@ -265,33 +265,6 @@ test("a sleep starts from Iniciar and stays on the Sky page, in lavender, after 
   await unmount();
 });
 
-test("a past sleep needs a start and an end, and an end before the start is refused", async () => {
-  const { container, getStore, unmount } = await renderSky();
-  await openForm(container, "sleep");
-  // The past times stay out of the way until "Já passou" asks for them.
-  assert.ok(container.querySelector("#past-sleep-start") === null);
-  assert.ok(byText(container, "Guardar") === null);
-  await click(byText(container, t("pt", "sleep.past")));
-  await setStamp(container, "past-sleep-start", "2026-09-28T13:00");
-  await click(byText(container, "Guardar"));
-  assert.equal(getStore().entries.length, 0);
-  assert.ok(container.querySelector('[role="alert"]'));
-  await setStamp(container, "past-sleep-end", "2026-09-28T12:00");
-  assert.ok(container.querySelector('[role="alert"]') === null);
-  await click(byText(container, "Guardar"));
-  assert.equal(getStore().entries.length, 0);
-  assert.ok(container.querySelector('[role="alert"]'));
-  await setStamp(container, "past-sleep-end", "2026-09-28T14:00");
-  await click(byText(container, "Guardar"));
-  const [saved] = getStore().entries;
-  assert.equal(saved.kind, "sleep");
-  assert.equal(saved.kind === "sleep" ? saved.startedAt : "", new Date(2026, 8, 28, 13).toISOString());
-  assert.equal(saved.kind === "sleep" ? saved.endedAt : "", new Date(2026, 8, 28, 14).toISOString());
-  await waitForClose();
-  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
-  await unmount();
-});
-
 test("a breast session starts on a side, switches side and ends with Parar on the running side", async () => {
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "breast");
@@ -426,10 +399,16 @@ test("a timed custom orb opens a panel that starts and stops it, and stays open"
   assert.ok(endedAt(started) === null);
   assert.ok(panel());
   assert.ok(orb()?.hasAttribute("data-running"));
-  await click(byText(panel() ?? container, "Parar"));
+  // The list shows the running timer at once, with its seconds and a round stop button.
+  const row = container.querySelector(".sky-list .sky-li.sky-k-custom");
+  assert.ok(row);
+  assert.match(row.textContent ?? "", /Banho/);
+  assert.match(row.querySelector(".sky-li-val")?.textContent ?? "", /\d s$/);
+  await click(row.querySelector('[data-action="stop-timer"]'));
   const [stopped] = getStore().entries;
   assert.equal(typeof endedAt(stopped), "string");
   assert.equal(getStore().entries.length, 1);
+  assert.ok(container.querySelector('.sky-list .sky-li.sky-k-custom [data-action="stop-timer"]') === null);
   assert.ok(panel());
   assert.ok(byText(panel() ?? container, "Iniciar"));
   assert.ok(!orb()?.hasAttribute("data-running"));
@@ -524,21 +503,19 @@ test("the new page is labelled in English when the log is English", async () => 
   assertSkyPage(container);
   assert.match(container.textContent ?? "", /Sleep/);
   assert.ok(byText(container, "Start"));
-  await click(byText(container, t("en", "sleep.past")));
-  assert.ok(byText(container, "Save"));
   assert.ok(container.querySelector(`button[aria-label="${t("en", "edit.back")}"]`));
   await unmount();
 });
 
-test("the side picks and Iniciar dock above Voltar, in the bottom of the page", async () => {
+test("the side picks and Iniciar dock at the bottom, with Voltar in the header", async () => {
   const { container, unmount } = await renderSky({ eventTypes: [bath] });
   await openForm(container, "breast");
   const dock = container.querySelector(".sky-ed-dock");
   assert.ok(dock);
   assert.equal(dock.querySelectorAll(".sky-ed-sides [data-side]").length, 2);
-  assert.ok(dock.querySelector('button[aria-label="Voltar"]'));
+  assert.ok(dock.querySelector('button[aria-label="Voltar"]') === null);
+  assert.ok(container.querySelector('.sky-ed-top button[aria-label="Voltar"]'));
   assert.ok(container.querySelector(".sky-ed-body .sky-ed-sides") === null);
-  assert.ok(container.querySelector(".sky-ed-top") === null);
   await click(byLabel(container, "Voltar"));
   await waitForClose();
 
