@@ -34,8 +34,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // The app speaks pt-PT and English itself, so the browser must not offer to translate it:
+    // a translated page has its text and the <html> attributes rewritten before React hydrates.
     <html
       lang="en"
+      translate="no"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="flex min-h-dvh flex-col" suppressHydrationWarning>

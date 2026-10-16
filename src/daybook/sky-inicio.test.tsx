@@ -227,6 +227,15 @@ test("breast quick action shows próximo and next side name", async () => {
   });
 });
 
+test("a brand-new log has no empty meta line under the number", async () => {
+  const { container, root } = await renderSky(emptyState());
+  await openInicio(container);
+  assert.ok(container.querySelector(".sky-center-meta") === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("missing birth date shows set-birth control that opens baby dialog", async () => {
   const entries = [
     sleepEntry("sleep-morning", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
