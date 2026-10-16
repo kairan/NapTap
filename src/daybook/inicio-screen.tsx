@@ -262,8 +262,8 @@ export function InicioScreen({
   const nowDate = new Date(now);
   const today = startOfDay(nowDate);
   // The journal only changes when the log or the minute does, not on every one-second tick.
-  // It is read at the moment of the change, not the minute's start: a sleep begun seconds
-  // ago has no length yet at the minute's start and would stay out of the list until the next.
+  // It is read at the moment of the change, not the minute's start, so a sleep or timer begun
+  // seconds ago is already in the list instead of waiting for the next minute.
   const minute = Math.floor(now / 60_000);
   const journal = useMemo(() => {
     const at = new Date(now);

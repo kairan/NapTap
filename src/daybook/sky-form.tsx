@@ -68,7 +68,7 @@ export function EditFrame({
   onClose: () => void;
   /**
    * The page's main actions (Iniciar, Parar, a side, a diaper condition). They dock at the
-   * bottom with Voltar and Guardar, where one thumb reaches them.
+   * bottom with Guardar, where one thumb reaches them. Voltar stays in the header.
    */
   actions?: ReactNode;
   /** Below the form in the scroll, for what belongs to the page but not to the form. */
