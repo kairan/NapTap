@@ -436,6 +436,25 @@ test("a running sleep shows whole minutes in the hero and counts seconds in the 
   }
 });
 
+test("the recent list shows today's six latest rows, newest first", async () => {
+  // Eight naps between 00:30 and 11:00 today, 90 minutes apart.
+  const midnight = new Date(2026, 8, 28, 0, 0, 0).getTime();
+  const naps = Array.from({ length: 8 }, (_, index) => {
+    const start = midnight + (30 + index * 90) * 60_000;
+    return sleepEntry(`nap-${index}`, new Date(start), new Date(start + 30 * 60_000));
+  });
+  const { container, root } = await renderSky({ ...emptyState(), entries: naps });
+  await openInicio(container);
+  const clocks = [...container.querySelectorAll(".sky-li small")].map((node) =>
+    node.textContent?.trim(),
+  );
+  // The latest six, newest first; the two oldest naps (00:30 and 02:00) are cut.
+  assert.deepEqual(clocks, ["11:00", "09:30", "08:00", "06:30", "05:00", "03:30"]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("a sleep started this very second is in the recent list at once", async () => {
   const { container, root } = await renderSky({
     ...emptyState(),

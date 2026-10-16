@@ -167,6 +167,9 @@ function StateActionIcon({
 }
 
 // A running row counts seconds, like the old list; the big number above stays in minutes.
+// Today's list runs down to the dock; the page scrolls when it is longer than the screen.
+const RECENT_ROWS = 6;
+
 function recentValueLabel(
   entry: DaybookEntry | undefined,
   rowValue: string,
@@ -397,7 +400,7 @@ export function InicioScreen({
       });
     }
     items.sort((a, b) => b.minute - a.minute);
-    return items.slice(0, 3);
+    return items.slice(0, RECENT_ROWS);
   })();
 
   const openFeed = state.kind === "feeding" ? openBreast(store) : null;
