@@ -1,17 +1,23 @@
 import type { DayJournal, JournalEventKind } from "./journal-layout.ts";
 
+// The arc is drawn in a 358 by 202 box (sky.css keeps the same ratio). The horizon sits 26 units
+// above the bottom edge, where the 0h and 24h labels go.
+const VIEW_W = 358;
+const VIEW_H = 202;
+const HORIZON = 176;
+
 export function arcPoint(minute: number, offset = 0): [number, number] {
-  const cx = 179;
-  const cy = 200;
+  const cx = VIEW_W / 2;
+  const cy = HORIZON;
   const rx = 158;
-  const ry = 168;
+  const ry = 140;
   const theta = Math.PI - (minute / 1440) * Math.PI;
   return [cx + (rx + offset) * Math.cos(theta), cy - (ry + offset) * Math.sin(theta)];
 }
 
 export function sunAnchor(minute: number): { left: string; top: string } {
   const [x, y] = arcPoint(minute);
-  return { left: `${(x / 358) * 100}%`, top: `${(y / 226) * 100}%` };
+  return { left: `${(x / VIEW_W) * 100}%`, top: `${(y / VIEW_H) * 100}%` };
 }
 
 function arcPolyline(startMinute: number, endMinute: number, offset: number, step = 4): string {
@@ -52,8 +58,8 @@ type SunPathProps = {
 export function SunPath({ journal }: SunPathProps) {
   const nowMinute = journal.now?.minute ?? null;
   return (
-    <svg viewBox="0 0 358 226" className="sky-arc-svg" aria-hidden="true">
-      <line x1="-16" y1="200" x2="374" y2="200" className="sky-ea-horizon" />
+    <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="sky-arc-svg" aria-hidden="true">
+      <line x1="-16" y1={HORIZON} x2="374" y2={HORIZON} className="sky-ea-horizon" />
       <path d={arcPolyline(0, 1440, 0, 8)} className="sky-ea-track" />
       {nowMinute !== null ? (
         <path d={arcPolyline(0, nowMinute, 0, 4)} className="sky-ea-past" />
@@ -85,7 +91,7 @@ export function SunPath({ journal }: SunPathProps) {
       {ARC_LABELS.map((label) => {
         const [x, y] =
           label.lift === 0
-            ? [arcPoint(label.minute)[0], 214]
+            ? [arcPoint(label.minute)[0], HORIZON + 14]
             : arcPoint(label.minute, label.lift);
         return (
           <text key={label.text} x={x.toFixed(1)} y={y.toFixed(1)} className="sky-ea-lbl">

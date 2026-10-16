@@ -454,22 +454,22 @@ export function InicioScreen({
             {/* Only the state is live: it speaks when a sleep or feed starts or stops, and the
                 minutes below it change without a word. */}
             <small role="status">{stateKicker(state, locale)}</small>
-            {state.kind !== "neutral" ? (
-              <>
-                <LiveDuration ms={state.elapsedMs} />
+            {state.kind !== "neutral" ? <LiveDuration ms={state.elapsedMs} /> : null}
+            <p className="sky-center-meta">
+              {state.kind !== "neutral" ? (
                 <span>
                   {t(locale, "state.since")} {formatClock(new Date(state.since))}
                 </span>
-              </>
-            ) : null}
-            {state.sinceLastFeedMs !== null && state.kind !== "feeding" ? (
-              <span>
-                {t(locale, "state.lastFeed").replace(
-                  "{time}",
-                  formatLiveDuration(state.sinceLastFeedMs),
-                )}
-              </span>
-            ) : null}
+              ) : null}
+              {state.sinceLastFeedMs !== null && state.kind !== "feeding" ? (
+                <span>
+                  {t(locale, "state.lastFeed").replace(
+                    "{time}",
+                    formatLiveDuration(state.sinceLastFeedMs),
+                  )}
+                </span>
+              ) : null}
+            </p>
           </div>
         </section>
 

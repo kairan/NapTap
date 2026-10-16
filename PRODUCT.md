@@ -51,6 +51,7 @@ Confirmed for the redesign on 16 October 2026:
 
 - Início's recent list shows today's six latest rows, newest first, where it showed three. It runs down to the dock, and the page scrolls when the list is longer than the screen.
 - The day and dawn skies are calmer. Day is a flatter, lighter blue. Dawn keeps its peach to a thin band at the horizon and shows no stars. Cards and lists take their sky's own tint (blue on day, violet on dawn) instead of near-black slabs, including Dia's day journal. White text stays above 5.8:1 on every card, and dusk and night are unchanged. With the system's more-contrast setting on, lists stay solid ink with a firm edge.
+- Sky screens are denser on the phone: secondary text is 13px (chip labels 12px), the arc is shorter, and the cards and rows have less padding, so more of the day fits without scrolling. The browser is also told not to offer a translation of the app. (Changed 16 October 2026.)
 
 Undecided, and out of this redesign: a second baby, a second parent, accounts, and sync.
 

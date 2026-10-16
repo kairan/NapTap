@@ -11,16 +11,16 @@ function tokenPx(name: string): number {
   return Number(match[1]);
 }
 
-test("secondary text has two roles, meta at 14px and chip labels at 13px", () => {
-  assert.equal(tokenPx("--sky-fs-meta"), 14);
-  assert.equal(tokenPx("--sky-fs-chip"), 13);
+test("secondary text has two roles, meta at 13px and chip labels at 12px", () => {
+  assert.equal(tokenPx("--sky-fs-meta"), 13);
+  assert.equal(tokenPx("--sky-fs-chip"), 12);
 });
 
-test("nothing on the Sky screens is set below 13px", () => {
+test("nothing on the Sky screens is set below 12px", () => {
   const sizes = [...css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
   assert.ok(sizes.length > 0);
   assert.deepEqual(
-    sizes.filter((size) => size < 13),
+    sizes.filter((size) => size < 12),
     [],
   );
 });

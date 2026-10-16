@@ -32,9 +32,9 @@
 .sky {
   --c: #fff;
   /* Two text roles under the 16px body: meta (hints, times, tile and axis labels) never goes
-     below 14px; a label inside its own solid pill may sit at 13px. Nothing is smaller. */
-  --sky-fs-meta: 14px;
-  --sky-fs-chip: 13px;
+     below 13px; a label inside its own solid pill may sit at 12px. Nothing is smaller. */
+  --sky-fs-meta: 13px;
+  --sky-fs-chip: 12px;
   /* The home indicator's height on a phone that has one (the viewport is viewport-fit: cover).
      The tab bar and everything that clears it add it, so nothing ends up behind either. */
   --sky-safe: env(safe-area-inset-bottom, 0px);
@@ -68,7 +68,7 @@
   z-index: 60;
   margin: 0;
   padding: 12px 16px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
   text-align: center;
@@ -113,7 +113,7 @@
 .sky .sky-k-custom { --c: #fff; }
 
 .sky .sky-glass {
-  border-radius: 26px;
+  border-radius: 22px;
   background: rgba(28, 18, 52, 0.26);
   border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(20px) saturate(140%);
@@ -245,14 +245,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 20px 0;
+  padding: 6px 16px 0;
 }
 
 .sky-top b,
 .sky-top h1 {
   display: block;
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -299,8 +299,8 @@
 
 .sky-arc-stage {
   position: relative;
-  width: min(358px, 100%);
-  aspect-ratio: 358 / 226;
+  width: min(326px, 100%);
+  aspect-ratio: 358 / 202;
   margin: 0 auto;
 }
 
@@ -364,7 +364,8 @@
   stroke: rgba(10, 8, 40, 0.7);
   stroke-width: 3.5px;
   stroke-linejoin: round;
-  font-size: var(--sky-fs-meta);
+  /* In viewBox units: the arc draws at 326/358 of its size, so 14 lands near 13px on screen. */
+  font-size: 14px;
   font-weight: 600;
   font-family: -apple-system, system-ui, sans-serif;
   text-anchor: middle;
@@ -398,7 +399,7 @@
   position: absolute;
   left: 8px;
   right: 8px;
-  bottom: 34px;
+  bottom: 28px;
   text-align: center;
   pointer-events: none;
 }
@@ -413,7 +414,7 @@
 .sky-live-num {
   display: block;
   margin-top: 6px;
-  font-size: clamp(40px, 15vw, 58px);
+  font-size: clamp(32px, 11vw, 44px);
   font-weight: 250;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -422,7 +423,7 @@
 }
 
 .sky-live-num small {
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 300;
   letter-spacing: 0;
   text-transform: none;
@@ -430,32 +431,40 @@
   margin: 0 6px 0 2px;
 }
 
-.sky-center > span {
-  display: block;
-  margin-top: 6px;
+/* "desde as 16:00 · última mamada há 15min": one line under the number, wrapping only when the
+   phone is too narrow for both. */
+.sky-center-meta {
+  margin: 6px 0 0;
   font-size: var(--sky-fs-meta);
+  line-height: 1.35;
   opacity: 0.9;
+  text-wrap: balance;
+}
+
+.sky-center-meta > span + span::before {
+  content: " \00b7  ";
 }
 
 .sky-nowcard {
-  margin-top: 6px;
-  padding: 14px;
+  position: relative;
+  margin-top: 12px;
+  padding: 14px 12px 10px;
 }
 
 .sky-hint {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 8px;
   margin: 0;
   font-size: var(--sky-fs-meta);
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 .sky-gauge {
   position: relative;
   height: 6px;
   /* The room under the track holds the band's label. */
-  margin: 12px 2px 26px;
+  margin: 8px 2px 18px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.14);
 }
@@ -464,7 +473,7 @@
    inside the card when the band sits near either end. */
 .sky-gauge-lbl {
   position: absolute;
-  top: calc(100% + 9px);
+  top: calc(100% + 6px);
   max-width: 100%;
   transform: translateX(-50%);
   font-size: var(--sky-fs-meta);
@@ -512,7 +521,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .sky-acts-3 {
@@ -536,13 +545,13 @@
 .sky-btn {
   position: relative;
   box-sizing: border-box;
-  height: 54px;
-  border-radius: 18px;
+  height: 46px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: 14px;
   border: 1.5px solid transparent;
   background: rgba(255, 255, 255, 0.16);
 }
@@ -622,7 +631,7 @@
   flex-wrap: nowrap;
   gap: 4px;
   width: calc(100% + 32px);
-  margin-top: 14px;
+  margin-top: 10px;
   margin-left: -16px;
   margin-right: -16px;
   padding-left: 16px;
@@ -675,7 +684,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex: 0 0 auto;
   scroll-snap-align: start;
   min-width: 52px;
@@ -754,8 +763,8 @@
 }
 
 .sky-q-orb {
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -782,13 +791,13 @@
 
 .sky-q-orb .daybook-glyph,
 .sky-q-orb .daybook-glyph svg {
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
 }
 
 .sky-list {
-  margin-top: 14px;
-  padding: 4px 14px;
+  margin-top: 10px;
+  padding: 2px 12px;
 }
 
 /* Beats .sky-glass and the day/night glass tints, including dusk. */
@@ -812,10 +821,10 @@
   gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 10px 0;
+  padding: 8px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   background: none;
-  font-size: 14px;
+  font-size: 13px;
   text-align: left;
 }
 
@@ -997,7 +1006,7 @@
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid transparent;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   text-align: left;
 }
@@ -1074,7 +1083,7 @@
 
 .sky-account h1 {
   margin: 0;
-  font-size: 34px;
+  font-size: 28px;
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.015em;
@@ -1165,7 +1174,7 @@
   color: #fff;
   font-family: var(--font-sky-serif), Georgia, serif;
   font-weight: 600;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .sky-b-head h1 {
@@ -1177,7 +1186,7 @@
   gap: 10px;
   font-family: var(--font-sky-serif), Georgia, serif;
   font-weight: 500;
-  font-size: 30px;
+  font-size: 26px;
   line-height: 1.05;
   letter-spacing: -0.015em;
 }
@@ -1367,7 +1376,7 @@
 
 .sky-live-copy b {
   display: block;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1592,7 +1601,7 @@
   display: block;
   font-family: var(--font-sky-serif), Georgia, serif;
   font-weight: 500;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.2;
   color: #fff;
   font-variant-numeric: tabular-nums;
@@ -1795,7 +1804,7 @@
   margin: 0 4px 14px;
   font-family: var(--font-sky-serif), Georgia, serif;
   font-weight: 500;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1;
 }
 
@@ -1841,7 +1850,7 @@
   text-align: left;
   background: var(--bg);
   color: #fff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -2132,20 +2141,20 @@
 
 .sky-ed-hero h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 500;
   line-height: 1.1;
 }
 
 .sky-ed-hero p {
   margin: 4px 0 0;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .sky-ed-big {
   display: block;
   margin-top: 12px;
-  font-size: clamp(36px, 12vw, 48px);
+  font-size: clamp(30px, 10vw, 40px);
   font-weight: 300;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -2167,7 +2176,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 54px;
+  min-height: 48px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -2187,7 +2196,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -2462,7 +2471,7 @@
 
 .sky-ed-note textarea {
   width: 100%;
-  min-height: 64px;
+  min-height: 56px;
   padding: 10px 12px;
   resize: none;
   font-weight: 400;
@@ -2686,7 +2695,7 @@
   margin: 0;
   padding: 18px 16px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -2700,7 +2709,7 @@
 
 .sky-et-list-title {
   margin: 0 4px 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   opacity: 0.85;
 }
@@ -2713,7 +2722,7 @@
 }
 
 .sky-et-item {
-  min-height: 60px;
+  min-height: 52px;
 }
 
 .sky-et-tile {
@@ -2752,7 +2761,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -2819,7 +2828,7 @@
   white-space: nowrap;
   background: none;
   color: #fff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -2866,7 +2875,7 @@
   min-height: 48px;
   padding: 0 16px;
   border-radius: 16px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -3159,7 +3168,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 64px;
+  min-height: 56px;
   padding: 10px 14px;
   text-align: left;
 }
