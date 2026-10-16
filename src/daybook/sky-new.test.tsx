@@ -450,6 +450,19 @@ test("while a timed custom entry runs, Mais detalhes opens its edit page", async
   await unmount();
 });
 
+test("with two timed types, only the open one's circle points at the panel", async () => {
+  const walk: EventType = { id: "t3", name: "Passeio", icon: "star", timed: true };
+  const { container, unmount } = await renderSky({ eventTypes: [bath, walk] });
+  await click(byText(container, "Banho"));
+  const panel = container.querySelector('[data-testid="sky-custom-panel"]');
+  assert.ok(panel);
+  assert.equal(byText(container, "Banho")?.getAttribute("aria-controls"), panel.id);
+  assert.equal(byText(container, "Banho")?.getAttribute("aria-expanded"), "true");
+  assert.ok(byText(container, "Passeio")?.getAttribute("aria-controls") === null);
+  assert.equal(byText(container, "Passeio")?.getAttribute("aria-expanded"), "false");
+  await unmount();
+});
+
 test("opening a sleep while one is running goes straight to that sleep", async () => {
   const { container, unmount } = await renderSky({
     entries: [

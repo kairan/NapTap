@@ -737,8 +737,8 @@ export function InicioScreen({
                 className={type.timed ? "sky-q sky-k-custom" : "sky-q sky-q-form sky-k-custom"}
                 data-running={type.timed && runningCustom(type.id) ? "" : undefined}
                 aria-haspopup={type.timed ? undefined : "dialog"}
-                aria-expanded={type.timed ? openPanel === `custom:${type.id}` : undefined}
-                aria-controls={type.timed ? customPanelId : undefined}
+                aria-expanded={type.timed ? customType?.id === type.id : undefined}
+                aria-controls={type.timed && customType?.id === type.id ? customPanelId : undefined}
                 onClick={() =>
                   type.timed
                     ? togglePanel(`custom:${type.id}`)
