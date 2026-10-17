@@ -15,13 +15,12 @@ import { SkyEditScreen } from "./sky-edit-screen";
 import { SkyEventTypeScreen } from "./sky-event-type-screen";
 import { SkyNewScreen } from "./sky-new-screen";
 import { SkyDiaSwitch, type DiaView } from "./sky-dia-switch";
-import { SkyStatsScreen } from "./sky-stats-screen";
 import { SkyTimelineScreen } from "./sky-timeline-screen";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { useDaybook } from "./store.tsx";
 import { parseDayKey } from "./view.ts";
 
-// Hoje, Dia and Conta. The week list and the statistics live inside Dia.
+// Hoje, Dia and Conta. The week list lives inside Dia.
 type Tab = "inicio" | "dia" | "account";
 
 function loggerKey(logger: LoggerTarget): string {
@@ -158,9 +157,6 @@ export function SkyShell() {
         />
       );
     }
-    if (tab === "dia" && diaView === "stats") {
-      return <SkyStatsScreen />;
-    }
     if (tab === "dia") {
       return (
         <DiaScreen
@@ -177,7 +173,7 @@ export function SkyShell() {
   }
 
   const dockInset = !logger && tab !== "inicio" && !(tab === "dia" && diaView === "day");
-  // Week and Statistics clear the view switch as well as the tab bar. The day journal clears
+  // Week clears the view switch as well as the tab bar. The day journal clears
   // both inside its own layout (.sky-tl), because its + sheet has to reach the screen edge.
   const switchInset = dockInset && tab === "dia";
 

@@ -2,7 +2,6 @@ import type { Locale, Side } from "./types.ts";
 
 export type MessageKey =
   | "nav.home"
-  | "nav.statistics"
   | "nav.summary"
   | "nav.timeline"
   | "nav.history"
@@ -28,13 +27,6 @@ export type MessageKey =
   | "notice.legacyHint"
   | "notice.legacyOpen"
   | "notice.legacyDismiss"
-  | "stats.average"
-  | "stats.title"
-  | "stats.averageSleep"
-  | "stats.averageOverOne"
-  | "stats.averageOverMany"
-  | "stats.noSleep"
-  | "stats.legend"
   | "action.fullForm"
   | "action.medicineOtherDose"
   | "action.medicineAgain"
@@ -178,7 +170,6 @@ export type MessageKey =
 
 const PT: Record<MessageKey, string> = {
   "nav.home": "Início",
-  "nav.statistics": "Estatísticas",
   "nav.summary": "Resumo",
   "nav.timeline": "Linha de tempo",
   "nav.history": "Histórico",
@@ -207,13 +198,6 @@ const PT: Record<MessageKey, string> = {
     "Este telemóvel ainda tem o registo NapTap antigo. O Daybook guarda um registo separado.",
   "notice.legacyOpen": "Abrir NapTap antigo",
   "notice.legacyDismiss": "Fechar",
-  "stats.average": "média",
-  "stats.title": "Últimos 7 dias",
-  "stats.averageSleep": "média de sono por dia",
-  "stats.averageOverOne": "em 1 dia",
-  "stats.averageOverMany": "em {n} dias",
-  "stats.noSleep": "Ainda não há sono registado nestes 7 dias.",
-  "stats.legend": "Cada coluna é um dia, da meia-noite à meia-noite.",
   "action.fullForm": "Mais detalhes",
   "action.medicineOtherDose": "Outra dose",
   "action.medicineAgain": "Registar de novo · {name}, {dose}",
@@ -359,7 +343,6 @@ const PT: Record<MessageKey, string> = {
 
 const EN: Record<MessageKey, string> = {
   "nav.home": "Home",
-  "nav.statistics": "Statistics",
   "nav.summary": "Summary",
   "nav.timeline": "Timeline",
   "nav.history": "History",
@@ -387,13 +370,6 @@ const EN: Record<MessageKey, string> = {
     "This phone still has your previous NapTap log. Daybook keeps a separate log.",
   "notice.legacyOpen": "Open legacy NapTap",
   "notice.legacyDismiss": "Dismiss",
-  "stats.average": "average",
-  "stats.title": "Last 7 days",
-  "stats.averageSleep": "average sleep per day",
-  "stats.averageOverOne": "over 1 day",
-  "stats.averageOverMany": "over {n} days",
-  "stats.noSleep": "No sleep logged in these 7 days yet.",
-  "stats.legend": "Each column is one day, midnight to midnight.",
   "action.fullForm": "More details",
   "action.medicineOtherDose": "Different dose",
   "action.medicineAgain": "Log again · {name}, {dose}",

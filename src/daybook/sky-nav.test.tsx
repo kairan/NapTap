@@ -151,7 +151,7 @@ test("the tab bar is a named navigation, in both languages", async () => {
   });
 });
 
-test("Dia switches between the journal, the week list and statistics, and Dia stays current", async () => {
+test("Dia switches between the journal and the week list, and Dia stays current", async () => {
   const entries = [
     sleepEntry("s1", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 27, 21, 0, 0)),
   ];
@@ -160,7 +160,7 @@ test("Dia switches between the journal, the week list and statistics, and Dia st
   const labels = [...viewSwitch(container).querySelectorAll("button")].map((button) =>
     button.textContent?.trim(),
   );
-  assert.deepEqual(labels, ["Diário", "Semana", "Estatísticas"]);
+  assert.deepEqual(labels, ["Diário", "Semana"]);
   assert.ok(container.querySelector('[data-testid="sky-track"]'));
 
   await click(byText(viewSwitch(container), "button", "Semana"));
@@ -172,17 +172,12 @@ test("Dia switches between the journal, the week list and statistics, and Dia st
     "Dia",
   );
 
-  await click(byText(viewSwitch(container), "button", "Estatísticas"));
-  assert.ok(container.querySelector('[data-testid="sky-week-chart"]'));
-  assert.equal(
-    byText(viewSwitch(container), "button", "Estatísticas").getAttribute("aria-pressed"),
-    "true",
-  );
+  assert.equal(byText(viewSwitch(container), "button", "Semana").getAttribute("aria-pressed"), "true");
 
   // Leaving Dia and coming back keeps the view.
   await click(byText(container, "nav button", "Hoje"));
   await click(byText(container, "nav button", "Dia"));
-  assert.ok(container.querySelector('[data-testid="sky-week-chart"]'));
+  assert.ok(container.querySelector('[data-testid="sky-timeline"]'));
 
   await click(byText(viewSwitch(container), "button", "Diário"));
   assert.ok(container.querySelector('[data-testid="sky-track"]'));
@@ -207,119 +202,10 @@ test("the week list shows its date in the app's language, not the browser's", as
   });
 });
 
-test("statistics names the chart and what the average is", async () => {
-  const entries = [
-    sleepEntry("s1", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 27, 22, 0, 0)),
-  ];
-  const { container, root } = await renderSky({ ...emptyState(), entries });
-  await click(byText(container, "nav button", "Dia"));
-  await click(byText(viewSwitch(container), "button", "Estatísticas"));
-  assert.equal(container.querySelector("h2")?.textContent, "Últimos 7 dias");
-  assert.match(container.textContent ?? "", /2h\s+média de sono por dia/);
-  assert.equal(container.querySelectorAll(".sky-stats-legend li").length, 3);
-  await act(async () => {
-    root.unmount();
-  });
-});
-
-function statsEntries(): DaybookEntry[] {
-  const diaper: DaybookEntry = {
-    id: "dp",
-    kind: "diaper",
-    at: new Date(2026, 8, 25, 9, 0, 0).toISOString(),
-    condition: "wet",
-    note: "",
-  };
-  return [
-    // 9h on the 26th, 7h on the 27th; the 25th has a diaper and no sleep.
-    sleepEntry("s26", new Date(2026, 8, 26, 1, 0, 0), new Date(2026, 8, 26, 10, 0, 0)),
-    sleepEntry("s27", new Date(2026, 8, 27, 1, 0, 0), new Date(2026, 8, 27, 8, 1, 0)),
-    diaper,
-  ];
-}
-
 async function openStats(container: HTMLElement, tab: string, view: string) {
   await click(byText(container, "nav button", tab));
   await click(byText(viewSwitch(container), "button", view));
 }
-
-test("the sleep average covers the days that have sleep, and says how many", async () => {
-  const pt = await renderSky({ ...emptyState(), entries: statsEntries() });
-  await openStats(pt.container, "Dia", "Estatísticas");
-  const average = pt.container.querySelector('[data-testid="sky-stats-average"]');
-  assert.ok(average);
-  // (9h + 7h 1min) / 2 days, not / 3 logged days or / 7.
-  assert.match(average.textContent ?? "", /^8h\s+média de sono por dia · em 2 dias$/);
-  await act(async () => {
-    pt.root.unmount();
-  });
-
-  const en = await renderSky({ ...emptyState(), locale: "en", entries: statsEntries() });
-  await openStats(en.container, "Day", "Statistics");
-  assert.match(
-    en.container.querySelector('[data-testid="sky-stats-average"]')?.textContent ?? "",
-    /^8h\s+average sleep per day · over 2 days$/,
-  );
-  await act(async () => {
-    en.root.unmount();
-  });
-});
-
-test("one day of sleep is said as one day, and no sleep is a plain empty state", async () => {
-  const one = await renderSky({
-    ...emptyState(),
-    entries: [sleepEntry("s27", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 27, 22, 0, 0))],
-  });
-  await openStats(one.container, "Dia", "Estatísticas");
-  assert.match(
-    one.container.querySelector('[data-testid="sky-stats-average"]')?.textContent ?? "",
-    /2h\s+média de sono por dia · em 1 dia$/,
-  );
-  await act(async () => {
-    one.root.unmount();
-  });
-
-  const none = await renderSky(emptyState());
-  await openStats(none.container, "Dia", "Estatísticas");
-  assert.ok(none.container.querySelector('[data-testid="sky-stats-average"]') === null);
-  assert.equal(
-    none.container.querySelector('[data-testid="sky-stats-empty"]')?.textContent,
-    "Ainda não há sono registado nestes 7 dias.",
-  );
-  assert.doesNotMatch(none.container.textContent ?? "", /média de sono por dia/);
-  await act(async () => {
-    none.root.unmount();
-  });
-
-  const en = await renderSky({ ...emptyState(), locale: "en" });
-  await openStats(en.container, "Day", "Statistics");
-  assert.equal(
-    en.container.querySelector('[data-testid="sky-stats-empty"]')?.textContent,
-    "No sleep logged in these 7 days yet.",
-  );
-  await act(async () => {
-    en.root.unmount();
-  });
-});
-
-test("a day's total fits its column on one line and still reads in full", async () => {
-  const { container, root } = await renderSky({ ...emptyState(), entries: statsEntries() });
-  await openStats(container, "Dia", "Estatísticas");
-  const column = container.querySelector('[data-day="2026-09-27"]');
-  assert.ok(column);
-  const total = column.querySelector<HTMLElement>(".sky-stats-total");
-  assert.ok(total);
-  assert.equal(getComputedStyle(total).whiteSpace, "nowrap");
-  assert.equal(total.querySelector('[aria-hidden="true"]')?.textContent, "7h01");
-  assert.equal(total.querySelector(".sr-only")?.textContent, "7h 1min");
-  assert.equal(
-    container.querySelector('[data-day="2026-09-26"] .sky-stats-total [aria-hidden]')?.textContent,
-    "9h",
-  );
-  await act(async () => {
-    root.unmount();
-  });
-});
 
 test("Semana names each bar in text, so its meaning is not carried by colour alone", async () => {
   const day = (hour: number, minute = 0) => new Date(2026, 8, 27, hour, minute, 0);
@@ -433,7 +319,7 @@ test("the Dia view switch sits above the tab bar, only on Dia, in every view", a
   assert.ok(container.querySelector(".sky-seg") === null);
 
   await click(byText(container, "nav button", "Dia"));
-  for (const view of ["Diário", "Semana", "Estatísticas"]) {
+  for (const view of ["Diário", "Semana"]) {
     await click(byText(viewSwitch(container), "button", view));
     const seg = viewSwitch(container);
     const nav = container.querySelector("nav.sky-nav");

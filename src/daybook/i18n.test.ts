@@ -5,8 +5,6 @@ import { sideLetter, t } from "./i18n.ts";
 test("navigation labels exist in Portuguese and English", () => {
   assert.equal(t("pt", "nav.home"), "Início");
   assert.equal(t("en", "nav.home"), "Home");
-  assert.equal(t("pt", "nav.statistics"), "Estatísticas");
-  assert.equal(t("en", "nav.statistics"), "Statistics");
   assert.equal(t("pt", "nav.summary"), "Resumo");
   assert.equal(t("en", "nav.summary"), "Summary");
   assert.equal(t("pt", "nav.timeline"), "Linha de tempo");
@@ -187,8 +185,6 @@ test("day navigation labels match Portuguese and English", () => {
 test("sky quick-form labels match Portuguese and English", () => {
   assert.equal(t("pt", "action.fullForm"), "Mais detalhes");
   assert.equal(t("en", "action.fullForm"), "More details");
-  assert.equal(t("pt", "stats.average"), "média");
-  assert.equal(t("en", "stats.average"), "average");
 });
 
 test("sky live state and action labels match Portuguese and English", () => {
