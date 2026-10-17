@@ -128,8 +128,19 @@ function StateActionIcon({
 }
 
 // A running row counts seconds, like the old list; the big number above stays in minutes.
-// Today's list runs down to the dock; the page scrolls when it is longer than the screen.
-const RECENT_ROWS = 6;
+// Today's list holds every row of the day; the page scrolls when it is longer than the screen.
+
+// A timed entry reads as its span, so a finished one shows when it ended and a running one says
+// so; an instant shows only its time.
+function timeSpan(start: Date, entry: DaybookEntry | undefined, locale: Locale): string {
+  const timed =
+    entry?.kind === "sleep" ||
+    entry?.kind === "breast" ||
+    (entry?.kind === "custom" && entry.mode === "timer");
+  if (!timed) return formatClock(start);
+  const end = entry.endedAt === null ? t(locale, "timer.inProgress") : formatClock(new Date(entry.endedAt));
+  return `${formatClock(start)} – ${end}`;
+}
 
 function recentValueLabel(
   entry: DaybookEntry | undefined,
@@ -327,7 +338,8 @@ export function InicioScreen({
     const items: {
       id: string;
       minute: number;
-      at: Date;
+      // "10:18" for an instant; "10:18 – 10:52" or "10:18 – Em curso" for a timed row.
+      when: string;
       title: string;
       kind: JournalEventKind | "sleep";
       glyph: ReactNode;
@@ -348,10 +360,13 @@ export function InicioScreen({
       items.push({
         id: block.id,
         minute: block.startMinute,
-        at:
+        when: timeSpan(
           carriedOver && entry
             ? new Date(entry.startedAt)
             : new Date(today.getTime() + block.startMinute * 60_000),
+          entry,
+          locale,
+        ),
         title:
           entry?.kind === "sleep"
             ? sleepEntryTitle(block.open, entry.startedAt, locale)
@@ -378,7 +393,7 @@ export function InicioScreen({
       items.push({
         id: row.id,
         minute: row.minute,
-        at: new Date(today.getTime() + row.minute * 60_000),
+        when: timeSpan(new Date(today.getTime() + row.minute * 60_000), entry, locale),
         title,
         kind,
         glyph:
@@ -401,7 +416,7 @@ export function InicioScreen({
       });
     }
     items.sort((a, b) => b.minute - a.minute);
-    return items.slice(0, RECENT_ROWS);
+    return items;
   })();
 
   const openFeed = state.kind === "feeding" ? openBreast(store) : null;
@@ -846,7 +861,7 @@ export function InicioScreen({
                 <span className="sky-li-ic">{item.glyph}</span>
                 <span className="sky-li-grow">
                   {item.title}
-                  <small className="sky-tabular">{formatClock(item.at)}</small>
+                  <small className="sky-tabular">{item.when}</small>
                 </span>
                 {item.value ? <span className="sky-li-val">{item.value}</span> : null}
               </button>

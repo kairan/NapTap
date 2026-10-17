@@ -449,7 +449,7 @@ test("a running sleep shows whole minutes in the hero and counts seconds in the 
   }
 });
 
-test("the recent list shows today's six latest rows, newest first", async () => {
+test("the recent list shows every row of today, newest first", async () => {
   // Eight naps between 00:30 and 11:00 today, 90 minutes apart.
   const midnight = new Date(2026, 8, 28, 0, 0, 0).getTime();
   const naps = Array.from({ length: 8 }, (_, index) => {
@@ -461,8 +461,42 @@ test("the recent list shows today's six latest rows, newest first", async () => 
   const clocks = [...container.querySelectorAll(".sky-li small")].map((node) =>
     node.textContent?.trim(),
   );
-  // The latest six, newest first; the two oldest naps (00:30 and 02:00) are cut.
-  assert.deepEqual(clocks, ["11:00", "09:30", "08:00", "06:30", "05:00", "03:30"]);
+  // Each nap is timed, so each row reads start – end.
+  assert.deepEqual(clocks, [
+    "11:00 – 11:30",
+    "09:30 – 10:00",
+    "08:00 – 08:30",
+    "06:30 – 07:00",
+    "05:00 – 05:30",
+    "03:30 – 04:00",
+    "02:00 – 02:30",
+    "00:30 – 01:00",
+  ]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a timed row shows when it ended or that it is running, and an instant shows its time", async () => {
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    entries: [
+      sleepEntry("done", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 9, 15, 0)),
+      sleepEntry("running", new Date(2026, 8, 28, 11, 0, 0), null),
+      {
+        id: "diaper-1",
+        kind: "diaper",
+        at: new Date(2026, 8, 28, 10, 0, 0).toISOString(),
+        condition: "wet",
+        note: "",
+      },
+    ],
+  });
+  await openInicio(container);
+  const clocks = [...container.querySelectorAll(".sky-li small")].map((node) =>
+    node.textContent?.trim(),
+  );
+  assert.deepEqual(clocks, ["11:00 – Em curso", "10:00", "08:00 – 09:15"]);
   await act(async () => {
     root.unmount();
   });
