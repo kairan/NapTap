@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { DaybookEntry } from "./types.ts";
-import { awakeBeforeSleepMs, wakeWindowHint } from "./wake-window.ts";
+import { awakeBeforeSleepMs, wakeBandMinutes, wakeWindowHint } from "./wake-window.ts";
 
 function d(
   year: number,
@@ -115,4 +115,34 @@ test("awakeBeforeSleepMs measures from the previous finished sleep to the open o
   ];
   assert.equal(awakeBeforeSleepMs(entries, "2026-09-28T11:12:00.000Z"), (2 * 60 + 12) * 60_000);
   assert.ok(awakeBeforeSleepMs([entries[1]], "2026-09-28T11:12:00.000Z") === null);
+});
+
+test("the typical band lands on the arc from when the baby woke, and is cut to the day", () => {
+  const hour = 60 * 60 * 1000;
+  const hint = {
+    kind: "hint" as const,
+    elapsedMs: hour,
+    bandMinMs: 1.75 * hour,
+    bandMaxMs: 2.25 * hour,
+    place: "before" as const,
+  };
+  const dayStart = d(2026, 8, 28).getTime();
+  assert.deepEqual(wakeBandMinutes(d(2026, 8, 28, 10).getTime(), hint, dayStart), {
+    startMinute: 10 * 60 + 105,
+    endMinute: 10 * 60 + 135,
+  });
+  // Woke at 23:00: the whole band falls after midnight, so nothing is drawn today.
+  assert.ok(wakeBandMinutes(d(2026, 8, 28, 23).getTime(), hint, dayStart) === null);
+  // Woke at 22:10: the band starts inside the day and is cut at midnight.
+  assert.deepEqual(wakeBandMinutes(d(2026, 8, 28, 22, 10).getTime(), hint, dayStart), {
+    startMinute: 22 * 60 + 10 + 105,
+    endMinute: 1440,
+  });
+  // Woke yesterday evening: the band runs into this morning, from 00:15 to 00:45.
+  assert.deepEqual(wakeBandMinutes(d(2026, 8, 27, 22, 30).getTime(), hint, dayStart), {
+    startMinute: 15,
+    endMinute: 45,
+  });
+  // Woke long ago: the whole band is before today.
+  assert.ok(wakeBandMinutes(d(2026, 8, 27, 12).getTime(), hint, dayStart) === null);
 });

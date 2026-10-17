@@ -28,7 +28,12 @@ import {
 import { useDaybook } from "./store.tsx";
 import type { ActivityKind, DaybookEntry, Locale } from "./types.ts";
 import { ageLineLong, homeRows, medicineValueLabel } from "./view.ts";
-import { awakeBeforeSleepMs, wakeWindowHint, type WakeWindowHint } from "./wake-window.ts";
+import {
+  awakeBeforeSleepMs,
+  wakeBandMinutes,
+  wakeWindowHint,
+  type WakeWindowHint,
+} from "./wake-window.ts";
 
 // The panels that open under the orb row. Sono and Mamada only while the card is folded.
 type QuickPanel = "sleep" | "breast" | "diaper" | "medicine" | `custom:${string}`;
@@ -107,9 +112,9 @@ function hintText(
     .replace("{max}", max);
 }
 
-// Where time awake sits against the typical band. The sentence beside it names the age and the
-// range; the gauge says the same in a picture, and its label names the band. It never names a
-// clock time or counts down.
+// Where time awake sits against the typical band. The sentence in the card names the age and the
+// range; the arc draws the band ahead of the sun, and this describes it for a screen reader. It
+// never names a clock time or counts down.
 const GAUGE_KEY = {
   before: "hint.gaugeBefore",
   inside: "hint.gaugeInside",
@@ -124,40 +129,6 @@ function gaugeDescription(
     .replace("{elapsed}", formatSummaryDuration(hint.elapsedMs))
     .replace("{min}", formatSummaryDuration(hint.bandMinMs))
     .replace("{max}", formatSummaryDuration(hint.bandMaxMs));
-}
-
-function WakeGauge({
-  hint,
-  locale,
-}: {
-  hint: Extract<WakeWindowHint, { kind: "hint" }>;
-  locale: Locale;
-}) {
-  const scaleMax = Math.max(hint.bandMaxMs * 1.4, hint.elapsedMs * 1.05);
-  const pct = (ms: number) => `${Math.min(100, (ms / scaleMax) * 100)}%`;
-  const bandMiddle = (hint.bandMinMs + hint.bandMaxMs) / 2;
-  return (
-    <div
-      className="sky-gauge"
-      role="img"
-      aria-label={gaugeDescription(hint, locale)}
-      data-place={hint.place}
-      data-testid="sky-gauge"
-    >
-      <i
-        className="sky-gauge-band"
-        style={{ left: pct(hint.bandMinMs), width: `calc(${pct(hint.bandMaxMs)} - ${pct(hint.bandMinMs)})` }}
-      />
-      <i className="sky-gauge-fill" style={{ width: pct(hint.elapsedMs) }} />
-      <b className="sky-gauge-mark" style={{ left: pct(hint.elapsedMs) }} />
-      <span
-        className="sky-gauge-lbl"
-        style={{ left: `clamp(1.6rem, ${pct(bandMiddle)}, calc(100% - 1.6rem))` }}
-      >
-        {t(locale, "hint.typical")}
-      </span>
-    </div>
-  );
 }
 
 function StateActionIcon({
@@ -272,6 +243,10 @@ export function InicioScreen({
   }, [store.entries, minute]);
   const state = nowState(store.entries, nowDate);
   const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate);
+  const wakeBand =
+    hint.kind === "hint" && state.kind === "awake"
+      ? wakeBandMinutes(Date.parse(state.since), hint, today.getTime())
+      : null;
   const nextSide = nextBreastSide(store.entries) ?? "left";
   const trimmedName = store.baby.name.trim();
   const initial = babyInitial(store.baby.name);
@@ -500,8 +475,13 @@ export function InicioScreen({
 
       <div className="sky-scroll">
         <section className="sky-arc">
-          <div className="sky-arc-stage">
-            <SunPath journal={journal} />
+          <div
+            className="sky-arc-stage"
+            {...(wakeBand && hint.kind === "hint"
+              ? { role: "img", "aria-label": gaugeDescription(hint, locale) }
+              : {})}
+          >
+            <SunPath journal={journal} wakeBand={wakeBand} />
             {journal.now ? <span className="sky-sun" style={sunAnchor(journal.now.minute)} /> : null}
           </div>
           <div className="sky-center">
@@ -564,7 +544,6 @@ export function InicioScreen({
               <span>{hintCopy}</span>
             </p>
           ) : null}
-          {hint.kind === "hint" ? <WakeGauge hint={hint} locale={locale} /> : null}
           {state.kind === "sleeping" && wasAwakeMs !== null ? (
             <p className="sky-hint" data-testid="sky-was-awake">
               <Moon aria-hidden="true" size={16} strokeWidth={2} />
