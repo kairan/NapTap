@@ -138,8 +138,10 @@ function timeSpan(start: Date, entry: DaybookEntry | undefined, locale: Locale):
     entry?.kind === "breast" ||
     (entry?.kind === "custom" && entry.mode === "timer");
   if (!timed) return formatClock(start);
+  // The entry's own start, so a timer that began yesterday evening keeps its real clock time
+  // even though the journal clips its row to today.
   const end = entry.endedAt === null ? t(locale, "timer.inProgress") : formatClock(new Date(entry.endedAt));
-  return `${formatClock(start)} – ${end}`;
+  return `${formatClock(new Date(entry.startedAt))} – ${end}`;
 }
 
 function recentValueLabel(

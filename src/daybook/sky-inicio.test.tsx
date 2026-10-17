@@ -502,6 +502,32 @@ test("a timed row shows when it ended or that it is running, and an instant show
   });
 });
 
+test("a timer that began yesterday evening keeps its real start in the list", async () => {
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    eventTypes: [{ id: "bath", name: "Banho", icon: "bath", timed: true }],
+    entries: [
+      {
+        id: "custom-night",
+        kind: "custom",
+        mode: "timer",
+        typeId: "bath",
+        startedAt: new Date(2026, 8, 27, 23, 30, 0).toISOString(),
+        endedAt: new Date(2026, 8, 28, 0, 40, 0).toISOString(),
+        note: "",
+      },
+    ],
+  });
+  await openInicio(container);
+  const clocks = [...container.querySelectorAll(".sky-li small")].map((node) =>
+    node.textContent?.trim(),
+  );
+  assert.deepEqual(clocks, ["23:30 – 00:40"]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("a sleep started this very second is in the recent list at once", async () => {
   const { container, root } = await renderSky({
     ...emptyState(),
