@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Moon, Plus, Sun } from "lucide-react";
+import { Moon, Plus, Sun } from "lucide-react";
 import { startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
@@ -13,7 +13,6 @@ import { sideLetter, t } from "./i18n.ts";
 import { activeSide, openBreast, openSleep, sideTotals, sleepActiveMs } from "./log.ts";
 import { nowState, type NowState } from "./now-state.ts";
 import { nextBreastSide } from "./next-side.ts";
-import { readNowCardHidden, writeNowCardHidden } from "./now-card-pref.ts";
 import { latestMedicineAtOrBefore, type QuickAction } from "./quick-log.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { SunPath, sunAnchor } from "./sun-path.tsx";
@@ -35,7 +34,7 @@ import {
   type WakeWindowHint,
 } from "./wake-window.ts";
 
-// The panels that open under the orb row. Sono and Mamada only while the card is folded.
+// The panels that open under the orb row.
 type QuickPanel = "sleep" | "breast" | "diaper" | "medicine" | `custom:${string}`;
 
 type InicioScreenProps = {
@@ -60,19 +59,6 @@ const STARS = (() => {
     scale: Number((0.6 + rnd() * 0.9).toFixed(2)),
   }));
 })();
-
-function primaryQuickAction(state: NowState): {
-  labelKey: "orb.sleep" | "action.woke" | "action.end";
-  action: QuickAction;
-} {
-  if (state.kind === "feeding") {
-    return { labelKey: "action.end", action: { type: "end-feed" } };
-  }
-  if (state.kind === "sleeping") {
-    return { labelKey: "action.woke", action: { type: "stop-sleep" } };
-  }
-  return { labelKey: "orb.sleep", action: { type: "start-sleep" } };
-}
 
 function stateHeading(state: NowState, locale: Locale): string {
   if (state.kind === "neutral") return t(locale, "state.neutral");
@@ -250,7 +236,6 @@ export function InicioScreen({
   const nextSide = nextBreastSide(store.entries) ?? "left";
   const trimmedName = store.baby.name.trim();
   const initial = babyInitial(store.baby.name);
-  const primary = primaryQuickAction(state);
   const hintCopy = hintText(hint, store.baby.birthDate, nowDate, locale);
   // The meta line is left out when it would be empty, so it does not keep its top margin.
   const showSince = state.kind !== "neutral";
@@ -266,10 +251,6 @@ export function InicioScreen({
   const breastOpen = openPanel === "breast";
   const diaperOpen = openPanel === "diaper";
   const medicineOpen = openPanel === "medicine";
-  // Início is only drawn on the phone, after the log is read, so this can read storage at once.
-  const [cardHidden, setCardHidden] = useState(() =>
-    readNowCardHidden(typeof window === "undefined" ? undefined : window.localStorage),
-  );
   const medicineSubmitting = useRef(false);
   const quickRow = useSideScroll(store.eventTypes.length);
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
@@ -282,13 +263,6 @@ export function InicioScreen({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [openPanel]);
-
-  function setCard(hidden: boolean) {
-    setCardHidden(hidden);
-    writeNowCardHidden(typeof window === "undefined" ? undefined : window.localStorage, hidden);
-    // The Sono and Mamada orbs leave with the fold, and their panels with them.
-    if (!hidden) setOpenPanel((open) => (open === "sleep" || open === "breast" ? null : open));
-  }
 
   function togglePanel(panel: QuickPanel) {
     setOpenPanel((open) => (open === panel ? null : panel));
@@ -435,6 +409,12 @@ export function InicioScreen({
   const wasAwakeMs =
     state.kind === "sleeping" ? awakeBeforeSleepMs(store.entries, state.since) : null;
   const feedSide = state.kind === "feeding" ? state.side : null;
+  // The card only informs: it is left out when it has nothing to say (a new log, a plain sleep).
+  const showCard =
+    hint.kind === "needs-birth-date" ||
+    Boolean(hintCopy) ||
+    wasAwakeMs !== null ||
+    (state.kind === "feeding" && (feedTotals !== null || Boolean(state.sleepingSince)));
   // A sleep still open under a feed counts: the orb then wakes the baby, as the card does.
   const asleep = state.kind === "sleeping" || (state.kind === "feeding" && Boolean(state.sleepingSince));
   const lastFeedSide =
@@ -509,31 +489,8 @@ export function InicioScreen({
           </div>
         </section>
 
-        {cardHidden ? (
-          <div className="sky-nowcard-peek">
-            <button
-              type="button"
-              className="sky-nowcard-toggle is-peek"
-              aria-expanded={false}
-              aria-label={t(locale, "card.show")}
-              data-testid="sky-card-show"
-              onClick={() => setCard(false)}
-            >
-              <ChevronUp aria-hidden="true" size={18} strokeWidth={2.25} />
-            </button>
-          </div>
-        ) : (
+        {showCard ? (
         <section className="sky-glass sky-nowcard">
-          <button
-            type="button"
-            className="sky-nowcard-toggle"
-            aria-expanded
-            aria-label={t(locale, "card.hide")}
-            data-testid="sky-card-hide"
-            onClick={() => setCard(true)}
-          >
-            <ChevronDown aria-hidden="true" size={18} strokeWidth={2.25} />
-          </button>
           {hint.kind === "needs-birth-date" ? (
             <button type="button" className="sky-form-link" onClick={onAvatar}>
               {t(locale, "age.setBirthDate")}
@@ -562,65 +519,6 @@ export function InicioScreen({
             </p>
           ) : null}
 
-          {state.kind === "feeding" ? (
-            <div className="sky-acts sky-acts-3">
-              {feedSide ? (
-                <button
-                  type="button"
-                  className="sky-btn sky-btn-pri"
-                  onClick={() => onQuickLog({ type: "pause-feed" })}
-                >
-                  {t(locale, "timer.stop")} {sideLetter(feedSide, locale)}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="sky-btn sky-btn-pri"
-                  onClick={() => onQuickLog({ type: "start-side", side: resumeSide })}
-                >
-                  {sideLetter(resumeSide, locale)} ▶
-                </button>
-              )}
-              <button
-                type="button"
-                className="sky-btn"
-                onClick={() => onQuickLog({ type: "start-side", side: otherFeedSide })}
-              >
-                {sideLetter(otherFeedSide, locale)} ▶
-              </button>
-              <button
-                type="button"
-                className="sky-btn"
-                onClick={() => onQuickLog({ type: "end-feed" })}
-              >
-                {t(locale, "action.end")}
-              </button>
-            </div>
-          ) : (
-            <div className="sky-acts">
-              <button
-                type="button"
-                className="sky-btn sky-btn-pri"
-                onClick={() => onQuickLog(primary.action)}
-              >
-                <StateActionIcon labelKey={primary.labelKey} />
-                {t(locale, primary.labelKey)}
-              </button>
-              <button
-                type="button"
-                className="sky-btn"
-                onClick={() => onQuickLog({ type: "start-side", side: nextSide })}
-              >
-                <span className="sky-btn-copy">
-                  <span>
-                    {t(locale, "orb.breast")}{" "}
-                    {t(locale, nextSide === "left" ? "breast.sideLeft" : "breast.sideRight")}
-                  </span>
-                  <small>{t(locale, "breast.next")}</small>
-                </span>
-              </button>
-            </div>
-          )}
           {state.kind === "feeding" && state.sleepingSince ? (
             <div className="sky-still-asleep" data-testid="sky-still-asleep">
               <p className="sky-hint">
@@ -630,24 +528,14 @@ export function InicioScreen({
                   {formatClock(new Date(state.sleepingSince))}
                 </span>
               </p>
-              <button
-                type="button"
-                className="sky-btn sky-btn-pri"
-                onClick={() => onQuickLog({ type: "stop-sleep" })}
-              >
-                <Sun aria-hidden="true" size={18} strokeWidth={2.25} />
-                {t(locale, "action.woke")}
-              </button>
             </div>
           ) : null}
         </section>
-        )}
+        ) : null}
 
         <section className="sky-quick-wrap">
           <div className="sky-quick" ref={quickRow}>
-            {cardHidden ? (
-              <>
-                <button
+            <button
                   type="button"
                   className="sky-q sky-k-sleep"
                   data-testid="sky-orb-sleep"
@@ -675,8 +563,6 @@ export function InicioScreen({
                   </span>
                   <span className="sky-q-label">{t(locale, "orb.breast")}</span>
                 </button>
-              </>
-            ) : null}
             <button
               type="button"
               className="sky-q sky-k-diaper"
@@ -751,7 +637,7 @@ export function InicioScreen({
             </button>
           </div>
 
-          {cardHidden && sleepOpen ? (
+          {sleepOpen ? (
             <div
               id={sleepPanelId}
               className="sky-glass sky-diaper-panel"
@@ -812,7 +698,7 @@ export function InicioScreen({
               ) : null}
             </div>
           ) : null}
-          {cardHidden && breastOpen ? (
+          {breastOpen ? (
             <div
               id={breastPanelId}
               className="sky-glass sky-diaper-panel"
@@ -820,7 +706,7 @@ export function InicioScreen({
             >
               {state.kind === "feeding" ? (
                 // Parar ends the feed, so a running side has no separate Terminar. A feed
-                // left paused (from the card or the edit page) keeps Terminar to end it.
+                // left paused (from the edit page) keeps Terminar to end it.
                 <div className={feedSide ? "sky-diaper-acts sky-diaper-acts-2" : "sky-diaper-acts"}>
                   {feedSide ? (
                     <button

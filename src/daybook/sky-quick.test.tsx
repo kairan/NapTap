@@ -161,10 +161,12 @@ test("wet diaper quick log adds one wet entry and shows no toast or undo", async
 test("breast E then D keeps one session with left ended and right open", async () => {
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
-  const leftBtn = [...container.querySelectorAll("button")].find((button) =>
-    (button.textContent ?? "").includes("Mamada Esquerdo"),
-  );
+  await act(async () => {
+    (container.querySelector('[data-testid="sky-orb-breast"]') as HTMLElement).click();
+  });
+  const leftBtn = container.querySelector('[data-testid="sky-breast-panel"] [data-next]');
   assert.ok(leftBtn);
+  assert.match(leftBtn.textContent ?? "", /Esquerdo/);
   assert.match(leftBtn.textContent ?? "", /próximo/);
   await act(async () => {
     (leftBtn as HTMLElement).click();
@@ -213,15 +215,13 @@ test("completed left-only session marks D as próximo not E", async () => {
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
   await openInicio(container);
-  const leftBtn = [...container.querySelectorAll("button")].find((button) =>
-    (button.textContent ?? "").includes("Mamada Esquerdo"),
-  );
-  const rightBtn = [...container.querySelectorAll("button")].find((button) =>
-    (button.textContent ?? "").includes("Mamada Direito"),
-  );
-  assert.equal(leftBtn, undefined);
-  assert.ok(rightBtn);
-  assert.match(rightBtn.textContent ?? "", /próximo/);
+  await act(async () => {
+    (container.querySelector('[data-testid="sky-orb-breast"]') as HTMLElement).click();
+  });
+  const next = container.querySelectorAll('[data-testid="sky-breast-panel"] [data-next]');
+  assert.equal(next.length, 1);
+  assert.match(next[0]?.textContent ?? "", /Direito/);
+  assert.match(next[0]?.textContent ?? "", /próximo/);
   await act(async () => {
     root.unmount();
   });

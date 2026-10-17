@@ -151,8 +151,6 @@ export type MessageKey =
   | "journal.feedNoun"
   | "journal.feedsNoun"
   | "hint.typical"
-  | "card.hide"
-  | "card.show"
   | "hint.wakeAtAge"
   | "hint.gaugeBefore"
   | "hint.gaugeInside"
@@ -333,8 +331,6 @@ const PT: Record<MessageKey, string> = {
   "journal.feedNoun": "mamada",
   "journal.feedsNoun": "mamadas",
   "hint.typical": "típico",
-  "card.hide": "Esconder o cartão",
-  "card.show": "Mostrar o cartão",
   "hint.wakeAtAge": "Aos {age}, o típico é {min} – {max} acordado.",
   "hint.gaugeBefore": "Acordado há {elapsed}, antes do típico ({min} – {max}).",
   "hint.gaugeInside": "Acordado há {elapsed}, dentro do típico ({min} – {max}).",
@@ -515,8 +511,6 @@ const EN: Record<MessageKey, string> = {
   "journal.feedNoun": "feed",
   "journal.feedsNoun": "feeds",
   "hint.typical": "typical",
-  "card.hide": "Hide the card",
-  "card.show": "Show the card",
   "hint.wakeAtAge": "At {age}, typical is {min} – {max} awake.",
   "hint.gaugeBefore": "Awake for {elapsed}, before the typical {min} – {max}.",
   "hint.gaugeInside": "Awake for {elapsed}, within the typical {min} – {max}.",

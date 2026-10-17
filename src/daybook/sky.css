@@ -452,44 +452,6 @@
   content: " \00b7  ";
 }
 
-/* Folds the card away. On the card it sits on the top edge like a drawer handle, clear of the
-   hint; folded, it stands alone and the orb row takes over Sono and Mamada. The ::before makes
-   the tap area 44px high. */
-.sky-nowcard-toggle {
-  position: absolute;
-  top: -12px;
-  left: 50%;
-  z-index: 2;
-  display: grid;
-  width: 48px;
-  height: 24px;
-  place-items: center;
-  transform: translateX(-50%);
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(14, 10, 40, 0.86);
-  color: #fff;
-}
-
-.sky-nowcard-toggle::before {
-  content: "";
-  position: absolute;
-  inset: -10px -14px;
-}
-
-.sky-nowcard-toggle.is-peek {
-  position: relative;
-  top: auto;
-  left: auto;
-  transform: none;
-}
-
-.sky-nowcard-peek {
-  display: flex;
-  justify-content: center;
-  margin-top: 6px;
-}
-
 .sky-q[data-running] .sky-q-orb {
   border-color: #fff;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
@@ -498,7 +460,7 @@
 .sky-nowcard {
   position: relative;
   margin-top: 12px;
-  padding: 14px 12px 10px;
+  padding: 12px;
 }
 
 .sky-hint {
@@ -514,29 +476,9 @@
   margin-top: 8px;
 }
 
-.sky-acts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.sky-acts-3 {
-  grid-template-columns: 1fr 1fr 1fr;
-}
-
-/* A sleep still open under a feed: its own line, so the wake control stays in reach. */
+/* A sleep still open under a feed: its own line under the feed's times. */
 .sky-still-asleep {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.sky-still-asleep .sky-btn {
-  height: 44px;
-  padding: 0 16px;
+  margin-top: 8px;
 }
 
 .sky-btn {
