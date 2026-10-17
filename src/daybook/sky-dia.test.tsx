@@ -315,9 +315,9 @@ test("the + sheet lists every kind with short labels and full accessible names, 
   });
 });
 
-test("the Dia view switch gives way to the + sheet like the tab bar does", async () => {
+test("the Dia view button gives way to the + sheet like the tab bar does", async () => {
   const { container, root } = await renderSky(emptyState());
-  const seg = container.querySelector(".sky-seg") as HTMLElement | null;
+  const seg = container.querySelector('[data-testid="sky-view-switch"]') as HTMLElement | null;
   assert.ok(seg);
   await act(async () => {
     (container.querySelector("button.sky-fab") as HTMLElement).click();

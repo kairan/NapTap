@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { dayKey, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
@@ -17,11 +17,14 @@ export function SkyTimelineScreen({
   onFilter,
   pinnedDay,
   onPickDay,
+  viewSwitch,
 }: {
   filter: string;
   onFilter: (filter: string) => void;
   pinnedDay: string | null;
   onPickDay: (dayKey: string | null) => void;
+  // Flips Semana back to Diário; drawn beside the date.
+  viewSwitch: ReactNode;
 }) {
   const { store, now } = useDaybook();
   const locale = store.locale;
@@ -78,22 +81,25 @@ export function SkyTimelineScreen({
       <h1 className="sr-only">{t(locale, "dia.view.week")}</h1>
 
       <div className="sky-wk-bar">
-        <label className="sky-wk-date sky-glass">
-          <CalendarDays aria-hidden="true" />
-          <span>{dateLine(parseDayKey(shownDay), nowDate, locale)}</span>
-          <input
-            ref={dateInput}
-            type="date"
-            lang={locale}
-            data-action="timeline-day"
-            aria-label={dateLine(parseDayKey(shownDay), nowDate, locale)}
-            min={bounds.first}
-            max={bounds.last}
-            value={shownDay}
-            onClick={openPicker}
-            onChange={(event) => pickDay(event.target.value)}
-          />
-        </label>
+        <div className="sky-wk-top">
+          <label className="sky-wk-date sky-glass">
+            <CalendarDays aria-hidden="true" />
+            <span>{dateLine(parseDayKey(shownDay), nowDate, locale)}</span>
+            <input
+              ref={dateInput}
+              type="date"
+              lang={locale}
+              data-action="timeline-day"
+              aria-label={dateLine(parseDayKey(shownDay), nowDate, locale)}
+              min={bounds.first}
+              max={bounds.last}
+              value={shownDay}
+              onClick={openPicker}
+              onChange={(event) => pickDay(event.target.value)}
+            />
+          </label>
+          {viewSwitch}
+        </div>
 
         <div className="sky-wk-filters">
           {filters.map((item) => (

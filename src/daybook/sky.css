@@ -153,9 +153,7 @@
 }
 
 .sky.sky-dawn .sky-nav,
-.sky.sky-dusk .sky-nav,
-.sky.sky-dawn .sky-seg,
-.sky.sky-dusk .sky-seg {
+.sky.sky-dusk .sky-nav {
   background: rgba(18, 14, 52, 0.72);
 }
 
@@ -185,7 +183,6 @@
 }
 
 .sky.sky-dawn .sky-nav,
-.sky.sky-dawn .sky-seg,
 .sky.sky-dawn .sky-wk-chip {
   background: rgba(24, 22, 70, 0.66);
 }
@@ -1042,11 +1039,6 @@
   padding-bottom: calc(92px + var(--sky-safe));
 }
 
-/* Week: the view switch rides above the tab bar. */
-.sky-dock-inset.has-switch {
-  padding-bottom: calc(146px + var(--sky-safe));
-}
-
 .sky-journal {
   position: relative;
   display: flex;
@@ -1332,7 +1324,7 @@
   min-height: 0;
   overflow-y: auto;
   position: relative;
-  margin: 12px 12px calc(146px + var(--sky-safe));
+  margin: 12px 12px calc(92px + var(--sky-safe));
   border-radius: 26px;
   background: rgba(28, 18, 52, 0.34);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1760,7 +1752,7 @@
 
 /* The sheet is modal: it covers the tab bar instead of sliding under it. */
 .sky:has(.is-open-sheet) .sky-nav,
-.sky:has(.is-open-sheet) .sky-seg {
+.sky:has(.is-open-sheet) .sky-view-btn {
   opacity: 0;
   pointer-events: none;
   /* Keeps the tabs and the view switch out of the tab order and the accessibility tree too. */
@@ -2628,63 +2620,58 @@
   }
 }
 
-/* Dia's three views: the day journal, the week list and the 7-day chart. They sit in a pill
-   just above the tab bar (.sky-nav), in the thumb's reach. */
-.sky-seg {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: calc(80px + var(--sky-safe));
-  z-index: 20;
-  display: flex;
-  gap: 4px;
-  padding: 2px;
-  border-radius: 24px;
-  background: rgba(28, 18, 52, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.sky.sky-day .sky-seg {
-  background: rgba(12, 28, 66, 0.45);
-}
-
-.sky.sky-night .sky-seg {
-  background: rgba(8, 10, 36, 0.78);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-
-.sky-seg button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 6px;
-  border-radius: 22px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Dia's two views: one small round button in the top row flips between the journal and the week
+   list. The visible circle is 36px; the button around it is 44px so it is easy to hit. */
+.sky-view-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   background: none;
   color: #fff;
-  font-size: 13px;
-  font-weight: 600;
 }
 
-.sky.sky-night .sky-seg button {
+.sky-view-btn > span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.sky.sky-night .sky-view-btn {
   color: #d9daf2;
 }
 
-.sky-seg button[aria-pressed="true"] {
-  background: rgba(255, 255, 255, 0.92);
-  color: #2b1f4d;
+.sky button.sky-view-btn {
+  color: #fff;
 }
 
-.sky.sky-night .sky-seg button[aria-pressed="true"] {
-  color: #1c1d4a;
+.sky.sky-night button.sky-view-btn {
+  color: #d9daf2;
 }
 
-.sky-seg button[aria-pressed="true"]:focus-visible,
-.sky.sky-night .sky-seg button[aria-pressed="true"]:focus-visible {
-  outline-color: rgba(43, 31, 77, 0.85);
-  outline-offset: -4px;
+/* The baby and the view button share the top right of Diário. */
+.sky-b-tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Semana: the date and the view button on one row. */
+.sky-wk-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sky-wk-top .sky-wk-date {
+  flex: 1;
+  min-width: 0;
 }
 
 /* Week view: the multi-day list with the Sky look (sky-timeline-screen.tsx). */
@@ -3047,7 +3034,7 @@
 /* More contrast, asked for in the system settings: the sky stays, but glass gets solid ink, its
    edges get a firm line, and the dimmed secondary text goes to full strength. */
 @media (prefers-contrast: more) {
-  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) :is(.sky-glass, .sky-tl, .sky-nav, .sky-seg),
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) :is(.sky-glass, .sky-tl, .sky-nav),
   /* The day and dawn list tints are four classes deep; this matches them and comes later. */
   .sky:is(.sky-dawn, .sky-day) .sky-glass.sky-list {
     background: rgba(6, 8, 28, 0.92);

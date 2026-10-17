@@ -1,17 +1,14 @@
 "use client";
 
-import { t, type MessageKey } from "./i18n.ts";
+import { CalendarRange, NotebookText } from "lucide-react";
+import { t } from "./i18n.ts";
 import type { Locale } from "./types.ts";
 
 export type DiaView = "day" | "week";
 
-const VIEWS: { view: DiaView; label: MessageKey }[] = [
-  { view: "day", label: "dia.view.day" },
-  { view: "week", label: "dia.view.week" },
-];
-
-// Dia's two views: the day journal and the days before it. The shell
-// docks it above the tab bar, where a thumb reaches it, and it stays put when the view changes.
+// Dia's two views: the day journal and the days before it. One small round button in the
+// screen's top row flips between them; it is named for the view it opens, and shows that view's
+// icon. Each screen draws it in its own header.
 export function SkyDiaSwitch({
   locale,
   view,
@@ -21,18 +18,20 @@ export function SkyDiaSwitch({
   view: DiaView;
   onView: (view: DiaView) => void;
 }) {
+  const target: DiaView = view === "day" ? "week" : "day";
+  const Icon = target === "week" ? CalendarRange : NotebookText;
   return (
-    <div className="sky-seg" role="group" aria-label={t(locale, "dia.view")}>
-      {VIEWS.map((item) => (
-        <button
-          key={item.view}
-          type="button"
-          aria-pressed={view === item.view}
-          onClick={() => onView(item.view)}
-        >
-          {t(locale, item.label)}
-        </button>
-      ))}
-    </div>
+    <button
+      type="button"
+      className="sky-view-btn"
+      data-testid="sky-view-switch"
+      data-view={view}
+      aria-label={t(locale, target === "week" ? "dia.view.week" : "dia.view.day")}
+      onClick={() => onView(target)}
+    >
+      <span>
+        <Icon aria-hidden="true" size={18} strokeWidth={2} />
+      </span>
+    </button>
   );
 }
