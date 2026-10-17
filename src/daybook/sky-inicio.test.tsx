@@ -144,7 +144,7 @@ function mainEl(container: ParentNode): HTMLElement {
   return main as HTMLElement;
 }
 
-test("awake after completed sleep shows live state, typical hint, and Sono starts sleep with no toast", async () => {
+test("awake after completed sleep shows live state, typical hint, and Sono starts sleep with no toast, from its circle", async () => {
   const entries = [
     sleepEntry("sleep-morning", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
   ];
@@ -171,13 +171,10 @@ test("awake after completed sleep shows live state, typical hint, and Sono start
   assert.match(hintText, /2h 15min/);
   assert.doesNotMatch(hintText, /\d{1,2}:\d{2}/);
   const countBefore = getStore().entries.length;
-  const sono = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Sono",
-  );
-  assert.ok(sono);
-  await act(async () => {
-    (sono as HTMLElement).click();
-  });
+  // The card only informs: Sono is a circle that opens its panel, and the panel starts the sleep.
+  assert.ok(container.querySelector(".sky-nowcard button.sky-btn") === null);
+  await click(container.querySelector('[data-testid="sky-orb-sleep"]'));
+  await click(byText(container, "Dormir agora"));
   assert.equal(getStore().entries.length, countBefore + 1);
   assert.doesNotMatch(container.textContent ?? "", /Desfazer|Registado/);
   assert.match(status.textContent ?? "", /A dormir/);
@@ -203,7 +200,7 @@ test("open sleep yields sleeping status and no typical hint, and the sky stays o
   });
 });
 
-test("breast quick action shows próximo and next side name", async () => {
+test("the Mamada panel marks the next side as próximo", async () => {
   const entries: DaybookEntry[] = [
     sleepEntry("sleep-done", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
     {
@@ -227,12 +224,11 @@ test("breast quick action shows próximo and next side name", async () => {
     entries,
   });
   await openInicio(container);
-  const nextRight = [...container.querySelectorAll("button")].find(
-    (button) =>
-      (button.textContent ?? "").includes("Mamada Direito") &&
-      (button.textContent ?? "").includes("próximo"),
-  );
+  await click(container.querySelector('[data-testid="sky-orb-breast"]'));
+  const nextRight = container.querySelector('[data-testid="sky-breast-panel"] [data-next]');
   assert.ok(nextRight);
+  assert.match(nextRight.textContent ?? "", /Direito/);
+  assert.match(nextRight.textContent ?? "", /próximo/);
   await act(async () => {
     root.unmount();
   });
@@ -349,14 +345,11 @@ test("Fralda orb toggles diaper panel; Molhada logs and closes panel", async () 
 test("orb names match the visible labels, and form orbs open a dialog", async () => {
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
-  // Sono and Mamada are the two big buttons; they are not repeated as orbs.
-  assert.ok(container.querySelector('[data-action="open-form-sleep"]') === null);
-  assert.ok(container.querySelector('[data-action="open-form-breast"]') === null);
   assert.deepEqual(
     [...container.querySelectorAll(".sky-quick .sky-q-label")].map((label) =>
       label.textContent?.trim(),
     ),
-    ["Fralda", "Remédio", "Saúde", "Novo tipo"],
+    ["Sono", "Mamada", "Fralda", "Remédio", "Saúde", "Novo tipo"],
   );
   const diaperOrb = container.querySelector('[data-testid="sky-orb-diaper"]');
   assert.ok(diaperOrb);
@@ -680,7 +673,7 @@ test("a recent medicine row names the drug, not the generic title", async () => 
   });
 });
 
-test("a feed over an open sleep keeps Acordou on the card", async () => {
+test("a feed over an open sleep says since when the baby sleeps, on the card", async () => {
   const entries: DaybookEntry[] = [
     sleepEntry("sleep-open", new Date(2026, 8, 28, 10, 0, 0), null),
     {
@@ -697,7 +690,7 @@ test("a feed over an open sleep keeps Acordou on the card", async () => {
   const still = container.querySelector('[data-testid="sky-still-asleep"]');
   assert.ok(still);
   assert.match(still.textContent ?? "", /10:00/);
-  assert.match(still.querySelector("button")?.textContent ?? "", /Acordou/);
+  assert.ok(still.querySelector("button") === null);
   await act(async () => {
     root.unmount();
   });
@@ -761,75 +754,55 @@ test("the arc describes the typical band and says where awake time sits, with no
   });
 });
 
-test("the card folds away with its chevron, Sono and Mamada lead the orb row, and it is remembered", async () => {
-  window.localStorage.clear();
-  const state: DaybookState = {
+test("the card is fixed: no fold control, no buttons, and Sono and Mamada lead the circles", async () => {
+  const { container, root } = await renderSky({
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
     entries: [
       sleepEntry("sleep-morning", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
     ],
-  };
-  const first = await renderSky(state);
-  await openInicio(first.container);
-  // Open by default: the card holds Sono and Mamada, and the orb row has neither.
-  assert.ok(first.container.querySelector(".sky-nowcard"));
-  assert.ok(first.container.querySelector('[data-testid="sky-orb-sleep"]') === null);
-  const hide = first.container.querySelector('[data-testid="sky-card-hide"]');
-  assert.equal(hide?.getAttribute("aria-label"), "Esconder o cartão");
-  assert.equal(hide?.getAttribute("aria-expanded"), "true");
-
-  await click(hide ?? null);
-  assert.ok(first.container.querySelector(".sky-nowcard") === null);
-  assert.ok(first.container.querySelector('[data-testid="sky-hint"]') === null);
-  const orbs = [...first.container.querySelectorAll(".sky-quick .sky-q")].map((orb) =>
-    orb.querySelector(".sky-q-label")?.textContent,
-  );
-  assert.deepEqual(orbs.slice(0, 5), ["Sono", "Mamada", "Fralda", "Remédio", "Saúde"]);
-
-  // The Sono orb opens a panel, like Fralda; the panel's button does what the card's did.
-  const sleepOrb = () => first.container.querySelector('[data-testid="sky-orb-sleep"]');
-  const sleepPanel = () => first.container.querySelector('[data-testid="sky-sleep-panel"]');
-  assert.equal(sleepOrb()?.getAttribute("aria-expanded"), "false");
-  const before = first.getStore().entries.length;
-  await click(sleepOrb());
-  assert.equal(first.getStore().entries.length, before);
-  assert.ok(sleepPanel());
-  assert.equal(sleepOrb()?.getAttribute("aria-expanded"), "true");
-  assert.equal(sleepOrb()?.getAttribute("aria-controls"), sleepPanel()?.id);
-  await click(byText(first.container, "Dormir agora"));
-  assert.equal(first.getStore().entries.length, before + 1);
-  // A timer's panel stays open and now offers Acordou.
-  assert.ok(sleepPanel());
-  assert.ok(sleepOrb()?.hasAttribute("data-running"));
-  assert.equal(sleepOrb()?.querySelector(".sky-q-label")?.textContent, "Sono");
-  await click(byText(first.container, "Acordou"));
-  const slept = first.getStore().entries.find((entry) => entry.kind === "sleep" && entry.id !== "sleep-morning");
-  assert.ok(slept && slept.kind === "sleep" && slept.endedAt !== null);
-  assert.ok(!sleepOrb()?.hasAttribute("data-running"));
-  assert.ok(sleepPanel());
-  assert.ok(byText(first.container, "Dormir agora"));
-  await act(async () => {
-    first.root.unmount();
   });
-
-  // A later visit starts folded; the chevron brings the card back and the orbs go.
-  const second = await renderSky(state);
-  await openInicio(second.container);
-  assert.ok(second.container.querySelector(".sky-nowcard") === null);
-  const show = second.container.querySelector('[data-testid="sky-card-show"]');
-  assert.equal(show?.getAttribute("aria-label"), "Mostrar o cartão");
-  await click(show ?? null);
-  assert.ok(second.container.querySelector(".sky-nowcard"));
-  assert.ok(second.container.querySelector('[data-testid="sky-orb-sleep"]') === null);
-  assert.ok(window.localStorage.getItem("naptap.sky.nowCardHidden") === null);
+  await openInicio(container);
+  const card = container.querySelector(".sky-nowcard");
+  assert.ok(card);
+  assert.ok(card.querySelector("button") === null);
+  assert.ok(container.querySelector('[data-testid="sky-card-hide"]') === null);
+  const orbs = [...container.querySelectorAll(".sky-quick .sky-q")]
+    .map((orb) => orb.querySelector(".sky-q-label")?.textContent)
+    .slice(0, 5);
+  assert.deepEqual(orbs, ["Sono", "Mamada", "Fralda", "Remédio", "Saúde"]);
   await act(async () => {
-    second.root.unmount();
+    root.unmount();
   });
 });
 
-test("folded, the Mamada orb opens a panel that starts the suggested side and then ends the feed", async () => {
-  window.localStorage.setItem("naptap.sky.nowCardHidden", "1");
+test("the Sono orb opens a panel that starts a sleep, and then wakes the baby", async () => {
+  window.localStorage.clear();
+  const { container, root, getStore } = await renderSky(emptyState());
+  await openInicio(container);
+  const sleepOrb = () => container.querySelector('[data-testid="sky-orb-sleep"]');
+  const sleepPanel = () => container.querySelector('[data-testid="sky-sleep-panel"]');
+  assert.equal(sleepOrb()?.getAttribute("aria-expanded"), "false");
+  await click(sleepOrb());
+  assert.equal(getStore().entries.length, 0);
+  assert.ok(sleepPanel());
+  assert.equal(sleepOrb()?.getAttribute("aria-controls"), sleepPanel()?.id);
+  await click(byText(container, "Dormir agora"));
+  assert.equal(getStore().entries.length, 1);
+  // A timer's panel stays open and now offers Acordou.
+  assert.ok(sleepPanel());
+  assert.ok(sleepOrb()?.hasAttribute("data-running"));
+  await click(byText(container, "Acordou"));
+  const slept = getStore().entries[0];
+  assert.ok(slept && slept.kind === "sleep" && slept.endedAt !== null);
+  assert.ok(!sleepOrb()?.hasAttribute("data-running"));
+  assert.ok(byText(container, "Dormir agora"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the Mamada orb opens a panel that starts the suggested side and then ends the feed", async () => {
   const { container, root, getStore } = await renderSky({
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
@@ -897,8 +870,7 @@ test("folded, the Mamada orb opens a panel that starts the suggested side and th
   });
 });
 
-test("folded, a feed left paused offers its side and Terminar, so it can still be ended", async () => {
-  window.localStorage.setItem("naptap.sky.nowCardHidden", "1");
+test("a feed left paused offers its side and Terminar, so it can still be ended", async () => {
   const started = new Date(2026, 8, 28, 11, 30, 0).toISOString();
   const { container, getStore, root } = await renderSky({
     ...emptyState(),
@@ -930,8 +902,7 @@ test("folded, a feed left paused offers its side and Terminar, so it can still b
   });
 });
 
-test("folded, a second tap or Escape closes the Sono and Mamada panels, and only one panel is open", async () => {
-  window.localStorage.setItem("naptap.sky.nowCardHidden", "1");
+test("a second tap or Escape closes the Sono and Mamada panels, and only one panel is open", async () => {
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
   const q = (id: string) => container.querySelector(`[data-testid="${id}"]`);
@@ -967,20 +938,13 @@ test("folded, a second tap or Escape closes the Sono and Mamada panels, and only
   }
   assert.equal(getStore().entries.length, 0);
 
-  // Unfolding the card takes the Sono and Mamada panels with their orbs.
-  await click(q("sky-orb-sleep"));
-  await click(q("sky-card-show"));
-  assert.ok(q("sky-sleep-panel") === null);
-  await click(q("sky-card-hide"));
-  assert.ok(q("sky-sleep-panel") === null);
   window.localStorage.clear();
   await act(async () => {
     root.unmount();
   });
 });
 
-test("folded, Mais detalhes in the Mamada panel, and in the Sono panel during a sleep, opens the full logger", async () => {
-  window.localStorage.setItem("naptap.sky.nowCardHidden", "1");
+test("Mais detalhes in the Mamada panel, and in the Sono panel during a sleep, opens the full logger", async () => {
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
   const q = (id: string) => container.querySelector(`[data-testid="${id}"]`);
