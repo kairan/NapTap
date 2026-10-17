@@ -202,7 +202,7 @@ test("the week list shows its date in the app's language, not the browser's", as
   });
 });
 
-async function openStats(container: HTMLElement, tab: string, view: string) {
+async function openDiaView(container: HTMLElement, tab: string, view: string) {
   await click(byText(container, "nav button", tab));
   await click(byText(viewSwitch(container), "button", view));
 }
@@ -224,7 +224,7 @@ test("Semana names each bar in text, so its meaning is not carried by colour alo
     { id: "h", kind: "health", at: day(15).toISOString(), title: "Tosse", note: "" },
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
-  await openStats(container, "Dia", "Semana");
+  await openDiaView(container, "Dia", "Semana");
   const strip = container.querySelector('[data-day="2026-09-27"]');
   assert.ok(strip);
   const labels = [...strip.querySelectorAll('[role="img"]')].map((node) =>
