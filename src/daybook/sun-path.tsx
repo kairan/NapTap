@@ -1,16 +1,16 @@
 import type { DayJournal, JournalEventKind } from "./journal-layout.ts";
 
-// The arc is drawn in a 358 by 202 box (sky.css keeps the same ratio). The horizon sits 26 units
+// The arc is drawn in a 358 by 226 box (sky.css keeps the same ratio). The horizon sits 26 units
 // above the bottom edge, where the 0h and 24h labels go.
 const VIEW_W = 358;
-const VIEW_H = 202;
-const HORIZON = 176;
+const VIEW_H = 226;
+const HORIZON = 200;
 
 export function arcPoint(minute: number, offset = 0): [number, number] {
   const cx = VIEW_W / 2;
   const cy = HORIZON;
   const rx = 158;
-  const ry = 140;
+  const ry = 168;
   const theta = Math.PI - (minute / 1440) * Math.PI;
   return [cx + (rx + offset) * Math.cos(theta), cy - (ry + offset) * Math.sin(theta)];
 }
@@ -53,9 +53,11 @@ const ARC_LABELS: { minute: number; text: string; lift: number }[] = [
 
 type SunPathProps = {
   journal: DayJournal;
+  /** The typical stretch of being awake for the baby's age, drawn ahead of the sun. */
+  wakeBand?: { startMinute: number; endMinute: number } | null;
 };
 
-export function SunPath({ journal }: SunPathProps) {
+export function SunPath({ journal, wakeBand = null }: SunPathProps) {
   const nowMinute = journal.now?.minute ?? null;
   return (
     <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="sky-arc-svg" aria-hidden="true">
@@ -63,6 +65,13 @@ export function SunPath({ journal }: SunPathProps) {
       <path d={arcPolyline(0, 1440, 0, 8)} className="sky-ea-track" />
       {nowMinute !== null ? (
         <path d={arcPolyline(0, nowMinute, 0, 4)} className="sky-ea-past" />
+      ) : null}
+      {wakeBand ? (
+        <path
+          d={arcPolyline(wakeBand.startMinute, wakeBand.endMinute, 0)}
+          className="sky-ea-typical"
+          data-testid="sky-wake-band"
+        />
       ) : null}
       {journal.sleepBlocks.map((block) => (
         <path

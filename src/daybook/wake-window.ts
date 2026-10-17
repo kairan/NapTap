@@ -67,3 +67,16 @@ export function wakeWindowHint(
 
   return { kind: "hint", elapsedMs, bandMinMs, bandMaxMs, place };
 }
+
+// The typical band as minutes of the day, for the arc: from when the baby woke, plus the band's
+// start and end. It is cut to the day the arc shows, and null when none of it falls on that day.
+export function wakeBandMinutes(
+  awakeSinceMs: number,
+  hint: Extract<WakeWindowHint, { kind: "hint" }>,
+  dayStartMs: number,
+): { startMinute: number; endMinute: number } | null {
+  const toMinute = (ms: number) => (ms - dayStartMs) / 60_000;
+  const startMinute = Math.max(0, toMinute(awakeSinceMs + hint.bandMinMs));
+  const endMinute = Math.min(1440, toMinute(awakeSinceMs + hint.bandMaxMs));
+  return endMinute > startMinute ? { startMinute, endMinute } : null;
+}

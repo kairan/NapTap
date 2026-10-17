@@ -45,7 +45,7 @@ function sleepEntry(
   };
 }
 
-async function renderSky(initial: DaybookState): Promise<{
+async function renderSky(initial: DaybookState, at: number = nowMs): Promise<{
   container: HTMLDivElement;
   root: Root;
   getStore: () => DaybookState;
@@ -58,6 +58,7 @@ async function renderSky(initial: DaybookState): Promise<{
     root.render(
       <ReactiveSky
         initial={initial}
+        at={at}
         onStore={(read) => {
           getStore = read;
         }}
@@ -69,9 +70,11 @@ async function renderSky(initial: DaybookState): Promise<{
 
 function ReactiveSky({
   initial,
+  at,
   onStore,
 }: {
   initial: DaybookState;
+  at: number;
   onStore?: (read: () => DaybookState) => void;
 }) {
   const storeRef = useRef(initial);
@@ -80,7 +83,7 @@ function ReactiveSky({
     onStore?.(() => storeRef.current);
   }, [onStore]);
   const api: DaybookApi = {
-    now: nowMs,
+    now: at,
     ready: true,
     recovered: false,
     saveError: false,
@@ -581,14 +584,15 @@ test("the orb row turns a vertical wheel into sideways scroll and marks hidden e
   });
 });
 
-test("the card shows a gauge when awake, was-awake when asleep, and side times when feeding", async () => {
+test("the arc shows the typical band when awake, was-awake when asleep, and side times when feeding", async () => {
   const awake = {
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
     entries: [sleepEntry("s1", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 10, 0, 0))],
   };
   const a = await renderSky(awake);
-  assert.ok(a.container.querySelector('[data-testid="sky-gauge"]'));
+  assert.ok(a.container.querySelector('[data-testid="sky-wake-band"]'));
+  assert.ok(a.container.querySelector('[data-testid="sky-gauge"]') === null);
   assert.ok(a.container.querySelector('[data-testid="sky-hint"]'));
   await act(async () => {
     a.root.unmount();
@@ -599,7 +603,7 @@ test("the card shows a gauge when awake, was-awake when asleep, and side times w
     entries: [...awake.entries, { ...sleepEntry("s2", new Date(2026, 8, 28, 11, 0, 0), null) }],
   };
   const s = await renderSky(asleep);
-  assert.ok(s.container.querySelector('[data-testid="sky-gauge"]') === null);
+  assert.ok(s.container.querySelector('[data-testid="sky-wake-band"]') === null);
   assert.match(
     s.container.querySelector('[data-testid="sky-was-awake"]')?.textContent ?? "",
     /1h/,
@@ -699,7 +703,29 @@ test("a feed over an open sleep keeps Acordou on the card", async () => {
   });
 });
 
-test("the gauge names its band and says where awake time sits, with no clock time", async () => {
+test("the arc is still described when the typical band falls after midnight", async () => {
+  // Now is 23:30 and the baby woke at 22:30, so the 1h 45min – 2h 15min band starts at 00:15
+  // tomorrow: nothing to draw today, but the sentence is still there for a screen reader.
+  const late = new Date(2026, 8, 28, 23, 30, 0).getTime();
+  const { container, root } = await renderSky(
+    {
+      ...emptyState(),
+      baby: { name: "Isaac", birthDate: "2026-04-28" },
+      entries: [sleepEntry("s1", new Date(2026, 8, 28, 21, 0, 0), new Date(2026, 8, 28, 22, 30, 0))],
+    },
+    late,
+  );
+  await openInicio(container);
+  assert.ok(container.querySelector('[data-testid="sky-wake-band"]') === null);
+  const stage = container.querySelector(".sky-arc-stage");
+  assert.equal(stage?.getAttribute("role"), "img");
+  assert.match(stage?.getAttribute("aria-label") ?? "", /Acordado há 1h, antes do típico/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the arc describes the typical band and says where awake time sits, with no clock time", async () => {
   const baby = { name: "Isaac", birthDate: "2026-04-28" };
   const awakeSince = (hour: number, minute: number) => ({
     ...emptyState(),
@@ -708,32 +734,28 @@ test("the gauge names its band and says where awake time sits, with no clock tim
   });
   // Now is 12:00. The typical band at five months is 1h 45min – 2h 15min.
   const cases = [
-    { woke: [10, 0], label: "Acordado há 2h, dentro do típico (1h 45min – 2h 15min).", place: "inside" },
-    { woke: [10, 45], label: "Acordado há 1h 15min, antes do típico (1h 45min – 2h 15min).", place: "before" },
-    { woke: [8, 0], label: "Acordado há 4h, depois do típico (1h 45min – 2h 15min).", place: "after" },
+    { woke: [10, 0], label: "Acordado há 2h, dentro do típico (1h 45min – 2h 15min)." },
+    { woke: [10, 45], label: "Acordado há 1h 15min, antes do típico (1h 45min – 2h 15min)." },
+    { woke: [8, 0], label: "Acordado há 4h, depois do típico (1h 45min – 2h 15min)." },
   ];
-  for (const { woke, label, place } of cases) {
+  for (const { woke, label } of cases) {
     const { container, root } = await renderSky(awakeSince(woke[0], woke[1]));
-    const gauge = container.querySelector('[data-testid="sky-gauge"]');
-    assert.ok(gauge);
-    assert.equal(gauge.getAttribute("role"), "img");
-    assert.ok(gauge.getAttribute("aria-hidden") === null);
-    assert.equal(gauge.getAttribute("aria-label"), label);
-    assert.equal(gauge.getAttribute("data-place"), place);
-    assert.doesNotMatch(gauge.getAttribute("aria-label") ?? "", /\d{1,2}:\d{2}/);
-    assert.equal(gauge.querySelector(".sky-gauge-lbl")?.textContent, "típico");
+    const stage = container.querySelector(".sky-arc-stage");
+    assert.ok(stage);
+    assert.equal(stage.getAttribute("role"), "img");
+    assert.equal(stage.getAttribute("aria-label"), label);
+    assert.doesNotMatch(stage.getAttribute("aria-label") ?? "", /\d{1,2}:\d{2}/);
+    assert.ok(stage.querySelector('[data-testid="sky-wake-band"]'));
     await act(async () => {
       root.unmount();
     });
   }
 
   const en = await renderSky({ ...awakeSince(10, 0), locale: "en" });
-  const gauge = en.container.querySelector('[data-testid="sky-gauge"]');
   assert.equal(
-    gauge?.getAttribute("aria-label"),
+    en.container.querySelector(".sky-arc-stage")?.getAttribute("aria-label"),
     "Awake for 2h, within the typical 1h 45min – 2h 15min.",
   );
-  assert.equal(gauge?.querySelector(".sky-gauge-lbl")?.textContent, "typical");
   await act(async () => {
     en.root.unmount();
   });
