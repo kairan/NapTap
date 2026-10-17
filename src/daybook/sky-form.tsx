@@ -190,6 +190,7 @@ export function EditFrame({
           primary={t(locale, "discard.save")}
           onSecondary={onClose}
           onPrimary={saveAndClose}
+          onDismiss={requestClose}
         />
       ) : null}
       {confirmRemoveOther ? (
@@ -201,6 +202,7 @@ export function EditFrame({
           primary={t(locale, "delete.remove")}
           onSecondary={confirmRemoveOther.onKeep}
           onPrimary={confirmRemoveOther.onRemove}
+          onDismiss={requestClose}
         />
       ) : null}
       {confirmDelete && remove ? (
@@ -212,6 +214,7 @@ export function EditFrame({
           primary={t(locale, "delete.remove")}
           onSecondary={() => setConfirmDelete(false)}
           onPrimary={removeEntry}
+          onDismiss={requestClose}
         />
       ) : null}
     </div>
@@ -226,6 +229,7 @@ function Confirm({
   danger = false,
   onSecondary,
   onPrimary,
+  onDismiss,
 }: {
   name: "discard" | "delete";
   title: string;
@@ -234,6 +238,8 @@ function Confirm({
   danger?: boolean;
   onSecondary: () => void;
   onPrimary: () => void;
+  /** A tap on the dimmed page closes the sheet and changes nothing. */
+  onDismiss: () => void;
 }) {
   const titleId = `sky-edit-${name}-title`;
   // The two outcomes read the same in both dialogs: leave the entry alone, or act on it.
@@ -244,7 +250,7 @@ function Confirm({
   const primaryClass = danger ? "sky-btn" : "sky-btn sky-btn-pri";
   return (
     <>
-      <div className="sky-sheet-bg" aria-hidden="true" />
+      <div className="sky-sheet-bg" aria-hidden="true" onClick={onDismiss} />
       <div
         role="alertdialog"
         aria-modal="true"

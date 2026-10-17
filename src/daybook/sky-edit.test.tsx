@@ -219,6 +219,21 @@ test("Voltar over the discard sheet dismisses it and keeps the form open", async
   });
 });
 
+test("tapping outside the discard sheet keeps the form open and the changes unsaved", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await type(container.querySelector("textarea"), "changed");
+  await click(container.querySelector('button[aria-label="Voltar"]'));
+  assert.ok(container.querySelector('[data-action="discard-confirm"]'));
+  await click(container.querySelector(".sky-sheet-bg"));
+  assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.equal(container.querySelector("textarea")?.value, "changed");
+  assert.equal(getStore().entries[0].note, "");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("leaving an untouched form closes it without asking", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
   await click(container.querySelector('button[aria-label="Voltar"]'));
@@ -251,6 +266,19 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
   assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("tapping outside the remove confirm keeps the entry", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await click(container.querySelector('button[aria-label="Remover registo"]'));
+  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
+  await click(container.querySelector(".sky-sheet-bg"));
+  assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.equal(getStore().entries.length, 1);
   await act(async () => {
     root.unmount();
   });
