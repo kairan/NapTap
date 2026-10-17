@@ -1042,7 +1042,7 @@
   padding-bottom: calc(92px + var(--sky-safe));
 }
 
-/* Week and Statistics: the view switch (Dia, Semana, Estatísticas) rides above the tab bar. */
+/* Week: the view switch rides above the tab bar. */
 .sky-dock-inset.has-switch {
   padding-bottom: calc(146px + var(--sky-safe));
 }
@@ -1826,69 +1826,6 @@
   color: #2b1f4d;
 }
 
-/* Chart marks read these, so a themed sky can restyle them without touching the screen. */
-.sky {
-  --stat-sleep: #ddd6ff;
-  --stat-feed: #ffb3cf;
-  --stat-diaper: #8fe8dc;
-}
-
-.sky.sky-night {
-  --stat-sleep: #b7bef8;
-}
-
-.sky .sky-stat-sleep {
-  background-color: var(--stat-sleep);
-}
-
-.sky .sky-stat-feed {
-  background-color: var(--stat-feed);
-}
-
-.sky .sky-stat-diaper {
-  background-color: var(--stat-diaper);
-}
-
-.sky .sky-stats-track {
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.sky-stats-gutter {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  width: 28px;
-  align-self: stretch;
-  min-height: 0;
-}
-
-.sky-stats-scale {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-}
-
-.sky-stats-hour {
-  position: absolute;
-  right: 0;
-  transform: translateY(-50%);
-  font-size: var(--sky-fs-meta);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
-  line-height: 1;
-}
-
-.sky-stats-hour.is-start {
-  transform: none;
-}
-
-.sky-stats-hour.is-end {
-  transform: translateY(-100%);
-}
-
 .sky .sky-day-pick {
   position: relative;
   display: flex;
@@ -1926,20 +1863,6 @@
 .sky .sky-filter:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
-}
-
-.sky-stats-day,
-.sky-stats-total {
-  font-size: var(--sky-fs-meta);
-  font-weight: 600;
-  line-height: 1.2;
-  color: #fff;
-  text-align: center;
-}
-
-.sky-stats-total {
-  font-size: var(--sky-fs-chip);
-  white-space: nowrap;
 }
 
 /* Edit page: the Sky form for one entry, existing or new (sky-form.tsx). */
@@ -3007,48 +2930,6 @@
 
 .sky .sky-wk .daybook-strip-now {
   background: #fff;
-}
-
-/* Statistics: one card that sizes to its chart. */
-.sky-stats {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-  overflow-y: auto;
-  padding: 0 0 16px;
-}
-
-.sky-stats-card {
-  margin: 12px 12px 0;
-  padding: 16px 10px 14px;
-}
-
-/* Seven columns and the hour scale share the card. At 320px a column is about 30px, which
-   holds a day's total ("7h01") on one line; the card's padding and the gaps are what pay for it. */
-.sky-stats-chart {
-  display: flex;
-  gap: 4px;
-  height: 260px;
-  margin-top: 16px;
-}
-
-.sky-stats-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--sky-fs-meta);
-  font-weight: 600;
-  color: #fff;
-}
-
-.sky-stats-legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 /* Conta: baby, language, sky. */

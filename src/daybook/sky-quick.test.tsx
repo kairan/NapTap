@@ -32,20 +32,6 @@ document.head.appendChild(style);
 
 const nowMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
 
-function sleepEntry(
-  id: string,
-  start: Date,
-  end: Date | null,
-): DaybookEntry {
-  return {
-    id,
-    kind: "sleep",
-    startedAt: start.toISOString(),
-    endedAt: end ? end.toISOString() : null,
-    note: "",
-  };
-}
-
 async function renderSky(
   initial: DaybookState,
   apiPatch?: Partial<DaybookApi>,
@@ -367,76 +353,6 @@ test("failed commit shows save failed and does not add diaper", async () => {
   assert.equal(diaperCount(getStore()), 0);
   assert.match(container.textContent ?? "", new RegExp(t("pt", "notice.saveFailed")));
   assert.equal(container.querySelector('[role="alert"]')?.textContent?.trim(), t("pt", "notice.saveFailed"));
-  await act(async () => {
-    root.unmount();
-  });
-});
-
-test("statistics week chart shows sleep span, average, and today column", async () => {
-  const entries = [
-    sleepEntry(
-      "sleep-span",
-      new Date(2026, 8, 27, 23, 0, 0),
-      new Date(2026, 8, 28, 2, 0, 0),
-    ),
-  ];
-  const nowStats = new Date(2026, 8, 28, 15, 0, 0).getTime();
-  const container = document.createElement("div");
-  document.body.appendChild(container);
-  const root = createRoot(container);
-  let storeState: DaybookState = { ...emptyState(), entries };
-  await act(async () => {
-    root.render(
-      <DaybookTestProvider
-        value={{
-          now: nowStats,
-          ready: true,
-          recovered: false,
-          saveError: false,
-          showLegacyHint: false,
-          get store() {
-            return storeState;
-          },
-          commit(recipe) {
-            const next = recipe(storeState);
-            if (next === storeState) return false;
-            storeState = next;
-            return true;
-          },
-          dismissLegacyHint: () => undefined,
-        }}
-      >
-        <SkyShell />
-      </DaybookTestProvider>,
-    );
-  });
-  // Statistics live inside Dia, behind its view switch.
-  const diaTab = [...container.querySelectorAll("nav button")].find(
-    (button) => button.textContent?.trim() === "Dia",
-  );
-  assert.ok(diaTab);
-  await act(async () => {
-    (diaTab as HTMLElement).click();
-  });
-  const statsTab = [...container.querySelectorAll("button")].find(
-    (button) => button.textContent?.trim() === "Estatísticas",
-  );
-  assert.ok(statsTab);
-  await act(async () => {
-    (statsTab as HTMLElement).click();
-  });
-  const col27 = container.querySelector('[data-day="2026-09-27"]');
-  const col28 = container.querySelector('[data-day="2026-09-28"]');
-  const col22 = container.querySelector('[data-day="2026-09-22"]');
-  assert.ok(col27?.hasAttribute("data-sleep"));
-  assert.ok(col28?.hasAttribute("data-sleep"));
-  assert.ok(col22);
-  assert.equal(col22.hasAttribute("data-sleep"), false);
-  assert.match(container.textContent ?? "", /média/);
-  assert.match(container.textContent ?? "", /1h 30min/);
-  const todayCol = container.querySelector('[data-today="true"]');
-  assert.ok(todayCol);
-  assert.equal(todayCol.getAttribute("data-day"), "2026-09-28");
   await act(async () => {
     root.unmount();
   });
