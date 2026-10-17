@@ -256,6 +256,19 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
   });
 });
 
+test("tapping outside the remove confirm keeps the entry", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await click(container.querySelector('button[aria-label="Remover registo"]'));
+  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
+  await click(container.querySelector(".sky-sheet-bg"));
+  assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.equal(getStore().entries.length, 1);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("an open sleep shows Parar, which ends it and keeps the page open", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", null)]);
   await click(button(container, "Parar"));
