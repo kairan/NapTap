@@ -706,7 +706,7 @@ export function InicioScreen({
             >
               {state.kind === "feeding" ? (
                 // Parar ends the feed, so a running side has no separate Terminar. A feed
-                // left paused (from the card or the edit page) keeps Terminar to end it.
+                // left paused (from the edit page) keeps Terminar to end it.
                 <div className={feedSide ? "sky-diaper-acts sky-diaper-acts-2" : "sky-diaper-acts"}>
                   {feedSide ? (
                     <button

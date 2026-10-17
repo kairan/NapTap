@@ -754,7 +754,7 @@ test("the arc describes the typical band and says where awake time sits, with no
   });
 });
 
-test("the card is fixed: no fold control, no buttons, and Sono and Mamada lead the circles", async () => {
+test("the card is fixed: no fold control, no logging buttons, and Sono and Mamada lead the circles", async () => {
   const { container, root } = await renderSky({
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
@@ -765,6 +765,7 @@ test("the card is fixed: no fold control, no buttons, and Sono and Mamada lead t
   await openInicio(container);
   const card = container.querySelector(".sky-nowcard");
   assert.ok(card);
+  // With a birth date set, the card holds nothing to press. (Without one it shows Definir nascimento.)
   assert.ok(card.querySelector("button") === null);
   assert.ok(container.querySelector('[data-testid="sky-card-hide"]') === null);
   const orbs = [...container.querySelectorAll(".sky-quick .sky-q")]
