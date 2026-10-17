@@ -45,7 +45,7 @@ function sleepEntry(
   };
 }
 
-async function renderSky(initial: DaybookState): Promise<{
+async function renderSky(initial: DaybookState, at: number = nowMs): Promise<{
   container: HTMLDivElement;
   root: Root;
   getStore: () => DaybookState;
@@ -58,6 +58,7 @@ async function renderSky(initial: DaybookState): Promise<{
     root.render(
       <ReactiveSky
         initial={initial}
+        at={at}
         onStore={(read) => {
           getStore = read;
         }}
@@ -69,9 +70,11 @@ async function renderSky(initial: DaybookState): Promise<{
 
 function ReactiveSky({
   initial,
+  at,
   onStore,
 }: {
   initial: DaybookState;
+  at: number;
   onStore?: (read: () => DaybookState) => void;
 }) {
   const storeRef = useRef(initial);
@@ -80,7 +83,7 @@ function ReactiveSky({
     onStore?.(() => storeRef.current);
   }, [onStore]);
   const api: DaybookApi = {
-    now: nowMs,
+    now: at,
     ready: true,
     recovered: false,
     saveError: false,
@@ -695,6 +698,28 @@ test("a feed over an open sleep keeps Acordou on the card", async () => {
   assert.ok(still);
   assert.match(still.textContent ?? "", /10:00/);
   assert.match(still.querySelector("button")?.textContent ?? "", /Acordou/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the arc is still described when the typical band falls after midnight", async () => {
+  // Now is 23:30 and the baby woke at 22:30, so the 1h 45min – 2h 15min band starts at 00:15
+  // tomorrow: nothing to draw today, but the sentence is still there for a screen reader.
+  const late = new Date(2026, 8, 28, 23, 30, 0).getTime();
+  const { container, root } = await renderSky(
+    {
+      ...emptyState(),
+      baby: { name: "Isaac", birthDate: "2026-04-28" },
+      entries: [sleepEntry("s1", new Date(2026, 8, 28, 21, 0, 0), new Date(2026, 8, 28, 22, 30, 0))],
+    },
+    late,
+  );
+  await openInicio(container);
+  assert.ok(container.querySelector('[data-testid="sky-wake-band"]') === null);
+  const stage = container.querySelector(".sky-arc-stage");
+  assert.equal(stage?.getAttribute("role"), "img");
+  assert.match(stage?.getAttribute("aria-label") ?? "", /Acordado há 1h, antes do típico/);
   await act(async () => {
     root.unmount();
   });

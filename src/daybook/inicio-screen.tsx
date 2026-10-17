@@ -477,7 +477,7 @@ export function InicioScreen({
         <section className="sky-arc">
           <div
             className="sky-arc-stage"
-            {...(wakeBand && hint.kind === "hint"
+            {...(hint.kind === "hint"
               ? { role: "img", "aria-label": gaugeDescription(hint, locale) }
               : {})}
           >
