@@ -121,6 +121,8 @@ export function SkyShell() {
     openLogger({ kind: entry.kind, editId: entry.id });
   }
 
+  const viewSwitch = <SkyDiaSwitch locale={locale} view={diaView} onView={setDiaView} />;
+
   function renderBody() {
     // Every entry, existing or new, and defining a new event type, is a Sky page.
     if (logger?.kind === "new-type") {
@@ -154,6 +156,7 @@ export function SkyShell() {
           onFilter={setFilter}
           pinnedDay={pinnedDay}
           onPickDay={setPinnedDay}
+          viewSwitch={viewSwitch}
         />
       );
     }
@@ -166,16 +169,16 @@ export function SkyShell() {
           onAvatar={() => setBabyOpen(true)}
           onSelectDay={setSelectedDay}
           onQuickLog={runQuickLog}
+          viewSwitch={viewSwitch}
         />
       );
     }
     return <AccountScreen showSkyTheme onOpenBaby={() => setBabyOpen(true)} />;
   }
 
+  // The day journal clears the tab bar inside its own layout (.sky-tl), because its + sheet has
+  // to reach the screen edge.
   const dockInset = !logger && tab !== "inicio" && !(tab === "dia" && diaView === "day");
-  // Week clears the view switch as well as the tab bar. The day journal clears
-  // both inside its own layout (.sky-tl), because its + sheet has to reach the screen edge.
-  const switchInset = dockInset && tab === "dia";
 
   return (
     <main
@@ -217,7 +220,7 @@ export function SkyShell() {
 
       <div
         className={`flex min-h-0 flex-1 flex-col overflow-hidden${
-          dockInset ? ` sky-dock-inset${switchInset ? " has-switch" : ""}` : ""
+          dockInset ? " sky-dock-inset" : ""
         }`}
       >
         <div
@@ -233,10 +236,6 @@ export function SkyShell() {
           {renderBody()}
         </div>
       </div>
-
-      {logger || tab !== "dia" ? null : (
-        <SkyDiaSwitch locale={locale} view={diaView} onView={setDiaView} />
-      )}
 
       {logger ? null : (
         <nav className="sky-nav" aria-label={t(locale, "nav.label")}>

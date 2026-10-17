@@ -96,10 +96,11 @@ async function click(target: HTMLElement) {
   });
 }
 
+// The one small button in Dia's top row. It is named for the view it opens.
 function viewSwitch(container: ParentNode): HTMLElement {
-  const group = container.querySelector<HTMLElement>(".sky-seg");
-  assert.ok(group);
-  return group;
+  const button = container.querySelector<HTMLElement>('[data-testid="sky-view-switch"]');
+  assert.ok(button);
+  return button;
 }
 
 test("the bottom nav has three tabs, Hoje, Dia and Conta, and opens on Hoje", async () => {
@@ -157,13 +158,11 @@ test("Dia switches between the journal and the week list, and Dia stays current"
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
   await click(byText(container, "nav button", "Dia"));
-  const labels = [...viewSwitch(container).querySelectorAll("button")].map((button) =>
-    button.textContent?.trim(),
-  );
-  assert.deepEqual(labels, ["Diário", "Semana"]);
   assert.ok(container.querySelector('[data-testid="sky-track"]'));
+  // On the journal the button opens Semana.
+  assert.equal(viewSwitch(container).getAttribute("aria-label"), "Semana");
 
-  await click(byText(viewSwitch(container), "button", "Semana"));
+  await click(viewSwitch(container));
   assert.ok(container.querySelector('[data-testid="sky-timeline"]'));
   assert.ok(container.querySelector('[data-testid="sky-track"]') === null);
   assert.ok(container.querySelector('[data-day="2026-09-27"]'));
@@ -171,15 +170,15 @@ test("Dia switches between the journal and the week list, and Dia stays current"
     container.querySelector('nav button[aria-current="page"]')?.textContent?.trim(),
     "Dia",
   );
-
-  assert.equal(byText(viewSwitch(container), "button", "Semana").getAttribute("aria-pressed"), "true");
+  // On the week list the same button opens Diário.
+  assert.equal(viewSwitch(container).getAttribute("aria-label"), "Diário");
 
   // Leaving Dia and coming back keeps the view.
   await click(byText(container, "nav button", "Hoje"));
   await click(byText(container, "nav button", "Dia"));
   assert.ok(container.querySelector('[data-testid="sky-timeline"]'));
 
-  await click(byText(viewSwitch(container), "button", "Diário"));
+  await click(viewSwitch(container));
   assert.ok(container.querySelector('[data-testid="sky-track"]'));
   await act(async () => {
     root.unmount();
@@ -189,7 +188,7 @@ test("Dia switches between the journal and the week list, and Dia stays current"
 test("the week list shows its date in the app's language, not the browser's", async () => {
   const { container, root } = await renderSky(emptyState());
   await click(byText(container, "nav button", "Dia"));
-  await click(byText(viewSwitch(container), "button", "Semana"));
+  await click(viewSwitch(container));
   const label = container.querySelector(".sky-wk-date span");
   assert.ok(label);
   assert.match(label.textContent ?? "", /^Hoje, /);
@@ -202,9 +201,9 @@ test("the week list shows its date in the app's language, not the browser's", as
   });
 });
 
-async function openDiaView(container: HTMLElement, tab: string, view: string) {
-  await click(byText(container, "nav button", tab));
-  await click(byText(viewSwitch(container), "button", view));
+async function openWeek(container: HTMLElement) {
+  await click(byText(container, "nav button", "Dia"));
+  await click(viewSwitch(container));
 }
 
 test("Semana names each bar in text, so its meaning is not carried by colour alone", async () => {
@@ -224,7 +223,7 @@ test("Semana names each bar in text, so its meaning is not carried by colour alo
     { id: "h", kind: "health", at: day(15).toISOString(), title: "Tosse", note: "" },
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
-  await openDiaView(container, "Dia", "Semana");
+  await openWeek(container);
   const strip = container.querySelector('[data-day="2026-09-27"]');
   assert.ok(strip);
   const labels = [...strip.querySelectorAll('[role="img"]')].map((node) =>
@@ -314,38 +313,28 @@ test("the classic Conta at / has no heading, baby group or sky picker", () => {
   assert.match(html, /Português/);
 });
 
-test("the Dia view switch sits above the tab bar, only on Dia, in every view", async () => {
+test("the Dia view button is on Dia only, in both views, and is a 44px target", async () => {
   const { container, root } = await renderSky(emptyState());
-  assert.ok(container.querySelector(".sky-seg") === null);
+  assert.ok(container.querySelector('[data-testid="sky-view-switch"]') === null);
 
   await click(byText(container, "nav button", "Dia"));
-  for (const view of ["Diário", "Semana"]) {
-    await click(byText(viewSwitch(container), "button", view));
-    const seg = viewSwitch(container);
-    const nav = container.querySelector("nav.sky-nav");
-    assert.ok(nav);
-    // One switch, as the last thing before the tab bar, and not inside the screen it changes.
-    assert.equal(container.querySelectorAll(".sky-seg").length, 1);
-    assert.equal(seg.nextElementSibling, nav);
-    assert.ok(seg.closest("nav") === null);
-    assert.equal(getComputedStyle(seg).position, "absolute");
-    // 80px clears the tab bar, plus the home indicator's height where the phone has one.
-    assert.equal(
-      getComputedStyle(seg).bottom,
-      "calc(80px + env(safe-area-inset-bottom, 0px))",
-    );
-    // The buttons stay one thumb-sized target tall.
-    assert.equal(getComputedStyle(seg.querySelector("button") as Element).minHeight, "44px");
+  for (let round = 0; round < 2; round += 1) {
+    const button = viewSwitch(container);
+    assert.equal(container.querySelectorAll('[data-testid="sky-view-switch"]').length, 1);
+    assert.ok(button.closest("nav") === null);
+    assert.equal(getComputedStyle(button).width, "44px");
+    assert.equal(getComputedStyle(button).height, "44px");
+    await click(button);
   }
 
   await click(byText(container, "nav button", "Conta"));
-  assert.ok(container.querySelector(".sky-seg") === null);
+  assert.ok(container.querySelector('[data-testid="sky-view-switch"]') === null);
   await act(async () => {
     root.unmount();
   });
 });
 
-test("the Dia header is one row: the day and the baby, with no switch above it", async () => {
+test("the Dia header is one row: the day on the left, the view button and the baby on the right", async () => {
   const { container, root } = await renderSky({
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-06-01" },
@@ -355,10 +344,14 @@ test("the Dia header is one row: the day and the baby, with no switch above it",
   assert.ok(head);
   assert.deepEqual(
     [...head.children].map((child) => child.tagName),
-    ["H1", "BUTTON"],
+    ["H1", "DIV"],
   );
   assert.equal(getComputedStyle(head).display, "flex");
-  assert.equal(head.querySelector("button")?.getAttribute("aria-label"), "Isaac");
+  const tools = [...(head.lastElementChild?.children ?? [])];
+  assert.deepEqual(
+    tools.map((node) => node.getAttribute("aria-label")),
+    ["Semana", "Isaac"],
+  );
   // Nothing sits between the top of the screen and the day's title.
   assert.equal(container.querySelector(".sky-journal")?.firstElementChild, head);
   await act(async () => {

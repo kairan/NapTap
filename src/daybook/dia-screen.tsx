@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
@@ -72,6 +72,8 @@ type DiaScreenProps = {
   onAvatar: () => void;
   onSelectDay: (key: string) => void;
   onQuickLog: (action: QuickAction) => void;
+  // Flips Dia to Semana; drawn beside the avatar.
+  viewSwitch: ReactNode;
 };
 
 function y(minute: number): number {
@@ -106,6 +108,7 @@ export function DiaScreen({
   onAvatar,
   onSelectDay,
   onQuickLog,
+  viewSwitch,
 }: DiaScreenProps) {
   const { store, now } = useDaybook();
   const locale = store.locale;
@@ -256,14 +259,17 @@ export function DiaScreen({
           {heading.title}
           {heading.today ? <span className="sky-b-today">{t(locale, "date.today")}</span> : null}
         </h1>
-        <button
-          type="button"
-          className="sky-b-av"
-          aria-label={trimmedName || t(locale, "nav.account")}
-          onClick={onAvatar}
-        >
-          {initial ?? "·"}
-        </button>
+        <div className="sky-b-tools">
+          {viewSwitch}
+          <button
+            type="button"
+            className="sky-b-av"
+            aria-label={trimmedName || t(locale, "nav.account")}
+            onClick={onAvatar}
+          >
+            {initial ?? "·"}
+          </button>
+        </div>
       </header>
 
       <div className="sky-b-week" role="group" aria-label={t(locale, "day.strip")}>

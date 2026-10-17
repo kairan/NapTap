@@ -46,7 +46,6 @@ test("the tab bar and what clears it add the home indicator's height", () => {
   assert.match(rule(".sky-nav"), /bottom: calc\(12px \+ var\(--sky-safe\)\)/);
   assert.match(rule(".sky-scroll"), /margin-bottom: calc\(84px \+ var\(--sky-safe\)\)/);
   assert.match(rule(".sky-dock-inset"), /padding-bottom: calc\(92px \+ var\(--sky-safe\)\)/);
-  assert.match(rule(".sky-seg"), /bottom: calc\(80px \+ var\(--sky-safe\)\)/);
 });
 
 test("the week strip drops its sun and moon where they would sit on the hour numbers", () => {

@@ -111,7 +111,6 @@ export type MessageKey =
   | "day.next"
   | "day.goToday"
   | "day.strip"
-  | "dia.view"
   | "dia.view.day"
   | "dia.view.week"
   | "sky.newType"
@@ -283,7 +282,6 @@ const PT: Record<MessageKey, string> = {
   "day.next": "Dia seguinte",
   "day.goToday": "Ir para hoje",
   "day.strip": "Dia",
-  "dia.view": "Vista",
   "dia.view.day": "Diário",
   "dia.view.week": "Semana",
   "sky.newType": "Novo tipo",
@@ -455,7 +453,6 @@ const EN: Record<MessageKey, string> = {
   "day.next": "Next day",
   "day.goToday": "Go to today",
   "day.strip": "Day",
-  "dia.view": "View",
   "dia.view.day": "Journal",
   "dia.view.week": "Week",
   "sky.newType": "New type",
