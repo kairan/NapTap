@@ -399,6 +399,31 @@ test("a wheel answers the arrow keys, Page keys, Home and End, and stops at its 
   });
 });
 
+test("a wheel that was never clicked still follows a scroll, even after a Strict Mode remount", async () => {
+  const { Wheel } = await import("@/daybook/sky-drum");
+  const { StrictMode } = await import("react");
+  const seen: number[] = [];
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(
+      <StrictMode>
+        <Wheel id="w" label="Hour" value={5} max={23} onChange={(next) => seen.push(next)} />
+      </StrictMode>,
+    );
+  });
+  const wheel = container.querySelector("#w") as HTMLElement;
+  await act(async () => {
+    wheel.scrollTop = 9 * 44;
+    wheel.dispatchEvent(new dom.window.Event("scroll", { bubbles: true }) as unknown as Event);
+  });
+  assert.deepEqual(seen, [9]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("opening one set of wheels closes the other", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
   await openDrum(container, "sleep-start-time");

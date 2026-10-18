@@ -103,7 +103,15 @@ export function Wheel({
     }, 450);
   }, [value]);
 
-  useEffect(() => () => window.clearTimeout(settle.current), []);
+  // The timer is what lowers `programmatic`, so cancelling it must lower it too. Otherwise a
+  // remount (React Strict Mode in dev) leaves the wheel deaf to scrolling until a click moves it.
+  useEffect(
+    () => () => {
+      window.clearTimeout(settle.current);
+      programmatic.current = false;
+    },
+    [],
+  );
 
   function onScroll() {
     const el = ref.current;
