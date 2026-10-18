@@ -334,6 +334,15 @@ export function StampRow({
               aria-label={t(locale, "pick.date")}
               value={day}
               onChange={(event) => onChange(compose(event.target.value, hour, minute))}
+              onClick={(event) => {
+                // A desktop browser only opens its calendar from the input's tiny icon; a tap
+                // anywhere on the chip should open it, as it does on a phone.
+                try {
+                  event.currentTarget.showPicker?.();
+                } catch {
+                  // Not supported or not allowed here: the input itself still works.
+                }
+              }}
             />
           </span>
           <button
