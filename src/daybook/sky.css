@@ -3084,6 +3084,13 @@
 .sky-baby-form {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+}
+
+/* .sky-ed-save is flex: 1 for the edit dock's row; in this column it would shrink Guardar to its
+   text (27px). It keeps the button's own 46px, like the dock's lone Guardar. */
+.sky-baby-form .sky-ed-save {
+  flex: none;
 }
 
 /* More contrast, asked for in the system settings: the sky stays, but glass gets solid ink, its
