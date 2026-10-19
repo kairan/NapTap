@@ -405,6 +405,26 @@ test("Tab cannot leave the + sheet: the page behind is inert and Tab wraps at bo
   });
 });
 
+test("a role=alert notice beside the page stays live while the + sheet is open", async () => {
+  const { container, root } = await renderSky(emptyState());
+  const nav = container.querySelector("nav.sky-nav") as HTMLElement;
+  const notice = document.createElement("p");
+  notice.setAttribute("role", "alert");
+  nav.parentElement?.prepend(notice);
+  await act(async () => {
+    (container.querySelector("button.sky-fab") as HTMLElement).click();
+  });
+  assert.equal(notice.hasAttribute("inert"), false);
+  assert.ok(nav.hasAttribute("inert"));
+  await act(async () => {
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+  });
+  assert.equal(container.querySelectorAll("[inert]").length, 0);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("another day's journal has no live banner, and the strip steps back to today", async () => {
   const entries = [
     sleepEntry("sleep-27", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 27, 21, 0, 0)),

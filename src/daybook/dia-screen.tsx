@@ -420,7 +420,13 @@ export function DiaScreen({
                 ]
                   .filter(Boolean)
                   .join(" ")}
-                style={{ top, height }}
+                style={
+                  {
+                    top,
+                    height,
+                    "--sleep-reach": `${Math.max(0, (44 - height) / 2)}px`,
+                  } as CSSProperties
+                }
                 aria-label={sleepAriaName(block)}
                 onClick={() => onEdit(block.id)}
               >

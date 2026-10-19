@@ -30,7 +30,8 @@ export function useModalFocus(
       );
 
     // Siblings of the sheet and of each of its ancestors, up to the body. One that was
-    // already inert belongs to someone else and is left as it was.
+    // already inert belongs to someone else and is left as it was. A `role="alert"` stays
+    // live: the save-failed notice must still be read while a sheet is open.
     const sealed: Element[] = [];
     for (
       let node: Element | null = sheet;
@@ -41,7 +42,8 @@ export function useModalFocus(
         if (
           sibling === node ||
           sibling.hasAttribute("data-modal-scrim") ||
-          sibling.hasAttribute("inert")
+          sibling.hasAttribute("inert") ||
+          sibling.getAttribute("role") === "alert"
         ) {
           continue;
         }
