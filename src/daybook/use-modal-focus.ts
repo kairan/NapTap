@@ -69,9 +69,11 @@ export function useModalFocus(
         first.focus();
       }
     };
-    sheet.addEventListener("keydown", onKey);
+    // On the document, not the sheet: when focus has slipped out (a tap on the page, a control
+    // portaled elsewhere) the next Tab still comes back in.
+    document.addEventListener("keydown", onKey);
     return () => {
-      sheet.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey);
       for (const el of sealed) el.removeAttribute("inert");
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };

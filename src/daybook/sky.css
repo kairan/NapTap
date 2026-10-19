@@ -1648,7 +1648,10 @@
   height: 11px;
 }
 
+/* The pill itself no longer clips (that would cut the tap area above); a long name ends in an
+   ellipsis here, so nothing paints past the rounded edge. */
 .sky-ev-txt {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   font-weight: 600;

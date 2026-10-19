@@ -395,6 +395,16 @@ test("Tab cannot leave the + sheet: the page behind is inert and Tab wraps at bo
     buttons[1].dispatchEvent(middle);
   });
   assert.equal(middle.defaultPrevented, false);
+  // Focus that slipped out of the sheet (a tap on the page) comes back in on the next Tab.
+  await act(async () => {
+    (document.activeElement as HTMLElement).blur();
+  });
+  const stray = tab(false);
+  await act(async () => {
+    document.body.dispatchEvent(stray);
+  });
+  assert.ok(stray.defaultPrevented);
+  assert.equal(document.activeElement, first);
   await act(async () => {
     window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
   });
