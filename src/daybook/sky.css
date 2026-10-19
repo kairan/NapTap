@@ -435,6 +435,11 @@
   margin: 0 6px 0 2px;
 }
 
+/* On the lighter day sky the dimmed unit fell under 4.5:1; the other skies keep the soft one. */
+.sky.sky-day .sky-live-num small {
+  opacity: 1;
+}
+
 /* "desde as 16:00 · última mamada há 15min": one line under the number, wrapping only when the
    phone is too narrow for both. */
 .sky-center-meta {
@@ -2187,7 +2192,7 @@
   scrollbar-width: none;
   -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
   mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
-  outline: none;
+  outline: 2px solid transparent;
   touch-action: pan-y;
 }
 
