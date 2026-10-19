@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
@@ -81,14 +81,25 @@ function y(minute: number): number {
   return (minute / 60) * HOUR_PX;
 }
 
+// Each block is 28px tall and its tap area reaches `EVENT_REACH` past it on both sides (44px in
+// all). Blocks sit at least `EVENT_GAP` apart, so close events split the space between them:
+// the reaches never overlap, and a tap lands on the nearest block.
+const EVENT_H = 28;
+const EVENT_GAP = 4;
+const EVENT_REACH = 8;
+
 function placeEvents(rows: readonly JournalEventRow[]) {
-  const placed: { row: JournalEventRow; pin: number; top: number }[] = [];
+  const placed: { row: JournalEventRow; pin: number; top: number; up: number; down: number }[] =
+    [];
   let lastBottom = -Infinity;
   for (const row of [...rows].sort((a, b) => a.minute - b.minute)) {
     const pin = y(row.minute);
-    const top = Math.max(pin - 14, lastBottom + 4);
-    lastBottom = top + 28;
-    placed.push({ row, pin, top });
+    const top = Math.max(pin - 14, lastBottom + EVENT_GAP);
+    const up = Math.min(EVENT_REACH, (top - lastBottom) / 2);
+    const before = placed[placed.length - 1];
+    if (before) before.down = up;
+    placed.push({ row, pin, top, up, down: EVENT_REACH });
+    lastBottom = top + EVENT_H;
   }
   return placed;
 }
@@ -431,7 +442,7 @@ export function DiaScreen({
             );
           })}
 
-          {placedEvents.map(({ row, pin, top }) => {
+          {placedEvents.map(({ row, pin, top, up, down }) => {
             const at = new Date(dayStart.getTime() + row.minute * 60_000);
             const icon: EventIcon =
               row.kind === "custom"
@@ -455,7 +466,13 @@ export function DiaScreen({
                   type="button"
                   data-entry-id={row.id}
                   className={`sky-ev sky-k-${row.kind}${row.open ? " is-open" : ""}`}
-                  style={{ top }}
+                  style={
+                    {
+                      top,
+                      "--ev-up": `${up}px`,
+                      "--ev-down": `${down}px`,
+                    } as CSSProperties
+                  }
                   aria-label={`${formatClock(at)} ${title}`}
                   onClick={() => onEdit(row.id)}
                 >

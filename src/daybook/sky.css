@@ -788,6 +788,7 @@
 }
 
 .sky-li-stop {
+  position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -801,6 +802,14 @@
 
 .sky-li-stop:active {
   transform: scale(0.94);
+}
+
+/* The visible circle stays 40px so the row does not change; this invisible ring makes the tap
+   area 44px. It sits later in the row than the open button, so its 2px wins that overlap. */
+.sky-li-stop::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
 }
 
 .sky-li-ic {
@@ -1579,7 +1588,19 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: #fff;
   white-space: nowrap;
-  overflow: hidden;
+}
+
+/* The block is 28px tall to read; the tap area is 44px. An invisible ::before reaches
+   --ev-up and --ev-down (8px each, from the journal) past the block. Where two events sit close
+   in time the journal shrinks those reaches to half the space between the blocks, so a tap
+   always lands on the nearest block and an extension never covers a neighbour's face. */
+.sky-ev::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: calc(-1px - var(--ev-up, 8px));
+  bottom: calc(-1px - var(--ev-down, 8px));
 }
 
 .sky-ev time {
