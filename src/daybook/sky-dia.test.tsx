@@ -355,6 +355,86 @@ test("the + sheet is a modal dialog: focus moves in, Escape closes it, tabs leav
   });
 });
 
+test("Tab cannot leave the + sheet: the page behind is inert and Tab wraps at both ends", async () => {
+  const { container, root } = await renderSky(emptyState());
+  const fab = container.querySelector("button.sky-fab") as HTMLElement;
+  await act(async () => {
+    fab.click();
+  });
+  const sheet = container.querySelector(".sky-sheet") as HTMLElement;
+  const journal = container.querySelector(".sky-journal") as HTMLElement;
+  // Everything but the sheet and its dim is inert, up to the body; the dim still takes a tap.
+  for (const el of journal.children) {
+    const live = el === sheet || el.classList.contains("sky-sheet-bg");
+    assert.equal(el.hasAttribute("inert"), !live, el.className);
+  }
+  assert.ok(fab.hasAttribute("inert"));
+  assert.ok(container.querySelector("nav.sky-nav")?.hasAttribute("inert"));
+  const tab = (shiftKey: boolean) =>
+    new window.KeyboardEvent("keydown", { key: "Tab", shiftKey, bubbles: true, cancelable: true });
+  const buttons = [...sheet.querySelectorAll("button")] as HTMLElement[];
+  const first = buttons[0];
+  const last = buttons[buttons.length - 1];
+  assert.equal(document.activeElement, first);
+  const back = tab(true);
+  await act(async () => {
+    first.dispatchEvent(back);
+  });
+  assert.ok(back.defaultPrevented);
+  assert.equal(document.activeElement, last);
+  const forward = tab(false);
+  await act(async () => {
+    last.dispatchEvent(forward);
+  });
+  assert.ok(forward.defaultPrevented);
+  assert.equal(document.activeElement, first);
+  // A Tab in the middle is left to the browser.
+  const middle = tab(false);
+  await act(async () => {
+    buttons[1].focus();
+    buttons[1].dispatchEvent(middle);
+  });
+  assert.equal(middle.defaultPrevented, false);
+  // Focus that slipped out of the sheet (a tap on the page) comes back in on the next Tab.
+  await act(async () => {
+    (document.activeElement as HTMLElement).blur();
+  });
+  const stray = tab(false);
+  await act(async () => {
+    document.body.dispatchEvent(stray);
+  });
+  assert.ok(stray.defaultPrevented);
+  assert.equal(document.activeElement, first);
+  await act(async () => {
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+  });
+  assert.equal(container.querySelectorAll("[inert]").length, 0);
+  assert.equal(document.activeElement, fab);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a role=alert notice beside the page stays live while the + sheet is open", async () => {
+  const { container, root } = await renderSky(emptyState());
+  const nav = container.querySelector("nav.sky-nav") as HTMLElement;
+  const notice = document.createElement("p");
+  notice.setAttribute("role", "alert");
+  nav.parentElement?.prepend(notice);
+  await act(async () => {
+    (container.querySelector("button.sky-fab") as HTMLElement).click();
+  });
+  assert.equal(notice.hasAttribute("inert"), false);
+  assert.ok(nav.hasAttribute("inert"));
+  await act(async () => {
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+  });
+  assert.equal(container.querySelectorAll("[inert]").length, 0);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("another day's journal has no live banner, and the strip steps back to today", async () => {
   const entries = [
     sleepEntry("sleep-27", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 27, 21, 0, 0)),

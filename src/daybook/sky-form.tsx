@@ -1,12 +1,13 @@
 "use client";
 
 import { ArrowLeft, Check, Play, Trash2 } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { fromDatetimeLocal } from "../lib/time.ts";
 import { t } from "./i18n.ts";
 import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
 import { Drum, useDrum, Wheel, WheelSep, pad2 } from "./sky-drum.tsx";
 import { NOTE_MAX_LENGTH, noteCounterLabel } from "./note-counter.ts";
+import { useModalFocus } from "./use-modal-focus.ts";
 import {
   formatClock,
   formatDayStamp,
@@ -248,10 +249,16 @@ function Confirm({
   // Deleting cannot be undone, so Manter is the strong choice there.
   const secondaryClass = danger ? "sky-btn sky-btn-pri" : "sky-btn";
   const primaryClass = danger ? "sky-btn" : "sky-btn sky-btn-pri";
+  // Modal: focus lands on the first button, stays in the dialog, and goes back on close. No
+  // return target is passed on purpose: the dialog opens from Voltar, the trash or Escape, so
+  // it returns focus to whatever had it when it opened (the hook's default).
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, true);
   return (
     <>
-      <div className="sky-sheet-bg" aria-hidden="true" onClick={onDismiss} />
+      <div className="sky-sheet-bg" data-modal-scrim aria-hidden="true" onClick={onDismiss} />
       <div
+        ref={dialogRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}

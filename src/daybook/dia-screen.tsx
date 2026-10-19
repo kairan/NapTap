@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
@@ -14,6 +14,7 @@ import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
 import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
+import { useModalFocus } from "./use-modal-focus.ts";
 import type { ActivityKind, EventIcon, Locale, SleepEntry } from "./types.ts";
 import { dateLine, parseDayKey } from "./view.ts";
 
@@ -80,14 +81,25 @@ function y(minute: number): number {
   return (minute / 60) * HOUR_PX;
 }
 
+// Each block is 28px tall and its tap area reaches `EVENT_REACH` past it on both sides (44px in
+// all). Blocks sit at least `EVENT_GAP` apart, so close events split the space between them:
+// the reaches never overlap, and a tap lands on the nearest block.
+const EVENT_H = 28;
+const EVENT_GAP = 4;
+const EVENT_REACH = 8;
+
 function placeEvents(rows: readonly JournalEventRow[]) {
-  const placed: { row: JournalEventRow; pin: number; top: number }[] = [];
+  const placed: { row: JournalEventRow; pin: number; top: number; up: number; down: number }[] =
+    [];
   let lastBottom = -Infinity;
   for (const row of [...rows].sort((a, b) => a.minute - b.minute)) {
     const pin = y(row.minute);
-    const top = Math.max(pin - 14, lastBottom + 4);
-    lastBottom = top + 28;
-    placed.push({ row, pin, top });
+    const top = Math.max(pin - 14, lastBottom + EVENT_GAP);
+    const up = Math.min(EVENT_REACH, (top - lastBottom) / 2);
+    const before = placed[placed.length - 1];
+    if (before) before.down = up;
+    placed.push({ row, pin, top, up, down: EVENT_REACH });
+    lastBottom = top + EVENT_H;
   }
   return placed;
 }
@@ -127,20 +139,16 @@ export function DiaScreen({
   const sheetRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<HTMLDivElement>(null);
 
-  // The add sheet is a modal: focus moves into it, Escape closes it, and focus goes back
-  // to the + that opened it.
+  // The add sheet is a modal: focus stays inside it and goes back to the + that opened it,
+  // and Escape closes it.
+  useModalFocus(sheetRef, chooserOpen, fabRef);
   useEffect(() => {
     if (!chooserOpen) return;
-    const fab = fabRef.current;
-    sheetRef.current?.querySelector<HTMLElement>("button")?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setChooserOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      fab?.focus();
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [chooserOpen]);
 
   // Open on what matters instead of 00:00: today on now (placed by nowScrollTop), any other
@@ -412,7 +420,13 @@ export function DiaScreen({
                 ]
                   .filter(Boolean)
                   .join(" ")}
-                style={{ top, height }}
+                style={
+                  {
+                    top,
+                    height,
+                    "--sleep-reach": `${Math.max(0, (44 - height) / 2)}px`,
+                  } as CSSProperties
+                }
                 aria-label={sleepAriaName(block)}
                 onClick={() => onEdit(block.id)}
               >
@@ -434,7 +448,7 @@ export function DiaScreen({
             );
           })}
 
-          {placedEvents.map(({ row, pin, top }) => {
+          {placedEvents.map(({ row, pin, top, up, down }) => {
             const at = new Date(dayStart.getTime() + row.minute * 60_000);
             const icon: EventIcon =
               row.kind === "custom"
@@ -458,7 +472,13 @@ export function DiaScreen({
                   type="button"
                   data-entry-id={row.id}
                   className={`sky-ev sky-k-${row.kind}${row.open ? " is-open" : ""}`}
-                  style={{ top }}
+                  style={
+                    {
+                      top,
+                      "--ev-up": `${up}px`,
+                      "--ev-down": `${down}px`,
+                    } as CSSProperties
+                  }
                   aria-label={`${formatClock(at)} ${title}`}
                   onClick={() => onEdit(row.id)}
                 >
@@ -505,7 +525,11 @@ export function DiaScreen({
 
       {chooserOpen ? (
         <>
-          <div className="sky-sheet-bg" onClick={() => setChooserOpen(false)} />
+          <div
+            className="sky-sheet-bg"
+            data-modal-scrim
+            onClick={() => setChooserOpen(false)}
+          />
           <div
             className="sky-sheet"
             role="dialog"
