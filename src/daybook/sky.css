@@ -779,8 +779,12 @@
   display: flex;
   flex: 1;
   align-items: center;
+  align-self: stretch;
   gap: 12px;
   min-width: 0;
+  /* The row's own 8px padding becomes the button's, so the tap target fills the whole row (44px+) and the rhythm stays put. */
+  margin: -8px 0;
+  padding: 8px 0;
   background: none;
   font: inherit;
   color: inherit;
