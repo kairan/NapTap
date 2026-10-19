@@ -14,6 +14,7 @@ import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
 import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
+import { useModalFocus } from "./use-modal-focus.ts";
 import type { ActivityKind, EventIcon, Locale, SleepEntry } from "./types.ts";
 import { dateLine, parseDayKey } from "./view.ts";
 
@@ -127,20 +128,16 @@ export function DiaScreen({
   const sheetRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<HTMLDivElement>(null);
 
-  // The add sheet is a modal: focus moves into it, Escape closes it, and focus goes back
-  // to the + that opened it.
+  // The add sheet is a modal: focus stays inside it and goes back to the + that opened it,
+  // and Escape closes it.
+  useModalFocus(sheetRef, chooserOpen, fabRef);
   useEffect(() => {
     if (!chooserOpen) return;
-    const fab = fabRef.current;
-    sheetRef.current?.querySelector<HTMLElement>("button")?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setChooserOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      fab?.focus();
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [chooserOpen]);
 
   // Open on what matters instead of 00:00: today on now (placed by nowScrollTop), any other
@@ -505,7 +502,11 @@ export function DiaScreen({
 
       {chooserOpen ? (
         <>
-          <div className="sky-sheet-bg" onClick={() => setChooserOpen(false)} />
+          <div
+            className="sky-sheet-bg"
+            data-modal-scrim
+            onClick={() => setChooserOpen(false)}
+          />
           <div
             className="sky-sheet"
             role="dialog"

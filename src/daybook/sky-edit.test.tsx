@@ -247,6 +247,39 @@ test("leaving an untouched form closes it without asking", async () => {
   });
 });
 
+test("the discard sheet holds focus: the form behind is inert and Tab wraps inside it", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11))]);
+  await type(container.querySelector("textarea"), "changed");
+  await click(container.querySelector('button[aria-label="Voltar"]'));
+  const dialog = container.querySelector('[data-action="discard-confirm"]') as HTMLElement;
+  assert.ok(dialog);
+  const edit = container.querySelector('[data-testid="sky-edit"]') as HTMLElement;
+  for (const el of edit.children) {
+    const live = el === dialog || el.classList.contains("sky-sheet-bg");
+    assert.equal(el.hasAttribute("inert"), !live, el.className);
+  }
+  const buttons = [...dialog.querySelectorAll("button")] as HTMLElement[];
+  assert.equal(document.activeElement, buttons[0]);
+  const forward = new window.KeyboardEvent("keydown", {
+    key: "Tab",
+    bubbles: true,
+    cancelable: true,
+  });
+  await act(async () => {
+    buttons[buttons.length - 1].focus();
+    buttons[buttons.length - 1].dispatchEvent(forward);
+  });
+  assert.ok(forward.defaultPrevented);
+  assert.equal(document.activeElement, buttons[0]);
+  // Dismissing it gives the form back.
+  await click(container.querySelector(".sky-sheet-bg"));
+  assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
+  assert.equal(container.querySelectorAll("[inert]").length, 0);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("removing an entry needs a confirm, and Manter keeps it", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
   await click(container.querySelector('button[aria-label="Remover registo"]'));
