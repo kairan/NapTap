@@ -30,8 +30,10 @@ export function useModalFocus(
       );
 
     // Siblings of the sheet and of each of its ancestors, up to the body. One that was
-    // already inert belongs to someone else and is left as it was. A `role="alert"` stays
-    // live: the save-failed notice must still be read while a sheet is open.
+    // already inert belongs to someone else and is left as it was. A `role="alert"` sibling
+    // stays live: the page-level save-failed notice must still be read while a sheet is open.
+    // One nested inside a sealed region (a field's problem text in the form behind a confirm)
+    // goes inert with it: it is behind the modal, and the dialog is what the user is answering.
     const sealed: Element[] = [];
     for (
       let node: Element | null = sheet;

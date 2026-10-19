@@ -280,6 +280,49 @@ test("the discard sheet holds focus: the form behind is inert and Tab wraps insi
   });
 });
 
+test("the delete sheet holds focus too: form inert, Tab wraps both ways, Manter hands focus back", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11))]);
+  const trash = container.querySelector('button[aria-label="Remover registo"]') as HTMLElement;
+  await act(async () => {
+    trash.focus();
+  });
+  await click(trash);
+  const dialog = container.querySelector('[data-action="delete-confirm"]') as HTMLElement;
+  assert.ok(dialog);
+  const edit = container.querySelector('[data-testid="sky-edit"]') as HTMLElement;
+  for (const el of edit.children) {
+    const live = el === dialog || el.classList.contains("sky-sheet-bg");
+    assert.equal(el.hasAttribute("inert"), !live, el.className);
+  }
+  const buttons = [...dialog.querySelectorAll("button")] as HTMLElement[];
+  const first = buttons[0];
+  const last = buttons[buttons.length - 1];
+  // Manter is the strong choice here and takes focus first.
+  assert.equal(document.activeElement, first);
+  assert.equal(first.getAttribute("data-action"), "delete-keep");
+  const tab = (shiftKey: boolean) =>
+    new window.KeyboardEvent("keydown", { key: "Tab", shiftKey, bubbles: true, cancelable: true });
+  const back = tab(true);
+  await act(async () => {
+    first.dispatchEvent(back);
+  });
+  assert.ok(back.defaultPrevented);
+  assert.equal(document.activeElement, last);
+  const forward = tab(false);
+  await act(async () => {
+    last.dispatchEvent(forward);
+  });
+  assert.ok(forward.defaultPrevented);
+  assert.equal(document.activeElement, first);
+  await click(first);
+  assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
+  assert.equal(container.querySelectorAll("[inert]").length, 0);
+  assert.equal(document.activeElement, trash);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("removing an entry needs a confirm, and Manter keeps it", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
   await click(container.querySelector('button[aria-label="Remover registo"]'));
