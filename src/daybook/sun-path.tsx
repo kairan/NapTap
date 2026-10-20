@@ -1,16 +1,16 @@
 import type { DayJournal, JournalEventKind } from "./journal-layout.ts";
 
-// The arc is drawn in a 358 by 226 box (sky.css keeps the same ratio). The horizon sits 26 units
+// The arc is drawn in a 358 by 202 box (sky.css keeps the same ratio). The horizon sits 26 units
 // above the bottom edge, where the 0h and 24h labels go.
 const VIEW_W = 358;
-const VIEW_H = 226;
-const HORIZON = 200;
+const VIEW_H = 202;
+const HORIZON = 176;
 
 export function arcPoint(minute: number, offset = 0): [number, number] {
   const cx = VIEW_W / 2;
   const cy = HORIZON;
   const rx = 158;
-  const ry = 168;
+  const ry = 140;
   const theta = Math.PI - (minute / 1440) * Math.PI;
   return [cx + (rx + offset) * Math.cos(theta), cy - (ry + offset) * Math.sin(theta)];
 }

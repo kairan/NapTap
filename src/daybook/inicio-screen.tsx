@@ -17,7 +17,6 @@ import { latestMedicineAtOrBefore, type QuickAction } from "./quick-log.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { SunPath, sunAnchor } from "./sun-path.tsx";
 import {
-  ageParts,
   formatAgo,
   formatClock,
   formatDuration,
@@ -28,7 +27,6 @@ import { useDaybook } from "./store.tsx";
 import type { ActivityKind, DaybookEntry, Locale } from "./types.ts";
 import { ageLineLong, homeRows, medicineValueLabel } from "./view.ts";
 import {
-  awakeBeforeSleepMs,
   wakeBandMinutes,
   wakeWindowHint,
   type WakeWindowHint,
@@ -76,31 +74,8 @@ function stateKicker(state: NowState, locale: Locale): string {
   return stateHeading(state, locale);
 }
 
-function ageMonthsPhrase(birthDate: string, now: Date, locale: Locale): string {
-  const parts = ageParts(birthDate, now);
-  if (!parts) return "";
-  return t(locale, "age.monthsPhrase").replace("{n}", String(parts.months));
-}
-
-function hintText(
-  hint: ReturnType<typeof wakeWindowHint>,
-  birthDate: string | null,
-  now: Date,
-  locale: Locale,
-): string | null {
-  if (hint.kind !== "hint") return null;
-  const age = birthDate ? ageMonthsPhrase(birthDate, now, locale) : "";
-  const min = formatSummaryDuration(hint.bandMinMs);
-  const max = formatSummaryDuration(hint.bandMaxMs);
-  return t(locale, "hint.wakeAtAge")
-    .replace("{age}", age)
-    .replace("{min}", min)
-    .replace("{max}", max);
-}
-
-// Where time awake sits against the typical band. The sentence in the card names the age and the
-// range; the arc draws the band ahead of the sun, and this describes it for a screen reader. It
-// never names a clock time or counts down.
+// Where time awake sits against the typical band. The arc draws the typical band ahead of the sun,
+// and this describes it for a screen reader. It never names a clock time or counts down.
 const GAUGE_KEY = {
   before: "hint.gaugeBefore",
   inside: "hint.gaugeInside",
@@ -249,7 +224,7 @@ export function InicioScreen({
   const nextSide = nextBreastSide(store.entries) ?? "left";
   const trimmedName = store.baby.name.trim();
   const initial = babyInitial(store.baby.name);
-  const hintCopy = hintText(hint, store.baby.birthDate, nowDate, locale);
+  const ageLine = ageLineLong(store.baby, nowDate, locale);
   // The meta line is left out when it would be empty, so it does not keep its top margin.
   const showSince = state.kind !== "neutral";
   const showLastFeed = state.sinceLastFeedMs !== null && state.kind !== "feeding";
@@ -422,17 +397,8 @@ export function InicioScreen({
   })();
 
   const openFeed = state.kind === "feeding" ? openBreast(store) : null;
-  const feedTotals = openFeed ? sideTotals(openFeed, nowDate) : null;
-  const wasAwakeMs =
-    state.kind === "sleeping" ? awakeBeforeSleepMs(store.entries, state.since) : null;
   const feedSide = state.kind === "feeding" ? state.side : null;
-  // The card only informs: it is left out when it has nothing to say (a new log, a plain sleep).
-  const showCard =
-    hint.kind === "needs-birth-date" ||
-    Boolean(hintCopy) ||
-    wasAwakeMs !== null ||
-    (state.kind === "feeding" && (feedTotals !== null || Boolean(state.sleepingSince)));
-  // A sleep still open under a feed counts: the orb then wakes the baby, as the card does.
+  // A sleep still open under a feed counts: the orb then wakes the baby.
   const asleep = state.kind === "sleeping" || (state.kind === "feeding" && Boolean(state.sleepingSince));
   const lastFeedSide =
     openFeed?.runs[openFeed.runs.length - 1]?.side ?? nextSide;
@@ -458,7 +424,15 @@ export function InicioScreen({
       <header className="sky-top">
         <div>
           <h1>{trimmedName || "\u00a0"}</h1>
-          <small>{ageLineLong(store.baby, nowDate, locale)}</small>
+          {/* The prompt is the age line whenever the date is missing, including during a sleep or a
+              feed. The wake-window hint yields in those states, so it cannot decide this. */}
+          {ageLine === t(locale, "age.setBirthDate") ? (
+            <button type="button" className="sky-top-link" onClick={onAvatar}>
+              {ageLine}
+            </button>
+          ) : (
+            <small>{ageLine}</small>
+          )}
         </div>
         <button
           type="button"
@@ -505,50 +479,6 @@ export function InicioScreen({
             ) : null}
           </div>
         </section>
-
-        {showCard ? (
-        <section className="sky-glass sky-nowcard">
-          {hint.kind === "needs-birth-date" ? (
-            <button type="button" className="sky-form-link" onClick={onAvatar}>
-              {t(locale, "age.setBirthDate")}
-            </button>
-          ) : hintCopy ? (
-            <p className="sky-hint" data-testid="sky-hint">
-              <Moon aria-hidden="true" size={16} strokeWidth={2} />
-              <span>{hintCopy}</span>
-            </p>
-          ) : null}
-          {state.kind === "sleeping" && wasAwakeMs !== null ? (
-            <p className="sky-hint" data-testid="sky-was-awake">
-              <Moon aria-hidden="true" size={16} strokeWidth={2} />
-              <span>
-                {t(locale, "card.wasAwake").replace("{time}", formatSummaryDuration(wasAwakeMs))}
-              </span>
-            </p>
-          ) : null}
-          {state.kind === "feeding" && feedTotals ? (
-            <p className="sky-hint sky-tabular" data-testid="sky-feed-sides">
-              <ActivityGlyph kind="breast" size="row" />
-              <span>
-                {sideLetter("left", locale)} {formatSummaryDuration(feedTotals.left)} ·{" "}
-                {sideLetter("right", locale)} {formatSummaryDuration(feedTotals.right)}
-              </span>
-            </p>
-          ) : null}
-
-          {state.kind === "feeding" && state.sleepingSince ? (
-            <div className="sky-still-asleep" data-testid="sky-still-asleep">
-              <p className="sky-hint">
-                <Moon aria-hidden="true" size={16} strokeWidth={2} />
-                <span>
-                  {t(locale, "state.sleeping")} {t(locale, "state.since")}{" "}
-                  {formatClock(new Date(state.sleepingSince))}
-                </span>
-              </p>
-            </div>
-          ) : null}
-        </section>
-        ) : null}
 
         <section className="sky-quick-wrap">
           <div className="sky-quick" ref={quickRow}>

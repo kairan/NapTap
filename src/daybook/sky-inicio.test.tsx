@@ -162,17 +162,11 @@ test("awake after completed sleep shows live state, typical hint, and Sono start
   // The minutes sit beside the live region, not in it, so they change without a word.
   assert.doesNotMatch(status.textContent ?? "", /\d/);
   assert.match(container.querySelector(".sky-center")?.textContent ?? "", /\d/);
-  const hint = container.querySelector('[data-testid="sky-hint"]');
-  assert.ok(hint);
-  const hintText = hint.textContent ?? "";
-  assert.match(hintText, /típico/);
-  assert.match(hintText, /5 meses/);
-  assert.match(hintText, /1h 45min/);
-  assert.match(hintText, /2h 15min/);
-  assert.doesNotMatch(hintText, /\d{1,2}:\d{2}/);
+  // The typical time awake lives on the arc, not in a card of its own.
+  assert.ok(container.querySelector('[data-testid="sky-hint"]') === null);
+  assert.ok(container.querySelector(".sky-nowcard") === null);
   const countBefore = getStore().entries.length;
-  // The card only informs: Sono is a circle that opens its panel, and the panel starts the sleep.
-  assert.ok(container.querySelector(".sky-nowcard button.sky-btn") === null);
+  // Sono is a circle that opens its panel, and the panel starts the sleep.
   await click(container.querySelector('[data-testid="sky-orb-sleep"]'));
   await click(byText(container, "Dormir agora"));
   assert.equal(getStore().entries.length, countBefore + 1);
@@ -243,7 +237,7 @@ test("a brand-new log has no empty meta line under the number", async () => {
   });
 });
 
-test("missing birth date shows set-birth control that opens baby dialog", async () => {
+test("missing birth date turns the age line into a set-birth control that opens baby dialog", async () => {
   const entries = [
     sleepEntry("sleep-morning", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
   ];
@@ -254,12 +248,34 @@ test("missing birth date shows set-birth control that opens baby dialog", async 
     (button) => button.textContent?.trim() === label,
   );
   assert.ok(setBirth);
+  assert.equal(setBirth.className, "sky-top-link");
   await act(async () => {
     (setBirth as HTMLElement).click();
   });
   assert.ok(document.querySelector("#daybook-baby-birth"));
   await act(async () => {
     root.unmount();
+  });
+  assert.ok(document.querySelector("#daybook-baby-birth") === null);
+
+  // An open sleep makes the wake-window hint yield, and the age line is still the control.
+  const sleeping = await renderSky({
+    ...emptyState(),
+    entries: [sleepEntry("sleep-open", new Date(2026, 8, 28, 11, 0, 0), null)],
+  });
+  await openInicio(sleeping.container);
+  const duringSleep = [...sleeping.container.querySelectorAll("header button")].find(
+    (button) => button.textContent?.trim() === label,
+  );
+  assert.ok(duringSleep);
+  assert.equal(duringSleep.className, "sky-top-link");
+  assert.ok(sleeping.container.querySelector(".sky-top small") === null);
+  await act(async () => {
+    (duringSleep as HTMLElement).click();
+  });
+  assert.ok(document.querySelector("#daybook-baby-birth"));
+  await act(async () => {
+    sleeping.root.unmount();
   });
 });
 
@@ -637,7 +653,7 @@ test("the orb row turns a vertical wheel into sideways scroll and marks hidden e
   });
 });
 
-test("the arc shows the typical band when awake, was-awake when asleep, and side times when feeding", async () => {
+test("the arc shows the typical band when awake, and not while asleep", async () => {
   const awake = {
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
@@ -646,7 +662,6 @@ test("the arc shows the typical band when awake, was-awake when asleep, and side
   const a = await renderSky(awake);
   assert.ok(a.container.querySelector('[data-testid="sky-wake-band"]'));
   assert.ok(a.container.querySelector('[data-testid="sky-gauge"]') === null);
-  assert.ok(a.container.querySelector('[data-testid="sky-hint"]'));
   await act(async () => {
     a.root.unmount();
   });
@@ -657,10 +672,6 @@ test("the arc shows the typical band when awake, was-awake when asleep, and side
   };
   const s = await renderSky(asleep);
   assert.ok(s.container.querySelector('[data-testid="sky-wake-band"]') === null);
-  assert.match(
-    s.container.querySelector('[data-testid="sky-was-awake"]')?.textContent ?? "",
-    /1h/,
-  );
   await act(async () => {
     s.root.unmount();
   });
@@ -733,29 +744,6 @@ test("a recent medicine row names the drug, not the generic title", async () => 
   });
 });
 
-test("a feed over an open sleep says since when the baby sleeps, on the card", async () => {
-  const entries: DaybookEntry[] = [
-    sleepEntry("sleep-open", new Date(2026, 8, 28, 10, 0, 0), null),
-    {
-      id: "feed-open",
-      kind: "breast",
-      startedAt: new Date(2026, 8, 28, 11, 30, 0).toISOString(),
-      endedAt: null,
-      runs: [{ side: "left", startedAt: new Date(2026, 8, 28, 11, 30, 0).toISOString(), endedAt: null }],
-      note: "",
-    },
-  ];
-  const { container, root } = await renderSky({ ...emptyState(), entries });
-  await openInicio(container);
-  const still = container.querySelector('[data-testid="sky-still-asleep"]');
-  assert.ok(still);
-  assert.match(still.textContent ?? "", /10:00/);
-  assert.ok(still.querySelector("button") === null);
-  await act(async () => {
-    root.unmount();
-  });
-});
-
 test("the arc is still described when the typical band falls after midnight", async () => {
   // Now is 23:30 and the baby woke at 22:30, so the 1h 45min – 2h 15min band starts at 00:15
   // tomorrow: nothing to draw today, but the sentence is still there for a screen reader.
@@ -814,7 +802,7 @@ test("the arc describes the typical band and says where awake time sits, with no
   });
 });
 
-test("the card is fixed: no fold control, no logging buttons, and Sono and Mamada lead the circles", async () => {
+test("there is no state card, and Sono and Mamada lead the circles", async () => {
   const { container, root } = await renderSky({
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
@@ -823,10 +811,7 @@ test("the card is fixed: no fold control, no logging buttons, and Sono and Mamad
     ],
   });
   await openInicio(container);
-  const card = container.querySelector(".sky-nowcard");
-  assert.ok(card);
-  // With a birth date set, the card holds nothing to press. (Without one it shows Definir nascimento.)
-  assert.ok(card.querySelector("button") === null);
+  assert.ok(container.querySelector(".sky-nowcard") === null);
   assert.ok(container.querySelector('[data-testid="sky-card-hide"]') === null);
   const orbs = [...container.querySelectorAll(".sky-quick .sky-q")]
     .map((orb) => orb.querySelector(".sky-q-label")?.textContent)
