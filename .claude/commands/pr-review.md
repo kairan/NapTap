@@ -1,5 +1,5 @@
 ---
-allowed-tools: Bash(git diff:*), Bash(git log:*), Bash(git status:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh api:*), Read, Grep, Glob
+allowed-tools: Bash(git diff:*), Bash(git log:*), Bash(git status:*), Bash(git ls-files:*), Bash(gh pr view:*), Bash(gh pr comment:*), Bash(gh pr diff:*), Bash(gh api:*), Read, Grep, Glob
 description: High-recall review of a PR, branch or the working tree (add --comment to post inline PR comments)
 argument-hint: "[PR number | branch | path] [--comment]"
 ---
@@ -14,13 +14,18 @@ more than avoiding false positives. Err on the side of surfacing.
 
 ## Phase 0 — Gather the diff
 
-Run `git diff @{upstream}...HEAD` (or `git diff main...HEAD` / `git diff HEAD~1`
-if there's no upstream) to get the unified diff under review. If there are
-uncommitted changes, or the range diff is empty, also run `git diff HEAD` and
-include the working-tree changes in scope — the review often runs before the
-commit. If a PR number, branch name, or file path was passed as an argument,
-review that target instead (for a PR number, use `gh pr diff <number>`). Treat
-this diff as the review scope.
+Review everything the branch changes against its base, committed or not:
+
+1. Committed changes: `git diff origin/main...HEAD` (use `main...HEAD` if there is no
+   `origin/main`). Use the base branch, not `@{upstream}`: after `git push -u` the upstream
+   is the branch itself and that range is empty.
+2. Uncommitted changes to tracked files: `git diff HEAD`.
+3. New files that are not committed or staged: list them with
+   `git ls-files --others --exclude-standard` and Read each one in full. `git diff` does not
+   show them.
+
+If a PR number, branch name, or file path was passed as an argument, review that target
+instead (for a PR number, use `gh pr diff <number>`). Treat all of this as the review scope.
 
 ## Phase 1 — Find candidates (3 correctness angles + 3 cleanup angles + 1 altitude angle + 1 conventions angle, up to 6 each)
 
@@ -136,11 +141,19 @@ output contract is the JSON block above.
 
 ## Posting to GitHub (only with --comment)
 
-Do this only if `--comment` is in the arguments. After producing the findings
-list, if the review target is a GitHub PR, post each finding as an inline PR
-comment: use `mcp__github_inline_comment__create_inline_comment` if it is
-available (one call per finding; include a suggestion block only when it fully
-fixes the issue), otherwise `gh api repos/{owner}/{repo}/pulls/{pr}/comments`
-with the PR's head commit, the file, the line and the body. If the target is
-not a PR, print the findings to the terminal and note that `--comment` was
-ignored. Without `--comment`, only print the findings.
+Do this only if `--comment` is in the arguments. If the review target is not a GitHub PR,
+print the findings and note that `--comment` was ignored.
+
+GitHub rejects an inline comment (422) when its line is not inside a hunk of the PR diff, and
+this review also covers unchanged lines of touched functions. So split the findings:
+
+1. For each finding, check whether `file:line` falls inside a hunk of `gh pr diff <number>`.
+2. Post the ones that do as inline comments: use `mcp__github_inline_comment__create_inline_comment`
+   if it is available (include a suggestion block only when it fully fixes the issue),
+   otherwise `gh api repos/{owner}/{repo}/pulls/{pr}/comments` with the PR's head commit,
+   the file, the line and the body.
+3. Post every other finding in one `gh pr comment <number>` body, each as
+   `file:line — summary`, then the failure scenario, so none of them is lost.
+4. If a post fails, print that finding in the terminal instead of dropping it.
+
+Without `--comment`, only print the findings.
