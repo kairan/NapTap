@@ -670,6 +670,18 @@
   padding: 10px 12px;
 }
 
+.sky-diaper-panel .sky-form-link {
+  /* In a panel the link is an outlined button under the primary action, so it reads as
+     tappable without competing with it. */
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 0;
+  justify-content: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 16px;
+}
+
 .sky-diaper-acts {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -3129,6 +3141,11 @@
   .sky .sky-form-link {
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  /* A panel's link is a bordered button: its edge gets the same firm line as the other buttons. */
+  .sky .sky-diaper-panel .sky-form-link {
+    border-color: rgba(255, 255, 255, 0.72);
   }
 
   .sky .sky-ea-track,
