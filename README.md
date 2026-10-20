@@ -28,6 +28,7 @@ Clearing site data removes both histories. A missing or unreadable save starts f
 ## Scripts
 
 - `npm run dev` — development server on port 43123
+- `npm run check` — the quality gate: lint, typecheck, tests, then build, stopping at the first failure. Run it before calling work done; CI runs the same command. Uses `test:safe` when `systemd-run` is available and `CI` is unset, otherwise `test`. `next build` writes to `.next`, `next dev` to `.next/dev`, so it is safe to run while the dev server is up.
 - `npm run lint` — ESLint
 - `npm run typecheck` — generate Next.js route types, then `tsc --noEmit`
 - `npm run test` — Vitest once
