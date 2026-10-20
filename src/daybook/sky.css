@@ -474,6 +474,10 @@
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
 }
 
+.sky-q[data-running] .sky-q-orb {
+  animation: sky-ring-breathe 2.2s ease-in-out infinite;
+}
+
 .sky-nowcard {
   position: relative;
   margin-top: 12px;
