@@ -31,16 +31,21 @@ untracked() { git ls-files --others --exclude-standard -z; }
 if git rev-parse --verify -q origin/main >/dev/null \
   && git diff --quiet origin/main -- \
   && [ -z "$(untracked | tr -d '\0')" ]; then
+  rm -f "$blocks_file"
   exit 0
 fi
 
 # Fingerprint = HEAD + tracked changes vs HEAD + untracked file names and contents.
+# Hashed with git itself, so it works without GNU xargs or sha256sum. Gitignored
+# inputs (next-env.d.ts, .next/types) are left out: the check regenerates them.
 fingerprint=$(
   {
     git rev-parse HEAD 2>/dev/null
     git diff HEAD 2>/dev/null
-    untracked | xargs -0 -r sha256sum
-  } | sha256sum | cut -d' ' -f1
+    untracked | tr '\0' '\n' | while IFS= read -r f; do
+      printf '%s %s\n' "$(git hash-object -- "$f")" "$f"
+    done
+  } | git hash-object --stdin
 )
 
 if [ -f "$pass_file" ] && [ "$(cat "$pass_file")" = "$fingerprint" ]; then
