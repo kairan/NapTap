@@ -138,6 +138,7 @@ export function DiaScreen({
   const openedOn = useRef<string | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<HTMLDivElement>(null);
+  const weekRef = useRef<HTMLDivElement>(null);
 
   // The add sheet is a modal: focus stays inside it and goes back to the + that opened it,
   // and Escape closes it.
@@ -172,6 +173,20 @@ export function DiaScreen({
       el.scrollTop = 0;
     }
   }, [activeKey, nowMinute, firstMinute]);
+
+  // The day strip scrolls sideways. A day the parent taps is already in view, so the strip stays
+  // put; it only moves, by the least it takes, when the selected day is (partly) out of view,
+  // as when Dia opens on today at the far end.
+  useEffect(() => {
+    const strip = weekRef.current;
+    const chip = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!strip || !chip) return;
+    const edge = 16;
+    const left = chip.offsetLeft - edge;
+    const right = chip.offsetLeft + chip.offsetWidth + edge;
+    if (left < strip.scrollLeft) strip.scrollLeft = left;
+    else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth;
+  }, [activeKey]);
 
   const weekday = locale === "pt" ? PT_WEEKDAY : EN_WEEKDAY;
   const maxWeekSleep = Math.max(...journal.week.map((item) => item.sleepMs), 0);
@@ -280,7 +295,7 @@ export function DiaScreen({
         </div>
       </header>
 
-      <div className="sky-b-week" role="group" aria-label={t(locale, "day.strip")}>
+      <div className="sky-b-week" ref={weekRef} role="group" aria-label={t(locale, "day.strip")}>
         {journal.week.map((weekDay) => {
           const d = parseDayKey(weekDay.key);
           const pressed = weekDay.key === activeKey;

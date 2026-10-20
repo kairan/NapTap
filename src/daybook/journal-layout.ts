@@ -352,26 +352,36 @@ function buildTotals(
   };
 }
 
+// The strip scrolls, so it runs from the first logged day (or the selected one, if older) up to
+// today, at least a week, and no further back than this.
+const MAX_STRIP_DAYS = 120;
+
+function entryStartMs(entry: DaybookEntry): number {
+  if (entry.kind === "custom" && entry.mode === "instant") return Date.parse(entry.at);
+  if ("startedAt" in entry) return Date.parse(entry.startedAt);
+  return Date.parse(entry.at);
+}
+
 function buildWeek(
   entries: readonly DaybookEntry[],
   day: Date,
   now: Date,
 ): JournalWeekDay[] {
-  const week: JournalWeekDay[] = [];
-  // The selected day sits in the middle of the strip, with three days after it, so the
-  // strip can step back and forward. Near today it stops at today instead, which keeps
-  // the strip still while the parent moves between the last few days.
   const today = startOfDay(now);
-  let end = startOfDay(day);
-  end.setDate(end.getDate() + 3);
-  if (end > today) end = today;
-  for (let offset = 6; offset >= 0; offset--) {
-    const d = new Date(end);
-    d.setDate(d.getDate() - offset);
-    week.push({
-      key: dayKey(d),
-      sleepMs: sleepMsForDay(entries, d, now),
-    });
+  const limit = new Date(today);
+  limit.setDate(limit.getDate() - (MAX_STRIP_DAYS - 1));
+  let first = new Date(today);
+  first.setDate(first.getDate() - 6);
+  const selected = startOfDay(day);
+  if (selected < first) first = selected;
+  for (const entry of entries) {
+    const ms = entryStartMs(entry);
+    if (!Number.isNaN(ms) && ms < first.getTime()) first = startOfDay(new Date(ms));
+  }
+  if (first < limit) first = limit;
+  const week: JournalWeekDay[] = [];
+  for (const d = new Date(first); d <= today; d.setDate(d.getDate() + 1)) {
+    week.push({ key: dayKey(d), sleepMs: sleepMsForDay(entries, d, now) });
   }
   return week;
 }

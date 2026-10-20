@@ -306,7 +306,7 @@ test("day totals use clipped sleep and start-day feeds and diapers", () => {
   assert.equal(j27.totals.sleepMs, 3_600_000);
 });
 
-test("week has seven keys ending today while the selected day is inside it; empty days zero sleep", () => {
+test("the strip runs to today with at least a week; empty days have zero sleep", () => {
   const entries = [
     sleep("s", d(2026, 8, 28, 10, 0), d(2026, 8, 28, 11, 0)),
   ];
@@ -314,7 +314,7 @@ test("week has seven keys ending today while the selected day is inside it; empt
   const now = d(2026, 8, 29);
   const journal = dayJournal(entries, day, now);
   assert.equal(journal.week.length, 7);
-  // Yesterday is selected and today is still in the strip, so the parent can step back.
+  // Yesterday is selected and today is still in the strip, so the parent can step forward.
   assert.equal(journal.week[6].key, "2026-09-29");
   assert.equal(journal.week[0].key, "2026-09-23");
   assert.equal(journal.week[5].key, "2026-09-28");
@@ -323,35 +323,24 @@ test("week has seven keys ending today while the selected day is inside it; empt
   assert.equal(journal.totals.sleepMs, 3_600_000);
 });
 
-test("an older selected day sits mid-window, so the strip can step back and forward", () => {
-  const journal = dayJournal([], d(2026, 8, 10), d(2026, 8, 29));
-  assert.deepEqual(
-    journal.week.map((item) => item.key),
-    [
-      "2026-09-07",
-      "2026-09-08",
-      "2026-09-09",
-      "2026-09-10",
-      "2026-09-11",
-      "2026-09-12",
-      "2026-09-13",
-    ],
-  );
+test("the strip reaches back to the first logged day, whatever day is selected", () => {
+  const now = d(2026, 8, 29);
+  const entries = [sleep("old", d(2026, 8, 10, 10, 0), d(2026, 8, 10, 11, 0))];
+  for (const selected of [d(2026, 8, 29), d(2026, 8, 20), d(2026, 8, 10)]) {
+    const { week } = dayJournal(entries, selected, now);
+    assert.equal(week[0].key, "2026-09-10");
+    assert.equal(week[week.length - 1].key, "2026-09-29");
+    assert.equal(week.length, 20);
+  }
+  assert.equal(dayJournal(entries, d(2026, 8, 10), now).week[0].sleepMs, 3_600_000);
 });
 
-test("the oldest day of the last week can be selected to reach the week before", () => {
+test("an empty log still shows a week, a selected day older than that extends it, and it is capped", () => {
   const now = d(2026, 8, 29);
-  const first = dayJournal([], now, now);
-  assert.equal(first.week[0].key, "2026-09-23");
-  const back = dayJournal([], d(2026, 8, 23), now);
-  assert.equal(back.week[0].key, "2026-09-20");
-  assert.equal(back.week[6].key, "2026-09-26");
-});
-
-test("the strip stops at today for the last few days", () => {
-  const now = d(2026, 8, 29);
-  assert.equal(dayJournal([], d(2026, 8, 26), now).week[6].key, "2026-09-29");
-  assert.equal(dayJournal([], d(2026, 8, 25), now).week[6].key, "2026-09-28");
+  assert.equal(dayJournal([], now, now).week.length, 7);
+  assert.equal(dayJournal([], d(2026, 8, 20), now).week[0].key, "2026-09-20");
+  const ancient = [sleep("a", d(2020, 0, 1, 10, 0), d(2020, 0, 1, 11, 0))];
+  assert.equal(dayJournal(ancient, now, now).week.length, 120);
 });
 
 test("today awake gaps: toNow after last sleep, omitted when short, none during open sleep", () => {
