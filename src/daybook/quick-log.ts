@@ -1,4 +1,5 @@
 import {
+  createCustomEntry,
   createInstant,
   openBreast,
   openSleep,
@@ -10,7 +11,7 @@ import {
   stopCustomTimer,
   stopSleep,
 } from "./log.ts";
-import type { DaybookState, MedicineEntry } from "./types.ts";
+import type { CustomEntry, DaybookState, HealthEntry, MedicineEntry } from "./types.ts";
 
 export type QuickAction =
   | { type: "start-sleep" }
@@ -21,11 +22,13 @@ export type QuickAction =
   | { type: "start-custom"; typeId: string }
   | { type: "stop-custom"; typeId: string }
   | { type: "diaper"; condition: "wet" | "dirty" | "both" }
-  | { type: "medicine" };
+  | { type: "medicine" }
+  | { type: "health" }
+  | { type: "custom-instant"; typeId: string };
 
 export type QuickLogResult = {
   state: DaybookState;
-  openLogger: "medicine" | null;
+  openLogger: "medicine" | "health" | null;
 };
 
 function result(
@@ -44,6 +47,45 @@ export function latestMedicineAtOrBefore(
   let latestMs = -Infinity;
   for (const entry of state.entries) {
     if (entry.kind !== "medicine") continue;
+    const atMs = Date.parse(entry.at);
+    if (Number.isNaN(atMs) || atMs > nowMs) continue;
+    if (atMs >= latestMs) {
+      latestMs = atMs;
+      latest = entry;
+    }
+  }
+  return latest;
+}
+
+export function latestHealthAtOrBefore(
+  state: DaybookState,
+  now: Date,
+): HealthEntry | null {
+  const nowMs = now.getTime();
+  let latest: HealthEntry | null = null;
+  let latestMs = -Infinity;
+  for (const entry of state.entries) {
+    if (entry.kind !== "health") continue;
+    const atMs = Date.parse(entry.at);
+    if (Number.isNaN(atMs) || atMs > nowMs) continue;
+    if (atMs >= latestMs) {
+      latestMs = atMs;
+      latest = entry;
+    }
+  }
+  return latest;
+}
+
+export function latestCustomInstantAtOrBefore(
+  state: DaybookState,
+  typeId: string,
+  now: Date,
+): CustomEntry | null {
+  const nowMs = now.getTime();
+  let latest: CustomEntry | null = null;
+  let latestMs = -Infinity;
+  for (const entry of state.entries) {
+    if (entry.kind !== "custom" || entry.mode !== "instant" || entry.typeId !== typeId) continue;
     const atMs = Date.parse(entry.at);
     if (Number.isNaN(atMs) || atMs > nowMs) continue;
     if (atMs >= latestMs) {
@@ -124,6 +166,26 @@ export function quickLog(
             at: now.toISOString(),
             note: "",
           },
+          now,
+        ),
+      );
+    }
+    case "custom-instant": {
+      // With no earlier one there is nothing to repeat; the screen opens the form instead.
+      if (!latestCustomInstantAtOrBefore(state, action.typeId, now)) return result(state);
+      return result(
+        createCustomEntry(state, { typeId: action.typeId, at: now.toISOString(), note: "" }, now),
+      );
+    }
+    case "health": {
+      const prior = latestHealthAtOrBefore(state, now);
+      if (!prior) {
+        return result(state, "health");
+      }
+      return result(
+        createInstant(
+          state,
+          { kind: "health", title: prior.title, at: now.toISOString(), note: "" },
           now,
         ),
       );

@@ -369,6 +369,48 @@ export function circleLabel(
   return formatAgo(now.getTime() - entryEndMs(latest, now), locale);
 }
 
+// How long ago the latest finished sleep or feed ended, for the panel that starts the next
+// one. A feed also names the side it ended on, which is where the next one is suggested from.
+export function lastRunLabel(
+  entries: DaybookEntry[],
+  kind: "sleep" | "breast",
+  now: Date,
+  locale: Locale,
+): { ago: string; side: string | null } | null {
+  const latest = latestCompletedEntry(
+    entries.filter((entry) => entry.kind === kind),
+    kind,
+  );
+  if (!latest) return null;
+  const ago = formatAgo(now.getTime() - entryEndMs(latest, now), locale);
+  if (latest.kind !== "breast") return { ago, side: null };
+  const side = latest.runs[latest.runs.length - 1]?.side;
+  return { ago, side: side ? sideLetter(side, locale) : null };
+}
+
+// How long ago a custom type last happened: a timer by when it ended, an instant by when it was.
+export function lastCustomAgo(
+  entries: DaybookEntry[],
+  typeId: string,
+  now: Date,
+  locale: Locale,
+): string | null {
+  let latestMs = -Infinity;
+  for (const entry of entries) {
+    if (entry.kind !== "custom" || entry.typeId !== typeId) continue;
+    const atMs =
+      entry.mode === "instant"
+        ? Date.parse(entry.at)
+        : entry.endedAt
+          ? Date.parse(entry.endedAt)
+          : NaN;
+    if (Number.isNaN(atMs) || atMs > now.getTime()) continue;
+    if (atMs > latestMs) latestMs = atMs;
+  }
+  if (latestMs === -Infinity) return null;
+  return formatAgo(now.getTime() - latestMs, locale);
+}
+
 export function dateLine(day: Date, now: Date, locale: Locale): string {
   return formatDateLine(day, now, locale);
 }
