@@ -1,0 +1,3 @@
+# Quality gate before anything leaves the machine. Works for any agent or human.
+# The script reads git's ref list from stdin and checks each commit being pushed.
+bash scripts/pre-push-gate.sh
