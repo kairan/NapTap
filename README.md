@@ -37,3 +37,4 @@ Clearing site data removes both histories. A missing or unreadable save starts f
 - `npm run test:safe` — the same, inside a 6 GB memory limit (Linux with systemd). A test that prints a whole DOM when an assertion fails can eat all the RAM; this kills it at the limit instead of freezing the machine.
 - `npm run test:watch` — Vitest in watch mode
 - `npm run build` — production build
+- `npm run e2e` — Playwright smoke tests in Chromium against a production build (`next build` + `next start` on port 43124): each route loads without console errors, and a Sky entry survives a reload. First run: `npx playwright install chromium`.
