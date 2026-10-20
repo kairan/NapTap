@@ -8,6 +8,19 @@
   }
 }
 
+/* A running timer's orb: its outer ring breathes slowly between bright and faint. */
+@keyframes sky-ring-breathe {
+  0%,
+  100% {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+  }
+  50% {
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+  }
+}
+
 /* The sky follows the local clock (see appearance.ts), or the theme chosen in Conta. */
 .sky-dawn {
   color: #fff;
@@ -454,6 +467,8 @@
   content: " \00b7  ";
 }
 
+/* The orb whose panel is open keeps a steady ring; a running timer's ring breathes instead. */
+.sky-q[aria-expanded="true"] .sky-q-orb,
 .sky-q[data-running] .sky-q-orb {
   border-color: #fff;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
@@ -572,9 +587,11 @@
   flex-wrap: nowrap;
   gap: 4px;
   width: calc(100% + 32px);
-  margin-top: 10px;
+  /* overflow-x makes this clip on all sides: the top padding leaves room for an orb's ring. */
+  margin-top: 4px;
   margin-left: -16px;
   margin-right: -16px;
+  padding-top: 6px;
   padding-left: 16px;
   padding-right: 16px;
   box-sizing: border-box;
@@ -3160,7 +3177,8 @@
   .sky .daybook-sheet-in,
   .sky .daybook-sheet-out,
   .sky .daybook-fade-in,
-  .sky .sky-ea-sleep-open {
+  .sky .sky-ea-sleep-open,
+  .sky .sky-q[data-running] .sky-q-orb {
     animation: none !important;
     transition: none !important;
   }
