@@ -8,6 +8,32 @@
   }
 }
 
+/* A running timer's orb: its outer ring breathes slowly between bright and faint. */
+@keyframes sky-ring-breathe {
+  0%,
+  100% {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+  }
+  50% {
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* The same breath for more contrast: its faint end stays at the firm 0.72 edge. */
+@keyframes sky-ring-breathe-firm {
+  0%,
+  100% {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+  }
+  50% {
+    border-color: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+  }
+}
+
 /* The sky follows the local clock (see appearance.ts), or the theme chosen in Conta. */
 .sky-dawn {
   color: #fff;
@@ -454,9 +480,15 @@
   content: " \00b7  ";
 }
 
+/* The orb whose panel is open keeps a steady ring; a running timer's ring breathes instead. */
+.sky-q[aria-expanded="true"] .sky-q-orb,
 .sky-q[data-running] .sky-q-orb {
   border-color: #fff;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+.sky-q[data-running] .sky-q-orb {
+  animation: sky-ring-breathe 2.2s ease-in-out infinite;
 }
 
 .sky-nowcard {
@@ -572,9 +604,11 @@
   flex-wrap: nowrap;
   gap: 4px;
   width: calc(100% + 32px);
-  margin-top: 10px;
+  /* overflow-x makes this clip on all sides: the top padding leaves room for an orb's ring. */
+  margin-top: 4px;
   margin-left: -16px;
   margin-right: -16px;
+  padding-top: 6px;
   padding-left: 16px;
   padding-right: 16px;
   box-sizing: border-box;
@@ -3143,6 +3177,10 @@
     text-underline-offset: 3px;
   }
 
+  .sky .sky-q[data-running] .sky-q-orb {
+    animation-name: sky-ring-breathe-firm;
+  }
+
   /* A panel's link is a bordered button: its edge gets the same firm line as the other buttons. */
   .sky .sky-diaper-panel .sky-form-link {
     border-color: rgba(255, 255, 255, 0.72);
@@ -3160,7 +3198,8 @@
   .sky .daybook-sheet-in,
   .sky .daybook-sheet-out,
   .sky .daybook-fade-in,
-  .sky .sky-ea-sleep-open {
+  .sky .sky-ea-sleep-open,
+  .sky .sky-q[data-running] .sky-q-orb {
     animation: none !important;
     transition: none !important;
   }
