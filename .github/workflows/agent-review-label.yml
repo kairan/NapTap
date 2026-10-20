@@ -1,0 +1,22 @@
+name: Agent review label
+
+# The Cursor Automation "NapTap Review" starts when a PR carries the agent-review label.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  label:
+    name: Add agent-review
+    # Drafts are labelled when they become ready. Fork PRs get a read-only token.
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Label the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr edit "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --add-label agent-review
