@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Merge a PR only when it is safe. GitHub cannot enforce this on a private repo
+# on the free plan, so this script is the gate.
+#
+#   scripts/merge-pr.sh <pr-number> [--dry-run]
+#
+# Refuses unless: the PR is open, based on main, not a draft, has no merge
+# conflicts, and every CI check on its head commit passed. Then squash-merges
+# and verifies the merge commit landed on origin/main. --dry-run stops before
+# the merge.
+set -euo pipefail
+
+usage() {
+  echo "usage: scripts/merge-pr.sh <pr-number> [--dry-run]" >&2
+  exit 64
+}
+
+die() {
+  echo "merge-pr: refusing: $*" >&2
+  exit 1
+}
+
+pr=""
+dry_run=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    -*) usage ;;
+    *) [ -z "$pr" ] && pr="$arg" || usage ;;
+  esac
+done
+case "$pr" in '' | *[!0-9]*) usage ;; esac
+
+command -v gh >/dev/null 2>&1 || die "the gh CLI is not installed"
+cd "$(dirname "$0")/.."
+
+field() { gh pr view "$pr" --json "$1" --jq "$2"; }
+
+state=$(field state .state)
+[ "$state" = "OPEN" ] || die "PR #$pr is $state, not OPEN"
+
+base=$(field baseRefName .baseRefName)
+if [ "$base" != "main" ]; then
+  die "PR #$pr targets '$base', not main. Merging it there strands the work when '$base' is deleted or never lands on main. Fix:
+  gh pr edit $pr --base main"
+fi
+
+[ "$(field isDraft .isDraft)" = "false" ] || die "PR #$pr is a draft. Fix: gh pr ready $pr"
+
+# mergeable is computed lazily by GitHub and reads UNKNOWN at first.
+mergeable=UNKNOWN
+for _ in 1 2 3 4 5 6; do
+  mergeable=$(field mergeable .mergeable)
+  [ "$mergeable" != "UNKNOWN" ] && break
+  sleep 5
+done
+case "$mergeable" in
+  MERGEABLE) ;;
+  CONFLICTING) die "PR #$pr has merge conflicts with main. Rebase or merge main into the branch, resolve them, push, and rerun." ;;
+  *) die "GitHub has not computed mergeability for PR #$pr yet (got $mergeable). Rerun in a minute." ;;
+esac
+
+head_sha=$(field headRefOid .headRefOid)
+echo "merge-pr: PR #$pr is open, based on main, not a draft, mergeable. Head ${head_sha:0:7}."
+
+# Right after a push GitHub reports "no checks reported" until the workflow
+# registers. Retry for up to ~2 minutes before giving up.
+echo "merge-pr: waiting for CI to register on the PR head..."
+deadline=$((SECONDS + ${MERGE_PR_REGISTER_TIMEOUT:-120}))
+while :; do
+  rc=0
+  out=$(gh pr checks "$pr" 2>&1) || rc=$?
+  if printf '%s' "$out" | grep -qi "no checks reported"; then
+    [ "$SECONDS" -lt "$deadline" ] || die "no CI checks were reported on PR #$pr after ${MERGE_PR_REGISTER_TIMEOUT:-120}s. Is the workflow running? Do not merge unchecked work."
+    sleep 10
+    continue
+  fi
+  break
+done
+
+echo "merge-pr: watching CI (gh pr checks $pr --watch --fail-fast)..."
+if ! gh pr checks "$pr" --watch --fail-fast; then
+  die "CI failed or did not finish on PR #$pr. Fix it, push, and rerun. See: gh pr checks $pr"
+fi
+
+# A push during the wait would make the green result stale.
+now_sha=$(field headRefOid .headRefOid)
+[ "$now_sha" = "$head_sha" ] || die "PR #$pr head moved from ${head_sha:0:7} to ${now_sha:0:7} while CI ran. Rerun so the new head is checked."
+
+if [ "$dry_run" = 1 ]; then
+  echo "merge-pr: --dry-run: every gate passed; would run: gh pr merge $pr --squash --match-head-commit $head_sha"
+  exit 0
+fi
+
+echo "merge-pr: merging PR #$pr (squash)..."
+gh pr merge "$pr" --squash --match-head-commit "$head_sha"
+
+# Squash merges rewrite history, so the PR head is not an ancestor of main.
+# Check the PR is MERGED and its merge commit is on origin/main instead.
+state=$(field state .state)
+[ "$state" = "MERGED" ] || die "after merging, PR #$pr is $state, not MERGED. Check it on GitHub."
+merge_sha=$(field mergeCommit .mergeCommit.oid)
+[ -n "$merge_sha" ] || die "PR #$pr is MERGED but GitHub reports no merge commit."
+git fetch --quiet origin main
+if git merge-base --is-ancestor "$merge_sha" origin/main; then
+  echo "merge-pr: done. PR #$pr landed on origin/main as ${merge_sha:0:7}."
+else
+  die "PR #$pr is MERGED as ${merge_sha:0:7} but that commit is not on origin/main. Investigate before continuing."
+fi
