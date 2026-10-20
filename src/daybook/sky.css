@@ -288,7 +288,8 @@
   opacity: 0.88;
 }
 
-.sky-top-link {
+/* .sky button { font: inherit } is more specific than a bare class, so name the element. */
+.sky button.sky-top-link {
   display: block;
   margin: 0;
   padding: 2px 0;

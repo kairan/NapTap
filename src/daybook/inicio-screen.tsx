@@ -398,7 +398,7 @@ export function InicioScreen({
 
   const openFeed = state.kind === "feeding" ? openBreast(store) : null;
   const feedSide = state.kind === "feeding" ? state.side : null;
-  // A sleep still open under a feed counts: the orb then wakes the baby, as the card does.
+  // A sleep still open under a feed counts: the orb then wakes the baby.
   const asleep = state.kind === "sleeping" || (state.kind === "feeding" && Boolean(state.sleepingSince));
   const lastFeedSide =
     openFeed?.runs[openFeed.runs.length - 1]?.side ?? nextSide;
