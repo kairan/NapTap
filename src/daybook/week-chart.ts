@@ -62,3 +62,4 @@ export function weekChart(entries: readonly DaybookEntry[], now: Date): WeekChar
 
   return { days, averageSleepMs, averageDays: sleepDays.length };
 }
+// tmp
