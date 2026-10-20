@@ -65,7 +65,9 @@ export function SkyShell() {
     };
   }, []);
 
+  // Leaving Dia lets go of the day being read: coming back opens on today.
   function changeTab(next: Tab) {
+    if (next !== tab) setSelectedDay(null);
     setTab(next);
   }
 

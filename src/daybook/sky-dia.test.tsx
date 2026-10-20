@@ -238,6 +238,30 @@ test("week strip switches the visible sleep block by day", async () => {
   });
 });
 
+test("the day strip reaches back to the first logged day, so an older day is one tap away", async () => {
+  const entries = [
+    sleepEntry("sleep-old", new Date(2026, 8, 5, 20, 0, 0), new Date(2026, 8, 5, 21, 0, 0)),
+    sleepEntry("sleep-28", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  const strip = container.querySelector('[role="group"][aria-label="Dia"]');
+  assert.ok(strip);
+  const buttons = [...strip.querySelectorAll("button")];
+  assert.equal(buttons.length, 24);
+  assert.equal(buttons[0].querySelector("b")?.textContent, "5");
+  // The oldest chip names its month instead of a weekday, and every chip has its full date.
+  assert.equal(buttons[0].querySelector("small")?.textContent, "set");
+  assert.match(buttons[0].getAttribute("aria-label") ?? "", /5 de setembro/);
+  assert.equal(buttons[1].querySelector("small")?.textContent, "dom");
+  await act(async () => {
+    (buttons[0] as HTMLElement).click();
+  });
+  assert.ok(container.querySelector('[data-entry-id="sleep-old"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("stopping open sleep keeps the clock sky and adds no entries", async () => {
   const start = new Date(2026, 8, 28, 14, 0, 0);
   const initial = startSleep(emptyState(), start);
@@ -455,6 +479,36 @@ test("another day's journal has no live banner, and the strip steps back to toda
     (weekButtons()[6] as HTMLElement).click();
   });
   assert.ok(container.querySelector(".sky-live"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("leaving Dia and coming back opens on today, not the day that was being read", async () => {
+  const entries = [
+    sleepEntry("sleep-27", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 27, 21, 0, 0)),
+    sleepEntry("sleep-28", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  const tab = (name: string) =>
+    [...container.querySelectorAll("nav button")].find(
+      (button) => button.textContent?.trim() === name,
+    ) as HTMLElement;
+  const weekButtons = () => [
+    ...container.querySelectorAll('[role="group"][aria-label="Dia"] button'),
+  ];
+  await act(async () => {
+    (weekButtons()[5] as HTMLElement).click();
+  });
+  assert.ok(container.querySelector('[data-entry-id="sleep-27"]'));
+  await act(async () => {
+    tab("Hoje").click();
+  });
+  await act(async () => {
+    tab("Dia").click();
+  });
+  assert.ok(container.querySelector('[data-entry-id="sleep-28"]'));
+  assert.ok(container.querySelector('[data-entry-id="sleep-27"]') === null);
   await act(async () => {
     root.unmount();
   });

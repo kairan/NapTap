@@ -1178,14 +1178,27 @@
   border-radius: 999px;
 }
 
+/* Days run back from today and scroll sideways; a bit over six show, so the next one peeks out. */
 .sky-b-week {
+  position: relative;
+  flex-shrink: 0;
   display: flex;
   gap: 6px;
   padding: 14px 16px 0;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sky-b-week::-webkit-scrollbar {
+  display: none;
 }
 
 .sky-b-day {
-  flex: 1;
+  flex: 0 0 calc((100% - 30px) / 6.3);
+  scroll-snap-align: start;
   min-width: 0;
   min-height: 44px;
   border-radius: 14px;
@@ -1741,10 +1754,11 @@
 }
 
 .sky-fab {
+  /* In the timeline card's bottom-right corner, 16px in: the card is 12px from the sides and
+     92px from the bottom, hence 28px and 108px. */
   position: absolute;
-  left: 18px;
-  right: auto;
-  bottom: calc(154px + var(--sky-safe));
+  right: 28px;
+  bottom: calc(108px + var(--sky-safe));
   z-index: 3;
   width: 62px;
   height: 62px;
