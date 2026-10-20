@@ -249,6 +249,10 @@ test("the day strip reaches back to the first logged day, so an older day is one
   const buttons = [...strip.querySelectorAll("button")];
   assert.equal(buttons.length, 24);
   assert.equal(buttons[0].querySelector("b")?.textContent, "5");
+  // The oldest chip names its month instead of a weekday, and every chip has its full date.
+  assert.equal(buttons[0].querySelector("small")?.textContent, "set");
+  assert.match(buttons[0].getAttribute("aria-label") ?? "", /5 de setembro/);
+  assert.equal(buttons[1].querySelector("small")?.textContent, "dom");
   await act(async () => {
     (buttons[0] as HTMLElement).click();
   });

@@ -1754,7 +1754,8 @@
 }
 
 .sky-fab {
-  /* In the corner of the timeline card: its right edge is 12px in, its bottom 92px up. */
+  /* In the timeline card's bottom-right corner, 16px in: the card is 12px from the sides and
+     92px from the bottom, hence 28px and 108px. */
   position: absolute;
   right: 28px;
   bottom: calc(108px + var(--sky-safe));
