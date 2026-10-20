@@ -5,9 +5,9 @@
 #   scripts/merge-pr.sh <pr-number> [--dry-run]
 #
 # Refuses unless: the PR is open, based on main, not a draft, has no merge
-# conflicts, and every CI check on its head commit passed. Then squash-merges
-# and verifies the merge commit landed on origin/main. --dry-run stops before
-# the merge.
+# conflicts, and the CI workflow on its head passed. Cancelled, skipped, and
+# missing checks are not a pass. Then squash-merges and verifies the merge
+# commit landed on origin/main. --dry-run stops before the merge.
 set -euo pipefail
 
 usage() {
@@ -64,24 +64,46 @@ head_sha=$(field headRefOid .headRefOid)
 echo "merge-pr: PR #$pr is open, based on main, not a draft, mergeable. Head ${head_sha:0:7}."
 
 # Right after a push GitHub reports "no checks reported" until the workflow
-# registers. Retry for up to ~2 minutes before giving up.
-echo "merge-pr: waiting for CI to register on the PR head..."
+# registers. Some other check can show up first; that is not the CI workflow
+# (the workflow named CI in .github/workflows/ci.yml). Retry until that
+# workflow is listed, for up to ~2 minutes.
+echo "merge-pr: waiting for the CI workflow to register on the PR head..."
 deadline=$((SECONDS + ${MERGE_PR_REGISTER_TIMEOUT:-120}))
 while :; do
   rc=0
-  out=$(gh pr checks "$pr" 2>&1) || rc=$?
-  if printf '%s' "$out" | grep -qi "no checks reported"; then
-    [ "$SECONDS" -lt "$deadline" ] || die "no CI checks were reported on PR #$pr after ${MERGE_PR_REGISTER_TIMEOUT:-120}s. Is the workflow running? Do not merge unchecked work."
-    sleep 10
-    continue
+  out=$(gh pr checks "$pr" --json workflow --jq '.[].workflow' 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    if printf '%s' "$out" | grep -qi "no checks reported"; then
+      [ "$SECONDS" -lt "$deadline" ] || die "no CI checks were reported on PR #$pr after ${MERGE_PR_REGISTER_TIMEOUT:-120}s. Is the workflow running? Do not merge unchecked work."
+      sleep 10
+      continue
+    fi
+    die "could not read checks on PR #$pr: $out"
   fi
-  break
+  if printf '%s\n' "$out" | grep -qx 'CI'; then
+    break
+  fi
+  [ "$SECONDS" -lt "$deadline" ] || die "the CI workflow did not register on PR #$pr after ${MERGE_PR_REGISTER_TIMEOUT:-120}s. Other checks were reported, but not CI. Do not merge unchecked work."
+  sleep 10
 done
 
 echo "merge-pr: watching CI (gh pr checks $pr --watch --fail-fast)..."
 if ! gh pr checks "$pr" --watch --fail-fast; then
   die "CI failed or did not finish on PR #$pr. Fix it, push, and rerun. See: gh pr checks $pr"
 fi
+
+# gh pr checks exits 0 when nothing is in the fail bucket, so a cancelled or
+# skipped run looks green. Require the CI workflow and a pass on every check.
+rc=0
+verdict=$(gh pr checks "$pr" --json name,workflow,bucket --jq 'if (map(select(.workflow == "CI")) | length) == 0 then "no-ci" elif all(.[]; .bucket == "pass") then "pass" else [.[] | select(.bucket != "pass") | "\(.name) (\(.bucket))"] | join(", ") end' 2>&1) || rc=$?
+if [ "$rc" -ne 0 ]; then
+  die "could not read checks on PR #$pr: $verdict"
+fi
+case "$verdict" in
+  pass) ;;
+  no-ci) die "the CI workflow is not reported on PR #$pr. Do not merge unchecked work. See: gh pr checks $pr" ;;
+  *) die "CI on PR #$pr did not pass: $verdict. Cancelled and skipped checks are not a pass. See: gh pr checks $pr" ;;
+esac
 
 # A push during the wait would make the green result stale.
 now_sha=$(field headRefOid .headRefOid)
