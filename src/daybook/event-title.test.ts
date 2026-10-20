@@ -27,7 +27,7 @@ test("the delete question names the entry and its time in both locales", () => {
     runs: [],
     note: "",
   };
-  assert.equal(removeEntryQuestion(feed, "pt", []), "Remover a mamada das 16:03?");
+  assert.equal(removeEntryQuestion(feed, "pt", []), "Remover a amamentação das 16:03?");
   assert.equal(removeEntryQuestion(feed, "en", []), "Remove the 16:03 feed?");
 
   const sleep: SleepEntry = {

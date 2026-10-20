@@ -642,7 +642,7 @@ test("Parar on a running side ends the mamada, and only a paused one shows Termi
     note: "",
   };
   const { container, root, getStore } = await openEntry([breast]);
-  assert.equal(container.querySelector("h1")?.textContent, "Mamada");
+  assert.equal(container.querySelector("h1")?.textContent, "Amamentação");
   assert.ok(button(container, "Terminar") === null);
   await click(button(container, "(E) Parar"));
   const stored = getStore().entries[0];

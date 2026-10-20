@@ -468,7 +468,7 @@ test("Sono and Mamada panels say how long ago the last one ended", async () => {
     (container.querySelector('[data-testid="sky-orb-breast"]') as HTMLElement).click();
   });
   const breastPanel = container.querySelector('[data-testid="sky-breast-panel"]');
-  assert.match(breastPanel?.textContent ?? "", /Última mamada · D\s*há 40min/);
+  assert.match(breastPanel?.textContent ?? "", /Última amamentação · D\s*há 40min/);
   await act(async () => {
     root.unmount();
   });
@@ -484,7 +484,7 @@ test("Sono and Mamada panels have no last-time line before the first one", async
   await act(async () => {
     (container.querySelector('[data-testid="sky-orb-breast"]') as HTMLElement).click();
   });
-  assert.doesNotMatch(container.textContent ?? "", /Última mamada/);
+  assert.doesNotMatch(container.textContent ?? "", /Última amamentação/);
   await act(async () => {
     root.unmount();
   });

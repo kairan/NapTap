@@ -230,8 +230,8 @@ test("Semana names each bar in text, so its meaning is not carried by colour alo
     node.getAttribute("aria-label"),
   );
   assert.deepEqual(labels.sort(), [
+    "Amamentação, 09:26 – 09:40",
     "Fralda, 13:00",
-    "Mamada, 09:26 – 09:40",
     "Remédio, 11:00",
     "Saúde, 15:00",
     "Sono, 20:00 – 22:00",

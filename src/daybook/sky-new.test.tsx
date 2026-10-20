@@ -196,7 +196,7 @@ const kinds = [
   {
     name: "breast",
     open: (c: ParentNode) => openForm(c, "breast"),
-    title: /Mamada/,
+    title: /Amamentação/,
   },
   {
     name: "health",
@@ -235,7 +235,7 @@ for (const kind of kinds) {
 }
 
 test("the + sheet on Dia opens the Sky page for every kind", async () => {
-  for (const [index, label] of ["Sono", "Mamada", "Fralda", "Remédio", "Saúde"].entries()) {
+  for (const [index, label] of ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde"].entries()) {
     const { container, unmount } = await renderSky();
     await click(container.querySelectorAll("nav button")[1] ?? null);
     await click(container.querySelector("button.sky-fab"));
