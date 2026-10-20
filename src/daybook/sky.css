@@ -21,6 +21,19 @@
   }
 }
 
+/* The same breath for more contrast: its faint end stays at the firm 0.72 edge. */
+@keyframes sky-ring-breathe-firm {
+  0%,
+  100% {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+  }
+  50% {
+    border-color: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+  }
+}
+
 /* The sky follows the local clock (see appearance.ts), or the theme chosen in Conta. */
 .sky-dawn {
   color: #fff;
@@ -3162,6 +3175,10 @@
   .sky .sky-form-link {
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  .sky .sky-q[data-running] .sky-q-orb {
+    animation-name: sky-ring-breathe-firm;
   }
 
   /* A panel's link is a bordered button: its edge gets the same firm line as the other buttons. */
