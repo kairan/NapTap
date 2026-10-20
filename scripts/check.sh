@@ -15,8 +15,11 @@ npm run lint
 step "typecheck"
 npm run typecheck
 
-# test:safe caps memory with systemd-run; CI and non-systemd machines use plain vitest.
-if command -v systemd-run >/dev/null 2>&1 && [ -z "${CI:-}" ]; then
+# test:safe caps memory with systemd-run; CI and machines without a working user
+# service manager use plain vitest. The probe matters: in containers and agent
+# sandboxes systemd-run is often installed but has no user bus to talk to.
+if [ -z "${CI:-}" ] && command -v systemd-run >/dev/null 2>&1 \
+  && systemd-run --user --scope -q true >/dev/null 2>&1; then
   step "tests (memory-capped)"
   npm run test:safe
 else
