@@ -248,12 +248,34 @@ test("missing birth date turns the age line into a set-birth control that opens 
     (button) => button.textContent?.trim() === label,
   );
   assert.ok(setBirth);
+  assert.equal(setBirth.className, "sky-top-link");
   await act(async () => {
     (setBirth as HTMLElement).click();
   });
   assert.ok(document.querySelector("#daybook-baby-birth"));
   await act(async () => {
     root.unmount();
+  });
+  assert.ok(document.querySelector("#daybook-baby-birth") === null);
+
+  // An open sleep makes the wake-window hint yield, and the age line is still the control.
+  const sleeping = await renderSky({
+    ...emptyState(),
+    entries: [sleepEntry("sleep-open", new Date(2026, 8, 28, 11, 0, 0), null)],
+  });
+  await openInicio(sleeping.container);
+  const duringSleep = [...sleeping.container.querySelectorAll("header button")].find(
+    (button) => button.textContent?.trim() === label,
+  );
+  assert.ok(duringSleep);
+  assert.equal(duringSleep.className, "sky-top-link");
+  assert.ok(sleeping.container.querySelector(".sky-top small") === null);
+  await act(async () => {
+    (duringSleep as HTMLElement).click();
+  });
+  assert.ok(document.querySelector("#daybook-baby-birth"));
+  await act(async () => {
+    sleeping.root.unmount();
   });
 });
 

@@ -224,6 +224,7 @@ export function InicioScreen({
   const nextSide = nextBreastSide(store.entries) ?? "left";
   const trimmedName = store.baby.name.trim();
   const initial = babyInitial(store.baby.name);
+  const ageLine = ageLineLong(store.baby, nowDate, locale);
   // The meta line is left out when it would be empty, so it does not keep its top margin.
   const showSince = state.kind !== "neutral";
   const showLastFeed = state.sinceLastFeedMs !== null && state.kind !== "feeding";
@@ -423,12 +424,14 @@ export function InicioScreen({
       <header className="sky-top">
         <div>
           <h1>{trimmedName || "\u00a0"}</h1>
-          {hint.kind === "needs-birth-date" ? (
+          {/* The prompt is the age line whenever the date is missing, including during a sleep or a
+              feed. The wake-window hint yields in those states, so it cannot decide this. */}
+          {ageLine === t(locale, "age.setBirthDate") ? (
             <button type="button" className="sky-top-link" onClick={onAvatar}>
-              {ageLineLong(store.baby, nowDate, locale)}
+              {ageLine}
             </button>
           ) : (
-            <small>{ageLineLong(store.baby, nowDate, locale)}</small>
+            <small>{ageLine}</small>
           )}
         </div>
         <button
