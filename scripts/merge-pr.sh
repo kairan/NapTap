@@ -109,6 +109,11 @@ esac
 now_sha=$(field headRefOid .headRefOid)
 [ "$now_sha" = "$head_sha" ] || die "PR #$pr head moved from ${head_sha:0:7} to ${now_sha:0:7} while CI ran. Rerun so the new head is checked."
 
+# --match-head-commit pins the head but not the base: a retarget during the
+# wait would merge into the new base.
+now_base=$(field baseRefName .baseRefName)
+[ "$now_base" = "main" ] || die "PR #$pr was retargeted to '$now_base' while CI ran. Fix: gh pr edit $pr --base main, then rerun."
+
 if [ "$dry_run" = 1 ]; then
   echo "merge-pr: --dry-run: every gate passed; would run: gh pr merge $pr --squash --match-head-commit $head_sha"
   exit 0
