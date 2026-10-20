@@ -377,8 +377,12 @@ export function lastRunLabel(
   now: Date,
   locale: Locale,
 ): { ago: string; side: string | null } | null {
+  // One that ends after now has not happened yet (a stored end past the clock, the sample day).
   const latest = latestCompletedEntry(
-    entries.filter((entry) => entry.kind === kind),
+    entries.filter(
+      (entry) =>
+        entry.kind === kind && !isOpen(entry) && entryEndMs(entry, now) <= now.getTime(),
+    ),
     kind,
   );
   if (!latest) return null;

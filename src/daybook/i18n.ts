@@ -32,7 +32,6 @@ export type MessageKey =
   | "action.medicineAgain"
   | "action.repeatNamed"
   | "action.otherEvent"
-  | "panel.lastCustom"
   | "panel.lastSleep"
   | "panel.lastFeed"
   | "age.label"
@@ -204,7 +203,6 @@ const PT: Record<MessageKey, string> = {
   "action.medicineAgain": "Registar de novo · {name}, {dose}",
   "action.repeatNamed": "Registar de novo · {name}",
   "action.otherEvent": "Outro evento",
-  "panel.lastCustom": "Último registo",
   "panel.lastSleep": "Último sono",
   "panel.lastFeed": "Última mamada",
   "age.label": "Idade",
@@ -377,7 +375,6 @@ const EN: Record<MessageKey, string> = {
   "action.medicineAgain": "Log again · {name}, {dose}",
   "action.repeatNamed": "Log again · {name}",
   "action.otherEvent": "Different event",
-  "panel.lastCustom": "Last logged",
   "panel.lastSleep": "Last sleep",
   "panel.lastFeed": "Last feed",
   "age.label": "Age",

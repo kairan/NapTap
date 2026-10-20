@@ -25,6 +25,7 @@ import {
   filterStripDay,
   homeRows,
   kindFilterActive,
+  lastRunLabel,
   predictionCopy,
   shiftDay,
   stripDay,
@@ -93,6 +94,34 @@ test("circleLabel shows ago text for the latest completed sleep", () => {
     circleLabel(entriesFrom(state), "sleep", now, "en"),
     "2h 25min ago",
   );
+});
+
+test("lastRunLabel skips a sleep or feed that ends after now, and names the side of the one before", () => {
+  const now = new Date(2026, 8, 28, 12, 0, 0);
+  const at = (h: number, m = 0) => new Date(2026, 8, 28, h, m, 0).toISOString();
+  const entries: DaybookEntry[] = [
+    { id: "s1", kind: "sleep", startedAt: at(9), endedAt: at(10, 30), note: "" },
+    { id: "s2", kind: "sleep", startedAt: at(13), endedAt: at(14), note: "" },
+    {
+      id: "b1",
+      kind: "breast",
+      startedAt: at(11),
+      endedAt: at(11, 20),
+      runs: [{ side: "right", startedAt: at(11), endedAt: at(11, 20) }],
+      note: "",
+    },
+    {
+      id: "b2",
+      kind: "breast",
+      startedAt: at(15),
+      endedAt: at(15, 10),
+      runs: [{ side: "left", startedAt: at(15), endedAt: at(15, 10) }],
+      note: "",
+    },
+  ];
+  assert.deepEqual(lastRunLabel(entries, "sleep", now, "pt"), { ago: "há 1h 30min", side: null });
+  assert.deepEqual(lastRunLabel(entries, "breast", now, "pt"), { ago: "há 40min", side: "D" });
+  assert.ok(lastRunLabel(entries.filter((e) => e.id === "s2"), "sleep", now, "pt") === null);
 });
 
 test("circleLabel shows live sleep duration without ago", () => {
