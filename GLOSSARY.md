@@ -112,3 +112,4 @@ Use the **Term** column in this file in issues, specs, and UI copy. Do not subst
 - **Save** — not “persist” or “upload”
 - **Logger** — not “modal” or “form route”
 - **Locale `pt` / `en`** — not “pt-PT” as a code label unless documenting storage literally
+
