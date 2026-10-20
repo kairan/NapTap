@@ -479,7 +479,7 @@
   opacity: 1;
 }
 
-/* "desde as 16:00 · última mamada há 15min": one line under the number, wrapping only when the
+/* "desde as 16:00 · última amamentação há 15min": one line under the number, wrapping only when the
    phone is too narrow for both. */
 .sky-center-meta {
   margin: 6px 0 0;
@@ -711,7 +711,7 @@
   gap: 8px;
 }
 
-/* Mamada's panel: the two sides, the suggested one filled. */
+/* Amamentação's panel: the two sides, the suggested one filled. */
 .sky-diaper-acts-2 {
   grid-template-columns: 1fr 1fr;
 }
@@ -2002,7 +2002,7 @@
   scrollbar-width: none;
 }
 
-/* A page that is only its main actions, such as Mamada: the hero sits in the middle of the
+/* A page that is only its main actions, such as Amamentação: the hero sits in the middle of the
    space above the dock instead of leaving it empty under the title. */
 .sky-ed-body.is-bare {
   justify-content: center;

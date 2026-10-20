@@ -365,7 +365,7 @@ test("orb names match the visible labels, and form orbs open a dialog", async ()
     [...container.querySelectorAll(".sky-quick .sky-q-label")].map((label) =>
       label.textContent?.trim(),
     ),
-    ["Sono", "Mamada", "Fralda", "Remédio", "Saúde", "Novo tipo"],
+    ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde", "Novo tipo"],
   );
   const diaperOrb = container.querySelector('[data-testid="sky-orb-diaper"]');
   assert.ok(diaperOrb);
@@ -816,7 +816,7 @@ test("there is no state card, and Sono and Mamada lead the circles", async () =>
   const orbs = [...container.querySelectorAll(".sky-quick .sky-q")]
     .map((orb) => orb.querySelector(".sky-q-label")?.textContent)
     .slice(0, 5);
-  assert.deepEqual(orbs, ["Sono", "Mamada", "Fralda", "Remédio", "Saúde"]);
+  assert.deepEqual(orbs, ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde"]);
   await act(async () => {
     root.unmount();
   });
@@ -872,7 +872,7 @@ test("the Mamada orb opens a panel that starts the suggested side and then ends 
   await openInicio(container);
   const orb = () => container.querySelector('[data-testid="sky-orb-breast"]');
   const panel = () => container.querySelector('[data-testid="sky-breast-panel"]');
-  assert.equal(orb()?.querySelector(".sky-q-label")?.textContent, "Mamada");
+  assert.equal(orb()?.querySelector(".sky-q-label")?.textContent, "Amamentação");
   await click(orb());
   assert.equal(getStore().entries.length, 1);
   assert.ok(panel());

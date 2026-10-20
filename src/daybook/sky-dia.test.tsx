@@ -195,7 +195,7 @@ test("clicking a sleep block opens the sleep logger and hides nav", async () => 
   const { container, root } = await renderSky({ ...emptyState(), entries });
   const summary = container.querySelector(".sky-sum");
   assert.match(summary?.textContent ?? "", /1 sono/);
-  assert.match(summary?.textContent ?? "", /0min mamadas/);
+  assert.match(summary?.textContent ?? "", /0min amamentações/);
   assert.match(summary?.textContent ?? "", /fraldas/);
   assert.doesNotMatch(summary?.textContent ?? "", /A dormir/);
   const block = container.querySelector('[data-entry-id="sleep-click"]');
@@ -328,11 +328,11 @@ test("the + sheet lists every kind with short labels and full accessible names, 
   const items = [...container.querySelectorAll(".sky-sheet button")];
   assert.deepEqual(
     items.map((item) => item.textContent?.trim()),
-    ["Sono", "Mamada", "Fralda", "Remédio", "Saúde", "Novo tipo"],
+    ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde", "Novo tipo"],
   );
   assert.deepEqual(
     items.slice(0, 5).map((item) => item.getAttribute("aria-label")),
-    ["Sono", "Mamada", "Fralda", "Remédio", "Saúde"],
+    ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde"],
   );
   await act(async () => {
     root.unmount();
@@ -559,8 +559,8 @@ test("summary nouns use journal sleep and feed phrases with counts", async () =>
   assert.ok(summary);
   assert.match(summary.textContent ?? "", /2 sonos/);
   const feedCaption = summary.querySelector(".sky-k-breast span")?.textContent ?? "";
-  assert.match(feedCaption, /mamada/);
-  assert.doesNotMatch(feedCaption, /1 mamada/);
+  assert.match(feedCaption, /amamentação/);
+  assert.doesNotMatch(feedCaption, /1 amamentação/);
   await act(async () => {
     root.unmount();
   });

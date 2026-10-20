@@ -59,7 +59,7 @@ export function EditFrame({
   saveDisabled?: boolean;
   /** Null while the entry does not exist yet: there is nothing to remove. */
   remove: (() => boolean) | null;
-  /** The remove question naming the entry, such as "Remover a mamada das 16:03?". */
+  /** The remove question naming the entry, such as "Remover a amamentação das 16:03?". */
   removeTitle?: string;
   /**
    * A remove question about something other than the entry, such as one of the event types

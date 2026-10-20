@@ -194,7 +194,7 @@ test("sky live state and action labels match Portuguese and English", () => {
   assert.equal(t("en", "hint.typical"), "typical");
   assert.equal(t("pt", "action.sleep"), "Dormir agora");
   assert.equal(t("en", "action.sleep"), "Start sleep");
-  assert.equal(t("pt", "state.lastFeed").replace("{time}", "2h"), "última mamada há 2h");
+  assert.equal(t("pt", "state.lastFeed").replace("{time}", "2h"), "última amamentação há 2h");
   assert.equal(t("en", "state.lastFeed").replace("{time}", "2h"), "last feed 2h ago");
   assert.equal(t("pt", "card.amount"), "Montante");
   assert.equal(t("en", "card.amount"), "Amount");
@@ -219,9 +219,9 @@ test("journal labels match Portuguese and English", () => {
   assert.equal(t("en", "journal.sleepOne"), "1 sleep");
   assert.equal(t("pt", "journal.sleepMany"), "{n} sonos");
   assert.equal(t("en", "journal.sleepMany"), "{n} sleeps");
-  assert.equal(t("pt", "journal.feedOne"), "1 mamada");
+  assert.equal(t("pt", "journal.feedOne"), "1 amamentação");
   assert.equal(t("en", "journal.feedOne"), "1 feed");
-  assert.equal(t("pt", "journal.feedMany"), "{n} mamadas");
+  assert.equal(t("pt", "journal.feedMany"), "{n} amamentações");
   assert.equal(t("en", "journal.feedMany"), "{n} feeds");
 });
 
@@ -230,6 +230,6 @@ test("sky medicine-again labels match Portuguese and English", () => {
   assert.equal(t("en", "action.medicineAgain"), "Log again · {name}, {dose}");
   assert.equal(t("pt", "orb.sleep"), "Sono");
   assert.equal(t("en", "orb.sleep"), "Sleep");
-  assert.equal(t("pt", "orb.breast"), "Mamada");
+  assert.equal(t("pt", "orb.breast"), "Amamentação");
   assert.equal(t("en", "orb.breast"), "Feed");
 });
