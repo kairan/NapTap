@@ -3143,6 +3143,11 @@
     text-underline-offset: 3px;
   }
 
+  /* A panel's link is a bordered button: its edge gets the same firm line as the other buttons. */
+  .sky .sky-diaper-panel .sky-form-link {
+    border-color: rgba(255, 255, 255, 0.72);
+  }
+
   .sky .sky-ea-track,
   .sky .sky-ea-horizon {
     stroke: rgba(255, 255, 255, 0.7);
