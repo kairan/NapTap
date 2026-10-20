@@ -67,6 +67,61 @@ test("medicine with no history opens logger and does not add an entry", () => {
   assert.equal(result.openLogger, "medicine");
 });
 
+test("health repeats the latest title at now, with an empty note", () => {
+  const at12 = day(12, 0);
+  const state = {
+    ...emptyState(),
+    entries: [
+      { id: "h-old", kind: "health" as const, at: day(7, 0).toISOString(), title: "Tosse", note: "" },
+      { id: "h-1", kind: "health" as const, at: day(8, 0).toISOString(), title: "Febre", note: "38,2" },
+    ],
+  };
+  const result = quickLog(state, { type: "health" }, at12);
+  const added = result.state.entries.filter((e) => e.kind === "health" && e.id !== "h-old" && e.id !== "h-1");
+  assert.equal(added.length, 1);
+  assert.deepEqual(
+    added.map((e) => e.kind === "health" && [e.title, e.note, e.at]),
+    [["Febre", "", at12.toISOString()]],
+  );
+  assert.ok(result.openLogger === null);
+});
+
+test("health with no history opens logger and does not add an entry", () => {
+  const result = quickLog(emptyState(), { type: "health" }, day(12, 0));
+  assert.equal(result.state.entries.length, 0);
+  assert.equal(result.openLogger, "health");
+});
+
+test("a custom instant repeats the type at now with an empty note; with none it adds nothing", () => {
+  const types = [{ id: "bottle", name: "Biberão", icon: "bottle" as const, timed: false }];
+  const none = quickLog(
+    { ...emptyState(), eventTypes: types },
+    { type: "custom-instant", typeId: "bottle" },
+    day(12, 0),
+  );
+  assert.equal(none.state.entries.length, 0);
+  const state = {
+    ...emptyState(),
+    eventTypes: types,
+    entries: [
+      {
+        id: "c-1",
+        kind: "custom" as const,
+        mode: "instant" as const,
+        typeId: "bottle",
+        at: day(8, 0).toISOString(),
+        note: "120ml",
+      },
+    ],
+  };
+  const result = quickLog(state, { type: "custom-instant", typeId: "bottle" }, day(12, 0));
+  const added = result.state.entries.filter((e) => e.id !== "c-1");
+  assert.equal(added.length, 1);
+  const entry = added[0];
+  assert.ok(entry.kind === "custom" && entry.mode === "instant");
+  assert.deepEqual([entry.typeId, entry.note, entry.at], ["bottle", "", day(12, 0).toISOString()]);
+});
+
 test("start-sleep adds one open sleep; second start-sleep does not add another", () => {
   const now = day(9, 0);
   const first = quickLog(emptyState(), { type: "start-sleep" }, now);

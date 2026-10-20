@@ -13,7 +13,10 @@ import { sideLetter, t } from "./i18n.ts";
 import { activeSide, openBreast, openSleep, sideTotals, sleepActiveMs } from "./log.ts";
 import { nowState, type NowState } from "./now-state.ts";
 import { nextBreastSide } from "./next-side.ts";
-import { latestMedicineAtOrBefore, type QuickAction } from "./quick-log.ts";
+import { latestCustomInstantAtOrBefore,
+  latestHealthAtOrBefore,
+  latestMedicineAtOrBefore,
+  type QuickAction } from "./quick-log.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { SunPath, sunAnchor } from "./sun-path.tsx";
 import {
@@ -24,8 +27,8 @@ import {
   formatSummaryDuration,
 } from "./time.ts";
 import { useDaybook } from "./store.tsx";
-import type { ActivityKind, DaybookEntry, Locale } from "./types.ts";
-import { ageLineLong, homeRows, medicineValueLabel } from "./view.ts";
+import type { ActivityKind, DaybookEntry, EventType, Locale } from "./types.ts";
+import { ageLineLong, homeRows, lastCustomAgo, lastRunLabel, medicineValueLabel } from "./view.ts";
 import {
   wakeBandMinutes,
   wakeWindowHint,
@@ -33,7 +36,7 @@ import {
 } from "./wake-window.ts";
 
 // The panels that open under the orb row.
-type QuickPanel = "sleep" | "breast" | "diaper" | "medicine" | `custom:${string}`;
+type QuickPanel = "sleep" | "breast" | "diaper" | "medicine" | "health" | `custom:${string}`;
 
 type InicioScreenProps = {
   onSeeDay: () => void;
@@ -233,15 +236,21 @@ export function InicioScreen({
   const customPanelId = useId();
   const diaperPanelId = useId();
   const medicinePanelId = useId();
+  const healthPanelId = useId();
   // One panel under the orb row at a time: opening one closes the others.
   const [openPanel, setOpenPanel] = useState<QuickPanel | null>(null);
   const sleepOpen = openPanel === "sleep";
   const breastOpen = openPanel === "breast";
   const diaperOpen = openPanel === "diaper";
   const medicineOpen = openPanel === "medicine";
+  const healthOpen = openPanel === "health";
   const medicineSubmitting = useRef(false);
+  const healthSubmitting = useRef(false);
   const quickRow = useSideScroll(store.eventTypes.length);
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
+  const priorHealth = latestHealthAtOrBefore(store, nowDate);
+  const lastSleep = lastRunLabel(store.entries, "sleep", nowDate, locale);
+  const lastFeed = lastRunLabel(store.entries, "breast", nowDate, locale);
 
   useEffect(() => {
     if (openPanel === null) return;
@@ -291,9 +300,25 @@ export function InicioScreen({
     logFromPanel({ type: "medicine" });
   }
 
+  function toggleHealthPanel() {
+    if (!priorHealth) {
+      onQuickLog({ type: "health" });
+      return;
+    }
+    if (!healthOpen) healthSubmitting.current = false;
+    togglePanel("health");
+  }
+
+  function logHealthRepeat() {
+    if (healthSubmitting.current) return;
+    healthSubmitting.current = true;
+    logFromPanel({ type: "health" });
+  }
+
   const runningSleepId = openSleep(store)?.id ?? null;
   const customTypeId = openPanel?.startsWith("custom:") ? openPanel.slice("custom:".length) : null;
-  const customType = store.eventTypes.find((type) => type.id === customTypeId && type.timed) ?? null;
+  const customType = store.eventTypes.find((type) => type.id === customTypeId) ?? null;
+  const customSubmitting = useRef(false);
   const runningCustom = (typeId: string) =>
     store.entries.find(
       (entry) =>
@@ -302,7 +327,27 @@ export function InicioScreen({
         entry.typeId === typeId &&
         entry.endedAt === null,
     ) ?? null;
-  const customRunning = customType ? runningCustom(customType.id) : null;
+  const customRunning = customType?.timed ? runningCustom(customType.id) : null;
+  const customLast = customType ? lastCustomAgo(store.entries, customType.id, nowDate, locale) : null;
+
+  const opensForm = (type: EventType) =>
+    !type.timed && !latestCustomInstantAtOrBefore(store, type.id, nowDate);
+
+  // An instant type with an earlier entry opens a panel to repeat it; with none, its form.
+  function toggleCustomPanel(type: EventType) {
+    if (!type.timed && !latestCustomInstantAtOrBefore(store, type.id, nowDate)) {
+      onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
+      return;
+    }
+    if (customType?.id !== type.id) customSubmitting.current = false;
+    togglePanel(`custom:${type.id}`);
+  }
+
+  function logCustomRepeat(typeId: string) {
+    if (customSubmitting.current) return;
+    customSubmitting.current = true;
+    logFromPanel({ type: "custom-instant", typeId });
+  }
 
   const rowValues = new Map(
     homeRows(store.entries, today, nowDate, locale, store.eventTypes).map((row) => [
@@ -540,10 +585,13 @@ export function InicioScreen({
             </button>
             <button
               type="button"
-              className="sky-q sky-q-form sky-k-health"
-              aria-haspopup="dialog"
+              className="sky-q sky-k-health"
+              data-testid="sky-orb-health"
+              aria-expanded={priorHealth ? healthOpen : undefined}
+              aria-controls={priorHealth ? healthPanelId : undefined}
+              aria-haspopup={priorHealth ? undefined : "dialog"}
               aria-label={t(locale, "orb.health")}
-              onClick={() => onOpenLogger({ kind: "health", editId: null })}
+              onClick={toggleHealthPanel}
             >
               <span className="sky-q-orb">
                 <ActivityGlyph kind="health" size="row" />
@@ -554,16 +602,14 @@ export function InicioScreen({
               <button
                 key={type.id}
                 type="button"
-                className={type.timed ? "sky-q sky-k-custom" : "sky-q sky-q-form sky-k-custom"}
+                className="sky-q sky-k-custom"
                 data-running={type.timed && runningCustom(type.id) ? "" : undefined}
-                aria-haspopup={type.timed ? undefined : "dialog"}
-                aria-expanded={type.timed ? customType?.id === type.id : undefined}
-                aria-controls={type.timed && customType?.id === type.id ? customPanelId : undefined}
-                onClick={() =>
-                  type.timed
-                    ? togglePanel(`custom:${type.id}`)
-                    : onOpenLogger({ kind: "custom", typeId: type.id, editId: null })
+                aria-haspopup={opensForm(type) ? "dialog" : undefined}
+                aria-expanded={opensForm(type) ? undefined : customType?.id === type.id}
+                aria-controls={
+                  !opensForm(type) && customType?.id === type.id ? customPanelId : undefined
                 }
+                onClick={() => toggleCustomPanel(type)}
               >
                 <span className="sky-q-orb">
                   <ActivityGlyph kind="custom" icon={type.icon} size="row" />
@@ -590,6 +636,12 @@ export function InicioScreen({
               className="sky-glass sky-diaper-panel"
               data-testid="sky-sleep-panel"
             >
+              {lastSleep ? (
+                <p className="sky-medicine-dose">
+                  <span>{t(locale, "panel.lastSleep")}</span>
+                  <span className="sky-medicine-ago">{lastSleep.ago}</span>
+                </p>
+              ) : null}
               <button
                 type="button"
                 className="sky-btn sky-btn-pri sky-panel-wide"
@@ -615,19 +667,47 @@ export function InicioScreen({
               className="sky-glass sky-diaper-panel"
               data-testid="sky-custom-panel"
             >
-              <button
-                type="button"
-                className="sky-btn sky-btn-pri sky-panel-wide"
-                onClick={() =>
-                  timerFromPanel(
-                    customRunning
-                      ? { type: "stop-custom", typeId: customType.id }
-                      : { type: "start-custom", typeId: customType.id },
-                  )
-                }
-              >
-                {t(locale, customRunning ? "timer.stop" : "timer.start")}
-              </button>
+              {customLast ? (
+                <p className="sky-medicine-dose">
+                  <span>{customType.name}</span>
+                  <span className="sky-medicine-ago">{customLast}</span>
+                </p>
+              ) : null}
+              {customType.timed ? (
+                <button
+                  type="button"
+                  className="sky-btn sky-btn-pri sky-panel-wide"
+                  onClick={() =>
+                    timerFromPanel(
+                      customRunning
+                        ? { type: "stop-custom", typeId: customType.id }
+                        : { type: "start-custom", typeId: customType.id },
+                    )
+                  }
+                >
+                  {t(locale, customRunning ? "timer.stop" : "timer.start")}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="sky-btn sky-btn-pri sky-panel-wide"
+                    data-testid="sky-custom-confirm"
+                    onClick={() => logCustomRepeat(customType.id)}
+                  >
+                    {t(locale, "action.repeatNamed").replace("{name}", customType.name)}
+                  </button>
+                  <button
+                    type="button"
+                    className="sky-form-link"
+                    onClick={() =>
+                      openLoggerFromPanel({ kind: "custom", typeId: customType.id, editId: null })
+                    }
+                  >
+                    {t(locale, "action.otherEvent")}
+                  </button>
+                </>
+              )}
               {customRunning ? (
                 <button
                   type="button"
@@ -651,6 +731,15 @@ export function InicioScreen({
               className="sky-glass sky-diaper-panel"
               data-testid="sky-breast-panel"
             >
+              {lastFeed ? (
+                <p className="sky-medicine-dose">
+                  <span>
+                    {t(locale, "panel.lastFeed")}
+                    {lastFeed.side ? ` · ${lastFeed.side}` : ""}
+                  </span>
+                  <span className="sky-medicine-ago">{lastFeed.ago}</span>
+                </p>
+              ) : null}
               {state.kind === "feeding" ? (
                 // Parar ends the feed, so a running side has no separate Terminar. A feed
                 // left paused (from the edit page) keeps Terminar to end it.
@@ -781,6 +870,35 @@ export function InicioScreen({
                 onClick={() => openLoggerFromPanel({ kind: "medicine", editId: null })}
               >
                 {t(locale, "action.medicineOtherDose")}
+              </button>
+            </div>
+          ) : null}
+          {healthOpen && priorHealth ? (
+            <div
+              id={healthPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-health-panel"
+            >
+              <p className="sky-medicine-dose">
+                <span>{priorHealth.title.trim()}</span>
+                <span className="sky-medicine-ago">
+                  {formatAgo(Math.max(0, now - Date.parse(priorHealth.at)), locale)}
+                </span>
+              </p>
+              <button
+                type="button"
+                className="sky-btn sky-btn-pri sky-medicine-confirm"
+                data-testid="sky-health-confirm"
+                onClick={logHealthRepeat}
+              >
+                {t(locale, "action.repeatNamed").replace("{name}", priorHealth.title.trim())}
+              </button>
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() => openLoggerFromPanel({ kind: "health", editId: null })}
+              >
+                {t(locale, "action.otherEvent")}
               </button>
             </div>
           ) : null}

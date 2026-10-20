@@ -8,7 +8,7 @@ import { AccountScreen } from "./account-screen";
 import { SkyBabyDialog } from "./sky-baby-dialog";
 import { DiaScreen } from "./dia-screen";
 import { skyAppearance } from "./appearance.ts";
-import { quickLog, type QuickAction } from "./quick-log.ts";
+import { quickLog, type QuickAction, type QuickLogResult } from "./quick-log.ts";
 import { InicioScreen } from "./inicio-screen";
 import { t } from "./i18n.ts";
 import { SkyEditScreen } from "./sky-edit-screen";
@@ -71,13 +71,13 @@ export function SkyShell() {
 
   function runQuickLog(action: QuickAction) {
     const nowDate = new Date(now);
-    let openMedicineLogger = false;
+    const opened: { kind: QuickLogResult["openLogger"] } = { kind: null };
     commit((state) => {
       const result = quickLog(state, action, nowDate);
-      openMedicineLogger = result.openLogger === "medicine";
+      opened.kind = result.openLogger;
       return result.state;
     });
-    if (openMedicineLogger) openLogger({ kind: "medicine", editId: null });
+    if (opened.kind) openLogger({ kind: opened.kind, editId: null });
   }
 
   function clearCloseTimer() {

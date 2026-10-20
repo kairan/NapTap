@@ -22,7 +22,7 @@ import { openBreast } from "@/daybook/log.ts";
 import { SkyShell } from "@/daybook/sky-shell";
 import { emptyState } from "@/daybook/storage.ts";
 import { DaybookTestProvider, type DaybookApi } from "@/daybook/store.tsx";
-import type { DaybookEntry, DaybookState, MedicineEntry } from "@/daybook/types.ts";
+import type { DaybookEntry, DaybookState, HealthEntry, MedicineEntry } from "@/daybook/types.ts";
 
 const style = document.createElement("style");
 style.textContent =
@@ -358,3 +358,212 @@ test("failed commit shows save failed and does not add diaper", async () => {
   });
 });
 
+
+const priorHealth: HealthEntry = {
+  id: "h-1",
+  kind: "health",
+  title: "Febre",
+  at: new Date(2026, 8, 28, 8, 0, 0).toISOString(),
+  note: "",
+};
+
+test("health orb with prior opens a confirm panel, and Registar logs the same title", async () => {
+  const { container, root, getStore } = await renderSky({
+    ...emptyState(),
+    entries: [priorHealth],
+  });
+  await openInicio(container);
+  const orb = container.querySelector('[data-testid="sky-orb-health"]') as HTMLElement;
+  assert.ok(orb);
+  await act(async () => {
+    orb.click();
+  });
+  assert.equal(getStore().entries.length, 1);
+  assert.equal(orb.getAttribute("aria-expanded"), "true");
+  const panel = container.querySelector('[data-testid="sky-health-panel"]');
+  assert.ok(panel);
+  assert.match(panel.textContent ?? "", /Febre/);
+  assert.match(panel.textContent ?? "", /há 4h/);
+  const confirm = container.querySelector('[data-testid="sky-health-confirm"]') as HTMLElement;
+  assert.match(confirm.textContent ?? "", /Registar de novo · Febre/);
+  await act(async () => {
+    confirm.click();
+    confirm.click();
+  });
+  const health = getStore().entries.filter((e) => e.kind === "health");
+  assert.equal(health.length, 2);
+  assert.equal((health.find((e) => e.id !== "h-1") as HealthEntry).title, "Febre");
+  assert.ok(container.querySelector('[data-testid="sky-health-panel"]') === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("health panel's Outro evento opens the empty health form", async () => {
+  const { container, root, getStore } = await renderSky({
+    ...emptyState(),
+    entries: [priorHealth],
+  });
+  await openInicio(container);
+  await act(async () => {
+    (container.querySelector('[data-testid="sky-orb-health"]') as HTMLElement).click();
+  });
+  const other = [...container.querySelectorAll('[data-testid="sky-health-panel"] button')].find(
+    (b) => b.textContent === "Outro evento",
+  ) as HTMLElement;
+  assert.ok(other);
+  await act(async () => {
+    other.click();
+  });
+  assert.equal(getStore().entries.length, 1);
+  assert.equal((container.querySelector('[data-field="health-title"]') as HTMLInputElement).value, "");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("health quick log without prior opens the form and adds no entry", async () => {
+  const { container, root, getStore } = await renderSky(emptyState());
+  await openInicio(container);
+  await act(async () => {
+    (container.querySelector('[data-testid="sky-orb-health"]') as HTMLElement).click();
+  });
+  assert.equal(getStore().entries.length, 0);
+  assert.ok(container.querySelector('[data-field="health-title"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Sono and Mamada panels say how long ago the last one ended", async () => {
+  const sleep: DaybookEntry = {
+    id: "s-1",
+    kind: "sleep",
+    startedAt: new Date(2026, 8, 28, 9, 0, 0).toISOString(),
+    endedAt: new Date(2026, 8, 28, 10, 30, 0).toISOString(),
+    note: "",
+  };
+  const feed: DaybookEntry = {
+    id: "b-1",
+    kind: "breast",
+    startedAt: new Date(2026, 8, 28, 11, 0, 0).toISOString(),
+    endedAt: new Date(2026, 8, 28, 11, 20, 0).toISOString(),
+    runs: [
+      {
+        side: "right",
+        startedAt: new Date(2026, 8, 28, 11, 0, 0).toISOString(),
+        endedAt: new Date(2026, 8, 28, 11, 20, 0).toISOString(),
+      },
+    ],
+    note: "",
+  };
+  const { container, root } = await renderSky({ ...emptyState(), entries: [sleep, feed] });
+  await openInicio(container);
+  await act(async () => {
+    (container.querySelector('[data-testid="sky-orb-sleep"]') as HTMLElement).click();
+  });
+  const sleepPanel = container.querySelector('[data-testid="sky-sleep-panel"]');
+  assert.match(sleepPanel?.textContent ?? "", /Último sono\s*há 1h 30min/);
+  await act(async () => {
+    (container.querySelector('[data-testid="sky-orb-breast"]') as HTMLElement).click();
+  });
+  const breastPanel = container.querySelector('[data-testid="sky-breast-panel"]');
+  assert.match(breastPanel?.textContent ?? "", /Última mamada · D\s*há 40min/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Sono and Mamada panels have no last-time line before the first one", async () => {
+  const { container, root } = await renderSky(emptyState());
+  await openInicio(container);
+  await act(async () => {
+    (container.querySelector('[data-testid="sky-orb-sleep"]') as HTMLElement).click();
+  });
+  assert.doesNotMatch(container.textContent ?? "", /Último sono/);
+  await act(async () => {
+    (container.querySelector('[data-testid="sky-orb-breast"]') as HTMLElement).click();
+  });
+  assert.doesNotMatch(container.textContent ?? "", /Última mamada/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+const bottleType = { id: "bottle", name: "Biberão", icon: "bottle" as const, timed: false };
+const bathType = { id: "bath", name: "Banho", icon: "bath" as const, timed: true };
+
+test("an instant custom type with an earlier entry opens a repeat panel, and Registar logs it", async () => {
+  const prior: DaybookEntry = {
+    id: "c-1",
+    kind: "custom",
+    mode: "instant",
+    typeId: "bottle",
+    at: new Date(2026, 8, 28, 8, 0, 0).toISOString(),
+    note: "",
+  };
+  const { container, root, getStore } = await renderSky({
+    ...emptyState(),
+    eventTypes: [bottleType],
+    entries: [prior],
+  });
+  await openInicio(container);
+  const orb = [...container.querySelectorAll(".sky-quick .sky-q")].find(
+    (o) => o.querySelector(".sky-q-label")?.textContent === "Biberão",
+  ) as HTMLElement;
+  await act(async () => {
+    orb.click();
+  });
+  assert.equal(orb.getAttribute("aria-expanded"), "true");
+  const panel = container.querySelector('[data-testid="sky-custom-panel"]');
+  assert.match(panel?.textContent ?? "", /Biberão\s*há 4h/);
+  const confirm = container.querySelector('[data-testid="sky-custom-confirm"]') as HTMLElement;
+  assert.match(confirm.textContent ?? "", /Registar de novo · Biberão/);
+  await act(async () => {
+    confirm.click();
+    confirm.click();
+  });
+  assert.equal(getStore().entries.filter((e) => e.kind === "custom").length, 2);
+  assert.ok(container.querySelector('[data-testid="sky-custom-panel"]') === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("an instant custom type with no entry yet opens its form, and a timed one shows when it last ended", async () => {
+  const ended: DaybookEntry = {
+    id: "t-1",
+    kind: "custom",
+    mode: "timer",
+    typeId: "bath",
+    startedAt: new Date(2026, 8, 28, 9, 0, 0).toISOString(),
+    endedAt: new Date(2026, 8, 28, 9, 30, 0).toISOString(),
+    note: "",
+  };
+  const { container, root, getStore } = await renderSky({
+    ...emptyState(),
+    eventTypes: [bottleType, bathType],
+    entries: [ended],
+  });
+  await openInicio(container);
+  const orbFor = (name: string) =>
+    [...container.querySelectorAll(".sky-quick .sky-q")].find(
+      (o) => o.querySelector(".sky-q-label")?.textContent === name,
+    ) as HTMLElement;
+  await act(async () => {
+    orbFor("Banho").click();
+  });
+  assert.match(
+    container.querySelector('[data-testid="sky-custom-panel"]')?.textContent ?? "",
+    /Banho\s*há 2h 30min/,
+  );
+  await act(async () => {
+    orbFor("Biberão").click();
+  });
+  assert.equal(getStore().entries.length, 1);
+  // The form replaces Início, so the tab bar is gone; no panel opened.
+  assert.ok(container.querySelector("nav") === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
