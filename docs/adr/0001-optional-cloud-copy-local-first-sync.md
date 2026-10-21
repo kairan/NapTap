@@ -1,0 +1,268 @@
+---
+status: proposed
+date: 2026-10-21
+---
+
+# Optional cloud copy: the phone stays the source of truth, a server database is a synced copy
+
+NapTap keeps the whole Daybook log in `localStorage` and has no server data at all. We are adding a server database so a parent can restore the log after losing a phone, use it on more than one device, later share it with a second parent, and later build server-side features. We decided the database is an **optional, synced copy**: every Save still lands on the phone first, exactly as today. Signing in (email magic link) turns on a background sync of individual records with the server. Conflicts are settled per record by the order in which the server receives the writes. A parent who never signs in uses NapTap exactly as now. This reverses part of a product principle ("no account and no cloud copy"), so the reasons and the trade-offs are recorded here.
+
+## Context
+
+### What the app does today
+
+- `src/daybook/store.tsx` holds the log in memory and exposes `commit(recipe)`. A recipe turns the whole `DaybookState` into the next one. `commitState` in `src/daybook/commit.ts` saves the next state and only publishes it if the save worked. That is how the product promise "a failed save changes nothing" is kept (`PRODUCT.md`, "The phone's log is the product").
+- `saveDaybook` in `src/daybook/storage.ts` writes the whole state as one JSON document under `naptap.daybook.v1`. `loadDaybook` reads it back through `parseDaybook`, which repairs or drops anything invalid.
+- Records already have the right identity for syncing: entries and event types get a client-generated `crypto.randomUUID()` (`newId` in `src/lib/entries.ts`). Two phones can create records offline without their ids colliding.
+- Nothing about the log goes to the server. The server render is an empty, not-ready snapshot (`SERVER_SNAPSHOT`), so hydration can never mismatch.
+
+### What the product docs say
+
+- `PRODUCT.md`: "The history lives on this phone. There is no account and no cloud copy." It also lists "a second parent, accounts, and sync" as undecided.
+- `docs/prd/daybook-as-built.md`: parents "don't want to create an account or send their baby's data to a server". Accounts, sign-in, cloud sync, backup and sharing are listed as out of scope.
+
+### Why this is changing
+
+The reasons, in order of weight:
+
+1. **Backup and restore (the main reason).** Losing or replacing a phone loses the whole history today, and there is no export. For a log that a parent shows to a paediatrician, that is the biggest risk the product carries.
+2. **The same parent on several devices** (phone and tablet, or a new phone next to the old one).
+3. **Two parents sharing one log**, each on their own phone. `PRODUCT.md` still lists this as undecided. This ADR does not ship it, but the design must not block it.
+4. **Server-side features later** (export, reports, reminders), which need the data on a server.
+
+The principle behind "no account" still holds for many parents: no sign-up friction at 3am, and no baby data on a server they didn't ask for. So the account has to be optional.
+
+### Constraints
+
+- **Logging must never wait on the network.** Parents log one-handed in the dark, often on bad wifi. Starting a sleep has to feel as instant as it does now.
+- **A failed save still changes nothing.** Upload problems must not weaken that guarantee or reuse the save-failed notice.
+- **This is health data about a child.** Medicine doses, health notes and diaper changes probably count as "data concerning health" under GDPR Article 9, and the app's default market is Portugal. This needs explicit consent at sign-up, EU-region hosting, encryption in transit and at rest, a working account deletion and a data export. It needs a proper legal review before launch; this ADR only records the constraint.
+- **Next.js 16 Server Actions** (from `node_modules/next/dist/docs/01-app/02-guides/server-actions.md`):
+  - Every Server Action is a public POST endpoint and must check auth and validate its input itself.
+  - Actions are sent one at a time per client.
+  - The request body is capped at 1 MB by default.
+  - Action IDs change between deploys and at least every 14 days. A tab still running an old build gets "Failed to find Server Action".
+
+## Decision
+
+### 1. The phone stays the source of truth; the server holds a synced copy
+
+- `commit(recipe)` keeps its current contract: the recipe runs, `saveDaybook` writes to `localStorage`, and the change becomes visible only if that write worked. Nothing in the logging path awaits the network.
+- Syncing is a separate step that runs afterwards in the background. It reads what has changed locally, sends it, and merges what other devices sent. A failed upload never rolls back a Save. It only leaves the change waiting to be sent.
+- The format of `naptap.daybook.v1` does not change. Sync bookkeeping lives under its own key, `naptap.daybook.sync.v1`. A parent who never signs in therefore has the same bytes on disk as today, and removing sync would leave every log readable.
+
+### 2. Signing in is optional
+
+- Without sign-in, NapTap behaves exactly as today, including the e2e smoke tests.
+- Sign-in uses an **email magic link**: no passwords, works on any phone, and recovery after losing a phone needs nothing but the inbox. That recovery is the main reason for this ADR, and it is why passkeys were not chosen first. The session is an `HttpOnly`, `Secure`, `SameSite=Lax` cookie.
+- The auth library and the email sender are left to the hosting ADR (see Open questions).
+
+### 3. What syncs and what doesn't
+
+| Data | Syncs? | Why |
+| --- | --- | --- |
+| Entries | Yes, one record per entry | The log itself. |
+| Event types | Yes, one record per type | Custom entries depend on them. |
+| Baby profile | Yes, one record per log | Same baby on every device. |
+| Locale (`pt` / `en`) | **No** | A device setting. Two parents may want different languages. |
+| Sky theme | **No** | A device setting. |
+| Legacy hint, dev sample, `/legacy` log (`naptap.v1`) | **No** | Not part of the Daybook log (see `GLOSSARY.md`). |
+
+### 4. Server data model (vendor-neutral)
+
+```text
+account     (id, email, created_at)
+daybook     (id, rev bigint, created_at)                       -- one shared log; rev is its change counter
+membership  (daybook_id, account_id, role: owner|member, created_at)
+record      (daybook_id, id uuid, kind: entry|event_type|baby,
+             body json NULL,                                   -- NULL = deleted (tombstone)
+             rev bigint,                                       -- daybook.rev at the time of the write
+             updated_at, updated_by_account,
+             PRIMARY KEY (daybook_id, id))
+```
+
+- An account belongs to one daybook in this first version (one baby, as in `PRODUCT.md`). Memberships exist from day one so a second parent can be added without a migration.
+- `body` stores the same JSON shape as an entry in `DaybookState`. The server checks it with the same `parseDaybook` rules that the phone uses, shared code imported on both sides. Because the shapes match, each entry kind does not need its own table, and a new field on an entry does not need a server migration.
+- Deletes are tombstones (`body = NULL`) so other devices learn about them. Tombstones are hard-deleted only when the account or the daybook is deleted.
+
+### 5. Sync protocol
+
+**On the phone** (`naptap.daybook.sync.v1`):
+
+- `cursor`: the highest `rev` this device has received from the server.
+- `outbox`: the ids of records changed locally since the last confirmed upload. After a successful commit, the sync layer compares the previous state with the next one by id: new or changed records are added as upserts, and missing ones as tombstones. No existing recipe in `src/daybook/log.ts` needs to change.
+
+**One round trip** pushes the outbox and pulls everything newer than the cursor:
+
+```text
+POST /api/sync
+→ { daybookId, cursor, changes: [{ id, kind, body | null }] }   // at most ~500 changes per call
+← { cursor: newRev, changes: [{ id, kind, body | null, rev }] }  // event types before entries
+```
+
+On the server, inside one transaction:
+
+1. Check the session and the membership.
+2. Validate each incoming body.
+3. Write each change with `rev = ++daybook.rev`.
+4. Return every record with `rev > cursor`.
+
+**Applying the response on the phone** goes through `commit()` like any other change:
+
+- The incoming records are merged into a copy of the state, and that copy is saved.
+- Only if `saveDaybook` succeeds do the cursor advance and the sent outbox entries clear. If the phone cannot save, nothing moves, and the next round repeats the same exchange. Both sides are idempotent: records are upserts by id.
+- A record the parent changed again while the request was in flight stays local. It goes out in the next round.
+
+**When sync runs** (only while the app is open, signed in and online):
+
+- about 2 seconds after a successful commit, debounced;
+- on `visibilitychange` to visible;
+- on the `online` event;
+- every couple of minutes while the app is visible.
+
+There is no service worker or background sync in this version.
+
+### 6. Conflicts: last arrival at the server wins, per record
+
+- Two devices that change **the same record** before syncing: the server keeps the one it received last. The losing change is overwritten as a whole (records are not merged field by field).
+- Phone clocks are never used to resolve a conflict. Times on entries only describe the baby's day, so a phone with a wrong clock cannot win or lose conflicts.
+
+Concrete cases and what happens:
+
+| Scenario | Result | Accepted because |
+| --- | --- | --- |
+| Both parents edit the note on the same feed while offline | The later upload wins; the other note is lost | Rare (same entry, same few minutes), and the loss is visible and easy to redo. |
+| Parent A deletes an entry, parent B edits it, B's change arrives later | The entry comes back with B's edit | Bringing a record back is safer than losing it in a care log. |
+| Both parents start a sleep offline | Two open sleeps after the merge | Both really happened as taps. The UI must show both so a parent can stop or delete one (see Consequences). |
+| Each phone adds event types until together they pass 12 | More than 12 types after the merge | The limit applies when a parent creates a type, not when a merge arrives (see Consequences). |
+| A deletes an event type (and its entries); B logs an entry of that type at the same time | B's entry reaches the server, but the phone hides it because its type is gone | The data is kept on the server and not destroyed. Bringing it back is a follow-up if it ever happens. |
+| Both edit the baby's name | The later upload wins | One field, rarely edited. |
+
+### 7. First sign-in on a device
+
+- **Empty phone, server has a log**: download it. This is the restore case, the main reason for the ADR.
+- **Phone has a log, server is empty**: upload everything in batches of about 500. The first sign-in on the phone that has always been used.
+- **Both have data**: combine them by id (the UUIDs make this safe). For the baby profile, the server's copy wins unless it is empty. Event types with the same name from both sides stay duplicated, and the parent can remove one. Before combining, a confirm screen says what will happen.
+
+### 8. Signing out and deleting the account
+
+- **Signing out** stops sync and keeps the log on the phone ("the phone's log is the product"). If the outbox still has changes, the parent is warned that they were not copied yet. A separate, confirmed action removes the log from the phone.
+- **Deleting the account** removes the account. If it was the daybook's last member, it also removes the daybook and every record and tombstone (a hard delete). The log on the phone stays.
+
+### 9. Where the code goes, and Server Actions vs a Route Handler
+
+```text
+src/server/db.ts               import 'server-only'; the database client
+src/server/auth.ts             import 'server-only'; session read/verify, magic-link tokens
+src/server/daybook-dal.ts      import 'server-only'; every query; checks session + membership itself
+src/server/account-actions.ts  'use server'; thin: request link, sign out, delete account, (later) invite
+src/app/api/sync/route.ts      POST handler; thin: parse, call the DAL, return JSON
+src/daybook/sync.ts            client sync engine; pure diff/merge functions (tested like commit.ts)
+```
+
+**Server Actions handle the account flows; a Route Handler handles sync.** Both are thin and call the same `server-only` data access layer. The reasons:
+
+- **Account flows** are one-off form submissions from a page that was just loaded: requesting a link, signing out, deleting the account, inviting someone. That is what Server Actions are designed for: forms that work before JavaScript loads, built-in Origin/CSRF checks, and `updateTag`/`refresh` after the change.
+- **Sync** runs in the background from a tab that may stay open for days. Three things make Server Actions a poor fit here:
+  - Action IDs change between deploys (and at least every 14 days), so a long-open tab would start failing with "Failed to find Server Action" until it reloads.
+  - Actions are sent one at a time per client, so a slow sync would hold up a sign-out tapped at the same moment.
+  - A service worker cannot call a Server Action, and that closes the door on background sync later.
+  
+  A Route Handler gives sync a stable, versionable URL (`/api/sync`), plain JSON that is easy to test, and nothing tied to a particular build.
+- **Price of the Route Handler**: it does not get the Origin check that Server Actions get. `/api/sync` must check `Origin` against `Host` itself, require `Content-Type: application/json`, and rely on the `SameSite=Lax` cookie.
+- **Reads**: Server Components read through the same data access layer when a page needs server data (for example, Conta showing the signed-in email). The log itself is never rendered on the server. It stays client-only, as now, so hydration stays safe.
+
+## Considered options
+
+### A. The server is the source of truth (an online-first app)
+
+Every commit becomes a Server Action, the UI uses `useOptimistic`, and the server holds the only real copy.
+
+**Rejected:**
+
+- Logging would depend on the network, which breaks the 3am constraint.
+- Every commit path in `log.ts` and the screens would have to change.
+- Using NapTap without an account would need a second storage path anyway.
+- "A failed save changes nothing" would turn into "a failed request changes nothing", which a parent on bad wifi would hit all the time.
+
+### B. Upload the whole log as one backup file
+
+Upload the full `DaybookState` JSON after each Save and download it on restore. This is the smallest version that achieves backup.
+
+**Rejected:**
+
+- With two writers (a second device, or a second parent), each upload replaces the other device's work completely, and a new install's empty log could replace the real one.
+- It covers the main reason but blocks the other three, and the parent asked for all four.
+- Uploads would grow with the whole history rather than with each change.
+
+### C. A CRDT library or a sync product (Automerge, Yjs, Replicache/Zero, ElectricSQL, PowerSync)
+
+**Rejected for now:**
+
+- These add a large dependency and lock-in to a vendor or format in exchange for merging field by field, which a log of small, mostly append-only records does not need.
+- Record-level last-arrival-wins handles the realistic conflicts listed above.
+- The protocol here is about two endpoints and a few pure functions. It can be replaced later because the local format does not change.
+
+### D. Server Actions for sync too
+
+This would be the simplest-looking Next.js code. It is rejected for the reasons in Decision 9 (action IDs changing between deploys, one-at-a-time sending, no service worker).
+
+### E. End-to-end encryption
+
+The server would hold only ciphertext, which keeps the spirit of "don't send my baby's data to a server".
+
+**Rejected for this version:**
+
+- With magic-link sign-in, losing the phone loses the key, which defeats the main reason for this ADR (restore after loss).
+- It also rules out the server-side features in reason 4.
+- It is worth reopening if parents ask for it. It would need a recovery phrase and a new ADR.
+
+### F. Move local storage to IndexedDB now
+
+**Deferred.** A heavy year of logging is roughly 1–2 MB of JSON, well under the usual `localStorage` limit. The sync design does not depend on where the phone stores data, so this can change later on its own.
+
+## Consequences
+
+### Changes needed before sync can be correct (do these first, with no server)
+
+- **`parseEventTypes` (`src/daybook/storage.ts`) stops at 12 types.** After a merge that combines more than 12, it would silently drop the extra types and then every custom entry that uses them (`parseEntry` rejects entries whose type is unknown). The 12-type limit must move to type creation, and the parser must accept more.
+- **`parseEntry` drops custom entries whose type is unknown.** Today that only cleans up bad data. With sync, a batch boundary could deliver an entry before its type. The server sends event types before entries, and the merge must keep (not drop) an entry whose type has not arrived yet.
+- **"At most one open sleep / one open breast" is enforced only when a parent taps** (`openSleep` and the start functions in `src/daybook/log.ts`). After a merge, two open timers of the same kind can exist. Every screen that assumes there is only one (Início's state card, the circles, Dia's live card, the stop buttons) must be checked so that it shows each open timer and lets the parent stop or delete it, rather than hiding one.
+- **Removing an event type** must send a tombstone for the type and for each of its custom entries. The diff by id handles this as long as the removal happens inside a single commit, which it already does.
+
+### Product and docs
+
+- `PRODUCT.md` ("no account and no cloud copy") and `docs/prd/daybook-as-built.md` (out of scope: accounts, sync, backup, sharing) must be updated in the same PR that ships sign-in. `PRODUCT.md` wins over this ADR until then.
+- **A name clash in `GLOSSARY.md`:** **Account** already names the Conta screen. The sign-in identity needs a different term, and the word-choice rules already ban "database" and "sync" in user-facing text. Proposed user-facing terms, to add to the glossary when the feature exists:
+  - **Cópia na nuvem / Cloud copy** (`PRODUCT.md` already uses "cloud copy");
+  - **Entrar / Sign in**.
+- **Save** keeps its glossary meaning (written on this phone). A failed upload never shows the save-failed notice. Conta shows a quiet status instead ("Copied at 14:32", or "3 changes waiting"), with no toasts, in line with the no-toast rule for one-tap logs.
+
+### Operations
+
+- Each Server Action request is capped at 1 MB, and sync batches of about 500 records stay well under that. For self-hosting with more than one instance, `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` must be kept stable.
+- The server must never log request bodies (health data).
+- Data export (GDPR Article 20, and the first server-side feature) can be built directly from `record` rows.
+- Hosting needs a database, an email sender for magic links, and EU data residency.
+
+### Testing
+
+- The diff, merge and outbox logic in `src/daybook/sync.ts` are pure functions, tested with vitest like `commit.ts`. They get one test per row of the conflict table in Decision 6.
+- The data access layer is tested against a real database in CI once the vendor is chosen.
+- The existing e2e smoke tests must keep passing unchanged. They are the proof that a parent who never signs in sees no change. A new e2e test covers sign-in → log → a fresh browser context restores the entry.
+
+### Rollout, one stacked PR per step
+
+1. Make the phone sync-ready, with no server: the parser fixes above, plus the outbox and diff under `naptap.daybook.sync.v1`. No visible change.
+2. Server, magic-link sign-in, `/api/sync`, backup and restore for one parent. This covers the main reason.
+3. More than one device for the same account. This mostly falls out of step 2; it adds the "both have data" combine screen.
+4. Invite a second parent (a membership with role `member`). It needs its own decision on invitations.
+5. Server-side features, export first.
+
+## Open questions (each gets its own ADR or issue)
+
+- **Hosting and database vendor.** Hard requirements: EU region, Postgres or SQLite with transactions, and an email sender. Candidates: Vercel with Neon, Supabase, or a VPS with SQLite.
+- **Auth library** for magic links and sessions, or a small one written in-house on top of the data access layer.
+- **How a second parent joins**: invite link or code, and what happens to their own existing log.
+- **Consent text, privacy notice and data retention**, after a legal review of the health-data constraint.
+- **Whether to switch to IndexedDB** if logs approach the `localStorage` limit.
