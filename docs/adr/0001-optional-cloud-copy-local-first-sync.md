@@ -120,11 +120,12 @@ The phone reads each body from its current state at the moment it sends.
 
 On the server, inside one transaction:
 
+0. **Lock the daybook row first** (`SELECT ... FOR UPDATE` on Postgres; SQLite's single writer gives the same effect). Rounds for one daybook then run strictly one after another. Without this lock, two phones could both read `rev` 10 and both write `rev` 11, and the phone whose response is saved first would move its cursor past the other's record, which every later pull would then skip.
 1. Check the session, the membership, and that `deviceId` is a valid id. Create the `(deviceId, daybook)` device row if this is the first time the daybook sees it.
 2. Validate each incoming body.
 3. Skip each change with `seq <= device.last_seq`: it was already applied by an earlier request whose response was lost. Skip a change whose body equals the stored body, so it gets no new `rev`. Write every other change with `rev = ++daybook.rev`.
 4. Set `device.last_seq` to the highest `seq` in the request, and return it as `ackSeq`.
-5. Return every record with `rev > cursor`.
+5. Return every record with `rev > cursor`, and set the returned `cursor` to the `daybook.rev` read inside this same locked transaction. Because rounds are serialized and each commits before the next starts, every record with a `rev` at or below any cursor a phone holds is already visible to it, so no record can sit behind a cursor.
 
 **Applying the response on the phone** saves through the same `saveDaybook` path as `commit()`, with two differences:
 
@@ -152,11 +153,13 @@ If the phone cannot save, nothing moves, and the next round repeats the exchange
 - **The lock only covers sync rounds; it does not cover commits.** `commit()` is synchronous and cannot wait for a lock, so a parent's commit in another tab can land while a round is in flight. The rules for that are in the next paragraph.
 - Every response is checked before it is applied. It is dropped unless the request's `cursor` is still the stored cursor. The stored cursor only moves when a response is saved, so a stale response can never be applied after a newer one. A dropped response costs nothing: the changes it confirmed are skipped on the server next time (`seq <= last_seq`), and its records come back in the next pull.
 
-**Several tabs share one `localStorage`, so no tab may write from a stale copy.** Today each tab keeps its own in-memory copy of the log and `saveDaybook` writes all of it, so two tabs already overwrite each other's commits (a bug that exists today, and that sync would make worse by also writing the outbox from a stale copy). Sync needs these rules:
+**Only one tab writes while sync is on.** Each tab keeps its own in-memory copy of the log and `saveDaybook` writes all of it, so two tabs already overwrite each other's commits today. `localStorage` has no compare-and-set, and the read, merge and `JSON.stringify` of the whole log can overlap another tab's write, so re-reading just before writing narrows the gap but cannot close it. Sync adds a second writer (the apply step) and a second key (the outbox), so the gap has to be closed, not narrowed. When a parent is signed in:
 
-- **Tabs stay current.** `store.tsx` listens to the `storage` event for `naptap.daybook.v1` and `naptap.daybook.sync.v1` and reloads its in-memory copy, so a tab's next commit starts from the other tab's saved state.
-- **Reading and writing happen in one synchronous step.** A commit and the apply step of a round both re-read `localStorage` first and then write, with no `await` in between. JavaScript runs one task at a time per tab, so the only window for a lost write is the few microseconds between the read and the write, during which another tab could also write. `localStorage` has no compare-and-set (the spec leaves its cross-tab locking to the browser), so this shrinks that window but cannot close it. It is far smaller than today's window, which lasts as long as a stale copy stays in memory. If it ever matters, the fix is to move the log to IndexedDB, whose transactions are atomic (see option F).
+- **One active tab.** A tab must hold the Web Lock `naptap.daybook.active-tab` to commit or to run a sync round. It takes the lock when it opens. A tab that cannot get it opens read-only and shows "NapTap is open in another tab" with a **Use this tab** button. That button takes the lock with `steal: true`. The tab that lost it turns read-only at once, and a sync round it had in flight drops its response instead of applying it.
+- **Tabs stay current.** `store.tsx` listens to the `storage` event for `naptap.daybook.v1` and `naptap.daybook.sync.v1` and reloads its in-memory copy. A read-only tab keeps showing the active tab's changes, and a tab that takes the lock starts from the latest saved state.
 - **The outbox is written before the log.** A commit saves `naptap.daybook.sync.v1` first and `naptap.daybook.v1` second. A crash between the two leaves an outbox entry for a record that did not change, and uploading it is harmless (the server gives an unchanged body no new `rev`). The other order could leave a changed record with no outbox entry, which would never be uploaded.
+
+A parent who is not signed in keeps today's behaviour, two tabs included. Giving everyone the one-active-tab rule would also fix that existing bug, and it is a separate product decision. Moving the log to IndexedDB (option F) would remove the need for the rule, because writes there are atomic per record.
 
 There is no service worker or background sync in this version.
 
@@ -179,8 +182,10 @@ Concrete cases and what happens:
 ### 7. First sign-in on a device
 
 - **Empty phone, server has a log**: download it. This is the restore case, the main reason for the ADR.
-- **Phone has a log, server is empty**: upload everything in batches of about 500. The first sign-in on the phone that has always been used.
+- **Phone has a log, server is empty**: ask first, then upload in batches of about 500. The confirm screen says "Copy this phone's log to <email>?" and offers **Copy** or **Start empty** (which removes the log from this phone, after its own confirm). The first sign-in on the phone a parent has always used is this case.
 - **Both have data**: combine them by id (the UUIDs make this safe). The baby profile is combined field by field, never replaced as a whole. For the name and for the birth date, a set value beats an empty one, so the phone's newly entered birth date survives a server profile that has only the name. When both sides have a value and they differ, the confirm screen shows both and the parent picks. The combined profile is then uploaded as a local change (it gets a `seq`). Event types with the same name from both sides stay duplicated, and the parent can remove one. Before combining, a confirm screen says what will happen.
+
+**Nothing on the phone is ever uploaded without a confirm when the phone's `daybookId` does not match the daybook being signed in to.** That covers a first sign-in, and a sign-in to another account after signing out. Signing out leaves the log on the phone, so without this rule a parent who signs in with a second email would copy the first account's log into it. The confirm screen is the only way the log (and the changes queued in the old outbox, which are part of it) can move into another account.
 
 ### 8. Signing out and deleting the account
 
@@ -257,7 +262,7 @@ The server would hold only ciphertext, which keeps the spirit of "don't send my 
 
 ### F. Move local storage to IndexedDB now
 
-**Deferred.** A heavy year of logging is roughly 1–2 MB of JSON, well under the usual `localStorage` limit. The sync design does not depend on where the phone stores data, so this can change later on its own.
+**Deferred, but it would remove the one-active-tab rule.** A heavy year of logging is roughly 1–2 MB of JSON, well under the usual `localStorage` limit. Apart from the one-active-tab rule, the sync design does not depend on where the phone stores data, so this can change later on its own.
 
 ## Consequences
 
@@ -266,7 +271,7 @@ The server would hold only ciphertext, which keeps the spirit of "don't send my 
 - **`parseEventTypes` (`src/daybook/storage.ts`) stops at 12 types.** After a merge that combines more than 12, it would silently drop the extra types and then every custom entry that uses them (`parseEntry` rejects entries whose type is unknown). The 12-type limit must move to type creation, and the parser must accept more.
 - **`parseEntry` drops custom entries whose type is unknown.** Today that only cleans up bad data. With sync, a batch boundary could deliver an entry before its type. The server sends event types before entries, and the merge must keep (not drop) an entry whose type has not arrived yet.
 - **"At most one open sleep / one open breast" is enforced only when a parent taps** (`openSleep` and the start functions in `src/daybook/log.ts`). After a merge, two open timers of the same kind can exist. Every screen that assumes there is only one (Início's state card, the circles, Dia's live card, the stop buttons) must be checked so that it shows each open timer and lets the parent stop or delete it, rather than hiding one.
-- **`store.tsx` must follow the other tabs.** It does not listen to `storage` events today, so two tabs overwrite each other's commits. It must reload from `localStorage` on a `storage` event (see the several-tabs rules in Decision 5). This also fixes the same bug for parents who never sign in.
+- **`store.tsx` must follow the other tabs, and refuse commits from a read-only tab.** It does not listen to `storage` events today, and any tab can commit. While signed in, only the tab holding the `naptap.daybook.active-tab` lock may commit (Decision 5), and the others show the read-only notice. This needs a small screen, a string in both locales, and a `commit()` that returns `false` in a read-only tab.
 - **Removing an event type** must send a tombstone for the type and for each of its custom entries. The diff by id handles this as long as the removal happens inside a single commit, which it already does.
 
 ### Product and docs
@@ -293,7 +298,9 @@ The server would hold only ciphertext, which keeps the spirit of "don't send my 
   - **Late response.** Round 1 is in flight, round 2 confirms a dose correction, then round 1's response arrives. Expected: round 1's response is dropped (its cursor is stale) and the correction stays.
   - **Replay after sign-in.** Phone A uploads a dose and loses the response, phone B corrects it, A signs out and in again. Expected: A keeps its `deviceId`, the server skips the replayed change, and B's correction stays.
   - **Another account.** A phone signs in to a different account than before. Expected: the old outbox and cursor are discarded, and nothing is uploaded into the new daybook until the first sign-in combine.
-  - **Two tabs.** Tab 2 saves a dose while tab 1 is applying a pull. Expected: the dose is in `localStorage` after the round, and it is in the outbox.
+  - **Two tabs.** Tab 2 opens while tab 1 holds the lock. Expected: tab 2 is read-only and its commit returns `false`. After **Use this tab**, tab 1 is read-only, its in-flight round is dropped, and a dose saved in tab 2 is in `localStorage` and in the outbox.
+  - **Two phones at once.** Both phones' rounds start together. Expected: they run one after the other, the revs are 11 and 12 with no repeat, and each phone's next pull includes the other's record.
+  - **Another account, empty server.** A phone with a log signs in to an empty daybook that is not its own. Expected: nothing is uploaded until the parent confirms **Copy**; **Start empty** removes the log.
   - **Baby id.** The baby record is stored with id `baby`. Expected: the insert succeeds, and an entry with id `baby` is rejected.
   - **Baby profile edit.** After the first upload, the parent sets the birth date. Expected: `outbox["baby"]` gets a `seq`, and a restore on a new phone has the birth date.
   - **First sign-in, partial profiles.** The phone has the birth date and the server has the name. Expected: the combined profile has both.
