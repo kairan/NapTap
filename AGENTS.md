@@ -25,3 +25,8 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 - Merge only with `scripts/merge-pr.sh <pr-number>`. GitHub cannot block red merges on this plan, so the script refuses non-`main` bases, drafts, conflicts, and CI that is missing, failed, cancelled, or skipped. Stacked PRs: retarget to `main` (`gh pr edit <n> --base main`) before merging.
 - CI also runs `npm run e2e` (Playwright smoke tests on the production build: `/`, `/sky`, `/legacy` load without console errors; a `/sky` entry survives a reload). Run it locally when you touch routes, storage or hydration.
 - `npm run check` does not look at UI. For UI changes, run the app, look at it, and attach screenshots to the PR.
+
+## Cursor Cloud specific instructions
+
+- The environment `start` command runs `npm run dev` on `0.0.0.0:43123` when that port is not already responding. Reuse the running server.
+- Chromium for `npm run e2e` is installed by the environment install (`npx playwright install --with-deps chromium`). Those smoke tests serve a production build on port 43124, so they can run while the dev server is up.
