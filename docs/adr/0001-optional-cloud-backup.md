@@ -1,0 +1,159 @@
+---
+status: proposed
+date: 2026-10-21
+---
+
+# Optional cloud backup: the phone stays the source of truth, the server keeps one snapshot
+
+NapTap keeps the whole Daybook log in `localStorage` and nothing on a server. We are adding an **optional cloud backup**: a parent can sign in (email magic link), and NapTap then uploads a snapshot of the log in the background and can restore it on a new phone. Every Save still lands on the phone first, exactly as today. The server holds **one snapshot per account**, written by **one device at a time**, and it never merges. A second device, or a restore over existing data, is always the parent's explicit choice. A parent who never signs in uses NapTap exactly as now. This reverses part of a product principle ("no account and no cloud copy"), so the reasons and trade-offs are recorded here.
+
+Sync between devices or parents (per-record merging) is **out of scope** and deferred to a later ADR. An earlier draft of this ADR specified it. Review of that draft found a series of real hazards, kept as a checklist under "Deferred" below, and showed it was far more than the main reason needs.
+
+## Context
+
+### What the app does today
+
+- `src/daybook/store.tsx` holds the log in memory and exposes `commit(recipe)`. `commitState` in `src/daybook/commit.ts` saves the next state and only publishes it if the save worked. That is how the product promise "a failed save changes nothing" is kept.
+- `saveDaybook` in `src/daybook/storage.ts` writes the whole state as one JSON document under `naptap.daybook.v1`. `loadDaybook` reads it back through `parseDaybook`, which repairs or drops anything invalid.
+- Nothing about the log goes to a server. The server render is an empty, not-ready snapshot (`SERVER_SNAPSHOT`), so hydration can never mismatch.
+
+### What the product docs say
+
+- `PRODUCT.md`: "The history lives on this phone. There is no account and no cloud copy." It lists "a second parent, accounts, and sync" as undecided.
+- `docs/prd/daybook-as-built.md`: parents "don't want to create an account or send their baby's data to a server". Accounts, sign-in, cloud sync, backup and sharing are out of scope.
+
+### Why this is changing
+
+The main reason is **backup and restore**. Losing or replacing a phone loses the whole history today, and there is no export. For a log a parent shows to a paediatrician, that is the biggest risk the product carries. Using NapTap on several devices, sharing with a second parent, and server-side features (export, reports, reminders) are real but later reasons, and this ADR must not block them.
+
+The reasons for "no account" still hold for many parents: no sign-up at 3am, and no baby data on a server they didn't ask for. So the account has to be optional.
+
+### Constraints
+
+- **Logging never waits on the network.** Parents log one-handed in the dark, often on bad wifi.
+- **A failed save still changes nothing.** An upload problem must not weaken that, and must not reuse the save-failed notice.
+- **This is health data about a child.** Medicine doses, health notes and diaper changes probably count as "data concerning health" under GDPR Article 9, and the default market is Portugal. That needs explicit consent at sign-up, EU-region hosting, encryption in transit and at rest, working account deletion and a data export. It needs a legal review before launch. This ADR only records the constraint.
+- **Next.js 16 Server Actions** (`node_modules/next/dist/docs/01-app/02-guides/server-actions.md`) are public POST endpoints that must check auth themselves, are sent one at a time per client, are capped at 1 MB by default, and get new action IDs on every deploy and at least every 14 days (a tab running an old build gets "Failed to find Server Action").
+
+## Decision
+
+### 1. The phone stays the source of truth
+
+- `commit(recipe)` keeps its contract: the recipe runs, `saveDaybook` writes to `localStorage`, and the change is visible only if that write worked. Nothing in the logging path awaits the network, and no recipe in `src/daybook/log.ts` changes.
+- The format of `naptap.daybook.v1` does not change. Backup bookkeeping lives under its own key, `naptap.daybook.backup.v1`. A parent who never signs in has the same bytes on disk as today.
+
+### 2. Signing in is optional, by email magic link
+
+- Without sign-in, NapTap behaves exactly as today, including the e2e smoke tests.
+- A magic link needs no password, works on any phone, and recovery after losing a phone needs only the inbox, which is the point of a backup. The session is an `HttpOnly`, `Secure`, `SameSite=Lax` cookie.
+- The auth library, the email sender and the host are left to later decisions (see Open questions).
+
+### 3. What the snapshot holds
+
+The baby profile, the event types and the entries, in the shape `parseDaybook` reads. **Locale and sky theme are not included**, because they are settings of a device. That has two consequences. First, the snapshot and its hash are built from those three fields only, so changing the language does not make the log count as waiting. Second, a restore must not replace the whole state: it reads the snapshot through `parseDaybook` (which would default the missing settings to `pt` and `auto`), then copies **only** the baby profile, event types and entries onto the phone's current state, which keeps its own language and sky. The legacy hint, the dev sample and the `/legacy` log (`naptap.v1`) are not part of the Daybook log either (see `GLOSSARY.md`).
+
+### 4. Server model
+
+```text
+account (id, email, created_at)
+backup  (account_id PRIMARY KEY, version bigint, body_hash, body, updated_at)
+```
+
+One row per account. `body` is the snapshot JSON, checked on upload with the same `parseDaybook` rules the phone uses. A heavy year of logging is roughly 1–2 MB of JSON (about a tenth of that compressed), which is over the 1 MB Server Action limit. This is one reason uploads go through a Route Handler.
+
+### 5. One writer at a time: upload with a base version
+
+The phone keeps, under `naptap.daybook.backup.v1`: the `accountId` it is **linked** to, the `version` of the last snapshot it uploaded or restored, `uploadedHash`, the hash of that snapshot's contents, and `pending`, the `{ hash, baseVersion }` of an upload that has been sent and not yet answered. The log counts as **waiting** when its current hash differs from `uploadedHash`. There is no change queue, so there is nothing to keep in step with the log.
+
+**A phone is linked only after the parent has answered the confirm in section 6** (Copy, Start empty, Restore, or Keep). Signing in alone does not link it, and **no upload runs until it is linked**, whatever triggers it (a commit, the foreground, the timer). Signing in to another account unlinks the phone again.
+
+```text
+PUT /api/backup   { baseVersion, hash, body }
+  200 { version }              stored: the snapshot was at baseVersion (compare-and-set),
+                               or its hash already equals this body's hash (a repeat of the same body)
+  409 { version, summary }     the snapshot moved since baseVersion; nothing is stored
+GET /api/backup               the current snapshot, its version, its hash and a summary (entry count, latest entry date)
+```
+
+- **When it uploads** (signed in, online, app open): about 10 seconds after the last commit, at most once a minute, and when the app comes back to the foreground. Each upload reads the log from `localStorage`, not from memory, and runs under a Web Lock (`naptap.daybook.backup`), so two tabs of one phone never upload at once. Waiting changes are shown as a quiet status on **Conta** ("Copied at 14:32" or "changes waiting"), never as a toast, in line with the one-tap rule.
+- **A failed upload never rolls back a Save.** The log stays waiting and the next trigger tries again.
+- **A response that was lost is settled before anything new is sent.** The phone writes `pending` before it sends, and clears it when any answer (200 or 409) arrives. If the app finds `pending` still set (the response was lost), the next upload first does a `GET /api/backup` and compares: if the server's `hash` equals `pending.hash`, the earlier upload landed, so the phone adopts the server's `version` and that hash and clears `pending`; if the server's `version` still equals `pending.baseVersion`, it did not land, so the phone clears `pending`; otherwise the snapshot moved for another reason and the parent gets the choice screen. Only then does the phone send its newer log, from the adopted version. A parent who logged a dose in between therefore never meets a choice screen, and a restore never writes the old snapshot over that dose. Because `pending` is always settled first, a 409 on a normal upload always means another device uploaded, and then it is a choice, never a merge (see section 6).
+- Uploads and restores go through a **Route Handler**, not a Server Action: action IDs change on every deploy (a tab open for days would start failing), actions are sent one at a time, and the 1 MB cap is too small. `/api/backup` must check `Origin` against `Host`, require `Content-Type: application/json`, and rely on the `SameSite=Lax` cookie, since it does not get the Origin check Server Actions get. Account flows (request a link, sign out, delete the account) are **Server Actions**, which fit one-off form submissions. Both call a `server-only` data access layer.
+
+### 6. When the phone and the server disagree
+
+The phone and the server never merge. When both have a log and they do not share a lineage, the parent chooses, on a screen that shows each side's entry count and latest entry date:
+
+- **Keep this phone's log**: replace the backup with it (needs a confirm that the backup will be overwritten).
+- **Restore the backup**: replace this phone's log with it (needs a confirm that the phone's log will be replaced).
+
+The cases:
+
+| Case | What happens |
+| --- | --- |
+| Signs in; the phone has a log; the server has none | Ask "Copy this phone's log to <email>?" with **Copy** or **Start empty**. Nothing is uploaded before the answer. **Copy** uploads and links the phone. **Start empty** removes the log from this phone (after its own confirm) and links it with the empty log's hash, so the next Save uploads the new log, not the old one. |
+| Signs in; the phone is empty; the server has a backup | Offer **Restore**. This is the new-phone case, the main reason for the ADR. |
+| Signs in; both have data, and the phone has no stored version for this account (it never uploaded or restored) | The choice screen above. |
+| A second device uploaded since this one's last upload (a 409) | The choice screen above. A device never overwrites a newer snapshot silently. |
+| The phone signs in to a different account than the one in `naptap.daybook.backup.v1` | Treated as a first sign-in: the link, the version and the hash are discarded, the phone is unlinked, and the log is copied only after the confirm. Signing out leaves the log on the phone, so without this a second email would silently receive the first account's log. |
+
+### 7. Signing out and deleting the account
+
+- **Signing out** stops uploads and keeps the log on the phone ("the phone's log is the product"). If the log is waiting, the parent is warned that the newest changes are not copied. A separate, confirmed action removes the log from the phone.
+- **Deleting the account** removes the account and its snapshot. The log on the phone stays.
+
+## Considered options
+
+### A. The server is the source of truth
+
+Every commit becomes a Server Action and the UI uses `useOptimistic`. Rejected: logging would depend on the network, which breaks the 3am constraint; every commit path in `log.ts` and the screens would change; and an account-less NapTap would need a second storage path anyway.
+
+### B. Per-record sync between devices and parents
+
+Merge individual records by id, with tombstones, a change queue and revisions. This is the right shape for several devices or two parents, and it was fully drafted in an earlier version of this ADR. **Deferred, not rejected.** It is much more than backup needs, the review of that draft found a hazard in each round, and it should be designed once it has a real use (a second device or parent) and after the snapshot backup exists. See "Deferred".
+
+### C. A CRDT library or a sync product (Automerge, Yjs, Replicache, ElectricSQL, PowerSync)
+
+Rejected for now: a large dependency and vendor lock-in, for merging that one-writer backup does not need.
+
+### D. End-to-end encryption
+
+Would keep the server blind to the data, in the spirit of "don't send my baby's data to a server". Rejected for this version: with magic-link sign-in, losing the phone loses the key, which defeats the main reason (restore after loss), and it rules out server-side features later. Worth reopening if parents ask for it. It would need a recovery phrase.
+
+### E. Server Actions for uploads
+
+Rejected for the reasons in section 5 (action IDs, one at a time, 1 MB).
+
+### F. Move the log to IndexedDB now
+
+Not needed: a heavy year of logging is about 1–2 MB, well under the `localStorage` limit. It would also remove the existing two-tab overwrite problem, but that is a separate change.
+
+## Consequences
+
+- **Nothing in the parser or the recipes has to change.** Because the server never merges, the problems a merge would cause (the 12-type cap, custom entries whose type has not arrived, two open timers) do not arise. A restore reads the snapshot through `parseDaybook`, which repairs invalid data, and copies only the baby profile, event types and entries onto the phone's current state, so the phone keeps its own language and sky theme (see section 3).
+- **Two tabs of one phone.** Today each tab keeps its own copy of the log and a commit in one tab can overwrite the other's saved changes (an existing bug). Backup mirrors whatever the phone holds, so such an overwrite would reach the backup too. To keep this from happening in the ordinary case, `store.tsx` must reload its copy on a `storage` event for `naptap.daybook.v1`, so a tab's next commit starts from the other tab's saved state. That narrows the window to the moment between a write and its event, but `localStorage` has no compare-and-set, so it cannot close it. Uploads read `localStorage` under a Web Lock, so two tabs never upload at once. If lost writes between tabs turn out to matter, the fix is a single active tab (a Web Lock held by the writing tab) or IndexedDB, and either belongs in its own decision. This ADR does not claim to fix it.
+- **Uploads grow with history**, not with each change: a whole snapshot every minute at most. Compression helps. If this becomes a problem, that is the signal to build the per-record sync.
+- **Product docs.** `PRODUCT.md` ("no account and no cloud copy") and `docs/prd/daybook-as-built.md` (accounts, backup out of scope) must change in the PR that ships sign-in. `PRODUCT.md` wins over this ADR until then.
+- **A name clash.** **Account** already names the Conta screen in `GLOSSARY.md`. Proposed user-facing terms, to add when the feature exists: **Cópia na nuvem / Cloud copy**, **Entrar / Sign in**. The glossary also bans "database" and "sync" in user-facing text. **Save** keeps its meaning (written on this phone).
+- **Operations.** The server must never log request bodies (health data). Data export (GDPR Article 20, and the first server-side feature) can be built directly from the snapshot. Hosting needs a database, an email sender for magic links, and EU data residency.
+- **Testing.** The hash and waiting logic and the choice cases are pure functions, tested with vitest like `commit.ts`, one test per row of the table in section 6, plus these: **Not linked.** A signed-in phone that has not answered the confirm uploads nothing on a commit, a foreground or a timer; after **Start empty**, only the new log is uploaded. **Lost response.** An upload lands, its response is lost, the parent logs a dose, and the next upload starts; expected: the phone reads the backup first, sees its own hash, adopts the version, sends the dose, and shows no choice screen. If the server has moved on to another hash and version, expected: the choice screen. **Restore keeps the device.** An English phone with the night sky restores a backup; expected: it is still English with the night sky. **Language change.** Changing the language does not make the log waiting. The data access layer is tested against a real database in CI once a vendor is chosen. The e2e smoke tests must keep passing unchanged, as proof that a parent who never signs in sees no change. A new e2e test covers sign in, log, then restore in a fresh browser context.
+- **Rollout, one stacked PR per step:** (1) the server, magic-link sign-in and `PUT`/`GET /api/backup`, behind a flag; (2) the upload loop, the Conta status, and `store.tsx` following `storage` events; (3) restore and the choice screens; (4) account deletion; (5) the product docs and glossary.
+
+## Deferred: per-record sync
+
+If NapTap later needs several devices or two parents, a per-record sync would build on the snapshot backup. It needs its own ADR, written after this one has shipped. Review of the earlier draft found these hazards, which that ADR must answer:
+
+- **Revision gaps.** Two rounds that read the same revision and both write the next one let a phone's cursor skip a record. Rounds for one daybook must be serialized (`SELECT ... FOR UPDATE` on Postgres, `BEGIN IMMEDIATE` on SQLite, since a plain `BEGIN` only locks at the first write).
+- **Edits in flight.** A pull must never overwrite a record the parent changed while the request was out, and a late response must be dropped.
+- **Echoes.** Applying a pull must not queue the pulled records for upload.
+- **Retries.** A replayed upload must not overwrite a newer write from another device, which needs a per-device counter that survives sign-out.
+- **Cross-account leaks.** Signing in to another account must never upload the previous account's log without a confirm.
+- **Several tabs.** `localStorage` has no compare-and-set, so a read, merge and write of the whole log can overlap another tab's write. Re-reading narrows that window but cannot close it. Use a single active writer (Web Locks) or IndexedDB.
+- **Parser rules that break under merging.** `parseEventTypes` stops at 12 types, `parseCustom` drops entries whose type has not arrived, and "at most one open sleep or breast" is enforced only when a parent taps.
+- **Records with no id.** The baby profile has none. Syncing it as one body lets a name edit upload a stale birth date. Sync it per field.
+
+## Open questions
+
+- **Hosting and database vendor.** Hard requirements: EU region, Postgres or SQLite with transactions, and an email sender. Candidates: Vercel with Neon, Supabase, or a VPS with SQLite.
+- **Auth library** for magic links and sessions, or a small one written in-house over the data access layer.
+- **Consent text, privacy notice and data retention**, after a legal review of the health-data constraint.
