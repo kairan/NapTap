@@ -63,7 +63,7 @@ The principle behind "no account" still holds for many parents: no sign-up frict
 | --- | --- | --- |
 | Entries | Yes, one record per entry | The log itself. |
 | Event types | Yes, one record per type | Custom entries depend on them. |
-| Baby profile | Yes, one record per log | Same baby on every device. |
+| Baby profile | Yes, one record per log with the fixed id `baby` (the profile has no id of its own) | Same baby on every device. |
 | Locale (`pt` / `en`) | **No** | A device setting. Two parents may want different languages. |
 | Sky theme | **No** | A device setting. |
 | Legacy hint, dev sample, `/legacy` log (`naptap.v1`) | **No** | Not part of the Daybook log (see `GLOSSARY.md`). |
@@ -96,7 +96,9 @@ device      (id uuid, daybook_id, account_id,
 - `deviceId`: this install's id, made at sign-in.
 - `cursor`: the highest `rev` this device has received from the server.
 - `seq`: a counter that goes up by one for every local change.
-- `outbox`: a map from record id to the `seq` of its latest local change, for changes the server has not confirmed yet. Only a commit the parent made fills it. After such a commit, the sync layer compares the previous state with the next one by id: each new or changed record gets `outbox[id] = ++seq`, and each missing one is queued as a tombstone the same way. A record changed twice before an upload is sent once, with its latest body and its latest `seq`. No existing recipe in `src/daybook/log.ts` needs to change.
+- `outbox`: a map from record id to the `seq` of its latest local change, for changes the server has not confirmed yet. Only a commit the parent made fills it. After such a commit, the sync layer compares the previous state with the next one:
+  - entries and event types are compared by id: each new or changed record gets `outbox[id] = ++seq`, and each missing one is queued as a tombstone the same way;
+  - the baby profile is compared by value, because `BabyProfile` (`{ name, birthDate }`) has no id: any change to the name or birth date sets `outbox["baby"] = ++seq`. The baby record is never a tombstone. A record changed twice before an upload is sent once, with its latest body and its latest `seq`. No existing recipe in `src/daybook/log.ts` needs to change.
 
 **One round trip** pushes the outbox and pulls everything newer than the cursor:
 
@@ -138,6 +140,11 @@ If the phone cannot save, nothing moves, and the next round repeats the exchange
 - on the `online` event;
 - every couple of minutes while the app is visible.
 
+**One round at a time per device.** These triggers can overlap (a debounced commit and a `visibilitychange`, or two open tabs, which share the same `localStorage` and so the same device). A late response from an older round could otherwise write an old body back after a newer round had already cleared the outbox, and the cursor would then sit past the correction so it is never pulled again. So:
+
+- A round runs inside a Web Locks API lock (`navigator.locks.request("naptap.daybook.sync", …)`), held from building the request until its response is saved. That covers every tab of the app. A trigger that fires while a round runs sets a "run again" flag, and one more round starts when the lock is released.
+- Every response is checked before it is applied. It is dropped unless the request's `cursor` is still the stored cursor. The stored cursor only moves when a response is saved, so a stale response can never be applied after a newer one. A dropped response costs nothing: the changes it confirmed are skipped on the server next time (`seq <= last_seq`), and its records come back in the next pull.
+
 There is no service worker or background sync in this version.
 
 ### 6. Conflicts: last arrival at the server wins, per record
@@ -160,7 +167,7 @@ Concrete cases and what happens:
 
 - **Empty phone, server has a log**: download it. This is the restore case, the main reason for the ADR.
 - **Phone has a log, server is empty**: upload everything in batches of about 500. The first sign-in on the phone that has always been used.
-- **Both have data**: combine them by id (the UUIDs make this safe). For the baby profile, the server's copy wins unless it is empty. Event types with the same name from both sides stay duplicated, and the parent can remove one. Before combining, a confirm screen says what will happen.
+- **Both have data**: combine them by id (the UUIDs make this safe). The baby profile is combined field by field, never replaced as a whole. For the name and for the birth date, a set value beats an empty one, so the phone's newly entered birth date survives a server profile that has only the name. When both sides have a value and they differ, the confirm screen shows both and the parent picks. The combined profile is then uploaded as a local change (it gets a `seq`). Event types with the same name from both sides stay duplicated, and the parent can remove one. Before combining, a confirm screen says what will happen.
 
 ### 8. Signing out and deleting the account
 
@@ -265,10 +272,13 @@ The server would hold only ciphertext, which keeps the spirit of "don't send my 
 
 ### Testing
 
-- The diff, merge and outbox logic in `src/daybook/sync.ts` are pure functions, tested with vitest like `commit.ts`. They get one test per row of the conflict table in Decision 6, plus three for the sync rules:
+- The diff, merge and outbox logic in `src/daybook/sync.ts` are pure functions, tested with vitest like `commit.ts`. They get one test per row of the conflict table in Decision 6, plus these for the sync rules:
   - **Edit while a request is in flight.** Note "A" is sent, the parent changes it to "B", and the response echoes "A". Expected: "B" stays and is sent in the next round.
   - **No echo.** Phone B pulls a diaper from phone A. Expected: B's outbox stays empty and the record gets no new `rev`.
   - **Lost response.** Phone A's upload is applied but the response is lost, then phone B edits the same record, then A retries. Expected: the server skips A's change and B's edit stays.
+  - **Late response.** Round 1 is in flight, round 2 confirms a dose correction, then round 1's response arrives. Expected: round 1's response is dropped (its cursor is stale) and the correction stays.
+  - **Baby profile edit.** After the first upload, the parent sets the birth date. Expected: `outbox["baby"]` gets a `seq`, and a restore on a new phone has the birth date.
+  - **First sign-in, partial profiles.** The phone has the birth date and the server has the name. Expected: the combined profile has both.
 - The data access layer is tested against a real database in CI once the vendor is chosen.
 - The existing e2e smoke tests must keep passing unchanged. They are the proof that a parent who never signs in sees no change. A new e2e test covers sign-in → log → a fresh browser context restores the entry.
 
