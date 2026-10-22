@@ -79,9 +79,13 @@ record      (daybook_id, id uuid, kind: entry|event_type|baby,
              rev bigint,                                       -- daybook.rev at the time of the write
              updated_at, updated_by_account,
              PRIMARY KEY (daybook_id, id))
+device      (id uuid, daybook_id, account_id,
+             last_seq bigint,                                  -- highest change seq applied from this device
+             created_at)
 ```
 
 - An account belongs to one daybook in this first version (one baby, as in `PRODUCT.md`). Memberships exist from day one so a second parent can be added without a migration.
+- A device is one signed-in install. It gets a new id at each sign-in. `last_seq` makes uploads safe to repeat (see Decision 5).
 - `body` stores the same JSON shape as an entry in `DaybookState`. The server checks it with the same `parseDaybook` rules that the phone uses, shared code imported on both sides. Because the shapes match, each entry kind does not need its own table, and a new field on an entry does not need a server migration.
 - Deletes are tombstones (`body = NULL`) so other devices learn about them. Tombstones are hard-deleted only when the account or the daybook is deleted.
 
@@ -89,29 +93,43 @@ record      (daybook_id, id uuid, kind: entry|event_type|baby,
 
 **On the phone** (`naptap.daybook.sync.v1`):
 
+- `deviceId`: this install's id, made at sign-in.
 - `cursor`: the highest `rev` this device has received from the server.
-- `outbox`: the ids of records changed locally since the last confirmed upload. After a successful commit, the sync layer compares the previous state with the next one by id: new or changed records are added as upserts, and missing ones as tombstones. No existing recipe in `src/daybook/log.ts` needs to change.
+- `seq`: a counter that goes up by one for every local change.
+- `outbox`: a map from record id to the `seq` of its latest local change, for changes the server has not confirmed yet. Only a commit the parent made fills it. After such a commit, the sync layer compares the previous state with the next one by id: each new or changed record gets `outbox[id] = ++seq`, and each missing one is queued as a tombstone the same way. A record changed twice before an upload is sent once, with its latest body and its latest `seq`. No existing recipe in `src/daybook/log.ts` needs to change.
 
 **One round trip** pushes the outbox and pulls everything newer than the cursor:
 
 ```text
 POST /api/sync
-→ { daybookId, cursor, changes: [{ id, kind, body | null }] }   // at most ~500 changes per call
-← { cursor: newRev, changes: [{ id, kind, body | null, rev }] }  // event types before entries
+→ { daybookId, deviceId, cursor,
+    changes: [{ id, kind, body | null, seq }] }                 // lowest seq first, at most ~500 per call
+← { cursor: newRev, ackSeq,
+    changes: [{ id, kind, body | null, rev }] }                 // event types before entries
 ```
+
+The phone reads each body from its current state at the moment it sends.
 
 On the server, inside one transaction:
 
-1. Check the session and the membership.
+1. Check the session, the membership, and that `deviceId` belongs to this account and daybook.
 2. Validate each incoming body.
-3. Write each change with `rev = ++daybook.rev`.
-4. Return every record with `rev > cursor`.
+3. Skip each change with `seq <= device.last_seq`: it was already applied by an earlier request whose response was lost. Skip a change whose body equals the stored body, so it gets no new `rev`. Write every other change with `rev = ++daybook.rev`.
+4. Set `device.last_seq` to the highest `seq` in the request, and return it as `ackSeq`.
+5. Return every record with `rev > cursor`.
 
-**Applying the response on the phone** goes through `commit()` like any other change:
+**Applying the response on the phone** saves through the same `saveDaybook` path as `commit()`, with two differences:
 
-- The incoming records are merged into a copy of the state, and that copy is saved.
-- Only if `saveDaybook` succeeds do the cursor advance and the sent outbox entries clear. If the phone cannot save, nothing moves, and the next round repeats the same exchange. Both sides are idempotent: records are upserts by id.
-- A record the parent changed again while the request was in flight stays local. It goes out in the next round.
+- **A pulled record is never queued for upload.** Applying the response is a remote change, not a parent's commit, so the outbox diff does not run on it. Without this rule, every record pulled from the other phone would be uploaded again a moment later, get a new `rev`, and could replace a correction the other phone made in that gap.
+- **A pulled record never replaces a newer local change.** If the record's id is still in the outbox with a `seq` above `ackSeq` (the parent changed it again while the request was in flight), the pulled body is skipped and the local one stays. It goes out in the next round. The merge and this check read the current state in one synchronous step, so no commit can land between them.
+
+Then, only if `saveDaybook` succeeds:
+
+- the cursor advances;
+- outbox entries with `seq <= ackSeq` are cleared;
+- entries with a higher `seq` stay queued.
+
+If the phone cannot save, nothing moves, and the next round repeats the exchange. That repeat is safe: the server skips the changes it already applied (`seq <= last_seq`), so a retry can never replace a newer write from another device.
 
 **When sync runs** (only while the app is open, signed in and online):
 
@@ -247,7 +265,10 @@ The server would hold only ciphertext, which keeps the spirit of "don't send my 
 
 ### Testing
 
-- The diff, merge and outbox logic in `src/daybook/sync.ts` are pure functions, tested with vitest like `commit.ts`. They get one test per row of the conflict table in Decision 6.
+- The diff, merge and outbox logic in `src/daybook/sync.ts` are pure functions, tested with vitest like `commit.ts`. They get one test per row of the conflict table in Decision 6, plus three for the sync rules:
+  - **Edit while a request is in flight.** Note "A" is sent, the parent changes it to "B", and the response echoes "A". Expected: "B" stays and is sent in the next round.
+  - **No echo.** Phone B pulls a diaper from phone A. Expected: B's outbox stays empty and the record gets no new `rev`.
+  - **Lost response.** Phone A's upload is applied but the response is lost, then phone B edits the same record, then A retries. Expected: the server skips A's change and B's edit stays.
 - The data access layer is tested against a real database in CI once the vendor is chosen.
 - The existing e2e smoke tests must keep passing unchanged. They are the proof that a parent who never signs in sees no change. A new e2e test covers sign-in → log → a fresh browser context restores the entry.
 
