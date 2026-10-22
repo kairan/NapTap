@@ -50,7 +50,7 @@ The reasons for "no account" still hold for many parents: no sign-up at 3am, and
 
 ### 3. What the snapshot holds
 
-The baby profile, the event types and the entries: the same shape `parseDaybook` reads, so restoring is just loading it through the existing parser. **Locale and sky theme are not included**, because they are settings of a device. Restoring keeps the phone's own language and sky. The legacy hint, the dev sample and the `/legacy` log (`naptap.v1`) are not part of the Daybook log either (see `GLOSSARY.md`).
+The baby profile, the event types and the entries, in the shape `parseDaybook` reads. **Locale and sky theme are not included**, because they are settings of a device. That has two consequences. First, the snapshot and its hash are built from those three fields only, so changing the language does not make the log count as waiting. Second, a restore must not replace the whole state: it reads the snapshot through `parseDaybook` (which would default the missing settings to `pt` and `auto`), then copies **only** the baby profile, event types and entries onto the phone's current state, which keeps its own language and sky. The legacy hint, the dev sample and the `/legacy` log (`naptap.v1`) are not part of the Daybook log either (see `GLOSSARY.md`).
 
 ### 4. Server model
 
@@ -63,19 +63,21 @@ One row per account. `body` is the snapshot JSON, checked on upload with the sam
 
 ### 5. One writer at a time: upload with a base version
 
-The phone keeps, under `naptap.daybook.backup.v1`: the `accountId` it is signed in to, the `version` of the last snapshot it uploaded or restored, and `uploadedHash`, the hash of that snapshot's contents. The log counts as **waiting** when its current hash differs from `uploadedHash`. There is no change queue, so there is nothing to keep in step with the log.
+The phone keeps, under `naptap.daybook.backup.v1`: the `accountId` it is **linked** to, the `version` of the last snapshot it uploaded or restored, `uploadedHash`, the hash of that snapshot's contents, and `pending`, the `{ hash, baseVersion }` of an upload that has been sent and not yet answered. The log counts as **waiting** when its current hash differs from `uploadedHash`. There is no change queue, so there is nothing to keep in step with the log.
+
+**A phone is linked only after the parent has answered the confirm in section 6** (Copy, Start empty, Restore, or Keep). Signing in alone does not link it, and **no upload runs until it is linked**, whatever triggers it (a commit, the foreground, the timer). Signing in to another account unlinks the phone again.
 
 ```text
 PUT /api/backup   { baseVersion, hash, body }
   200 { version }              stored: the snapshot was at baseVersion (compare-and-set),
-                               or its hash already equals this body's hash (a retry after a lost response)
-  409 { version, summary }     another device uploaded since; nothing is stored
+                               or its hash already equals this body's hash (a repeat of the same body)
+  409 { version, hash, summary }  the snapshot moved since baseVersion; nothing is stored
 GET /api/backup               the current snapshot, its version and a summary (entry count, latest entry date)
 ```
 
 - **When it uploads** (signed in, online, app open): about 10 seconds after the last commit, at most once a minute, and when the app comes back to the foreground. Each upload reads the log from `localStorage`, not from memory, and runs under a Web Lock (`naptap.daybook.backup`), so two tabs of one phone never upload at once. Waiting changes are shown as a quiet status on **Conta** ("Copied at 14:32" or "changes waiting"), never as a toast, in line with the one-tap rule.
 - **A failed upload never rolls back a Save.** The log stays waiting and the next trigger tries again.
-- **409 is a choice, never a merge** (see section 6).
+- **A 409 is first checked against `pending`.** The phone writes `pending` before it sends. If the 409 carries a `hash` equal to `pending.hash`, the phone's own earlier upload did land and only its response was lost; the parent may have saved again since. The phone adopts that `version` and `hash` as its own and uploads the newer log from there, with no question asked. Any other 409 means another device uploaded, and then it is a choice, never a merge (see section 6).
 - Uploads and restores go through a **Route Handler**, not a Server Action: action IDs change on every deploy (a tab open for days would start failing), actions are sent one at a time, and the 1 MB cap is too small. `/api/backup` must check `Origin` against `Host`, require `Content-Type: application/json`, and rely on the `SameSite=Lax` cookie, since it does not get the Origin check Server Actions get. Account flows (request a link, sign out, delete the account) are **Server Actions**, which fit one-off form submissions. Both call a `server-only` data access layer.
 
 ### 6. When the phone and the server disagree
@@ -89,11 +91,11 @@ The cases:
 
 | Case | What happens |
 | --- | --- |
-| Signs in; the phone has a log; the server has none | Ask "Copy this phone's log to <email>?" with **Copy** or **Start empty**. Never upload without that confirm. |
+| Signs in; the phone has a log; the server has none | Ask "Copy this phone's log to <email>?" with **Copy** or **Start empty**. Nothing is uploaded before the answer. **Copy** uploads and links the phone. **Start empty** removes the log from this phone (after its own confirm) and links it with the empty log's hash, so the next Save uploads the new log, not the old one. |
 | Signs in; the phone is empty; the server has a backup | Offer **Restore**. This is the new-phone case, the main reason for the ADR. |
 | Signs in; both have data, and the phone has no stored version for this account (it never uploaded or restored) | The choice screen above. |
 | A second device uploaded since this one's last upload (a 409) | The choice screen above. A device never overwrites a newer snapshot silently. |
-| The phone signs in to a different account than the one in `naptap.daybook.backup.v1` | Treated as a first sign-in: the old version and hash are discarded, and the log is copied only after the confirm. Signing out leaves the log on the phone, so without this a second email would silently receive the first account's log. |
+| The phone signs in to a different account than the one in `naptap.daybook.backup.v1` | Treated as a first sign-in: the link, the version and the hash are discarded, the phone is unlinked, and the log is copied only after the confirm. Signing out leaves the log on the phone, so without this a second email would silently receive the first account's log. |
 
 ### 7. Signing out and deleting the account
 
@@ -134,7 +136,7 @@ Not needed: a heavy year of logging is about 1–2 MB, well under the `localStor
 - **Product docs.** `PRODUCT.md` ("no account and no cloud copy") and `docs/prd/daybook-as-built.md` (accounts, backup out of scope) must change in the PR that ships sign-in. `PRODUCT.md` wins over this ADR until then.
 - **A name clash.** **Account** already names the Conta screen in `GLOSSARY.md`. Proposed user-facing terms, to add when the feature exists: **Cópia na nuvem / Cloud copy**, **Entrar / Sign in**. The glossary also bans "database" and "sync" in user-facing text. **Save** keeps its meaning (written on this phone).
 - **Operations.** The server must never log request bodies (health data). Data export (GDPR Article 20, and the first server-side feature) can be built directly from the snapshot. Hosting needs a database, an email sender for magic links, and EU data residency.
-- **Testing.** The hash and waiting logic and the choice cases are pure functions, tested with vitest like `commit.ts`, one test per row of the table in section 6. The data access layer is tested against a real database in CI once a vendor is chosen. The e2e smoke tests must keep passing unchanged, as proof that a parent who never signs in sees no change. A new e2e test covers sign in, log, then restore in a fresh browser context.
+- **Testing.** The hash and waiting logic and the choice cases are pure functions, tested with vitest like `commit.ts`, one test per row of the table in section 6, plus these: **Not linked.** A signed-in phone that has not answered the confirm uploads nothing on a commit, a foreground or a timer; after **Start empty**, only the new log is uploaded. **Lost response.** An upload lands, its response is lost, the parent logs a dose, and the next upload gets a 409 whose hash equals `pending.hash`; expected: no choice screen, and the dose is uploaded. **Restore keeps the device.** An English phone with the night sky restores a backup; expected: it is still English with the night sky. **Language change.** Changing the language does not make the log waiting. The data access layer is tested against a real database in CI once a vendor is chosen. The e2e smoke tests must keep passing unchanged, as proof that a parent who never signs in sees no change. A new e2e test covers sign in, log, then restore in a fresh browser context.
 - **Rollout, one stacked PR per step:** (1) the server, magic-link sign-in and `PUT`/`GET /api/backup`, behind a flag; (2) the upload loop and the Conta status; (3) restore and the choice screens; (4) account deletion; (5) the product docs and glossary.
 
 ## Deferred: per-record sync
