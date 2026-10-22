@@ -74,18 +74,21 @@ The principle behind "no account" still holds for many parents: no sign-up frict
 account     (id, email, created_at)
 daybook     (id, rev bigint, created_at)                       -- one shared log; rev is its change counter
 membership  (daybook_id, account_id, role: owner|member, created_at)
-record      (daybook_id, id uuid, kind: entry|event_type|baby,
+record      (daybook_id, id text, kind: entry|event_type|baby,  -- text, not uuid: "baby" is a fixed id, and
+                                                               -- newId() falls back to a non-UUID string
              body json NULL,                                   -- NULL = deleted (tombstone)
              rev bigint,                                       -- daybook.rev at the time of the write
              updated_at, updated_by_account,
              PRIMARY KEY (daybook_id, id))
-device      (id uuid, daybook_id, account_id,
+device      (id uuid, daybook_id,
              last_seq bigint,                                  -- highest change seq applied from this device
-             created_at)
+             created_at,
+             PRIMARY KEY (id, daybook_id))
 ```
 
 - An account belongs to one daybook in this first version (one baby, as in `PRODUCT.md`). Memberships exist from day one so a second parent can be added without a migration.
-- A device is one signed-in install. It gets a new id at each sign-in. `last_seq` makes uploads safe to repeat (see Decision 5).
+- A device is one install of the app. Its id is made once and kept in `naptap.daybook.sync.v1`, across sign-outs and sign-ins, so the server can still recognise a replay after the parent signs in again. `last_seq` makes uploads safe to repeat (see Decision 5). The server creates the `(id, daybook_id)` row the first time it sees a member of that daybook use the id. The id is chosen by the client, and that is safe: it only lets a client skip its own repeated changes.
+- Ids in `record.id` are validated on the server with the same rules the parser uses on the phone (`isId`): a non-empty string of limited length. The fixed id `baby` passes; no entry or event type can use it, because the server rejects `kind` and `id` pairs that do not match.
 - `body` stores the same JSON shape as an entry in `DaybookState`. The server checks it with the same `parseDaybook` rules that the phone uses, shared code imported on both sides. Because the shapes match, each entry kind does not need its own table, and a new field on an entry does not need a server migration.
 - Deletes are tombstones (`body = NULL`) so other devices learn about them. Tombstones are hard-deleted only when the account or the daybook is deleted.
 
@@ -93,12 +96,15 @@ device      (id uuid, daybook_id, account_id,
 
 **On the phone** (`naptap.daybook.sync.v1`):
 
-- `deviceId`: this install's id, made at sign-in.
+- `deviceId`: this install's id, made once on first use and never changed or cleared by signing out or in. `seq` is never reset either.
+- `daybookId`: the daybook this state was last synced with. If a sign-in lands on a different daybook (another account), the cursor and the outbox are discarded and the sign-in is treated as a first sign-in (Decision 7), so one account's queued changes are never uploaded into another's daybook.
 - `cursor`: the highest `rev` this device has received from the server.
 - `seq`: a counter that goes up by one for every local change.
 - `outbox`: a map from record id to the `seq` of its latest local change, for changes the server has not confirmed yet. Only a commit the parent made fills it. After such a commit, the sync layer compares the previous state with the next one:
   - entries and event types are compared by id: each new or changed record gets `outbox[id] = ++seq`, and each missing one is queued as a tombstone the same way;
-  - the baby profile is compared by value, because `BabyProfile` (`{ name, birthDate }`) has no id: any change to the name or birth date sets `outbox["baby"] = ++seq`. The baby record is never a tombstone. A record changed twice before an upload is sent once, with its latest body and its latest `seq`. No existing recipe in `src/daybook/log.ts` needs to change.
+  - the baby profile is compared by value, because `BabyProfile` (`{ name, birthDate }`) has no id: any change to the name or birth date sets `outbox["baby"] = ++seq`. The baby record is never a tombstone.
+  
+  A record changed twice before an upload is sent once, with its latest body and its latest `seq`. No existing recipe in `src/daybook/log.ts` needs to change.
 
 **One round trip** pushes the outbox and pulls everything newer than the cursor:
 
@@ -114,7 +120,7 @@ The phone reads each body from its current state at the moment it sends.
 
 On the server, inside one transaction:
 
-1. Check the session, the membership, and that `deviceId` belongs to this account and daybook.
+1. Check the session, the membership, and that `deviceId` is a valid id. Create the `(deviceId, daybook)` device row if this is the first time the daybook sees it.
 2. Validate each incoming body.
 3. Skip each change with `seq <= device.last_seq`: it was already applied by an earlier request whose response was lost. Skip a change whose body equals the stored body, so it gets no new `rev`. Write every other change with `rev = ++daybook.rev`.
 4. Set `device.last_seq` to the highest `seq` in the request, and return it as `ackSeq`.
@@ -143,7 +149,14 @@ If the phone cannot save, nothing moves, and the next round repeats the exchange
 **One round at a time per device.** These triggers can overlap (a debounced commit and a `visibilitychange`, or two open tabs, which share the same `localStorage` and so the same device). A late response from an older round could otherwise write an old body back after a newer round had already cleared the outbox, and the cursor would then sit past the correction so it is never pulled again. So:
 
 - A round runs inside a Web Locks API lock (`navigator.locks.request("naptap.daybook.sync", …)`), held from building the request until its response is saved. That covers every tab of the app. A trigger that fires while a round runs sets a "run again" flag, and one more round starts when the lock is released.
+- **The lock only covers sync rounds; it does not cover commits.** `commit()` is synchronous and cannot wait for a lock, so a parent's commit in another tab can land while a round is in flight. The rules for that are in the next paragraph.
 - Every response is checked before it is applied. It is dropped unless the request's `cursor` is still the stored cursor. The stored cursor only moves when a response is saved, so a stale response can never be applied after a newer one. A dropped response costs nothing: the changes it confirmed are skipped on the server next time (`seq <= last_seq`), and its records come back in the next pull.
+
+**Several tabs share one `localStorage`, so no tab may write from a stale copy.** Today each tab keeps its own in-memory copy of the log and `saveDaybook` writes all of it, so two tabs already overwrite each other's commits (a bug that exists today, and that sync would make worse by also writing the outbox from a stale copy). Sync needs these rules:
+
+- **Tabs stay current.** `store.tsx` listens to the `storage` event for `naptap.daybook.v1` and `naptap.daybook.sync.v1` and reloads its in-memory copy, so a tab's next commit starts from the other tab's saved state.
+- **Reading and writing happen in one synchronous step.** A commit and the apply step of a round both re-read `localStorage` first and then write, with no `await` in between. JavaScript runs one task at a time per tab, so the only window for a lost write is the few microseconds between the read and the write, during which another tab could also write. `localStorage` has no compare-and-set (the spec leaves its cross-tab locking to the browser), so this shrinks that window but cannot close it. It is far smaller than today's window, which lasts as long as a stale copy stays in memory. If it ever matters, the fix is to move the log to IndexedDB, whose transactions are atomic (see option F).
+- **The outbox is written before the log.** A commit saves `naptap.daybook.sync.v1` first and `naptap.daybook.v1` second. A crash between the two leaves an outbox entry for a record that did not change, and uploading it is harmless (the server gives an unchanged body no new `rev`). The other order could leave a changed record with no outbox entry, which would never be uploaded.
 
 There is no service worker or background sync in this version.
 
@@ -253,6 +266,7 @@ The server would hold only ciphertext, which keeps the spirit of "don't send my 
 - **`parseEventTypes` (`src/daybook/storage.ts`) stops at 12 types.** After a merge that combines more than 12, it would silently drop the extra types and then every custom entry that uses them (`parseEntry` rejects entries whose type is unknown). The 12-type limit must move to type creation, and the parser must accept more.
 - **`parseEntry` drops custom entries whose type is unknown.** Today that only cleans up bad data. With sync, a batch boundary could deliver an entry before its type. The server sends event types before entries, and the merge must keep (not drop) an entry whose type has not arrived yet.
 - **"At most one open sleep / one open breast" is enforced only when a parent taps** (`openSleep` and the start functions in `src/daybook/log.ts`). After a merge, two open timers of the same kind can exist. Every screen that assumes there is only one (Início's state card, the circles, Dia's live card, the stop buttons) must be checked so that it shows each open timer and lets the parent stop or delete it, rather than hiding one.
+- **`store.tsx` must follow the other tabs.** It does not listen to `storage` events today, so two tabs overwrite each other's commits. It must reload from `localStorage` on a `storage` event (see the several-tabs rules in Decision 5). This also fixes the same bug for parents who never sign in.
 - **Removing an event type** must send a tombstone for the type and for each of its custom entries. The diff by id handles this as long as the removal happens inside a single commit, which it already does.
 
 ### Product and docs
@@ -277,6 +291,10 @@ The server would hold only ciphertext, which keeps the spirit of "don't send my 
   - **No echo.** Phone B pulls a diaper from phone A. Expected: B's outbox stays empty and the record gets no new `rev`.
   - **Lost response.** Phone A's upload is applied but the response is lost, then phone B edits the same record, then A retries. Expected: the server skips A's change and B's edit stays.
   - **Late response.** Round 1 is in flight, round 2 confirms a dose correction, then round 1's response arrives. Expected: round 1's response is dropped (its cursor is stale) and the correction stays.
+  - **Replay after sign-in.** Phone A uploads a dose and loses the response, phone B corrects it, A signs out and in again. Expected: A keeps its `deviceId`, the server skips the replayed change, and B's correction stays.
+  - **Another account.** A phone signs in to a different account than before. Expected: the old outbox and cursor are discarded, and nothing is uploaded into the new daybook until the first sign-in combine.
+  - **Two tabs.** Tab 2 saves a dose while tab 1 is applying a pull. Expected: the dose is in `localStorage` after the round, and it is in the outbox.
+  - **Baby id.** The baby record is stored with id `baby`. Expected: the insert succeeds, and an entry with id `baby` is rejected.
   - **Baby profile edit.** After the first upload, the parent sets the birth date. Expected: `outbox["baby"]` gets a `seq`, and a restore on a new phone has the birth date.
   - **First sign-in, partial profiles.** The phone has the birth date and the server has the name. Expected: the combined profile has both.
 - The data access layer is tested against a real database in CI once the vendor is chosen.
