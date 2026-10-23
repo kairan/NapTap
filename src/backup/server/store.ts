@@ -1,0 +1,190 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+
+export type Account = { id: string; email: string };
+
+export type Backup = {
+  version: number;
+  bodyHash: string;
+  body: string;
+  updatedAt: string;
+};
+
+export type PutResult =
+  | { ok: true; version: number }
+  | { ok: false; version: number; backup: Backup | null };
+
+// Everything the server remembers. Tokens and sessions are stored as hashes only.
+// A real database vendor (ADR 0001, open questions) implements this same interface.
+export interface BackupStore {
+  accountForEmail(email: string): Promise<Account>;
+  /** True, and recorded, when the email has not asked for a link in the last `windowMs`. */
+  claimLinkRequest(email: string, now: number, windowMs: number): Promise<boolean>;
+  saveLoginToken(accountId: string, tokenHash: string, expiresAt: number): Promise<void>;
+  /** Single use: the token is gone after the first call, valid or not. */
+  consumeLoginToken(tokenHash: string, now: number): Promise<Account | null>;
+  createSession(accountId: string, tokenHash: string, expiresAt: number): Promise<void>;
+  accountForSession(tokenHash: string, now: number): Promise<Account | null>;
+  deleteSession(tokenHash: string): Promise<void>;
+  getBackup(accountId: string): Promise<Backup | null>;
+  /**
+   * Compare-and-set. No backup counts as version 0. Stores when the current version is
+   * `baseVersion`; a repeat of the stored body (same hash) succeeds without a change.
+   */
+  putBackup(
+    accountId: string,
+    baseVersion: number,
+    hash: string,
+    body: string,
+    now: number,
+  ): Promise<PutResult>;
+  deleteAccount(accountId: string): Promise<void>;
+}
+
+type Expiring = { accountId: string; expiresAt: number };
+
+export type StoreData = {
+  accounts: Record<string, { id: string; email: string; createdAt: string }>;
+  tokens: Record<string, Expiring>;
+  sessions: Record<string, Expiring>;
+  backups: Record<string, Backup>;
+  linkRequests: Record<string, number>;
+};
+
+export type Persistence = {
+  load(): StoreData;
+  save(data: StoreData): void;
+};
+
+export function emptyStoreData(): StoreData {
+  return { accounts: {}, tokens: {}, sessions: {}, backups: {}, linkRequests: {} };
+}
+
+export function memoryPersistence(): Persistence {
+  let data = emptyStoreData();
+  return {
+    load: () => data,
+    save: (next) => {
+      data = next;
+    },
+  };
+}
+
+export function filePersistence(path: string): Persistence {
+  return {
+    load() {
+      try {
+        return { ...emptyStoreData(), ...(JSON.parse(readFileSync(path, "utf8")) as StoreData) };
+      } catch {
+        return emptyStoreData();
+      }
+    },
+    save(data) {
+      mkdirSync(dirname(path), { recursive: true });
+      const temporary = `${path}.tmp`;
+      writeFileSync(temporary, JSON.stringify(data));
+      renameSync(temporary, path);
+    },
+  };
+}
+
+export function createStore(
+  persistence: Persistence,
+  newId: () => string = () => crypto.randomUUID(),
+): BackupStore {
+  // One operation at a time, so a compare-and-set cannot interleave with another.
+  let queue: Promise<unknown> = Promise.resolve();
+
+  function run<T>(operation: (data: StoreData) => T): Promise<T> {
+    const result = queue.then(() => {
+      const data = persistence.load();
+      const value = operation(data);
+      persistence.save(data);
+      return value;
+    });
+    queue = result.catch(() => undefined);
+    return result;
+  }
+
+  const accountOf = (data: StoreData, id: string): Account | null => {
+    const account = data.accounts[id];
+    return account ? { id: account.id, email: account.email } : null;
+  };
+
+  return {
+    accountForEmail: (email) =>
+      run((data) => {
+        const found = Object.values(data.accounts).find((account) => account.email === email);
+        if (found) return { id: found.id, email: found.email };
+        const id = newId();
+        data.accounts[id] = { id, email, createdAt: new Date().toISOString() };
+        return { id, email };
+      }),
+    claimLinkRequest: (email, now, windowMs) =>
+      run((data) => {
+        const last = data.linkRequests[email];
+        if (last !== undefined && now - last < windowMs) return false;
+        data.linkRequests[email] = now;
+        return true;
+      }),
+    saveLoginToken: (accountId, tokenHash, expiresAt) =>
+      run((data) => {
+        data.tokens[tokenHash] = { accountId, expiresAt };
+      }),
+    consumeLoginToken: (tokenHash, now) =>
+      run((data) => {
+        const token = data.tokens[tokenHash];
+        delete data.tokens[tokenHash];
+        if (!token || token.expiresAt <= now) return null;
+        return accountOf(data, token.accountId);
+      }),
+    createSession: (accountId, tokenHash, expiresAt) =>
+      run((data) => {
+        data.sessions[tokenHash] = { accountId, expiresAt };
+      }),
+    accountForSession: (tokenHash, now) =>
+      run((data) => {
+        const session = data.sessions[tokenHash];
+        if (!session) return null;
+        if (session.expiresAt <= now) {
+          delete data.sessions[tokenHash];
+          return null;
+        }
+        return accountOf(data, session.accountId);
+      }),
+    deleteSession: (tokenHash) =>
+      run((data) => {
+        delete data.sessions[tokenHash];
+      }),
+    getBackup: (accountId) => run((data) => data.backups[accountId] ?? null),
+    putBackup: (accountId, baseVersion, hash, body, now) =>
+      run((data): PutResult => {
+        const current = data.backups[accountId] ?? null;
+        if (current && current.bodyHash === hash) return { ok: true, version: current.version };
+        const currentVersion = current?.version ?? 0;
+        if (currentVersion !== baseVersion) {
+          return { ok: false, version: currentVersion, backup: current };
+        }
+        const version = currentVersion + 1;
+        data.backups[accountId] = {
+          version,
+          bodyHash: hash,
+          body,
+          updatedAt: new Date(now).toISOString(),
+        };
+        return { ok: true, version };
+      }),
+    deleteAccount: (accountId) =>
+      run((data) => {
+        const email = data.accounts[accountId]?.email;
+        delete data.accounts[accountId];
+        delete data.backups[accountId];
+        if (email !== undefined) delete data.linkRequests[email];
+        for (const table of [data.tokens, data.sessions]) {
+          for (const [key, value] of Object.entries(table)) {
+            if (value.accountId === accountId) delete table[key];
+          }
+        }
+      }),
+  };
+}

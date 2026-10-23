@@ -1,0 +1,48 @@
+import "server-only";
+import { cookies, headers } from "next/headers";
+import { getStore } from "./index.ts";
+import type { Account } from "./store.ts";
+import { SESSION_TTL_MS, hashToken, newToken } from "./tokens.ts";
+
+export const SESSION_COOKIE = "naptap_session";
+
+export function sessionCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: SESSION_TTL_MS / 1000,
+  };
+}
+
+/** Stores a new session for the account and returns the cookie value to send. */
+export async function createSession(accountId: string, now = Date.now()): Promise<string> {
+  const token = newToken();
+  await getStore().createSession(accountId, hashToken(token), now + SESSION_TTL_MS);
+  return token;
+}
+
+export async function currentAccount(): Promise<Account | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  return getStore().accountForSession(hashToken(token), Date.now());
+}
+
+export async function endSession(): Promise<void> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  if (token) await getStore().deleteSession(hashToken(token));
+  cookieStore.delete(SESSION_COOKIE);
+}
+
+/** Where a magic link points: NAPTAP_PUBLIC_URL, else the host of this request. */
+export async function publicOrigin(): Promise<string> {
+  if (process.env.NAPTAP_PUBLIC_URL) return process.env.NAPTAP_PUBLIC_URL.replace(/\/$/, "");
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost";
+  const protocol =
+    requestHeaders.get("x-forwarded-proto") ??
+    (process.env.NODE_ENV === "production" ? "https" : "http");
+  return `${protocol}://${host}`;
+}

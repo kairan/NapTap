@@ -25,6 +25,15 @@ Each UI keeps its own `localStorage` key on this origin:
 
 Clearing site data removes both histories. A missing or unreadable save starts from an empty log instead of crashing.
 
+## Cloud backup (optional, off by default)
+
+The server half of [ADR 0001](docs/adr/0001-optional-cloud-backup.md): email sign-in and one snapshot per account at `/api/backup`. Nothing changes for a parent unless it is turned on.
+
+- `NEXT_PUBLIC_CLOUD_BACKUP=1` turns it on at build or dev time. With it off, `/api/backup`, `/api/session` and `/api/auth/verify` return 404.
+- `NAPTAP_BACKUP_DEV_FILE` is the JSON file the dev store keeps accounts and snapshots in (default `.data/backup-dev.json`, ignored by git). There is no hosted database yet.
+- `NAPTAP_PUBLIC_URL` sets the origin used in sign-in links (default: the request's host).
+- In development the sign-in link is printed in the server console; nothing is emailed.
+
 ## Scripts
 
 - `npm run dev` — development server on port 43123
