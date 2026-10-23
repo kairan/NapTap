@@ -1,0 +1,172 @@
+// @vitest-environment node
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, test } from "vitest";
+import { createStore, filePersistence, memoryPersistence, type BackupStore } from "./store.ts";
+
+const directory = mkdtempSync(join(tmpdir(), "naptap-store-"));
+let files = 0;
+
+const implementations: [string, () => BackupStore][] = [
+  ["memory", () => createStore(memoryPersistence())],
+  ["file", () => createStore(filePersistence(join(directory, `store-${files++}.json`)))],
+];
+
+for (const [name, make] of implementations) {
+  describe(`${name} store`, () => {
+    test("one account per email", async () => {
+      const store = make();
+      const first = await store.accountForEmail("a@b.co");
+      const again = await store.accountForEmail("a@b.co");
+      const other = await store.accountForEmail("c@d.co");
+      assert.equal(first.id, again.id);
+      assert.notEqual(first.id, other.id);
+    });
+
+    test("a login token works once", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.saveLoginToken(account.id, "hash", 2_000);
+      assert.deepEqual(await store.consumeLoginToken("hash", 1_000), account);
+      assert.ok((await store.consumeLoginToken("hash", 1_000)) === null);
+    });
+
+    test("an expired login token is refused and used up", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.saveLoginToken(account.id, "hash", 2_000);
+      assert.ok((await store.consumeLoginToken("hash", 2_000)) === null);
+      assert.ok((await store.consumeLoginToken("hash", 1_000)) === null);
+    });
+
+    test("a session finds its account until it expires or ends", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.createSession(account.id, "s1", 5_000);
+      await store.createSession(account.id, "s2", 5_000);
+      assert.deepEqual(await store.accountForSession("s1", 1_000), account);
+      assert.ok((await store.accountForSession("s1", 5_000)) === null);
+      await store.deleteSession("s2");
+      assert.ok((await store.accountForSession("s2", 1_000)) === null);
+      assert.ok((await store.accountForSession("missing", 1_000)) === null);
+    });
+
+    test("link requests are limited per email", async () => {
+      const store = make();
+      assert.equal(await store.claimLinkRequest("a@b.co", 1_000, 30_000), true);
+      assert.equal(await store.claimLinkRequest("a@b.co", 20_000, 30_000), false);
+      assert.equal(await store.claimLinkRequest("c@d.co", 20_000, 30_000), true);
+      assert.equal(await store.claimLinkRequest("a@b.co", 31_000, 30_000), true);
+    });
+
+    test("the first upload is version 1 from base 0", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      assert.ok((await store.getBackup(account.id)) === null);
+      assert.deepEqual(await store.putBackup(account.id, 0, "h1", "{}", 1_000), {
+        ok: true,
+        version: 1,
+      });
+      const backup = await store.getBackup(account.id);
+      assert.equal(backup?.version, 1);
+      assert.equal(backup?.bodyHash, "h1");
+      assert.equal(backup?.body, "{}");
+    });
+
+    test("an upload from the current version moves it forward", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.putBackup(account.id, 0, "h1", "one", 1_000);
+      assert.deepEqual(await store.putBackup(account.id, 1, "h2", "two", 2_000), {
+        ok: true,
+        version: 2,
+      });
+    });
+
+    test("a repeat of the stored body succeeds without a new version", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.putBackup(account.id, 0, "h1", "one", 1_000);
+      assert.deepEqual(await store.putBackup(account.id, 0, "h1", "one", 2_000), {
+        ok: true,
+        version: 1,
+      });
+      assert.equal((await store.getBackup(account.id))?.version, 1);
+    });
+
+    test("an upload from an old version is a conflict and stores nothing", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.putBackup(account.id, 0, "h1", "one", 1_000);
+      await store.putBackup(account.id, 1, "h2", "two", 2_000);
+      const result = await store.putBackup(account.id, 1, "h3", "three", 3_000);
+      assert.equal(result.ok, false);
+      if (!result.ok) {
+        assert.equal(result.version, 2);
+        assert.equal(result.backup?.bodyHash, "h2");
+      }
+      assert.equal((await store.getBackup(account.id))?.body, "two");
+    });
+
+    test("claiming a version on an account with no backup is a conflict", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      const result = await store.putBackup(account.id, 4, "h1", "one", 1_000);
+      assert.deepEqual(result, { ok: false, version: 0, backup: null });
+    });
+
+    test("two uploads from the same base: one wins, one conflicts", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      const [a, b] = await Promise.all([
+        store.putBackup(account.id, 0, "ha", "a", 1_000),
+        store.putBackup(account.id, 0, "hb", "b", 1_000),
+      ]);
+      assert.deepEqual([a.ok, b.ok], [true, false]);
+    });
+
+    test("deleting the account removes everything about it", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      const other = await store.accountForEmail("c@d.co");
+      await store.putBackup(account.id, 0, "h1", "one", 1_000);
+      await store.putBackup(other.id, 0, "h2", "two", 1_000);
+      await store.saveLoginToken(account.id, "t", 9_000);
+      await store.createSession(account.id, "s", 9_000);
+      await store.claimLinkRequest("a@b.co", 1_000, 30_000);
+
+      await store.deleteAccount(account.id);
+
+      assert.ok((await store.getBackup(account.id)) === null);
+      assert.ok((await store.consumeLoginToken("t", 1_000)) === null);
+      assert.ok((await store.accountForSession("s", 1_000)) === null);
+      assert.equal(await store.claimLinkRequest("a@b.co", 2_000, 30_000), true);
+      assert.equal((await store.getBackup(other.id))?.body, "two");
+      const again = await store.accountForEmail("a@b.co");
+      assert.notEqual(again.id, account.id);
+    });
+  });
+}
+
+test("the file store keeps its data between instances", async () => {
+  const path = join(directory, "shared.json");
+  const first = createStore(filePersistence(path));
+  const account = await first.accountForEmail("a@b.co");
+  await first.putBackup(account.id, 0, "h1", "one", 1_000);
+  const second = createStore(filePersistence(path));
+  assert.equal((await second.getBackup(account.id))?.body, "one");
+  rmSync(directory, { recursive: true, force: true });
+});
+
+test("a file store that cannot be read is an error, never an empty store that gets saved over it", async () => {
+  const own = mkdtempSync(join(tmpdir(), "naptap-store-damaged-"));
+  const path = join(own, "damaged.json");
+  writeFileSync(path, "{not json");
+  const store = createStore(filePersistence(path));
+  await assert.rejects(store.accountForEmail("a@b.co"));
+  assert.equal(readFileSync(path, "utf8"), "{not json");
+  assert.ok((await createStore(filePersistence(join(own, "missing.json"))).getBackup("x")) === null);
+  rmSync(own, { recursive: true, force: true });
+});

@@ -1,0 +1,135 @@
+// @vitest-environment node
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test, vi } from "vitest";
+import { GET, PUT } from "../../app/api/backup/route.ts";
+import { emptyState } from "../../daybook/storage.ts";
+import type { DaybookState } from "../../daybook/types.ts";
+import { hashState, snapshotJson, snapshotOf } from "../snapshot.ts";
+import { createStore, memoryPersistence, type Account, type BackupStore } from "./store.ts";
+
+let store: BackupStore;
+let account: Account | null;
+
+vi.mock("./index.ts", () => ({ getStore: () => store }));
+vi.mock("./session.ts", () => ({ currentAccount: async () => account }));
+
+const state: DaybookState = {
+  ...emptyState(),
+  baby: { name: "Lia", birthDate: "2026-05-01" },
+  entries: [
+    { id: "a", kind: "diaper", at: "2026-10-20T08:00:00.000Z", condition: "wet", note: "" },
+  ],
+};
+
+function put(
+  payload: unknown,
+  headers: Record<string, string> = {},
+  text = JSON.stringify(payload),
+): Request {
+  return new Request("http://naptap.test/api/backup", {
+    method: "PUT",
+    body: text,
+    headers: {
+      host: "naptap.test",
+      origin: "http://naptap.test",
+      "content-type": "application/json",
+      ...headers,
+    },
+  });
+}
+
+function upload(next: DaybookState, baseVersion: number) {
+  return { baseVersion, hash: hashState(next), body: snapshotJson(snapshotOf(next)) };
+}
+
+beforeEach(async () => {
+  vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
+  store = createStore(memoryPersistence());
+  account = await store.accountForEmail("a@b.co");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+test("everything is 404 while the flag is off", async () => {
+  vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
+  assert.equal((await GET()).status, 404);
+  assert.equal((await PUT(put(upload(state, 0)))).status, 404);
+});
+
+test("PUT without a session is 401", async () => {
+  account = null;
+  assert.equal((await PUT(put(upload(state, 0)))).status, 401);
+  assert.equal((await GET()).status, 401);
+});
+
+test("PUT from another origin, or with none, is 403", async () => {
+  assert.equal((await PUT(put(upload(state, 0), { origin: "http://evil.test" }))).status, 403);
+  assert.equal((await PUT(put(upload(state, 0), { origin: "" }))).status, 403);
+});
+
+test("PUT that is not JSON is 415", async () => {
+  const response = await PUT(put(upload(state, 0), { "content-type": "text/plain" }));
+  assert.equal(response.status, 415);
+});
+
+test("PUT that is too large is 413", async () => {
+  const big = { ...upload(state, 0), body: "x".repeat(4 * 1024 * 1024 + 1) };
+  assert.equal((await PUT(put(big))).status, 413);
+});
+
+test("PUT with a bad shape, a bad body or a wrong hash is 400", async () => {
+  assert.equal((await PUT(put(null, {}, "not json"))).status, 400);
+  assert.equal((await PUT(put({ ...upload(state, 0), baseVersion: -1 }))).status, 400);
+  assert.equal((await PUT(put({ ...upload(state, 0), hash: "abc" }))).status, 400);
+  assert.equal((await PUT(put({ ...upload(state, 0), body: "{" }))).status, 400);
+  assert.equal((await PUT(put({ ...upload(state, 0), body: "[]" }))).status, 400);
+  const wrongHash = { ...upload(state, 0), hash: hashState(emptyState()) };
+  assert.equal((await PUT(put(wrongHash))).status, 400);
+});
+
+test("PUT stores the first snapshot as version 1, then moves it forward", async () => {
+  const first = await PUT(put(upload(state, 0)));
+  assert.equal(first.status, 200);
+  assert.deepEqual(await first.json(), { version: 1 });
+
+  const next = { ...state, baby: { name: "Lia M", birthDate: "2026-05-01" } };
+  const second = await PUT(put(upload(next, 1)));
+  assert.deepEqual(await second.json(), { version: 2 });
+});
+
+test("PUT of the same body again is 200 with the same version", async () => {
+  await PUT(put(upload(state, 0)));
+  const repeat = await PUT(put(upload(state, 0)));
+  assert.equal(repeat.status, 200);
+  assert.deepEqual(await repeat.json(), { version: 1 });
+});
+
+test("PUT from an old version is 409 with the current version, hash and summary", async () => {
+  await PUT(put(upload(state, 0)));
+  const next = { ...state, baby: { name: "Lia M", birthDate: "2026-05-01" } };
+  await PUT(put(upload(next, 1)));
+
+  const stale = { ...state, baby: { name: "Other", birthDate: null } };
+  const response = await PUT(put(upload(stale, 1)));
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), {
+    version: 2,
+    hash: hashState(next),
+    summary: { entryCount: 1, latestEntryAt: "2026-10-20T08:00:00.000Z" },
+  });
+});
+
+test("GET is 404 before any upload, then returns the snapshot", async () => {
+  assert.equal((await GET()).status, 404);
+  await PUT(put(upload(state, 0)));
+  const response = await GET();
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    version: 1,
+    hash: hashState(state),
+    body: snapshotJson(snapshotOf(state)),
+    summary: { entryCount: 1, latestEntryAt: "2026-10-20T08:00:00.000Z" },
+  });
+});
