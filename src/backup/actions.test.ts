@@ -6,13 +6,16 @@ import { hashToken } from "./server/tokens.ts";
 import { createStore, memoryPersistence, type BackupStore } from "./server/store.ts";
 
 let store: BackupStore;
+let canSend = true;
 const sent: { email: string; link: string }[] = [];
 
 vi.mock("./server/index.ts", () => ({ getStore: () => store }));
 vi.mock("./server/mailer.ts", () => ({
   consoleMailer: {
     sendSignInLink: async (email: string, link: string) => {
+      if (!canSend) return false;
       sent.push({ email, link });
+      return true;
     },
   },
 }));
@@ -25,6 +28,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   store = createStore(memoryPersistence());
   sent.length = 0;
+  canSend = true;
 });
 
 afterEach(() => {
@@ -52,4 +56,10 @@ test("a second request within the window answers the same but sends nothing", as
   await requestSignInLink("a@b.co");
   assert.deepEqual(await requestSignInLink("a@b.co"), { ok: true });
   assert.equal(sent.length, 1);
+});
+
+test("with no email sender the answer says so instead of claiming a link was sent", async () => {
+  canSend = false;
+  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: false, error: "unavailable" });
+  assert.equal(sent.length, 0);
 });

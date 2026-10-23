@@ -1,6 +1,6 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "vitest";
@@ -158,4 +158,15 @@ test("the file store keeps its data between instances", async () => {
   const second = createStore(filePersistence(path));
   assert.equal((await second.getBackup(account.id))?.body, "one");
   rmSync(directory, { recursive: true, force: true });
+});
+
+test("a file store that cannot be read is an error, never an empty store that gets saved over it", async () => {
+  const own = mkdtempSync(join(tmpdir(), "naptap-store-damaged-"));
+  const path = join(own, "damaged.json");
+  writeFileSync(path, "{not json");
+  const store = createStore(filePersistence(path));
+  await assert.rejects(store.accountForEmail("a@b.co"));
+  assert.equal(readFileSync(path, "utf8"), "{not json");
+  assert.ok((await createStore(filePersistence(join(own, "missing.json"))).getBackup("x")) === null);
+  rmSync(own, { recursive: true, force: true });
 });

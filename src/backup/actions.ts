@@ -12,7 +12,9 @@ import {
   normalizeEmail,
 } from "./server/tokens.ts";
 
-export type SignInLinkResult = { ok: true } | { ok: false; error: "disabled" | "invalid-email" };
+export type SignInLinkResult =
+  | { ok: true }
+  | { ok: false; error: "disabled" | "invalid-email" | "unavailable" };
 
 // The answer is the same whether or not the email has an account, or asked a moment ago.
 export async function requestSignInLink(email: string): Promise<SignInLinkResult> {
@@ -26,7 +28,10 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
     const token = newToken();
     await store.saveLoginToken(account.id, hashToken(token), now + LOGIN_TOKEN_TTL_MS);
     const link = `${await publicOrigin()}/api/auth/verify?token=${token}`;
-    await consoleMailer.sendSignInLink(address, link);
+    // No sender, no link: say so instead of reporting a link that does not exist.
+    if (!(await consoleMailer.sendSignInLink(address, link))) {
+      return { ok: false, error: "unavailable" };
+    }
   }
   return { ok: true };
 }

@@ -1,3 +1,4 @@
+import { parseDaybook } from "../daybook/storage.ts";
 import type { BabyProfile, DaybookEntry, DaybookState, EventType } from "../daybook/types.ts";
 
 // What a backup holds: the baby profile, the event types and the entries.
@@ -28,8 +29,16 @@ export function snapshotJson(snapshot: Snapshot): string {
   });
 }
 
+/**
+ * The hash of the log as the backup would hold it. It goes through the parser first, so a
+ * log in memory and the same log read back from storage hash alike: the parser fixes the
+ * key order (a resumed sleep gets `pausedMs` after `note` in memory) and drops what it
+ * would drop on a reload.
+ */
 export function hashState(state: DaybookState): string {
-  return sha256Hex(snapshotJson(snapshotOf(state)));
+  const text = snapshotJson(snapshotOf(state));
+  const canonical = parseDaybook(JSON.parse(text));
+  return sha256Hex(canonical ? snapshotJson(snapshotOf(canonical)) : text);
 }
 
 export function summarizeSnapshot(snapshot: Snapshot): SnapshotSummary {

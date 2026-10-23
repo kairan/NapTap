@@ -73,11 +73,16 @@ export function memoryPersistence(): Persistence {
 export function filePersistence(path: string): Persistence {
   return {
     load() {
+      let text: string;
       try {
-        return { ...emptyStoreData(), ...(JSON.parse(readFileSync(path, "utf8")) as StoreData) };
-      } catch {
-        return emptyStoreData();
+        text = readFileSync(path, "utf8");
+      } catch (error) {
+        // Only a missing file is an empty store. Any other failure must not look like one,
+        // or the next write would replace a good file with nothing.
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return emptyStoreData();
+        throw error;
       }
+      return { ...emptyStoreData(), ...(JSON.parse(text) as StoreData) };
     },
     save(data) {
       mkdirSync(dirname(path), { recursive: true });
