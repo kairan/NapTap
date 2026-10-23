@@ -47,7 +47,8 @@ export function loadSavedState(): DaybookState {
  * settles an unanswered earlier upload first, and never throws: a failure leaves the
  * log waiting for the next trigger.
  */
-export async function runUpload(deps: UploadDeps, accountId: string): Promise<UploadOutcome> {
+export async function runUpload(rawDeps: UploadDeps, accountId: string): Promise<UploadOutcome> {
+  const deps = keepUnlinked(rawDeps, accountId);
   let record = deps.loadRecord();
   if (!record || record.accountId !== accountId) return { kind: "not-linked" };
 
@@ -87,6 +88,17 @@ export async function runUpload(deps: UploadDeps, accountId: string): Promise<Up
       // The request may have landed: `pending` stays set and is settled next time.
       return { kind: "failed" };
   }
+}
+
+// An answer can arrive after the parent signed out of this account or deleted it. The
+// record is then gone, and a late answer must not bring it back.
+function keepUnlinked(deps: UploadDeps, accountId: string): UploadDeps {
+  return {
+    ...deps,
+    saveRecord(record) {
+      if (deps.loadRecord()?.accountId === accountId) deps.saveRecord(record);
+    },
+  };
 }
 
 type Settled = { kind: "settled"; record: BackupRecord };

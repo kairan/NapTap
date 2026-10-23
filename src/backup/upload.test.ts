@@ -132,6 +132,22 @@ test("a failed upload leaves the log waiting and pending set", async () => {
   assert.ok(fake.record?.uploadedHash === null);
 });
 
+test("an answer that arrives after the phone was unlinked does not bring the record back", async () => {
+  fake.put = () => {
+    fake.record = null;
+    return { kind: "ok", version: 1 };
+  };
+  await run();
+  assert.ok(fake.record === null);
+  fake.record = newRecord("acc", null);
+  fake.put = () => {
+    fake.record = null;
+    return { kind: "unauthorized" };
+  };
+  assert.deepEqual(await run(), { kind: "signed-out" });
+  assert.ok(fake.record === null);
+});
+
 test("signed out mid-upload clears pending and stops", async () => {
   fake.put = { kind: "unauthorized" };
   assert.deepEqual(await run(), { kind: "signed-out" });

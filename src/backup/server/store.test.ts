@@ -103,7 +103,7 @@ for (const [name, make] of implementations) {
       await store.putBackup(account.id, 1, "h2", "two", 2_000);
       const result = await store.putBackup(account.id, 1, "h3", "three", 3_000);
       assert.equal(result.ok, false);
-      if (!result.ok) {
+      if (!result.ok && "version" in result) {
         assert.equal(result.version, 2);
         assert.equal(result.backup?.bodyHash, "h2");
       }
@@ -146,6 +146,17 @@ for (const [name, make] of implementations) {
       assert.equal((await store.getBackup(other.id))?.body, "two");
       const again = await store.accountForEmail("a@b.co");
       assert.notEqual(again.id, account.id);
+    });
+
+    test("an upload that was in flight when the account was deleted stores nothing", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.deleteAccount(account.id);
+      assert.deepEqual(await store.putBackup(account.id, 0, "h", "{}", 1_000), {
+        ok: false,
+        noAccount: true,
+      });
+      assert.ok((await store.getBackup(account.id)) === null);
     });
   });
 }

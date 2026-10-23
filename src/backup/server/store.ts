@@ -12,7 +12,9 @@ export type Backup = {
 
 export type PutResult =
   | { ok: true; version: number }
-  | { ok: false; version: number; backup: Backup | null };
+  | { ok: false; version: number; backup: Backup | null }
+  // The account was deleted while the upload was in flight: nothing is stored.
+  | { ok: false; noAccount: true };
 
 // Everything the server remembers. Tokens and sessions are stored as hashes only.
 // A real database vendor (ADR 0001, open questions) implements this same interface.
@@ -164,6 +166,7 @@ export function createStore(
     getBackup: (accountId) => run((data) => data.backups[accountId] ?? null),
     putBackup: (accountId, baseVersion, hash, body, now) =>
       run((data): PutResult => {
+        if (!data.accounts[accountId]) return { ok: false, noAccount: true };
         const current = data.backups[accountId] ?? null;
         if (current && current.bodyHash === hash) return { ok: true, version: current.version };
         const currentVersion = current?.version ?? 0;

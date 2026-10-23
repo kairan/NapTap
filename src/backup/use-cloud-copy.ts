@@ -249,7 +249,8 @@ export function useCloudCopy(): CloudCopy {
 
   const deleteAccount = useCallback(async () => {
     setDeleteFailed(false);
-    const result = await deleteAccountAction();
+    // A rejection (offline, a server error, a stale action id) fails the same way.
+    const result = await deleteAccountAction().catch(() => ({ ok: false }));
     if (!result.ok) {
       setDeleteFailed(true);
       return;

@@ -90,7 +90,9 @@ export async function putBackupRequest(request: Request): Promise<Response> {
     snapshotJson(snapshotOf(state)),
     Date.now(),
   );
-  return result.ok ? json({ version: result.version }) : conflict(result.version, result.backup);
+  if (result.ok) return json({ version: result.version });
+  if ("noAccount" in result) return json({}, 401);
+  return conflict(result.version, result.backup);
 }
 
 /** GET /api/backup: the current snapshot, or 404 when the account has none yet. */
