@@ -3,7 +3,7 @@
 import { cloudBackupEnabled } from "./flag.ts";
 import { getStore } from "./server/index.ts";
 import { consoleMailer } from "./server/mailer.ts";
-import { endSession, publicOrigin } from "./server/session.ts";
+import { currentAccount, endSession, publicOrigin } from "./server/session.ts";
 import {
   LINK_REQUEST_WINDOW_MS,
   LOGIN_TOKEN_TTL_MS,
@@ -39,4 +39,19 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
 export async function signOutAction(): Promise<void> {
   if (!cloudBackupEnabled()) return;
   await endSession();
+}
+
+// A Server Action is a public endpoint: it checks the session itself. The account and its
+// cloud copy go; the log on the phone stays (ADR 0001, section 7).
+export async function deleteAccountAction(): Promise<{ ok: boolean }> {
+  if (!cloudBackupEnabled()) return { ok: false };
+  const account = await currentAccount();
+  // No session means there is no account here to delete (already deleted elsewhere, or the
+  // session ran out): the same end state, so the phone just refreshes.
+  if (!account) return { ok: true };
+  await getStore().deleteAccount(account.id);
+  // The account and its sessions are gone; failing to clear the cookie must not look like
+  // a failed delete.
+  await endSession().catch(() => undefined);
+  return { ok: true };
 }

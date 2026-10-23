@@ -12,7 +12,9 @@ export type Backup = {
 
 export type PutResult =
   | { ok: true; version: number }
-  | { ok: false; version: number; backup: Backup | null };
+  | { ok: false; version: number; backup: Backup | null }
+  // The account was deleted while the upload was in flight: nothing is stored.
+  | { ok: false; noAccount: true };
 
 // Everything the server remembers. Tokens and sessions are stored as hashes only.
 // A real database vendor (ADR 0001, open questions) implements this same interface.
@@ -127,6 +129,9 @@ export function createStore(
       }),
     claimLinkRequest: (email, now, windowMs) =>
       run((data) => {
+        for (const [address, at] of Object.entries(data.linkRequests)) {
+          if (now - at >= windowMs) delete data.linkRequests[address];
+        }
         const last = data.linkRequests[email];
         if (last !== undefined && now - last < windowMs) return false;
         data.linkRequests[email] = now;
@@ -164,6 +169,7 @@ export function createStore(
     getBackup: (accountId) => run((data) => data.backups[accountId] ?? null),
     putBackup: (accountId, baseVersion, hash, body, now) =>
       run((data): PutResult => {
+        if (!data.accounts[accountId]) return { ok: false, noAccount: true };
         const current = data.backups[accountId] ?? null;
         if (current && current.bodyHash === hash) return { ok: true, version: current.version };
         const currentVersion = current?.version ?? 0;
@@ -181,10 +187,10 @@ export function createStore(
       }),
     deleteAccount: (accountId) =>
       run((data) => {
-        const email = data.accounts[accountId]?.email;
         delete data.accounts[accountId];
         delete data.backups[accountId];
-        if (email !== undefined) delete data.linkRequests[email];
+        // The sign-in cooldown for the address stays until it runs out, so deleting and
+        // signing in again cannot be used to get around it.
         for (const table of [data.tokens, data.sessions]) {
           for (const [key, value] of Object.entries(table)) {
             if (value.accountId === accountId) delete table[key];

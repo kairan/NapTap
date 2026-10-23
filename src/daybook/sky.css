@@ -3094,6 +3094,17 @@
   overflow-wrap: anywhere;
 }
 
+/* Named with its element: .sky button { font: inherit } would beat a bare class. */
+.sky button.sky-cloud-delete {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  font-size: var(--sky-fs-meta);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.85;
+}
+
 .sky-cloud-account .sky-btn {
   flex-shrink: 0;
   padding: 0 16px;

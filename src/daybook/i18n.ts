@@ -92,6 +92,9 @@ export type MessageKey =
   | "cloud.keepPhoneConfirm"
   | "cloud.restoreConfirm"
   | "cloud.restoreFailed"
+  | "cloud.deleteAccount"
+  | "cloud.deleteConfirm"
+  | "cloud.deleteFailed"
   | "sky.theme.dawn"
   | "sky.theme.day"
   | "sky.theme.dusk"
@@ -298,6 +301,9 @@ const PT: Record<MessageKey, string> = {
   "cloud.keepPhoneConfirm": "A cópia na nuvem vai ser substituída pelo diário deste telemóvel. Continuar?",
   "cloud.restoreConfirm": "O diário deste telemóvel vai ser substituído pela cópia. Continuar?",
   "cloud.restoreFailed": "Não foi possível. Nada mudou.",
+  "cloud.deleteAccount": "Apagar a conta",
+  "cloud.deleteConfirm": "Isto apaga a conta e a cópia na nuvem. O diário deste telemóvel fica. Continuar?",
+  "cloud.deleteFailed": "Não foi possível apagar a conta. Tente outra vez.",
   "sky.theme.dawn": "Amanhecer",
   "sky.theme.day": "Pleno dia",
   "sky.theme.dusk": "Entardecer",
@@ -504,6 +510,9 @@ const EN: Record<MessageKey, string> = {
   "cloud.keepPhoneConfirm": "The cloud copy will be replaced by this phone's log. Continue?",
   "cloud.restoreConfirm": "This phone's log will be replaced by the copy. Continue?",
   "cloud.restoreFailed": "That didn't work. Nothing changed.",
+  "cloud.deleteAccount": "Delete account",
+  "cloud.deleteConfirm": "This deletes the account and the cloud copy. The log on this phone stays. Continue?",
+  "cloud.deleteFailed": "Couldn't delete the account. Try again.",
   "sky.theme.dawn": "Dawn",
   "sky.theme.day": "Daytime",
   "sky.theme.dusk": "Dusk",

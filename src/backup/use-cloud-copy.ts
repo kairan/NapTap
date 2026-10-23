@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDaybook } from "../daybook/store.tsx";
+import { deleteAccountAction } from "./actions.ts";
 import { backupApi, fetchSession, type Session } from "./client.ts";
 import { cloudBackupEnabled } from "./flag.ts";
 import { clearLog, newRecord, phoneHasLog, planLink, type LinkPlan } from "./link.ts";
 import {
+  BACKUP_KEY,
   backupRecordSnapshot,
   clearBackupRecord,
   loadBackupRecord,
@@ -43,6 +45,8 @@ export type CloudCopy = {
   restoreFailed: boolean;
   /** A restore or a keep is in progress; the choice buttons are off until it ends. */
   working: boolean;
+  /** Deleting the account did not work; the account and the cloud copy are still there. */
+  deleteFailed: boolean;
   /** What the cloud copy holds, on the offer and choice screens. */
   server: SnapshotSummary | null;
   /** What this phone holds, on the choice screen. */
@@ -57,6 +61,8 @@ export type CloudCopy = {
   restore(): Promise<void>;
   /** Replace the cloud copy with this phone's log (already confirmed). */
   keepPhone(): Promise<void>;
+  /** Delete the account and the cloud copy (already confirmed). The log on the phone stays. */
+  deleteAccount(): Promise<void>;
 };
 
 // One upload at a time across the tabs of this phone. A tab that finds the lock busy waits
@@ -81,6 +87,7 @@ export function useCloudCopy(): CloudCopy {
   const [restoreFailed, setRestoreFailed] = useState(false);
   const [working, setWorking] = useState(false);
   const workingRef = useRef(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const signedIn = session !== "loading" && session !== "unreachable" && session.signedIn;
   const accountId = signedIn ? session.accountId : null;
 
@@ -241,6 +248,34 @@ export function useCloudCopy(): CloudCopy {
     [accountId, exclusive],
   );
 
+  // Through `exclusive`, so it cannot run while a restore or keep is writing the record.
+  const deleteAccount = useCallback(
+    () =>
+      exclusive(async () => {
+        setDeleteFailed(false);
+        // A rejection (offline, a server error, a stale action id) fails the same way.
+        const result = await deleteAccountAction().catch(() => ({ ok: false }));
+        if (!result.ok) {
+          setDeleteFailed(true);
+          return;
+        }
+        clearBackupRecord();
+        setPlan(null);
+        refresh();
+      }),
+    [exclusive, refresh],
+  );
+
+  // Another tab of this phone deleted the account or unlinked the phone: look again at who
+  // is signed in, or this tab would wait for an answer that never comes.
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key === BACKUP_KEY && event.newValue === null) refresh();
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [refresh]);
+
   let phase: CloudPhase;
   if (!enabled) phase = "off";
   else if (session === "loading") phase = "loading";
@@ -261,6 +296,7 @@ export function useCloudCopy(): CloudCopy {
     failed,
     restoreFailed,
     working,
+    deleteFailed,
     server: plan?.kind === "choose" || plan?.kind === "offer-restore" ? plan.server : null,
     phone: summarizeSnapshot(snapshotOf(store)),
     refresh,
@@ -268,5 +304,6 @@ export function useCloudCopy(): CloudCopy {
     startEmpty,
     restore,
     keepPhone,
+    deleteAccount,
   };
 }
