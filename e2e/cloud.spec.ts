@@ -95,3 +95,35 @@ test("both phones have a log: the parent chooses, and keeping this phone replace
   await expect(cloud).toContainText("Copiado às");
   await second.context.close();
 });
+
+test("a restore offered to an empty phone becomes a choice once the parent logs something", async ({
+  browser,
+}) => {
+  const email = `tia-${Date.now()}@example.com`;
+
+  const first = await freshPhone(browser);
+  await signIn(first.page, email);
+  await first.page.getByText("Hoje", { exact: true }).click();
+  await first.page.getByRole("button", { name: "Fralda", exact: true }).click();
+  await first.page.getByRole("button", { name: "Molhada", exact: true }).click();
+  await first.page.getByText("Conta", { exact: true }).click();
+  await first.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(first.page.getByTestId("sky-cloud")).toContainText("Copiado às");
+  const session = await first.context.cookies();
+  await first.context.close();
+
+  const second = await freshPhone(browser);
+  await second.context.addCookies(session);
+  await second.page.goto("/sky");
+  await second.page.getByText("Conta", { exact: true }).click();
+  const cloud = second.page.getByTestId("sky-cloud");
+  await expect(cloud).toContainText("Restaurar neste telemóvel?");
+
+  await second.page.getByText("Hoje", { exact: true }).click();
+  await second.page.getByRole("button", { name: "Fralda", exact: true }).click();
+  await second.page.getByRole("button", { name: "Suja", exact: true }).click();
+  await second.page.getByText("Conta", { exact: true }).click();
+  await expect(cloud).toContainText("diários diferentes");
+  await expect(cloud.getByRole("button", { name: "Restaurar a cópia" })).toBeVisible();
+  await second.context.close();
+});

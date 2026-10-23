@@ -40,6 +40,15 @@ test("signs in, both have data and no shared version: the parent chooses", () =>
   assert.deepEqual(planLink(other, server), { kind: "choose", server: server.summary });
 });
 
+test("a phone whose only data is an event type is not empty: it asks and it chooses", () => {
+  const typesOnly: DaybookState = {
+    ...emptyState(),
+    eventTypes: [{ id: "t1", name: "Banho", icon: "bath", timed: false }],
+  };
+  assert.deepEqual(planLink(typesOnly, { kind: "none" }), { kind: "ask-copy" });
+  assert.deepEqual(planLink(typesOnly, server), { kind: "choose", server: server.summary });
+});
+
 test("signs in, the backup is already this phone's log: link without asking", () => {
   assert.deepEqual(planLink(withLog, server), { kind: "link-same", version: 3 });
 });

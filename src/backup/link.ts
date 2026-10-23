@@ -5,6 +5,11 @@ import type { BackupRecord } from "./record.ts";
 import { hashState, type SnapshotSummary } from "./snapshot.ts";
 import type { GetResult } from "./upload.ts";
 
+/** The phone has something a restore would replace: a baby, entries or event types. */
+export function phoneHasLog(state: DaybookState): boolean {
+  return daybookHasUserData(state) || state.eventTypes.length > 0;
+}
+
 export type LinkPlan =
   // The server has no backup and the phone has no log: link now.
   | { kind: "link-empty" }
@@ -22,10 +27,10 @@ export type LinkPlan =
 export function planLink(state: DaybookState, server: GetResult): LinkPlan | null {
   if (server.kind === "failed" || server.kind === "unauthorized") return null;
   if (server.kind === "none") {
-    return daybookHasUserData(state) ? { kind: "ask-copy" } : { kind: "link-empty" };
+    return phoneHasLog(state) ? { kind: "ask-copy" } : { kind: "link-empty" };
   }
   if (server.hash === hashState(state)) return { kind: "link-same", version: server.version };
-  if (!daybookHasUserData(state)) return { kind: "offer-restore", server: server.summary };
+  if (!phoneHasLog(state)) return { kind: "offer-restore", server: server.summary };
   return { kind: "choose", server: server.summary };
 }
 

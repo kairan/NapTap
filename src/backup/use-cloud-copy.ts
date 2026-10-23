@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useDaybook } from "../daybook/store.tsx";
 import { backupApi, fetchSession, type Session } from "./client.ts";
 import { cloudBackupEnabled } from "./flag.ts";
-import { clearLog, newRecord, planLink, type LinkPlan } from "./link.ts";
+import { clearLog, newRecord, phoneHasLog, planLink, type LinkPlan } from "./link.ts";
 import {
   backupRecordSnapshot,
   clearBackupRecord,
@@ -41,6 +41,8 @@ export type CloudCopy = {
   failed: boolean;
   /** Restoring did not work; nothing on the phone changed. */
   restoreFailed: boolean;
+  /** A restore or a keep is in progress; the choice buttons are off until it ends. */
+  working: boolean;
   /** What the cloud copy holds, on the offer and choice screens. */
   server: SnapshotSummary | null;
   /** What this phone holds, on the choice screen. */
@@ -77,6 +79,8 @@ export function useCloudCopy(): CloudCopy {
   const [plan, setPlan] = useState<LinkPlan | null>(null);
   const [failed, setFailed] = useState(false);
   const [restoreFailed, setRestoreFailed] = useState(false);
+  const [working, setWorking] = useState(false);
+  const workingRef = useRef(false);
   const signedIn = session !== "loading" && session !== "unreachable" && session.signedIn;
   const accountId = signedIn ? session.accountId : null;
 
@@ -178,33 +182,64 @@ export function useCloudCopy(): CloudCopy {
     setPlan(null);
   }, [accountId, commit]);
 
-  const restore = useCallback(async () => {
-    if (!accountId) return;
+  // Restore and keep each read the backup, then write; two at once would stamp a
+  // snapshot the other one has already replaced. One at a time.
+  const exclusive = useCallback(async (action: () => Promise<void>) => {
+    if (workingRef.current) return;
+    workingRef.current = true;
+    setWorking(true);
     setRestoreFailed(false);
-    const server = await backupApi.get();
-    const restored = server.kind === "ok" ? restoreInto(loadSavedState(), server.body) : null;
-    if (server.kind !== "ok" || !restored || !commit(() => restored)) {
-      setRestoreFailed(true);
-      return;
+    try {
+      await action();
+    } finally {
+      workingRef.current = false;
+      setWorking(false);
     }
-    saveBackupRecord(
-      newRecord(accountId, restored, server.version, new Date().toISOString()),
-    );
-    setPlan(null);
-  }, [accountId, commit]);
+  }, []);
 
-  const keepPhone = useCallback(async () => {
-    if (!accountId) return;
-    setRestoreFailed(false);
-    const server = await backupApi.get();
-    if (server.kind !== "ok" && server.kind !== "none") {
-      setRestoreFailed(true);
-      return;
-    }
-    // The next upload starts from the backup's current version, so it replaces it.
-    saveBackupRecord(newRecord(accountId, null, server.kind === "ok" ? server.version : 0));
-    setPlan(null);
-  }, [accountId]);
+  const restore = useCallback(
+    () =>
+      exclusive(async () => {
+        if (!accountId) return;
+        const server = await backupApi.get();
+        if (server.kind !== "ok") {
+          setRestoreFailed(true);
+          return;
+        }
+        // The offer was made to an empty phone. If the parent logged something since,
+        // restoring would throw it away unasked: it becomes the choice screen.
+        if (plan?.kind === "offer-restore" && phoneHasLog(loadSavedState())) {
+          setPlan({ kind: "choose", server: server.summary });
+          return;
+        }
+        const restored = restoreInto(loadSavedState(), server.body);
+        if (!restored || !commit(() => restored)) {
+          setRestoreFailed(true);
+          return;
+        }
+        saveBackupRecord(
+          newRecord(accountId, restored, server.version, new Date().toISOString()),
+        );
+        setPlan(null);
+      }),
+    [accountId, commit, exclusive, plan],
+  );
+
+  const keepPhone = useCallback(
+    () =>
+      exclusive(async () => {
+        if (!accountId) return;
+        const server = await backupApi.get();
+        if (server.kind !== "ok" && server.kind !== "none") {
+          setRestoreFailed(true);
+          return;
+        }
+        // The next upload starts from the backup's current version, so it replaces it.
+        saveBackupRecord(newRecord(accountId, null, server.kind === "ok" ? server.version : 0));
+        setPlan(null);
+      }),
+    [accountId, exclusive],
+  );
 
   let phase: CloudPhase;
   if (!enabled) phase = "off";
@@ -212,7 +247,8 @@ export function useCloudCopy(): CloudCopy {
   else if (session === "unreachable") phase = "unreachable";
   else if (!session.signedIn) phase = "signed-out";
   else if (plan?.kind === "choose") phase = "choose";
-  else if (plan?.kind === "offer-restore") phase = "offer-restore";
+  // The offer is for an empty phone: once the parent logs something, it is a choice.
+  else if (plan?.kind === "offer-restore") phase = phoneHasLog(store) ? "choose" : "offer-restore";
   else if (linked) phase = "linked";
   else if (plan?.kind === "ask-copy") phase = "ask-copy";
   else phase = "loading";
@@ -224,6 +260,7 @@ export function useCloudCopy(): CloudCopy {
     uploadedAt: record?.uploadedAt ?? null,
     failed,
     restoreFailed,
+    working,
     server: plan?.kind === "choose" || plan?.kind === "offer-restore" ? plan.server : null,
     phone: summarizeSnapshot(snapshotOf(store)),
     refresh,

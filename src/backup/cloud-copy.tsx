@@ -191,7 +191,12 @@ function OfferRestore({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
       <p>
         {t(locale, "cloud.offerRestore").replace("{summary}", describeSide(cloud.server, locale))}
       </p>
-      <button type="button" className="sky-btn sky-btn-pri" onClick={() => void cloud.restore()}>
+      <button
+        type="button"
+        className="sky-btn sky-btn-pri"
+        disabled={cloud.working}
+        onClick={() => void cloud.restore()}
+      >
         {t(locale, "cloud.restore")}
       </button>
       {cloud.restoreFailed ? <Failure locale={locale} /> : null}
@@ -219,10 +224,10 @@ function Choose({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
           <dd>{describeSide(cloud.server, locale)}</dd>
         </div>
       </dl>
-      <button type="button" className="sky-btn sky-btn-pri" onClick={keepPhone}>
+      <button type="button" className="sky-btn sky-btn-pri" disabled={cloud.working} onClick={keepPhone}>
         {t(locale, "cloud.keepPhone")}
       </button>
-      <button type="button" className="sky-btn" onClick={restore}>
+      <button type="button" className="sky-btn" disabled={cloud.working} onClick={restore}>
         {t(locale, "cloud.restoreCopy")}
       </button>
       {cloud.restoreFailed ? <Failure locale={locale} /> : null}
