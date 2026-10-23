@@ -98,7 +98,7 @@ function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
     const result = await requestSignInLink(email.trim())
       .catch(() => null)
       .finally(() => setBusy(false));
-    setSendFailed(result === null || (!result.ok && result.error === "disabled"));
+    setSendFailed(result === null || (!result.ok && result.error !== "invalid-email"));
     setInvalid(result !== null && !result.ok && result.error === "invalid-email");
     if (result?.ok) {
       setSent(email.trim());
