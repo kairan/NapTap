@@ -2,22 +2,36 @@ import { daybookHasUserData } from "../daybook/dev-sample.ts";
 import { emptyState } from "../daybook/storage.ts";
 import type { DaybookState } from "../daybook/types.ts";
 import type { BackupRecord } from "./record.ts";
-import { hashState } from "./snapshot.ts";
+import { hashState, type SnapshotSummary } from "./snapshot.ts";
 import type { GetResult } from "./upload.ts";
+
+/** The phone has something a restore would replace: a baby, entries or event types. */
+export function phoneHasLog(state: DaybookState): boolean {
+  return daybookHasUserData(state) || state.eventTypes.length > 0;
+}
 
 export type LinkPlan =
   // The server has no backup and the phone has no log: link now.
   | { kind: "link-empty" }
+  // The server's backup is the phone's log already: link to its version.
+  | { kind: "link-same"; version: number }
   // The server has no backup and the phone has a log: ask Copy or Start empty.
   | { kind: "ask-copy" }
-  // The server has a backup: the parent restores or chooses (ADR 0001, section 6).
-  | { kind: "server-has-backup" };
+  // The phone is empty and the server has a backup: offer Restore (a new phone).
+  | { kind: "offer-restore"; server: SnapshotSummary }
+  // Both have a log and they do not share a lineage: the parent chooses. Also the
+  // answer to a 409 or an unsettled upload, where `server` may be unknown.
+  | { kind: "choose"; server: SnapshotSummary | null };
 
-/** What to do right after signing in, from what the server holds. */
+/** What to do right after signing in, from what the server holds (ADR 0001, section 6). */
 export function planLink(state: DaybookState, server: GetResult): LinkPlan | null {
   if (server.kind === "failed" || server.kind === "unauthorized") return null;
-  if (server.kind === "ok") return { kind: "server-has-backup" };
-  return daybookHasUserData(state) ? { kind: "ask-copy" } : { kind: "link-empty" };
+  if (server.kind === "none") {
+    return phoneHasLog(state) ? { kind: "ask-copy" } : { kind: "link-empty" };
+  }
+  if (server.hash === hashState(state)) return { kind: "link-same", version: server.version };
+  if (!phoneHasLog(state)) return { kind: "offer-restore", server: server.summary };
+  return { kind: "choose", server: server.summary };
 }
 
 /** A phone is linked to an account the moment it holds a record for it. */

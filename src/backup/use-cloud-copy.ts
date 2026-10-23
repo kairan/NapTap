@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { clearLog, newRecord, planLink, type LinkPlan } from "./link.ts";
 import { useDaybook } from "../daybook/store.tsx";
 import { backupApi, fetchSession, type Session } from "./client.ts";
 import { cloudBackupEnabled } from "./flag.ts";
+import { clearLog, newRecord, phoneHasLog, planLink, type LinkPlan } from "./link.ts";
 import {
   backupRecordSnapshot,
   clearBackupRecord,
@@ -13,8 +13,9 @@ import {
   saveBackupRecord,
   subscribeBackupRecord,
 } from "./record.ts";
+import { restoreInto } from "./restore.ts";
 import { createUploadScheduler } from "./scheduler.ts";
-import { hashState } from "./snapshot.ts";
+import { hashState, snapshotOf, summarizeSnapshot, type SnapshotSummary } from "./snapshot.ts";
 import { loadSavedState, runUpload } from "./upload.ts";
 
 const LOCK_NAME = "naptap.daybook.backup";
@@ -25,8 +26,8 @@ export type CloudPhase =
   | "unreachable"
   | "signed-out"
   | "ask-copy"
-  // The server already has a backup. Restoring or choosing comes in a later step.
-  | "needs-choice"
+  | "offer-restore"
+  | "choose"
   | "linked";
 
 export type CloudCopy = {
@@ -38,12 +39,24 @@ export type CloudCopy = {
   uploadedAt: string | null;
   /** The last upload did not go through; the next trigger tries again. */
   failed: boolean;
+  /** Restoring did not work; nothing on the phone changed. */
+  restoreFailed: boolean;
+  /** A restore or a keep is in progress; the choice buttons are off until it ends. */
+  working: boolean;
+  /** What the cloud copy holds, on the offer and choice screens. */
+  server: SnapshotSummary | null;
+  /** What this phone holds, on the choice screen. */
+  phone: SnapshotSummary;
   /** Re-reads who is signed in, after a sign-in or sign-out. */
   refresh(): void;
   /** Link this phone and copy its log (the answer "Copy"). */
   copy(): void;
   /** Link this phone with an empty log (the answer "Start empty", already confirmed). */
   startEmpty(): void;
+  /** Replace this phone's log with the cloud copy (confirmed when the phone has a log). */
+  restore(): Promise<void>;
+  /** Replace the cloud copy with this phone's log (already confirmed). */
+  keepPhone(): Promise<void>;
 };
 
 // One upload at a time across the tabs of this phone. A tab that finds the lock busy waits
@@ -65,9 +78,11 @@ export function useCloudCopy(): CloudCopy {
   const record = useMemo(() => recordFromSnapshot(recordText), [recordText]);
   const [plan, setPlan] = useState<LinkPlan | null>(null);
   const [failed, setFailed] = useState(false);
-  const accountId = session !== "loading" && session !== "unreachable" && session.signedIn
-    ? session.accountId
-    : null;
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const [working, setWorking] = useState(false);
+  const workingRef = useRef(false);
+  const signedIn = session !== "loading" && session !== "unreachable" && session.signedIn;
+  const accountId = signedIn ? session.accountId : null;
 
   const refresh = useCallback(() => {
     if (!enabled) return;
@@ -78,7 +93,8 @@ export function useCloudCopy(): CloudCopy {
     refresh();
   }, [refresh]);
 
-  // Signing in to another account unlinks the phone; so does a first sign-in.
+  // Signing in links the phone only after the parent's answer, except where nothing is at
+  // stake. Another account's record is discarded, never reused.
   useEffect(() => {
     if (!accountId) return;
     const saved = loadBackupRecord();
@@ -89,6 +105,9 @@ export function useCloudCopy(): CloudCopy {
       if (cancelled) return;
       const next = planLink(loadSavedState(), server);
       if (next?.kind === "link-empty") saveBackupRecord(newRecord(accountId, loadSavedState()));
+      if (next?.kind === "link-same") {
+        saveBackupRecord(newRecord(accountId, loadSavedState(), next.version, new Date().toISOString()));
+      }
       setPlan(next);
     });
     return () => {
@@ -97,10 +116,12 @@ export function useCloudCopy(): CloudCopy {
   }, [accountId]);
 
   const linked = accountId !== null && record !== null && record.accountId === accountId;
+  const choosing = plan?.kind === "choose" || plan?.kind === "offer-restore";
   const scheduler = useRef<ReturnType<typeof createUploadScheduler> | null>(null);
 
+  // While the parent has a choice to make, nothing is uploaded.
   useEffect(() => {
-    if (!linked || !accountId) return;
+    if (!linked || !accountId || choosing) return;
     const upload = createUploadScheduler(() =>
       withLock(async () => {
         const outcome = await runUpload(
@@ -108,14 +129,14 @@ export function useCloudCopy(): CloudCopy {
             api: backupApi,
             loadState: loadSavedState,
             loadRecord: () => loadBackupRecord(),
-            saveRecord: (next) => saveBackupRecord(next),
+            saveRecord: (next) => void saveBackupRecord(next),
             now: () => new Date(),
           },
           accountId,
         );
         setFailed(outcome.kind === "failed");
         if (outcome.kind === "signed-out") refresh();
-        if (outcome.kind === "choice") setPlan({ kind: "server-has-backup" });
+        if (outcome.kind === "choice") setPlan({ kind: "choose", server: outcome.server });
       }),
     );
     scheduler.current = upload;
@@ -134,7 +155,7 @@ export function useCloudCopy(): CloudCopy {
       upload.stop();
       scheduler.current = null;
     };
-  }, [linked, accountId, refresh]);
+  }, [linked, accountId, choosing, refresh]);
 
   // The hash covers the baby, types and entries only, so a language change is not "waiting".
   const hash = useMemo(
@@ -161,24 +182,91 @@ export function useCloudCopy(): CloudCopy {
     setPlan(null);
   }, [accountId, commit]);
 
+  // Restore and keep each read the backup, then write; two at once would stamp a
+  // snapshot the other one has already replaced. One at a time.
+  const exclusive = useCallback(async (action: () => Promise<void>) => {
+    if (workingRef.current) return;
+    workingRef.current = true;
+    setWorking(true);
+    setRestoreFailed(false);
+    try {
+      await action();
+    } finally {
+      workingRef.current = false;
+      setWorking(false);
+    }
+  }, []);
+
+  const restore = useCallback(
+    () =>
+      exclusive(async () => {
+        if (!accountId) return;
+        const server = await backupApi.get();
+        if (server.kind !== "ok") {
+          setRestoreFailed(true);
+          return;
+        }
+        // The offer was made to an empty phone. If the parent logged something since,
+        // restoring would throw it away unasked: it becomes the choice screen.
+        if (plan?.kind === "offer-restore" && phoneHasLog(loadSavedState())) {
+          setPlan({ kind: "choose", server: server.summary });
+          return;
+        }
+        const restored = restoreInto(loadSavedState(), server.body);
+        if (!restored || !commit(() => restored)) {
+          setRestoreFailed(true);
+          return;
+        }
+        saveBackupRecord(
+          newRecord(accountId, restored, server.version, new Date().toISOString()),
+        );
+        setPlan(null);
+      }),
+    [accountId, commit, exclusive, plan],
+  );
+
+  const keepPhone = useCallback(
+    () =>
+      exclusive(async () => {
+        if (!accountId) return;
+        const server = await backupApi.get();
+        if (server.kind !== "ok" && server.kind !== "none") {
+          setRestoreFailed(true);
+          return;
+        }
+        // The next upload starts from the backup's current version, so it replaces it.
+        saveBackupRecord(newRecord(accountId, null, server.kind === "ok" ? server.version : 0));
+        setPlan(null);
+      }),
+    [accountId, exclusive],
+  );
+
   let phase: CloudPhase;
   if (!enabled) phase = "off";
   else if (session === "loading") phase = "loading";
   else if (session === "unreachable") phase = "unreachable";
   else if (!session.signedIn) phase = "signed-out";
-  else if (linked) phase = plan?.kind === "server-has-backup" ? "needs-choice" : "linked";
+  else if (plan?.kind === "choose") phase = "choose";
+  // The offer is for an empty phone: once the parent logs something, it is a choice.
+  else if (plan?.kind === "offer-restore") phase = phoneHasLog(store) ? "choose" : "offer-restore";
+  else if (linked) phase = "linked";
   else if (plan?.kind === "ask-copy") phase = "ask-copy";
-  else if (plan?.kind === "server-has-backup") phase = "needs-choice";
   else phase = "loading";
 
   return {
     phase,
-    email: session !== "loading" && session !== "unreachable" && session.signedIn ? session.email : null,
+    email: signedIn ? session.email : null,
     waiting,
     uploadedAt: record?.uploadedAt ?? null,
     failed,
+    restoreFailed,
+    working,
+    server: plan?.kind === "choose" || plan?.kind === "offer-restore" ? plan.server : null,
+    phone: summarizeSnapshot(snapshotOf(store)),
     refresh,
     copy,
     startEmpty,
+    restore,
+    keepPhone,
   };
 }

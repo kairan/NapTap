@@ -76,9 +76,22 @@ export type MessageKey =
   | "cloud.copy"
   | "cloud.startEmpty"
   | "cloud.startEmptyConfirm"
-  | "cloud.needsChoice"
   | "cloud.signOut"
   | "cloud.signOutWaiting"
+  | "cloud.offerRestore"
+  | "cloud.restore"
+  | "cloud.choose"
+  | "cloud.thisPhone"
+  | "cloud.theCopy"
+  | "cloud.sideSummary"
+  | "cloud.noEntries"
+  | "cloud.entries.one"
+  | "cloud.entries.other"
+  | "cloud.keepPhone"
+  | "cloud.restoreCopy"
+  | "cloud.keepPhoneConfirm"
+  | "cloud.restoreConfirm"
+  | "cloud.restoreFailed"
   | "sky.theme.dawn"
   | "sky.theme.day"
   | "sky.theme.dusk"
@@ -269,9 +282,22 @@ const PT: Record<MessageKey, string> = {
   "cloud.copy": "Copiar",
   "cloud.startEmpty": "Começar vazio",
   "cloud.startEmptyConfirm": "Isto remove o diário deste telemóvel. Continuar?",
-  "cloud.needsChoice": "Já existe uma cópia desta conta. Ainda não a pode restaurar aqui.",
   "cloud.signOut": "Sair",
   "cloud.signOutWaiting": "Há alterações que ainda não foram copiadas. Sair mesmo assim?",
+  "cloud.offerRestore": "Esta conta já tem uma cópia: {summary}. Restaurar neste telemóvel?",
+  "cloud.restore": "Restaurar",
+  "cloud.choose": "Este telemóvel e a cópia na nuvem têm diários diferentes. Qual quer manter?",
+  "cloud.thisPhone": "Neste telemóvel",
+  "cloud.theCopy": "Na cópia na nuvem",
+  "cloud.sideSummary": "{count} · o último a {when}",
+  "cloud.noEntries": "Sem registos",
+  "cloud.entries.one": "{n} registo",
+  "cloud.entries.other": "{n} registos",
+  "cloud.keepPhone": "Manter o diário deste telemóvel",
+  "cloud.restoreCopy": "Restaurar a cópia",
+  "cloud.keepPhoneConfirm": "A cópia na nuvem vai ser substituída pelo diário deste telemóvel. Continuar?",
+  "cloud.restoreConfirm": "O diário deste telemóvel vai ser substituído pela cópia. Continuar?",
+  "cloud.restoreFailed": "Não foi possível. Nada mudou.",
   "sky.theme.dawn": "Amanhecer",
   "sky.theme.day": "Pleno dia",
   "sky.theme.dusk": "Entardecer",
@@ -462,9 +488,22 @@ const EN: Record<MessageKey, string> = {
   "cloud.copy": "Copy",
   "cloud.startEmpty": "Start empty",
   "cloud.startEmptyConfirm": "This removes the log from this phone. Continue?",
-  "cloud.needsChoice": "This account already has a copy. You can't restore it here yet.",
   "cloud.signOut": "Sign out",
   "cloud.signOutWaiting": "Some changes aren't copied yet. Sign out anyway?",
+  "cloud.offerRestore": "This account already has a copy: {summary}. Restore it on this phone?",
+  "cloud.restore": "Restore",
+  "cloud.choose": "This phone and the cloud copy have different logs. Which do you want to keep?",
+  "cloud.thisPhone": "On this phone",
+  "cloud.theCopy": "In the cloud copy",
+  "cloud.sideSummary": "{count} · newest {when}",
+  "cloud.noEntries": "No entries",
+  "cloud.entries.one": "{n} entry",
+  "cloud.entries.other": "{n} entries",
+  "cloud.keepPhone": "Keep this phone's log",
+  "cloud.restoreCopy": "Restore the copy",
+  "cloud.keepPhoneConfirm": "The cloud copy will be replaced by this phone's log. Continue?",
+  "cloud.restoreConfirm": "This phone's log will be replaced by the copy. Continue?",
+  "cloud.restoreFailed": "That didn't work. Nothing changed.",
   "sky.theme.dawn": "Dawn",
   "sky.theme.day": "Daytime",
   "sky.theme.dusk": "Dusk",

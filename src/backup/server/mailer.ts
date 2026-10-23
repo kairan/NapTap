@@ -1,4 +1,5 @@
 import "server-only";
+import { appendFile } from "node:fs/promises";
 
 export interface Mailer {
   /** True when the link was sent (or printed, in development); false when nothing can send it. */
@@ -14,6 +15,9 @@ export const consoleMailer: Mailer = {
       return false;
     }
     console.log(`[naptap] sign-in link for ${email}: ${link}`);
+    // The e2e test reads the link from here, since it cannot see the server's output.
+    const outbox = process.env.NAPTAP_BACKUP_OUTBOX_FILE;
+    if (outbox) await appendFile(outbox, `${email} ${link}\n`);
     return true;
   },
 };
