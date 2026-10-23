@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "vitest";
 import { emptyState } from "../daybook/storage.ts";
 import type { DaybookState } from "../daybook/types.ts";
-import { newRecord } from "./link.ts";
+import { clearLog, newRecord } from "./link.ts";
 import type { BackupRecord } from "./record.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "./snapshot.ts";
 import { runUpload, type BackupApi, type GetResult, type PutResult } from "./upload.ts";
@@ -187,4 +187,16 @@ test("a network failure while settling stops without sending", async () => {
   fake.get = { kind: "failed" };
   assert.deepEqual(await run(), { kind: "failed" });
   assert.equal(fake.puts.length, 0);
+});
+
+test("after Start empty only the new log is uploaded, never the old one", async () => {
+  const cleared = clearLog(logOf("old"));
+  fake.state = cleared;
+  fake.record = newRecord("acc", cleared);
+  assert.deepEqual(await run(), { kind: "nothing-waiting" });
+  assert.equal(fake.puts.length, 0);
+  fake.state = { ...cleared, entries: [dose("new")] };
+  assert.deepEqual(await run(), { kind: "uploaded", version: 1 });
+  assert.equal(fake.puts[0].body.includes("old"), false);
+  assert.equal(fake.puts[0].body.includes("new"), true);
 });

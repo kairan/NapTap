@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Not 43123: that is the dev server's port and may already be in use.
 const PORT = 43124;
+// The cloud copy is off in that build, so it has its own server with the flag on.
+const CLOUD_PORT = 43125;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -21,14 +23,37 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: "**/cloud.spec.ts",
       // The app is phone-first: test at a phone's size.
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } },
     },
+    {
+      name: "cloud",
+      testMatch: "**/cloud.spec.ts",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 390, height: 844 },
+        baseURL: `http://localhost:${CLOUD_PORT}`,
+      },
+    },
   ],
-  webServer: {
-    command: `npm run build && npx next start --port ${PORT}`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npx next start --port ${PORT}`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    {
+      command: `mkdir -p .data && rm -f .data/e2e-* && npx next dev --port ${CLOUD_PORT}`,
+      url: `http://localhost:${CLOUD_PORT}`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: {
+        NEXT_PUBLIC_CLOUD_BACKUP: "1",
+        NAPTAP_BACKUP_DEV_FILE: ".data/e2e-backup.json",
+        NAPTAP_BACKUP_OUTBOX_FILE: ".data/e2e-outbox.txt",
+      },
+    },
+  ],
 });

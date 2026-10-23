@@ -28,9 +28,20 @@ test("signs in, both are empty: link without asking", () => {
   assert.deepEqual(planLink(emptyState(), { kind: "none" }), { kind: "link-empty" });
 });
 
-test("signs in, the server has a backup: restore or choose, never link silently", () => {
-  assert.deepEqual(planLink(emptyState(), server), { kind: "server-has-backup" });
-  assert.deepEqual(planLink(withLog, server), { kind: "server-has-backup" });
+test("signs in, the phone is empty, the server has a backup: offer Restore (a new phone)", () => {
+  assert.deepEqual(planLink(emptyState(), server), {
+    kind: "offer-restore",
+    server: server.summary,
+  });
+});
+
+test("signs in, both have data and no shared version: the parent chooses", () => {
+  const other: DaybookState = { ...withLog, entries: [] , baby: { name: "Outra", birthDate: null } };
+  assert.deepEqual(planLink(other, server), { kind: "choose", server: server.summary });
+});
+
+test("signs in, the backup is already this phone's log: link without asking", () => {
+  assert.deepEqual(planLink(withLog, server), { kind: "link-same", version: 3 });
 });
 
 test("no plan while the server cannot be reached", () => {

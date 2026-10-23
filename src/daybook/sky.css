@@ -3061,6 +3061,26 @@
   gap: 10px;
 }
 
+.sky-cloud-sides {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.sky-cloud-sides dt {
+  font-size: var(--sky-fs-meta);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.sky-cloud-sides dd {
+  margin: 0;
+  font-size: 14px;
+}
+
 .sky-cloud-input {
   text-align: left;
 }

@@ -3,10 +3,11 @@
 import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react";
 import { t } from "../daybook/i18n.ts";
 import { useDaybook } from "../daybook/store.tsx";
-import { formatClock } from "../daybook/time.ts";
+import { formatClock, formatDayStamp } from "../daybook/time.ts";
 import type { Locale } from "../daybook/types.ts";
 import { requestSignInLink, signOutAction } from "./actions.ts";
 import { cloudBackupEnabled } from "./flag.ts";
+import type { SnapshotSummary } from "./snapshot.ts";
 import { useCloudCopy, type CloudCopy } from "./use-cloud-copy.ts";
 
 const CloudCopyContext = createContext<CloudCopy | null>(null);
@@ -56,13 +57,10 @@ function CloudBody({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
       return <SignInForm cloud={cloud} locale={locale} />;
     case "ask-copy":
       return <AskCopy cloud={cloud} locale={locale} />;
-    case "needs-choice":
-      return (
-        <>
-          <Account cloud={cloud} locale={locale} />
-          <p className="sky-muted">{t(locale, "cloud.needsChoice")}</p>
-        </>
-      );
+    case "offer-restore":
+      return <OfferRestore cloud={cloud} locale={locale} />;
+    case "choose":
+      return <Choose cloud={cloud} locale={locale} />;
     case "linked":
       return (
         <>
@@ -173,5 +171,69 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
         {t(locale, "cloud.signOut")}
       </button>
     </div>
+  );
+}
+
+function describeSide(summary: SnapshotSummary | null, locale: Locale): string {
+  if (!summary || summary.entryCount === 0) return t(locale, "cloud.noEntries");
+  const count = t(locale, summary.entryCount === 1 ? "cloud.entries.one" : "cloud.entries.other")
+    .replace("{n}", String(summary.entryCount));
+  if (!summary.latestEntryAt) return count;
+  const at = new Date(summary.latestEntryAt);
+  return t(locale, "cloud.sideSummary")
+    .replace("{count}", count)
+    .replace("{when}", `${formatDayStamp(at, locale)} ${formatClock(at)}`);
+}
+
+function OfferRestore({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
+  return (
+    <div className="sky-cloud-form">
+      <p>
+        {t(locale, "cloud.offerRestore").replace("{summary}", describeSide(cloud.server, locale))}
+      </p>
+      <button type="button" className="sky-btn sky-btn-pri" onClick={() => void cloud.restore()}>
+        {t(locale, "cloud.restore")}
+      </button>
+      {cloud.restoreFailed ? <Failure locale={locale} /> : null}
+    </div>
+  );
+}
+
+function Choose({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
+  function keepPhone() {
+    if (window.confirm(t(locale, "cloud.keepPhoneConfirm"))) void cloud.keepPhone();
+  }
+  function restore() {
+    if (window.confirm(t(locale, "cloud.restoreConfirm"))) void cloud.restore();
+  }
+  return (
+    <div className="sky-cloud-form">
+      <p>{t(locale, "cloud.choose")}</p>
+      <dl className="sky-cloud-sides">
+        <div>
+          <dt>{t(locale, "cloud.thisPhone")}</dt>
+          <dd>{describeSide(cloud.phone, locale)}</dd>
+        </div>
+        <div>
+          <dt>{t(locale, "cloud.theCopy")}</dt>
+          <dd>{describeSide(cloud.server, locale)}</dd>
+        </div>
+      </dl>
+      <button type="button" className="sky-btn sky-btn-pri" onClick={keepPhone}>
+        {t(locale, "cloud.keepPhone")}
+      </button>
+      <button type="button" className="sky-btn" onClick={restore}>
+        {t(locale, "cloud.restoreCopy")}
+      </button>
+      {cloud.restoreFailed ? <Failure locale={locale} /> : null}
+    </div>
+  );
+}
+
+function Failure({ locale }: { locale: Locale }) {
+  return (
+    <p className="sky-muted" role="alert">
+      {t(locale, "cloud.restoreFailed")}
+    </p>
   );
 }
