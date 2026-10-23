@@ -46,13 +46,13 @@ export type CloudCopy = {
   startEmpty(): void;
 };
 
-// One upload at a time across the tabs of this phone.
+// One upload at a time across the tabs of this phone. A tab that finds the lock busy waits
+// for its turn instead of skipping: the upload reads the saved log when it runs, so the
+// newest change is never left behind because the other tab closed first.
 async function withLock(run: () => Promise<void>): Promise<void> {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
   if (!locks) return run();
-  await locks.request(LOCK_NAME, { ifAvailable: true }, async (lock) => {
-    if (lock) await run();
-  });
+  await locks.request(LOCK_NAME, run);
 }
 
 export function useCloudCopy(): CloudCopy {

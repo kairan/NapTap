@@ -65,6 +65,7 @@ export type MessageKey =
   | "cloud.linkSent"
   | "cloud.signInFailed"
   | "cloud.invalidEmail"
+  | "cloud.sendFailed"
   | "cloud.unreachable"
   | "cloud.signedInAs"
   | "cloud.copiedAt"
@@ -257,6 +258,7 @@ const PT: Record<MessageKey, string> = {
   "cloud.linkSent": "Enviámos uma ligação para {email}. Abra-a neste telemóvel.",
   "cloud.signInFailed": "A ligação já não é válida. Peça outra.",
   "cloud.invalidEmail": "Escreva um email válido.",
+  "cloud.sendFailed": "Não foi possível enviar a ligação. Tente outra vez.",
   "cloud.unreachable": "Sem ligação à cópia na nuvem. Tente mais tarde.",
   "cloud.signedInAs": "Sessão iniciada como {email}",
   "cloud.copiedAt": "Copiado às {time}",
@@ -449,6 +451,7 @@ const EN: Record<MessageKey, string> = {
   "cloud.linkSent": "We sent a link to {email}. Open it on this phone.",
   "cloud.signInFailed": "That link is no longer valid. Ask for a new one.",
   "cloud.invalidEmail": "Enter a valid email.",
+  "cloud.sendFailed": "Couldn't send the link. Try again.",
   "cloud.unreachable": "Can't reach the cloud copy. Try again later.",
   "cloud.signedInAs": "Signed in as {email}",
   "cloud.copiedAt": "Copied at {time}",

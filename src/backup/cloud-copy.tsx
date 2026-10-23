@@ -86,16 +86,21 @@ function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || !email.trim()) return;
     setBusy(true);
-    const result = await requestSignInLink(email.trim());
-    setBusy(false);
-    setInvalid(!result.ok && result.error === "invalid-email");
-    if (result.ok) {
+    setSendFailed(false);
+    // A rejection (offline, a server error, a stale action id) must not leave the button off.
+    const result = await requestSignInLink(email.trim())
+      .catch(() => null)
+      .finally(() => setBusy(false));
+    setSendFailed(result === null || (!result.ok && result.error === "disabled"));
+    setInvalid(result !== null && !result.ok && result.error === "invalid-email");
+    if (result?.ok) {
       setSent(email.trim());
       cloud.refresh();
     }
@@ -122,6 +127,11 @@ function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
       {invalid ? (
         <p className="sky-muted" role="alert">
           {t(locale, "cloud.invalidEmail")}
+        </p>
+      ) : null}
+      {sendFailed ? (
+        <p className="sky-muted" role="alert">
+          {t(locale, "cloud.sendFailed")}
         </p>
       ) : null}
       {sent ? (
