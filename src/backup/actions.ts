@@ -46,8 +46,12 @@ export async function signOutAction(): Promise<void> {
 export async function deleteAccountAction(): Promise<{ ok: boolean }> {
   if (!cloudBackupEnabled()) return { ok: false };
   const account = await currentAccount();
-  if (!account) return { ok: false };
+  // No session means there is no account here to delete (already deleted elsewhere, or the
+  // session ran out): the same end state, so the phone just refreshes.
+  if (!account) return { ok: true };
   await getStore().deleteAccount(account.id);
-  await endSession();
+  // The account and its sessions are gone; failing to clear the cookie must not look like
+  // a failed delete.
+  await endSession().catch(() => undefined);
   return { ok: true };
 }

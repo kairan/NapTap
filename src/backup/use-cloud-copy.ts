@@ -7,6 +7,7 @@ import { backupApi, fetchSession, type Session } from "./client.ts";
 import { cloudBackupEnabled } from "./flag.ts";
 import { clearLog, newRecord, phoneHasLog, planLink, type LinkPlan } from "./link.ts";
 import {
+  BACKUP_KEY,
   backupRecordSnapshot,
   clearBackupRecord,
   loadBackupRecord,
@@ -247,17 +248,32 @@ export function useCloudCopy(): CloudCopy {
     [accountId, exclusive],
   );
 
-  const deleteAccount = useCallback(async () => {
-    setDeleteFailed(false);
-    // A rejection (offline, a server error, a stale action id) fails the same way.
-    const result = await deleteAccountAction().catch(() => ({ ok: false }));
-    if (!result.ok) {
-      setDeleteFailed(true);
-      return;
+  // Through `exclusive`, so it cannot run while a restore or keep is writing the record.
+  const deleteAccount = useCallback(
+    () =>
+      exclusive(async () => {
+        setDeleteFailed(false);
+        // A rejection (offline, a server error, a stale action id) fails the same way.
+        const result = await deleteAccountAction().catch(() => ({ ok: false }));
+        if (!result.ok) {
+          setDeleteFailed(true);
+          return;
+        }
+        clearBackupRecord();
+        setPlan(null);
+        refresh();
+      }),
+    [exclusive, refresh],
+  );
+
+  // Another tab of this phone deleted the account or unlinked the phone: look again at who
+  // is signed in, or this tab would wait for an answer that never comes.
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key === BACKUP_KEY && event.newValue === null) refresh();
     }
-    clearBackupRecord();
-    setPlan(null);
-    refresh();
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, [refresh]);
 
   let phase: CloudPhase;

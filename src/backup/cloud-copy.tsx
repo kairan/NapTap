@@ -190,7 +190,12 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
           {t(locale, "cloud.signOut")}
         </button>
       </div>
-      <button type="button" className="sky-cloud-delete" onClick={deleteAccount}>
+      <button
+        type="button"
+        className="sky-cloud-delete"
+        disabled={cloud.working}
+        onClick={deleteAccount}
+      >
         {t(locale, "cloud.deleteAccount")}
       </button>
       {cloud.deleteFailed ? (

@@ -142,7 +142,8 @@ for (const [name, make] of implementations) {
       assert.ok((await store.getBackup(account.id)) === null);
       assert.ok((await store.consumeLoginToken("t", 1_000)) === null);
       assert.ok((await store.accountForSession("s", 1_000)) === null);
-      assert.equal(await store.claimLinkRequest("a@b.co", 2_000, 30_000), true);
+      assert.equal(await store.claimLinkRequest("a@b.co", 2_000, 30_000), false);
+      assert.equal(await store.claimLinkRequest("a@b.co", 31_001, 30_000), true);
       assert.equal((await store.getBackup(other.id))?.body, "two");
       const again = await store.accountForEmail("a@b.co");
       assert.notEqual(again.id, account.id);

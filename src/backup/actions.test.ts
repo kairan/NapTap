@@ -81,10 +81,11 @@ test("deleting the account removes it and its copy, and ends the session", async
   assert.equal(sessionEnded, true);
 });
 
-test("deleting needs a session and the flag", async () => {
+test("deleting without a session deletes nothing and is not an error; the flag must be on", async () => {
   const account = await store.accountForEmail("a@b.co");
   await store.putBackup(account.id, 0, "h", "{}", Date.now());
-  assert.deepEqual(await deleteAccountAction(), { ok: false });
+  assert.deepEqual(await deleteAccountAction(), { ok: true });
+  assert.ok((await store.getBackup(account.id)) !== null);
   signedInAs = account.id;
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
   assert.deepEqual(await deleteAccountAction(), { ok: false });

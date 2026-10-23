@@ -129,6 +129,9 @@ export function createStore(
       }),
     claimLinkRequest: (email, now, windowMs) =>
       run((data) => {
+        for (const [address, at] of Object.entries(data.linkRequests)) {
+          if (now - at >= windowMs) delete data.linkRequests[address];
+        }
         const last = data.linkRequests[email];
         if (last !== undefined && now - last < windowMs) return false;
         data.linkRequests[email] = now;
@@ -184,10 +187,10 @@ export function createStore(
       }),
     deleteAccount: (accountId) =>
       run((data) => {
-        const email = data.accounts[accountId]?.email;
         delete data.accounts[accountId];
         delete data.backups[accountId];
-        if (email !== undefined) delete data.linkRequests[email];
+        // The sign-in cooldown for the address stays until it runs out, so deleting and
+        // signing in again cannot be used to get around it.
         for (const table of [data.tokens, data.sessions]) {
           for (const [key, value] of Object.entries(table)) {
             if (value.accountId === accountId) delete table[key];
