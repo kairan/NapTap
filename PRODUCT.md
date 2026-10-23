@@ -16,7 +16,7 @@ Daybook is the baby-care log at `/` on NapTap. It keeps sleep, feeds, medicine, 
 
 ## Positioning
 
-The history lives on this phone. There is no account and no cloud copy. A failed write does not change what is already saved.
+The history lives on this phone. A parent can choose to sign in, and NapTap then keeps one **cloud copy** of the log so a lost or replaced phone does not lose it. The account is optional: a parent who never signs in uses NapTap exactly as before. Logging never waits on the network, and a failed write does not change what is already saved.
 
 ## Operating Context
 
@@ -61,7 +61,9 @@ Confirmed for the redesign on 16 October 2026:
 - (Superseded on 17 October 2026: the card has no buttons or chevron, and Sono and Amamentação are always circles.) Início's state card (the hint, the gauge, Sono and Amamentação) folds away with a chevron on its top edge, and the choice is kept on the phone (`naptap.sky.nowCardHidden`). While it is folded, Sono and Amamentação lead the row of circles (ringed while a timer runs) and, like Fralda, open a panel under the row instead of logging at once: Sono holds Dormir agora (Acordou while asleep, with Mais detalhes), and Amamentação holds Esquerdo and Direito with the next side filled (Parar, which ends the feed, and the other side during a feed; a feed left paused keeps Terminar) and ends in Mais detalhes. Both panels stay open after a tap so the next step is already there, unlike Fralda and Remédio, which close once they log. A timed custom type's circle opens the same kind of panel (Iniciar, then Parar, with Mais detalhes while it runs) instead of the full page; instant custom types still open their form. The amamentação edit page works the same way: Parar on the running side ends the feed, and Terminar appears only on a paused one. A chevron in the card's place brings the card back. (Changed 16 October 2026.)
 - Every timer, custom ones included, shows in Início's list the moment it starts, with its seconds counting and a round stop button. On every Sky edit page Voltar is a round arrow at the top left, opposite the trash, and Guardar (with a check icon) or the page's main action has the bottom dock to itself. The new-sleep page no longer has a past-sleep form (**Já passou**); it only has Iniciar. (Changed 16 October 2026.)
 
-Undecided, and out of this redesign: a second baby, a second parent, accounts, and sync.
+Confirmed on 23 October 2026 (ADR 0001): an optional cloud copy, on `/sky` only, behind `NEXT_PUBLIC_CLOUD_BACKUP=1` and off by default until hosting, the sign-in library, the email sender and a legal review are decided. Sign-in is by email link. The phone stays the source of truth and the server keeps one snapshot per account, written by one phone at a time. It never merges: when the phone and the cloud copy disagree, the parent chooses. Signing out keeps the log on the phone, and deleting the account removes the cloud copy only.
+
+Undecided, and out of this redesign: a second baby, a second parent, and sync between phones or parents.
 
 ## Brand Commitments
 
@@ -82,9 +84,9 @@ Dia stays on the dark Sky system and follows the sky (decided 15 October 2026), 
 ## Product Principles
 
 - Check the day and log the next thing, one-handed, at any hour.
-- The phone's log is the product. A failed save changes nothing.
+- The phone's log is the product. A failed save changes nothing, and the cloud copy is only a backup of it.
 - Guidance is a typical range for the baby's age, never a predicted clock time.
-- One parent and one baby until that decision changes.
+- One parent and one baby until that decision changes. The optional cloud copy is a backup, not a second parent.
 - Portuguese and English stay complete together.
 
 ## Accessibility & Inclusion

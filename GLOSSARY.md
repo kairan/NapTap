@@ -1,6 +1,6 @@
 # Daybook
 
-The baby-care log at `/` on NapTap: one phone, no account, Portuguese or English. Parents use **Home**, **Timeline**, and **Account**, open **loggers** to record or edit, and everything lives in the **Daybook log** on this device.
+The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an optional account for a **cloud copy**. Parents use **Home**, **Timeline**, and **Account**, open **loggers** to record or edit, and everything lives in the **Daybook log** on this device.
 
 ## Navigation
 
@@ -9,7 +9,7 @@ The baby-care log at `/` on NapTap: one phone, no account, Portuguese or English
 | **Bottom navigation** | Início (Home), Linha de tempo (Timeline), Conta (Account). Hidden while a logger is open. |
 | **Home** | Header (baby avatar and name), activity circles, day selector, day strip, sleep-predictions card, age and day summary, entry list for the selected day. |
 | **Timeline** | One 24-hour strip per day, newest first; optional filter to one built-in or custom type at a time. |
-| **Account** | Language choice (Portuguese or English). In development builds only, a control can load a sample day. Baby details are edited via the header or age line. |
+| **Account** | Language choice (Portuguese or English). In development builds only, a control can load a sample day. Baby details are edited via the header or age line. On `/sky`, Conta also holds the **Cloud copy** group (see “The cloud copy”), shown only in builds with `NEXT_PUBLIC_CLOUD_BACKUP=1`. |
 | **Baby dialog** | Name and birth date, from the header avatar or “set birth date” on Home. |
 | **Logger** | Full-screen sheet to log or edit a built-in activity, a custom type, or define a **new event type** (name, icon, timer or instant). Saving a new type closes the sheet. |
 | **Sky** | Redesign at `/sky`: bottom navigation **Hoje** (Today), **Dia**, **Conta** (opens on Hoje). Inside Dia a small round button beside the baby's avatar (and, on Semana, beside the date) switches between the day journal (**Diário**, so it never shares a name with the Dia tab), and the multi-day **Timeline** (**Semana**); Dia remembers the view while the parent visits another tab, and opens scrolled to now (today) or to the first entry (other days). **Conta** lists the baby (name and age; tapping it, or the avatar, opens a Sky sheet with the name and birth date, which cannot be a future date), then the language, then the sky (its hint says the sky changes with the hour only for **Pela hora do dia**; a pinned sky says it stays put). **Início** logs from its circles: **Sono**, **Amamentação** and **Fralda** lead them and each opens a panel under the row, whose buttons start or stop a sleep, start or end a feed, or log a diaper condition; **Remédio** opens a confirm panel for the latest dose, and **Saúde** one for the latest health note (**Registar de novo** repeats its title, **Outro evento** opens the empty form; with no note yet the circle opens the form). The Sono and Amamentação panels lead with when the last one ended (**Último sono há 1h 30min**, **Última amamentação · D há 40min**, the side being the one the feed ended on); with none yet they show no such line. A custom type behaves the same way: a timed one opens an Iniciar/Parar panel that says when it last ended; an instant one with an earlier entry opens a panel with when it last happened, **Registar de novo** and **Outro evento** (with none yet, its circle opens the form). Their full forms live in Dia's add sheet. There is no state card between the arc and the circles: the typical time awake for the baby's age is the pale band on the arc (a screen reader gets it as a sentence), and while the birth date is missing the age line under the name reads **Definir nascimento** and opens the baby sheet. While a timer runs, the big number on Início and the edit page show whole minutes (**<1min** before the first), while Início's recent rows and Dia's live card count seconds like the classic list (**12min 7 s**); a running sleep or amamentação row also carries a round stop button (**Acordou** / **Terminar**) beside its open button. Only the state (**A dormir**, **Acordado**) is a live region, so the counting seconds are never announced. Tapping an existing entry opens the **Sky edit page** (Sky-styled form with back, remove, and Guardar). Starting a new entry (the circles, **Mais detalhes**, Dia's add sheet) opens the same page in create mode: timers show **Iniciar** first, instants open empty. Defining a **new event type** (**Novo tipo**, a plus circle apart from the loggers) opens a Sky event-type page too, with the name, icon and timer choice and the list of existing types to remove. **Home** at `/` is unchanged and keeps the classic logger for **Novo** (circles open loggers without creating entries until Iniciar or Guardar). |
@@ -41,7 +41,23 @@ The baby-care log at `/` on NapTap: one phone, no account, Portuguese or English
 | **Daybook log** | Language, baby profile, event types, and all entries on this phone. |
 | **Entry** | One saved row: sleep, breast, medicine, diaper, health, or **custom** (linked to an event type). |
 | **Note** | Optional text on an entry, trimmed, max 3 000 characters. |
-| **Save** | Persist the log on this phone. On failure, UI keeps prior data and shows the save-failed notice. |
+| **Save** | Persist the log on this phone. On failure, UI keeps prior data and shows the save-failed notice. Still means written on this phone: it never means “uploaded” or “copied”, and never waits for the cloud copy. |
+
+## The cloud copy
+
+Optional, on `/sky` only. The phone stays the source of truth; the server keeps one snapshot per account and never merges (ADR 0001).
+
+| Term | Definition |
+| --- | --- |
+| **Cloud copy** (Cópia na nuvem) | One backup of the baby profile, event types and entries, kept for an account. Language and sky are not in it. User-facing text says “cloud copy”, never “database” or “sync”. |
+| **Sign in** (Entrar) | Optional. Email link, no password. Signing in alone uploads nothing; a phone is linked by the parent's answer, except where nothing is at stake (see **Linked phone**). |
+| **Linked phone** | A phone that has answered the first confirm (Copy, Start empty, Restore, or Keep) for an account, or that needed none: an empty phone with no cloud copy, or a phone whose log already equals the cloud copy, is linked at once. Only a linked phone copies its log. Signing in to another account unlinks it. |
+| **Waiting** | The log has changes the cloud copy does not have yet. Shown as a quiet line on Conta (“Alterações por copiar” / “Changes waiting”), never a toast. Changing the language does not make the log waiting. |
+| **Restore** | Replace this phone's baby profile, event types and entries with the cloud copy. The phone keeps its own language and sky. Needs a confirm when the phone already has a log. |
+| **Start empty** | The answer to “Copy this phone's log?” that removes the log from this phone (after a confirm) and links the phone with an empty log, so the next Save is what gets copied. |
+| **Choice screen** | Shown when the phone and the cloud copy both have a log and do not share a history, or another phone copied in the meantime. Lists each side's entry count and latest entry date. The parent keeps this phone's log or restores the cloud copy, each after a confirm. |
+| **Sign out** | Stops copying. The log stays on the phone; a warning shows first if changes are waiting. |
+| **Delete account** | After a confirm, removes the account and its cloud copy. The log on the phone stays. |
 
 ## What parents log
 
