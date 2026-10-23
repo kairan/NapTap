@@ -39,7 +39,7 @@ A local-first web app that records the baby's day on the parent's phone:
 - **A home view of one day:** how long ago each activity last happened, a 24-hour strip of the day, totals, and the list of entries.
 - **A timeline** of day strips going back in time, filterable by activity.
 - **Portuguese (`pt`, default) with English (`en`) available.** The choice persists.
-- **Storage only on this phone,** with clear notices if saving fails or a saved log can't be read.
+- **Storage on this phone,** which stays the source of truth (the optional cloud copy in 2.12 is a backup of it), with clear notices if saving fails or a saved log can't be read.
 
 ---
 
@@ -249,11 +249,11 @@ Experimental Daybook shell (default tab **Hoje**). Bottom navigation: **Hoje**, 
 Only on `/sky`, in a "Cópia na nuvem" / "Cloud copy" group on Conta, and only in builds made with `NEXT_PUBLIC_CLOUD_BACKUP=1` (off by default). A parent who never signs in sees no change and has the same data on disk as before.
 
 - **Sign in:** the parent enters an email and gets a link. Opening it on the phone signs in. There is no password.
-- **Link the phone:** signing in alone uploads nothing. If the phone has a log and the cloud has none, the parent answers "Copiar" (copy this phone's log) or "Começar vazio" (remove the log from this phone, after a confirm). If both are empty, the phone is linked at once.
+- **Link the phone:** signing in alone uploads nothing. If the phone has a log and the cloud has none, the parent answers "Copiar" (copy this phone's log) or "Começar vazio" (remove the log from this phone, after a confirm). If both are empty, or the cloud copy is already this phone's log, the phone is linked at once.
 - **Copy in the background:** once linked, the log is copied about 10 seconds after the last change, at most once a minute, and when the app comes back to the foreground. Logging never waits for it, and a failed copy never undoes a Save. Conta shows a quiet line ("Copiado às 14:32", "Alterações por copiar"), never a toast.
 - **Restore:** on a new phone, the parent signs in and restores the cloud copy. Only the baby profile, event types and entries are restored. The phone keeps its own language and sky.
 - **Choice screen:** when the phone and the cloud copy both have a log and do not share a history (or another phone copied in the meantime), NapTap shows each side's entry count and latest entry date. The parent chooses "keep this phone's log" (replaces the cloud copy) or "restore the cloud copy" (replaces this phone's log), each after a confirm. Nothing is merged.
-- **Another account:** signing in to a different account unlinks the phone, and nothing is copied until the parent answers the confirm again.
+- **Another account:** signing in to a different account unlinks the phone. It is then treated as a first sign-in: if the phone has a log, nothing is copied until the parent answers the confirm; an empty phone is linked at once.
 - **Sign out:** stops copying and keeps the log on the phone. If changes are waiting, the parent is warned first.
 - **Delete account:** after a confirm, removes the account and its cloud copy. The log on the phone stays.
 

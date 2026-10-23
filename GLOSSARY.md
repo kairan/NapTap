@@ -50,8 +50,8 @@ Optional, on `/sky` only. The phone stays the source of truth; the server keeps 
 | Term | Definition |
 | --- | --- |
 | **Cloud copy** (Cópia na nuvem) | One backup of the baby profile, event types and entries, kept for an account. Language and sky are not in it. User-facing text says “cloud copy”, never “database” or “sync”. |
-| **Sign in** (Entrar) | Optional. Email link, no password. Signing in alone does not link the phone or upload anything. |
-| **Linked phone** | A phone that has answered the first confirm (Copy, Start empty, Restore, or Keep) for an account. Only a linked phone copies its log. Signing in to another account unlinks it. |
+| **Sign in** (Entrar) | Optional. Email link, no password. Signing in alone uploads nothing; a phone is linked by the parent's answer, except where nothing is at stake (see **Linked phone**). |
+| **Linked phone** | A phone that has answered the first confirm (Copy, Start empty, Restore, or Keep) for an account, or that needed none: an empty phone with no cloud copy, or a phone whose log already equals the cloud copy, is linked at once. Only a linked phone copies its log. Signing in to another account unlinks it. |
 | **Waiting** | The log has changes the cloud copy does not have yet. Shown as a quiet line on Conta (“Alterações por copiar” / “Changes waiting”), never a toast. Changing the language does not make the log waiting. |
 | **Restore** | Replace this phone's baby profile, event types and entries with the cloud copy. The phone keeps its own language and sky. Needs a confirm when the phone already has a log. |
 | **Start empty** | The answer to “Copy this phone's log?” that removes the log from this phone (after a confirm) and links the phone with an empty log, so the next Save is what gets copied. |
