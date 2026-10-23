@@ -1,0 +1,190 @@
+import assert from "node:assert/strict";
+import { beforeEach, test } from "vitest";
+import { emptyState } from "../daybook/storage.ts";
+import type { DaybookState } from "../daybook/types.ts";
+import { newRecord } from "./link.ts";
+import type { BackupRecord } from "./record.ts";
+import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "./snapshot.ts";
+import { runUpload, type BackupApi, type GetResult, type PutResult } from "./upload.ts";
+
+const dose = (id: string): DaybookState["entries"][number] => ({
+  id,
+  kind: "diaper",
+  at: "2026-10-20T08:00:00.000Z",
+  condition: "wet",
+  note: "",
+});
+const logOf = (...ids: string[]): DaybookState => ({ ...emptyState(), entries: ids.map(dose) });
+
+type Fake = {
+  state: DaybookState;
+  record: BackupRecord | null;
+  puts: { baseVersion: number; hash: string; body: string }[];
+  gets: number;
+  put: PutResult | (() => PutResult);
+  get: GetResult;
+};
+
+let fake: Fake;
+
+function run(accountId = "acc") {
+  const api: BackupApi = {
+    async put(request) {
+      fake.puts.push(request);
+      return typeof fake.put === "function" ? fake.put() : fake.put;
+    },
+    async get() {
+      fake.gets += 1;
+      return fake.get;
+    },
+  };
+  return runUpload(
+    {
+      api,
+      loadState: () => fake.state,
+      loadRecord: () => fake.record,
+      saveRecord: (record) => void (fake.record = record),
+      now: () => new Date("2026-10-22T14:32:00.000Z"),
+    },
+    accountId,
+  );
+}
+
+function serverHas(state: DaybookState, version: number): GetResult {
+  const snapshot = snapshotOf(state);
+  return {
+    kind: "ok",
+    version,
+    hash: hashState(state),
+    body: snapshotJson(snapshot),
+    summary: summarizeSnapshot(snapshot),
+  };
+}
+
+beforeEach(() => {
+  fake = {
+    state: logOf("a"),
+    record: newRecord("acc", null),
+    puts: [],
+    gets: 0,
+    put: { kind: "ok", version: 1 },
+    get: { kind: "none" },
+  };
+});
+
+test("not linked: nothing is uploaded, whatever the trigger", async () => {
+  fake.record = null;
+  assert.deepEqual(await run(), { kind: "not-linked" });
+  fake.record = newRecord("other", null);
+  assert.deepEqual(await run(), { kind: "not-linked" });
+  assert.equal(fake.puts.length, 0);
+});
+
+test("uploads the saved log from the base version and records the answer", async () => {
+  assert.deepEqual(await run(), { kind: "uploaded", version: 1 });
+  assert.equal(fake.puts[0].baseVersion, 0);
+  assert.equal(fake.puts[0].hash, hashState(fake.state));
+  assert.equal(fake.puts[0].body, snapshotJson(snapshotOf(fake.state)));
+  assert.equal(fake.record?.version, 1);
+  assert.equal(fake.record?.uploadedHash, hashState(fake.state));
+  assert.ok(fake.record?.pending === null);
+  assert.equal(fake.record?.uploadedAt, "2026-10-22T14:32:00.000Z");
+});
+
+test("a log that is not waiting is not uploaded", async () => {
+  fake.record = newRecord("acc", fake.state, 3);
+  assert.deepEqual(await run(), { kind: "nothing-waiting" });
+  assert.equal(fake.puts.length, 0);
+});
+
+test("changing the language does not make the log waiting", async () => {
+  fake.record = newRecord("acc", fake.state, 3);
+  fake.state = { ...fake.state, locale: "en", skyTheme: "night" };
+  assert.deepEqual(await run(), { kind: "nothing-waiting" });
+});
+
+test("pending is written before the request is sent", async () => {
+  fake.put = () => {
+    assert.deepEqual(fake.record?.pending, { hash: hashState(fake.state), baseVersion: 0 });
+    return { kind: "ok", version: 1 };
+  };
+  await run();
+});
+
+test("a 409 clears pending and asks the parent to choose", async () => {
+  const other = logOf("x", "y");
+  fake.put = {
+    kind: "conflict",
+    version: 4,
+    hash: hashState(other),
+    summary: summarizeSnapshot(snapshotOf(other)),
+  };
+  const outcome = await run();
+  assert.equal(outcome.kind, "choice");
+  assert.ok(fake.record?.pending === null);
+  assert.equal(fake.record?.version, 0);
+});
+
+test("a failed upload leaves the log waiting and pending set", async () => {
+  fake.put = { kind: "failed" };
+  assert.deepEqual(await run(), { kind: "failed" });
+  assert.deepEqual(fake.record?.pending, { hash: hashState(fake.state), baseVersion: 0 });
+  assert.ok(fake.record?.uploadedHash === null);
+});
+
+test("signed out mid-upload clears pending and stops", async () => {
+  fake.put = { kind: "unauthorized" };
+  assert.deepEqual(await run(), { kind: "signed-out" });
+  assert.ok(fake.record?.pending === null);
+});
+
+test("lost response: the earlier upload landed, so the phone adopts it and sends only the new dose", async () => {
+  const uploaded = logOf("a");
+  fake.record = { ...newRecord("acc", null, 0), pending: { hash: hashState(uploaded), baseVersion: 0 } };
+  fake.state = logOf("a", "dose");
+  fake.get = serverHas(uploaded, 1);
+  fake.put = { kind: "ok", version: 2 };
+  assert.deepEqual(await run(), { kind: "uploaded", version: 2 });
+  assert.equal(fake.gets, 1);
+  assert.equal(fake.puts.length, 1);
+  assert.equal(fake.puts[0].baseVersion, 1);
+  assert.equal(fake.puts[0].hash, hashState(fake.state));
+});
+
+test("lost response, and the log did not change: adopts the version and has nothing to send", async () => {
+  fake.record = { ...newRecord("acc", null, 0), pending: { hash: hashState(fake.state), baseVersion: 0 } };
+  fake.get = serverHas(fake.state, 1);
+  assert.deepEqual(await run(), { kind: "nothing-waiting" });
+  assert.equal(fake.puts.length, 0);
+  assert.equal(fake.record?.version, 1);
+  assert.ok(fake.record?.pending === null);
+});
+
+test("lost request: the server never saw it, so pending is cleared and the upload is sent again", async () => {
+  fake.record = { ...newRecord("acc", null, 2), pending: { hash: hashState(fake.state), baseVersion: 2 } };
+  fake.get = serverHas(logOf("older"), 2);
+  fake.put = { kind: "ok", version: 3 };
+  assert.deepEqual(await run(), { kind: "uploaded", version: 3 });
+  assert.equal(fake.puts[0].baseVersion, 2);
+});
+
+test("lost first upload with an empty server: pending is cleared and it is sent again", async () => {
+  fake.record = { ...newRecord("acc", null, 0), pending: { hash: hashState(fake.state), baseVersion: 0 } };
+  fake.get = { kind: "none" };
+  assert.deepEqual(await run(), { kind: "uploaded", version: 1 });
+});
+
+test("lost response, but the backup moved on to another log: the parent chooses", async () => {
+  fake.record = { ...newRecord("acc", null, 2), pending: { hash: hashState(fake.state), baseVersion: 2 } };
+  fake.get = serverHas(logOf("elsewhere"), 5);
+  const outcome = await run();
+  assert.equal(outcome.kind, "choice");
+  assert.equal(fake.puts.length, 0);
+});
+
+test("a network failure while settling stops without sending", async () => {
+  fake.record = { ...newRecord("acc", null, 0), pending: { hash: "x", baseVersion: 0 } };
+  fake.get = { kind: "failed" };
+  assert.deepEqual(await run(), { kind: "failed" });
+  assert.equal(fake.puts.length, 0);
+});

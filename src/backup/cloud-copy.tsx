@@ -1,0 +1,177 @@
+"use client";
+
+import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react";
+import { t } from "../daybook/i18n.ts";
+import { useDaybook } from "../daybook/store.tsx";
+import { formatClock } from "../daybook/time.ts";
+import type { Locale } from "../daybook/types.ts";
+import { requestSignInLink, signOutAction } from "./actions.ts";
+import { cloudBackupEnabled } from "./flag.ts";
+import { useCloudCopy, type CloudCopy } from "./use-cloud-copy.ts";
+
+const CloudCopyContext = createContext<CloudCopy | null>(null);
+
+/**
+ * Runs the cloud copy for the whole app, not only while Conta is open: the uploads
+ * follow the log wherever the parent is. Wrap the app once, inside DaybookProvider.
+ */
+export function CloudCopyProvider({ children }: { children: ReactNode }) {
+  const cloud = useCloudCopy();
+  return <CloudCopyContext.Provider value={cloud}>{children}</CloudCopyContext.Provider>;
+}
+
+/**
+ * The cloud copy group on Conta (/sky): sign in, the quiet status, and sign out. It
+ * renders nothing unless the feature flag is on, so a parent who never signs in sees no
+ * change. Waiting changes are a status line here, never a toast.
+ */
+export function CloudCopySection() {
+  const cloud = useContext(CloudCopyContext);
+  if (!cloudBackupEnabled() || !cloud) return null;
+  return <CloudCopyGroup cloud={cloud} />;
+}
+
+function CloudCopyGroup({ cloud }: { cloud: CloudCopy }) {
+  const { store } = useDaybook();
+  const locale = store.locale;
+
+  return (
+    <section className="sky-acc-group" aria-labelledby="sky-acc-cloud" data-testid="sky-cloud">
+      <h2 id="sky-acc-cloud">{t(locale, "cloud.title")}</h2>
+      <div className="sky-glass sky-cloud">
+        <CloudBody cloud={cloud} locale={locale} />
+      </div>
+    </section>
+  );
+}
+
+function CloudBody({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
+  switch (cloud.phase) {
+    case "off":
+    case "loading":
+      return <p className="sky-muted">{t(locale, "cloud.hint")}</p>;
+    case "unreachable":
+      return <p className="sky-muted">{t(locale, "cloud.unreachable")}</p>;
+    case "signed-out":
+      return <SignInForm cloud={cloud} locale={locale} />;
+    case "ask-copy":
+      return <AskCopy cloud={cloud} locale={locale} />;
+    case "needs-choice":
+      return (
+        <>
+          <Account cloud={cloud} locale={locale} />
+          <p className="sky-muted">{t(locale, "cloud.needsChoice")}</p>
+        </>
+      );
+    case "linked":
+      return (
+        <>
+          <Account cloud={cloud} locale={locale} />
+          <p className="sky-muted" role="status">
+            {statusLine(cloud, locale)}
+          </p>
+        </>
+      );
+  }
+}
+
+function statusLine(cloud: CloudCopy, locale: Locale): string {
+  if (cloud.failed) return t(locale, "cloud.failed");
+  if (cloud.waiting) return t(locale, "cloud.waiting");
+  if (!cloud.uploadedAt) return t(locale, "cloud.nothingYet");
+  return t(locale, "cloud.copiedAt").replace("{time}", formatClock(new Date(cloud.uploadedAt)));
+}
+
+function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !email.trim()) return;
+    setBusy(true);
+    setSendFailed(false);
+    // A rejection (offline, a server error, a stale action id) must not leave the button off.
+    const result = await requestSignInLink(email.trim())
+      .catch(() => null)
+      .finally(() => setBusy(false));
+    setSendFailed(result === null || (!result.ok && result.error !== "invalid-email"));
+    setInvalid(result !== null && !result.ok && result.error === "invalid-email");
+    if (result?.ok) {
+      setSent(email.trim());
+      cloud.refresh();
+    }
+  }
+
+  return (
+    <form className="sky-cloud-form" onSubmit={submit}>
+      <p className="sky-muted">{t(locale, "cloud.hint")}</p>
+      <label className="sky-ed-label" htmlFor="sky-cloud-email">
+        {t(locale, "cloud.email")}
+      </label>
+      <input
+        id="sky-cloud-email"
+        className="sky-ed-input sky-cloud-input"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+      <button type="submit" className="sky-btn sky-btn-pri" disabled={busy}>
+        {t(locale, "cloud.signIn")}
+      </button>
+      {invalid ? (
+        <p className="sky-muted" role="alert">
+          {t(locale, "cloud.invalidEmail")}
+        </p>
+      ) : null}
+      {sendFailed ? (
+        <p className="sky-muted" role="alert">
+          {t(locale, "cloud.sendFailed")}
+        </p>
+      ) : null}
+      {sent ? (
+        <p className="sky-muted" role="status">
+          {t(locale, "cloud.linkSent").replace("{email}", sent)}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+function AskCopy({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
+  function startEmpty() {
+    if (window.confirm(t(locale, "cloud.startEmptyConfirm"))) cloud.startEmpty();
+  }
+  return (
+    <div className="sky-cloud-form">
+      <p>{t(locale, "cloud.askCopy").replace("{email}", cloud.email ?? "")}</p>
+      <button type="button" className="sky-btn sky-btn-pri" onClick={cloud.copy}>
+        {t(locale, "cloud.copy")}
+      </button>
+      <button type="button" className="sky-btn" onClick={startEmpty}>
+        {t(locale, "cloud.startEmpty")}
+      </button>
+    </div>
+  );
+}
+
+function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
+  async function signOut() {
+    if (cloud.waiting && !window.confirm(t(locale, "cloud.signOutWaiting"))) return;
+    await signOutAction();
+    cloud.refresh();
+  }
+  return (
+    <div className="sky-cloud-account">
+      <span>{t(locale, "cloud.signedInAs").replace("{email}", cloud.email ?? "")}</span>
+      <button type="button" className="sky-btn" onClick={signOut}>
+        {t(locale, "cloud.signOut")}
+      </button>
+    </div>
+  );
+}

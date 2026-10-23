@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { commitState } from "./commit.ts";
+import { adoptSavedState, commitState } from "./commit.ts";
 import { emptyState } from "./storage.ts";
 import type { DaybookState } from "./types.ts";
 
@@ -54,4 +54,32 @@ test("commitState keeps memory and sets save error when save fails", () => {
   assert.equal(result.state, state);
   assert.equal(result.saveError, true);
   assert.equal(result.saved, false);
+});
+
+test("adoptSavedState follows another tab's save and keeps the rest of the memory", () => {
+  const memory = {
+    ready: true,
+    recovered: false,
+    store: emptyState(),
+    saveError: true,
+    showLegacyHint: false,
+  };
+  const saved = { ...emptyState(), locale: "en" as const };
+  const next = adoptSavedState(memory, { state: saved, recovered: false });
+  assert.equal(next?.store, saved);
+  assert.equal(next?.saveError, true);
+});
+
+test("adoptSavedState ignores a save that matches or is damaged", () => {
+  const memory = {
+    ready: true,
+    recovered: false,
+    store: emptyState(),
+    saveError: false,
+    showLegacyHint: false,
+  };
+  assert.ok(adoptSavedState(memory, { state: emptyState(), recovered: false }) === null);
+  assert.ok(
+    adoptSavedState(memory, { state: { ...emptyState(), locale: "en" }, recovered: true }) === null,
+  );
 });

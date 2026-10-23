@@ -54,3 +54,16 @@ export function commitMemory(
     ok: result.saved,
   };
 }
+
+/**
+ * Another tab saved the log: follow it, so this tab's next commit starts from the
+ * saved state instead of overwriting it. A damaged save is not followed.
+ */
+export function adoptSavedState(
+  memory: DaybookMemory,
+  saved: { state: DaybookState; recovered: boolean },
+): DaybookMemory | null {
+  if (saved.recovered) return null;
+  if (JSON.stringify(saved.state) === JSON.stringify(memory.store)) return null;
+  return { ...memory, store: saved.state };
+}

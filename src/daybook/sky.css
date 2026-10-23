@@ -3048,6 +3048,37 @@
   opacity: 0.92;
 }
 
+.sky-cloud {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.sky-cloud-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sky-cloud-input {
+  text-align: left;
+}
+
+.sky-cloud-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.sky-cloud-account .sky-btn {
+  flex-shrink: 0;
+  padding: 0 16px;
+}
+
 .sky-acc-baby {
   display: flex;
   align-items: center;
