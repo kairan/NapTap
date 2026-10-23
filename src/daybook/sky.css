@@ -3094,6 +3094,16 @@
   overflow-wrap: anywhere;
 }
 
+.sky-cloud-delete {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.85;
+}
+
 .sky-cloud-account .sky-btn {
   flex-shrink: 0;
   padding: 0 16px;

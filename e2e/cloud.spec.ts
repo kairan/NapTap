@@ -127,3 +127,27 @@ test("a restore offered to an empty phone becomes a choice once the parent logs 
   await expect(cloud.getByRole("button", { name: "Restaurar a cópia" })).toBeVisible();
   await second.context.close();
 });
+
+test("deleting the account signs out and keeps the log on the phone", async ({ browser }) => {
+  const email = `avo-${Date.now()}@example.com`;
+  const phone = await freshPhone(browser);
+  await signIn(phone.page, email);
+  await phone.page.getByText("Hoje", { exact: true }).click();
+  await phone.page.getByRole("button", { name: "Fralda", exact: true }).click();
+  await phone.page.getByRole("button", { name: "Molhada", exact: true }).click();
+  await phone.page.getByText("Conta", { exact: true }).click();
+  await phone.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  const cloud = phone.page.getByTestId("sky-cloud");
+  await expect(cloud).toContainText("Copiado às");
+
+  phone.page.on("dialog", (dialog) => void dialog.accept());
+  await phone.page.getByRole("button", { name: "Apagar a conta" }).click();
+  await expect(cloud.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+  const session = await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()));
+  expect(session).toEqual({ signedIn: false });
+  expect(await phone.page.evaluate(() => localStorage.getItem("naptap.daybook.backup.v1"))).toBeNull();
+
+  await phone.page.getByText("Hoje", { exact: true }).click();
+  await expect(phone.page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);
+  await phone.context.close();
+});

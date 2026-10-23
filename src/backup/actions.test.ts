@@ -1,7 +1,7 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { requestSignInLink } from "./actions.ts";
+import { deleteAccountAction, requestSignInLink } from "./actions.ts";
 import { hashToken } from "./server/tokens.ts";
 import { createStore, memoryPersistence, type BackupStore } from "./server/store.ts";
 
@@ -19,8 +19,14 @@ vi.mock("./server/mailer.ts", () => ({
     },
   },
 }));
+let signedInAs: string | null = null;
+let sessionEnded = false;
+
 vi.mock("./server/session.ts", () => ({
-  endSession: async () => undefined,
+  currentAccount: async () => (signedInAs ? { id: signedInAs, email: "a@b.co", createdAt: "" } : null),
+  endSession: async () => {
+    sessionEnded = true;
+  },
   publicOrigin: async () => "http://naptap.test",
 }));
 
@@ -29,6 +35,8 @@ beforeEach(() => {
   store = createStore(memoryPersistence());
   sent.length = 0;
   canSend = true;
+  signedInAs = null;
+  sessionEnded = false;
 });
 
 afterEach(() => {
@@ -62,4 +70,23 @@ test("with no email sender the answer says so instead of claiming a link was sen
   canSend = false;
   assert.deepEqual(await requestSignInLink("a@b.co"), { ok: false, error: "unavailable" });
   assert.equal(sent.length, 0);
+});
+
+test("deleting the account removes it and its copy, and ends the session", async () => {
+  const account = await store.accountForEmail("a@b.co");
+  await store.putBackup(account.id, 0, "h", "{}", Date.now());
+  signedInAs = account.id;
+  assert.deepEqual(await deleteAccountAction(), { ok: true });
+  assert.ok((await store.getBackup(account.id)) === null);
+  assert.equal(sessionEnded, true);
+});
+
+test("deleting needs a session and the flag", async () => {
+  const account = await store.accountForEmail("a@b.co");
+  await store.putBackup(account.id, 0, "h", "{}", Date.now());
+  assert.deepEqual(await deleteAccountAction(), { ok: false });
+  signedInAs = account.id;
+  vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
+  assert.deepEqual(await deleteAccountAction(), { ok: false });
+  assert.ok((await store.getBackup(account.id)) !== null);
 });

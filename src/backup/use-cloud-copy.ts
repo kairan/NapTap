@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDaybook } from "../daybook/store.tsx";
+import { deleteAccountAction } from "./actions.ts";
 import { backupApi, fetchSession, type Session } from "./client.ts";
 import { cloudBackupEnabled } from "./flag.ts";
 import { clearLog, newRecord, phoneHasLog, planLink, type LinkPlan } from "./link.ts";
@@ -43,6 +44,8 @@ export type CloudCopy = {
   restoreFailed: boolean;
   /** A restore or a keep is in progress; the choice buttons are off until it ends. */
   working: boolean;
+  /** Deleting the account did not work; the account and the cloud copy are still there. */
+  deleteFailed: boolean;
   /** What the cloud copy holds, on the offer and choice screens. */
   server: SnapshotSummary | null;
   /** What this phone holds, on the choice screen. */
@@ -57,6 +60,8 @@ export type CloudCopy = {
   restore(): Promise<void>;
   /** Replace the cloud copy with this phone's log (already confirmed). */
   keepPhone(): Promise<void>;
+  /** Delete the account and the cloud copy (already confirmed). The log on the phone stays. */
+  deleteAccount(): Promise<void>;
 };
 
 // One upload at a time across the tabs of this phone. A tab that finds the lock busy waits
@@ -81,6 +86,7 @@ export function useCloudCopy(): CloudCopy {
   const [restoreFailed, setRestoreFailed] = useState(false);
   const [working, setWorking] = useState(false);
   const workingRef = useRef(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const signedIn = session !== "loading" && session !== "unreachable" && session.signedIn;
   const accountId = signedIn ? session.accountId : null;
 
@@ -241,6 +247,18 @@ export function useCloudCopy(): CloudCopy {
     [accountId, exclusive],
   );
 
+  const deleteAccount = useCallback(async () => {
+    setDeleteFailed(false);
+    const result = await deleteAccountAction();
+    if (!result.ok) {
+      setDeleteFailed(true);
+      return;
+    }
+    clearBackupRecord();
+    setPlan(null);
+    refresh();
+  }, [refresh]);
+
   let phase: CloudPhase;
   if (!enabled) phase = "off";
   else if (session === "loading") phase = "loading";
@@ -261,6 +279,7 @@ export function useCloudCopy(): CloudCopy {
     failed,
     restoreFailed,
     working,
+    deleteFailed,
     server: plan?.kind === "choose" || plan?.kind === "offer-restore" ? plan.server : null,
     phone: summarizeSnapshot(snapshotOf(store)),
     refresh,
@@ -268,5 +287,6 @@ export function useCloudCopy(): CloudCopy {
     startEmpty,
     restore,
     keepPhone,
+    deleteAccount,
   };
 }

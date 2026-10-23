@@ -56,11 +56,26 @@ function CloudBody({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
     case "signed-out":
       return <SignInForm cloud={cloud} locale={locale} />;
     case "ask-copy":
-      return <AskCopy cloud={cloud} locale={locale} />;
+      return (
+        <>
+          <AskCopy cloud={cloud} locale={locale} />
+          <Account cloud={cloud} locale={locale} />
+        </>
+      );
     case "offer-restore":
-      return <OfferRestore cloud={cloud} locale={locale} />;
+      return (
+        <>
+          <OfferRestore cloud={cloud} locale={locale} />
+          <Account cloud={cloud} locale={locale} />
+        </>
+      );
     case "choose":
-      return <Choose cloud={cloud} locale={locale} />;
+      return (
+        <>
+          <Choose cloud={cloud} locale={locale} />
+          <Account cloud={cloud} locale={locale} />
+        </>
+      );
     case "linked":
       return (
         <>
@@ -164,13 +179,26 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
     await signOutAction();
     cloud.refresh();
   }
+  function deleteAccount() {
+    if (window.confirm(t(locale, "cloud.deleteConfirm"))) void cloud.deleteAccount();
+  }
   return (
-    <div className="sky-cloud-account">
-      <span>{t(locale, "cloud.signedInAs").replace("{email}", cloud.email ?? "")}</span>
-      <button type="button" className="sky-btn" onClick={signOut}>
-        {t(locale, "cloud.signOut")}
+    <>
+      <div className="sky-cloud-account">
+        <span>{t(locale, "cloud.signedInAs").replace("{email}", cloud.email ?? "")}</span>
+        <button type="button" className="sky-btn" onClick={signOut}>
+          {t(locale, "cloud.signOut")}
+        </button>
+      </div>
+      <button type="button" className="sky-cloud-delete" onClick={deleteAccount}>
+        {t(locale, "cloud.deleteAccount")}
       </button>
-    </div>
+      {cloud.deleteFailed ? (
+        <p className="sky-muted" role="alert">
+          {t(locale, "cloud.deleteFailed")}
+        </p>
+      ) : null}
+    </>
   );
 }
 
