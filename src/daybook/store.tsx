@@ -11,6 +11,7 @@ import {
 } from "react";
 import {
   SERVER_SNAPSHOT,
+  adoptSavedState,
   commitMemory,
   type DaybookMemory,
 } from "./commit.ts";
@@ -24,7 +25,7 @@ import {
   devSampleFromUrl,
   stripDevSampleParam,
 } from "./dev-sample.ts";
-import { loadDaybook, saveDaybook } from "./storage.ts";
+import { DAYBOOK_KEY, loadDaybook, saveDaybook } from "./storage.ts";
 import type { DaybookState } from "./types.ts";
 
 export type { DaybookMemory };
@@ -124,6 +125,17 @@ export function DaybookProvider({ children }: { children: ReactNode }) {
     () => SERVER_SNAPSHOT,
   );
   const [now, setNow] = useState(() => Date.now());
+
+  // A commit in another tab of this phone: follow it, so ours does not overwrite it.
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key !== DAYBOOK_KEY || event.newValue === null) return;
+      const next = adoptSavedState(readMemory(), loadDaybook());
+      if (next) publish(next);
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);

@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CloudCopySection } from "../backup/cloud-copy.tsx";
 import { babyInitial } from "./baby-initial.ts";
 import { t } from "./i18n.ts";
 import { confirmDevSampleOverwrite, daybookHasUserData } from "./dev-sample.ts";
@@ -124,6 +125,7 @@ export function AccountScreen({
           {t(locale, store.skyTheme === "auto" ? "sky.theme.autoHint" : "sky.theme.pinnedHint")}
         </p>
       </fieldset>
+      <CloudCopySection />
       {devSample}
     </div>
   );

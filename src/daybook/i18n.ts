@@ -58,6 +58,26 @@ export type MessageKey =
   | "sky.theme.auto"
   | "sky.theme.autoHint"
   | "sky.theme.pinnedHint"
+  | "cloud.title"
+  | "cloud.hint"
+  | "cloud.email"
+  | "cloud.signIn"
+  | "cloud.linkSent"
+  | "cloud.signInFailed"
+  | "cloud.invalidEmail"
+  | "cloud.unreachable"
+  | "cloud.signedInAs"
+  | "cloud.copiedAt"
+  | "cloud.waiting"
+  | "cloud.nothingYet"
+  | "cloud.failed"
+  | "cloud.askCopy"
+  | "cloud.copy"
+  | "cloud.startEmpty"
+  | "cloud.startEmptyConfirm"
+  | "cloud.needsChoice"
+  | "cloud.signOut"
+  | "cloud.signOutWaiting"
   | "sky.theme.dawn"
   | "sky.theme.day"
   | "sky.theme.dusk"
@@ -230,6 +250,26 @@ const PT: Record<MessageKey, string> = {
   "sky.theme.auto": "Pela hora do dia",
   "sky.theme.autoHint": "Muda com a hora do dia.",
   "sky.theme.pinnedHint": "O céu fica assim, a qualquer hora.",
+  "cloud.title": "Cópia na nuvem",
+  "cloud.hint": "O diário continua a viver neste telemóvel. A cópia só serve para o recuperar.",
+  "cloud.email": "Email",
+  "cloud.signIn": "Entrar",
+  "cloud.linkSent": "Enviámos uma ligação para {email}. Abra-a neste telemóvel.",
+  "cloud.signInFailed": "A ligação já não é válida. Peça outra.",
+  "cloud.invalidEmail": "Escreva um email válido.",
+  "cloud.unreachable": "Sem ligação à cópia na nuvem. Tente mais tarde.",
+  "cloud.signedInAs": "Sessão iniciada como {email}",
+  "cloud.copiedAt": "Copiado às {time}",
+  "cloud.waiting": "Alterações por copiar",
+  "cloud.nothingYet": "Ainda sem nada para copiar",
+  "cloud.failed": "Não foi possível copiar. Vamos tentar outra vez.",
+  "cloud.askCopy": "Copiar o diário deste telemóvel para {email}?",
+  "cloud.copy": "Copiar",
+  "cloud.startEmpty": "Começar vazio",
+  "cloud.startEmptyConfirm": "Isto remove o diário deste telemóvel. Continuar?",
+  "cloud.needsChoice": "Já existe uma cópia desta conta. Ainda não a pode restaurar aqui.",
+  "cloud.signOut": "Sair",
+  "cloud.signOutWaiting": "Há alterações que ainda não foram copiadas. Sair mesmo assim?",
   "sky.theme.dawn": "Amanhecer",
   "sky.theme.day": "Pleno dia",
   "sky.theme.dusk": "Entardecer",
@@ -402,6 +442,26 @@ const EN: Record<MessageKey, string> = {
   "sky.theme.auto": "By time of day",
   "sky.theme.autoHint": "Changes with the hour of the day.",
   "sky.theme.pinnedHint": "The sky stays like this at any hour.",
+  "cloud.title": "Cloud copy",
+  "cloud.hint": "The log stays on this phone. The copy is only there to bring it back.",
+  "cloud.email": "Email",
+  "cloud.signIn": "Sign in",
+  "cloud.linkSent": "We sent a link to {email}. Open it on this phone.",
+  "cloud.signInFailed": "That link is no longer valid. Ask for a new one.",
+  "cloud.invalidEmail": "Enter a valid email.",
+  "cloud.unreachable": "Can't reach the cloud copy. Try again later.",
+  "cloud.signedInAs": "Signed in as {email}",
+  "cloud.copiedAt": "Copied at {time}",
+  "cloud.waiting": "Changes waiting",
+  "cloud.nothingYet": "Nothing to copy yet",
+  "cloud.failed": "Couldn't copy. We'll try again.",
+  "cloud.askCopy": "Copy this phone's log to {email}?",
+  "cloud.copy": "Copy",
+  "cloud.startEmpty": "Start empty",
+  "cloud.startEmptyConfirm": "This removes the log from this phone. Continue?",
+  "cloud.needsChoice": "This account already has a copy. You can't restore it here yet.",
+  "cloud.signOut": "Sign out",
+  "cloud.signOutWaiting": "Some changes aren't copied yet. Sign out anyway?",
   "sky.theme.dawn": "Dawn",
   "sky.theme.day": "Daytime",
   "sky.theme.dusk": "Dusk",

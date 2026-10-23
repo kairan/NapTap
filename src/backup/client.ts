@@ -1,0 +1,91 @@
+import type { SnapshotSummary } from "./snapshot.ts";
+import type { BackupApi, GetResult, PutResult } from "./upload.ts";
+
+export type Session = { signedIn: false } | { signedIn: true; accountId: string; email: string };
+
+/** The signed-in account, `{ signedIn: false }`, or null when the server cannot be reached. */
+export async function fetchSession(): Promise<Session | null> {
+  try {
+    const response = await fetch("/api/session", { cache: "no-store" });
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    if (!isRecord(body)) return null;
+    if (body.signedIn === true && typeof body.accountId === "string" && typeof body.email === "string") {
+      return { signedIn: true, accountId: body.accountId, email: body.email };
+    }
+    return { signedIn: false };
+  } catch {
+    return null;
+  }
+}
+
+export const backupApi: BackupApi = {
+  async put(request): Promise<PutResult> {
+    try {
+      const response = await fetch("/api/backup", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+      });
+      if (response.status === 401) return { kind: "unauthorized" };
+      const body: unknown = await response.json().catch(() => null);
+      if (response.ok && isRecord(body) && isVersion(body.version)) {
+        return { kind: "ok", version: body.version };
+      }
+      if (response.status === 409 && isRecord(body) && isVersion(body.version)) {
+        return {
+          kind: "conflict",
+          version: body.version,
+          hash: typeof body.hash === "string" ? body.hash : "",
+          summary: summaryOf(body.summary),
+        };
+      }
+      return { kind: "failed" };
+    } catch {
+      return { kind: "failed" };
+    }
+  },
+
+  async get(): Promise<GetResult> {
+    try {
+      const response = await fetch("/api/backup", { cache: "no-store" });
+      if (response.status === 401) return { kind: "unauthorized" };
+      if (response.status === 404) return { kind: "none" };
+      const body: unknown = await response.json().catch(() => null);
+      if (
+        response.ok &&
+        isRecord(body) &&
+        isVersion(body.version) &&
+        typeof body.hash === "string" &&
+        typeof body.body === "string"
+      ) {
+        return {
+          kind: "ok",
+          version: body.version,
+          hash: body.hash,
+          body: body.body,
+          summary: summaryOf(body.summary),
+        };
+      }
+      return { kind: "failed" };
+    } catch {
+      return { kind: "failed" };
+    }
+  },
+};
+
+function summaryOf(value: unknown): SnapshotSummary {
+  if (!isRecord(value)) return { entryCount: 0, latestEntryAt: null };
+  return {
+    entryCount: typeof value.entryCount === "number" ? value.entryCount : 0,
+    latestEntryAt: typeof value.latestEntryAt === "string" ? value.latestEntryAt : null,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isVersion(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
