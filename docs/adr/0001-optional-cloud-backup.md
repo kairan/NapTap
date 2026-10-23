@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-10-21
 ---
 
@@ -101,6 +101,18 @@ The cases:
 
 - **Signing out** stops uploads and keeps the log on the phone ("the phone's log is the product"). If the log is waiting, the parent is warned that the newest changes are not copied. A separate, confirmed action removes the log from the phone.
 - **Deleting the account** removes the account and its snapshot. The log on the phone stays.
+
+## Implemented
+
+Shipped as five stacked PRs, in the order of the rollout in "Consequences". It stays **off by default**: a build must set `NEXT_PUBLIC_CLOUD_BACKUP=1` (`src/backup/flag.ts`), and with the flag off every new route returns 404 and the phone behaves as before.
+
+1. **Server** (`src/backup/server/`, `src/backup/actions.ts`, `src/app/api/{backup,session,auth/verify}/route.ts`): email-link sign-in, the `naptap_session` cookie, and `PUT`/`GET /api/backup` with the Origin, Content-Type, size and `parseDaybook` checks and the compare-and-set. The store (`server/store.ts`) has a memory and a JSON-file implementation for local development (`NAPTAP_BACKUP_DEV_FILE`, default `.data/backup-dev.json`), picked in one place (`server/index.ts`). The mailer only logs the link.
+2. **Upload loop** (`src/backup/{snapshot,record,upload,scheduler,client,use-cloud-copy}.ts`, `cloud-copy.tsx`): the snapshot and its hash, `naptap.daybook.backup.v1`, the base-version upload with `pending` settled first, the 10 s / once-a-minute / foreground timing under a Web Lock, the quiet status on Conta, and `store.tsx` following `storage` events.
+3. **Restore and the choice screens** (`src/backup/link.ts` and the Conta group): the cases in section 6, Restore keeping the phone's language and sky, Start empty, and a different account unlinking the phone.
+4. **Account deletion**: a confirmed action on Conta that removes the account and its snapshot (`deleteAccount` in the store) and keeps the phone's log.
+5. **Docs**: `PRODUCT.md`, `docs/prd/daybook-as-built.md` and `GLOSSARY.md`.
+
+Still open, so the feature stays off in production: the hosting and database vendor, the auth library, the email sender, and the consent text and legal review for health data (see "Open questions"). The classic app at `/` has no cloud copy group; it lives on `/sky`.
 
 ## Considered options
 

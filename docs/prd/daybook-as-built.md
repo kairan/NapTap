@@ -13,7 +13,7 @@
 
 ## TL;DR
 
-- **NapTap is one Next.js app with two baby-care tools**, both saved only on the phone, with no account:
+- **NapTap is one Next.js app with two baby-care tools**, both saved on the phone. Daybook can also keep an optional cloud copy for a parent who signs in (section 2.12); legacy never leaves the phone:
   - **Daybook** at `/` is the default and the main product.
   - **Legacy NapTap** at `/legacy` is the earlier tracker, kept for existing users.
 - **Daybook logs five built-in activities:** sleep (timer), breastfeeding by side (timer with pause and resume), medicine, diaper, and health. Parents can also define up to **twelve custom event types** (instant or timer), each with a name and icon, shown as extra circles on Home.
@@ -27,7 +27,7 @@
 
 ## Problem Statement
 
-Parents of a young baby need to remember when the baby last slept, fed, had medicine, or had a diaper change. They also need to know how long things lasted, so they can spot patterns and answer questions from a partner or the paediatrician. They do this on a phone, often at night with one hand. They don't want to create an account or send their baby's data to a server. Memory fails at 3am, and paper notes get lost. In Portugal, most tracking apps are English-first or behind a paywall.
+Parents of a young baby need to remember when the baby last slept, fed, had medicine, or had a diaper change. They also need to know how long things lasted, so they can spot patterns and answer questions from a partner or the paediatrician. They do this on a phone, often at night with one hand. Many don't want to create an account or send their baby's data to a server, so the account is optional. Losing or replacing a phone loses the whole history, and the optional cloud copy is for that case. Memory fails at 3am, and paper notes get lost. In Portugal, most tracking apps are English-first or behind a paywall.
 
 ## Solution
 
@@ -244,6 +244,19 @@ Experimental Daybook shell (default tab **Hoje**). Bottom navigation: **Hoje**, 
 
 ---
 
+### 2.12 Cloud copy (optional)
+
+Only on `/sky`, in a "Cópia na nuvem" / "Cloud copy" group on Conta, and only in builds made with `NEXT_PUBLIC_CLOUD_BACKUP=1` (off by default). A parent who never signs in sees no change and has the same data on disk as before.
+
+- **Sign in:** the parent enters an email and gets a link. Opening it on the phone signs in. There is no password.
+- **Link the phone:** signing in alone uploads nothing. If the phone has a log and the cloud has none, the parent answers "Copiar" (copy this phone's log) or "Começar vazio" (remove the log from this phone, after a confirm). If both are empty, the phone is linked at once.
+- **Copy in the background:** once linked, the log is copied about 10 seconds after the last change, at most once a minute, and when the app comes back to the foreground. Logging never waits for it, and a failed copy never undoes a Save. Conta shows a quiet line ("Copiado às 14:32", "Alterações por copiar"), never a toast.
+- **Restore:** on a new phone, the parent signs in and restores the cloud copy. Only the baby profile, event types and entries are restored. The phone keeps its own language and sky.
+- **Choice screen:** when the phone and the cloud copy both have a log and do not share a history (or another phone copied in the meantime), NapTap shows each side's entry count and latest entry date. The parent chooses "keep this phone's log" (replaces the cloud copy) or "restore the cloud copy" (replaces this phone's log), each after a confirm. Nothing is merged.
+- **Another account:** signing in to a different account unlinks the phone, and nothing is copied until the parent answers the confirm again.
+- **Sign out:** stops copying and keeps the log on the phone. If changes are waiting, the parent is warned first.
+- **Delete account:** after a confirm, removes the account and its cloud copy. The log on the phone stays.
+
 ## 3. Legacy NapTap (`/legacy`): functional behaviour
 
 Kept unchanged for parents who used the earlier version. English only.
@@ -453,7 +466,7 @@ The code is split into layers; upper layers call into lower ones (types → log/
 
 ## Out of Scope (what the product does not do today)
 
-- Accounts, sign-in, cloud sync, backup, or sharing between parents' phones.
+- Syncing or sharing between phones or parents, or merging logs. The optional cloud copy (section 2.12) is one backup per account, written by one phone at a time.
 - More than one child.
 - Bottle feeds and solid meals in Daybook (they exist only in Legacy).
 - Pumping, growth (weight, height, head), temperature as a number, milestones, or vaccines. There is no Development screen, and that tab is not in the navigation.
