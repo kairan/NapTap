@@ -72,7 +72,7 @@ Optional, on `/sky` only, inside the cloud copy group. An outside assistant prop
 | **Added / Not added** | What the phone does with a proposed entry: add it to the log through Save, or leave it out. Left out when the log already has it, it overlaps an entry of the same kind (two minutes for an instant with the same condition, name or type), a sleep or feed is already running, or the event type is missing. Never edits, stops or deletes an existing entry. |
 | **Assistant toast** | The short line after the phone adds or leaves out entries from the assistant: what was added (“Amamentação, 13:45–14:00”) with **Desfazer** for about eight seconds, or that nothing was added and why. The one exception to the no-toast rule for new rows, because the row did not come from a tap on this phone. |
 | **Recent assistant entries** | The last 20 outcomes (added, not added, undone, expired) for 7 days, listed on Conta with the phrase the assistant heard. Kept on this phone. |
-| **Waiting for the phone** | Entries queued while the phone is signed in but not linked, a batch over ten, or an entry a few minutes ahead of the phone's clock. Conta says so; they are added once the phone can. An entry nobody adds in 7 days expires. |
+| **Waiting for the phone** | Entries queued that the phone has not added yet: while it is signed in but not linked (Conta says how many), a batch over ten (Conta asks), or an entry more than five minutes ahead of the phone's clock (nothing is shown; it is added once the clock catches up). An entry nobody adds in 7 days expires. |
 
 ## What parents log
 
