@@ -1,5 +1,12 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import {
+  createInboxStore,
+  emptyInboxData,
+  removeInboxData,
+  type InboxData,
+  type InboxStore,
+} from "../../inbox/server/inbox-store.ts";
 
 export type Account = { id: string; email: string };
 
@@ -18,7 +25,7 @@ export type PutResult =
 
 // Everything the server remembers. Tokens and sessions are stored as hashes only.
 // A real database vendor (ADR 0001, open questions) implements this same interface.
-export interface BackupStore {
+export interface BackupStore extends InboxStore {
   accountForEmail(email: string): Promise<Account>;
   /** True, and recorded, when the email has not asked for a link in the last `windowMs`. */
   claimLinkRequest(email: string, now: number, windowMs: number): Promise<boolean>;
@@ -45,7 +52,7 @@ export interface BackupStore {
 
 type Expiring = { accountId: string; expiresAt: number };
 
-export type StoreData = {
+export type StoreData = InboxData & {
   accounts: Record<string, { id: string; email: string; createdAt: string }>;
   tokens: Record<string, Expiring>;
   sessions: Record<string, Expiring>;
@@ -59,7 +66,14 @@ export type Persistence = {
 };
 
 export function emptyStoreData(): StoreData {
-  return { accounts: {}, tokens: {}, sessions: {}, backups: {}, linkRequests: {} };
+  return {
+    accounts: {},
+    tokens: {},
+    sessions: {},
+    backups: {},
+    linkRequests: {},
+    ...emptyInboxData(),
+  };
 }
 
 export function memoryPersistence(): Persistence {
@@ -119,6 +133,7 @@ export function createStore(
   };
 
   return {
+    ...createInboxStore(run, () => newId()),
     accountForEmail: (email) =>
       run((data) => {
         const found = Object.values(data.accounts).find((account) => account.email === email);
@@ -189,6 +204,7 @@ export function createStore(
       run((data) => {
         delete data.accounts[accountId];
         delete data.backups[accountId];
+        removeInboxData(data, accountId);
         // The sign-in cooldown for the address stays until it runs out, so deleting and
         // signing in again cannot be used to get around it.
         for (const table of [data.tokens, data.sessions]) {

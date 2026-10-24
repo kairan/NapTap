@@ -8,7 +8,7 @@ import type { Backup } from "./store.ts";
 
 const MAX_BODY_CHARS = 4 * 1024 * 1024;
 
-function json(body: unknown, status = 200): Response {
+export function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
@@ -25,7 +25,7 @@ function conflict(version: number, backup: Backup | null): Response {
 }
 
 // The request must come from this site: a Route Handler gets no Origin check from Next.
-function sameOrigin(request: Request): boolean {
+export function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
   const host = request.headers.get("host") ?? new URL(request.url).host;
