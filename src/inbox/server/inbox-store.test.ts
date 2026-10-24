@@ -168,7 +168,7 @@ for (const [name, make] of implementations) {
       assert.ok(after.ok && after.results[0].status === "stored");
     });
 
-    test("an unacked item lives 7 days, then the next read drops it, reports it once and tombstones it", async () => {
+    test("an unacked item lives 7 days, then the next read drops it, reports it until the phone says it has it, and tombstones it", async () => {
       const { store, account } = await setup();
       await store.postInbox(account.id, [{ ...item("a"), heard: "mamou" }, item("b")], T0);
       await store.ackInbox(account.id, [{ id: "b", status: "applied" }], T0 + 1);
@@ -179,10 +179,24 @@ for (const [name, make] of implementations) {
       const late = await store.listInbox(account.id, T0 + ITEM_TTL_MS);
       assert.deepEqual(late.items, []);
       assert.deepEqual(late.expired, [{ id: "a", heard: "mamou" }]);
-      assert.deepEqual((await store.listInbox(account.id, T0 + ITEM_TTL_MS + 1)).expired, []);
+      // A response that never arrived is not a lost notice: it is sent again.
+      assert.deepEqual((await store.listInbox(account.id, T0 + ITEM_TTL_MS + 1)).expired, [{ id: "a", heard: "mamou" }]);
+      // The phone records it and says so; the server then forgets it.
+      await store.ackInbox(account.id, [], T0 + ITEM_TTL_MS + 2, ["a"]);
+      assert.deepEqual((await store.listInbox(account.id, T0 + ITEM_TTL_MS + 3)).expired, []);
 
       const retry = await store.postInbox(account.id, [{ ...item("a"), heard: "mamou" }], T0 + ITEM_TTL_MS + 2);
       assert.deepEqual(retry, { ok: true, results: [{ id: "a", status: "duplicate" }] });
+    });
+
+    test("an expiry notice is forgotten only for the ids the phone names, and acking none leaves them", async () => {
+      const { store, account } = await setup();
+      await store.postInbox(account.id, [{ ...item("a"), heard: "um" }, { ...item("b"), heard: "dois" }], T0);
+      await store.listInbox(account.id, T0 + ITEM_TTL_MS);
+      await store.ackInbox(account.id, [], T0 + ITEM_TTL_MS + 1);
+      assert.equal((await store.listInbox(account.id, T0 + ITEM_TTL_MS + 2)).expired.length, 2);
+      await store.ackInbox(account.id, [], T0 + ITEM_TTL_MS + 3, ["a", "never"]);
+      assert.deepEqual((await store.listInbox(account.id, T0 + ITEM_TTL_MS + 4)).expired, [{ id: "b", heard: "dois" }]);
     });
 
     test("a write sweeps expiry too", async () => {

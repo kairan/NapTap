@@ -44,6 +44,9 @@ describe("instants", () => {
   test("a year before 1970 is refused, not read as a century later", () => {
     assert.ok(parseInstant("0026-10-24T14:00:00Z") === null);
     assert.ok(parseInstant("1926-10-24T14:00:00Z") === null);
+    // An offset can carry an instant back across the epoch.
+    assert.ok(parseInstant("1970-01-01T00:30:00+01:00") === null);
+    assert.equal(parseInstant("1970-01-01T01:00:00+01:00"), 0);
     assert.equal(parseInstant("1970-01-01T00:00:00Z"), 0);
   });
 
@@ -205,6 +208,11 @@ describe("medicine, diaper, health", () => {
     rejected(medicine({ amount: 10_000.01 }));
     rejected(medicine({ amount: "2" }));
     rejected(medicine({ amount: 0.001 }));
+    // Two decimals is the most a dose keeps, and it is not rounded behind the assistant's back.
+    assert.match(rejected(medicine({ amount: 1.005 })), /decimals/);
+    assert.ok(parseProposedEntry(medicine({ amount: 0.1 }), NOW).ok);
+    assert.ok(parseProposedEntry(medicine({ amount: 1.01 }), NOW).ok);
+    assert.ok(parseProposedEntry(medicine({ amount: 2.5 }), NOW).ok);
     rejected(medicine({ unit: "mg" }));
     rejected(medicine({ unit: undefined }));
   });

@@ -209,6 +209,8 @@ test("ack is a cookie write: it checks Origin and JSON, like PUT /api/backup", a
   assert.equal((await ACK(ack(payload, { origin: "" }))).status, 403);
   assert.equal((await ACK(ack(payload, { "content-type": "text/plain" }))).status, 415);
   assert.equal((await ACK(ack({ acks: [] }))).status, 400);
+  assert.equal((await ACK(ack({ acks: [], expired: [""] }))).status, 400);
+  assert.equal((await ACK(ack({ acks: [{ id: "a", status: "applied" }], expired: "a" }))).status, 400);
   assert.equal((await ACK(ack({ acks: [{ id: "a", status: "gone" }] }))).status, 400);
   assert.equal((await ACK(ack({ acks: [{ status: "applied" }] }))).status, 400);
   session = null;
@@ -218,4 +220,20 @@ test("ack is a cookie write: it checks Origin and JSON, like PUT /api/backup", a
   assert.equal(done.status, 200);
   assert.deepEqual(await done.json(), { acked: 1 });
   assert.deepEqual(await (await ACK(ack(payload))).json(), { acked: 0 });
+});
+
+test("the phone says which expiry notices it recorded, and only then are they forgotten", async () => {
+  session = account;
+  const early = Date.now() - 8 * 24 * 60 * 60 * 1000;
+  await store.postInbox(account.id, [{ id: "old", entry: { id: "old", kind: "diaper", at: TEN_MINUTES_AGO, condition: "wet", note: "" } }], early);
+  const first = (await (await GET()).json()) as { expired: { id: string }[] };
+  assert.deepEqual(first.expired.map((e) => e.id), ["old"]);
+  // The response is lost: the next read says it again.
+  const again = (await (await GET()).json()) as { expired: { id: string }[] };
+  assert.deepEqual(again.expired.map((e) => e.id), ["old"]);
+  // An ack of only expired ids is a valid request.
+  const done = await ACK(ack({ acks: [], expired: ["old"] }));
+  assert.equal(done.status, 200);
+  const last = (await (await GET()).json()) as { expired: unknown[] };
+  assert.deepEqual(last.expired, []);
 });

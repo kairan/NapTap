@@ -42,7 +42,7 @@ export type InboxData = {
   inboxItems: Record<string, InboxItemRow[]>;
   inboxTombstones: Record<string, Record<string, TombstoneRow>>;
   inboxRate: Record<string, RateRow>;
-  /** Items that expired since the phone last read, handed over once on the next read. */
+  /** Items that expired, handed over on every read until the phone acks the ones it recorded. */
   inboxExpired: Record<string, ExpiredItem[]>;
 };
 
@@ -121,8 +121,11 @@ export interface InboxStore {
   accountForInboxKey(tokenHash: string): Promise<{ id: string; email: string } | null>;
   postInbox(accountId: string, items: ProposedItem[], now: number): Promise<PostInboxResult>;
   listInbox(accountId: string, now: number): Promise<ListInboxResult>;
-  /** Deletes the acked pending rows and tombstones their ids. Returns how many rows went. */
-  ackInbox(accountId: string, acks: Ack[], now: number): Promise<number>;
+  /**
+   * Deletes the acked pending rows and tombstones their ids, and forgets the expiry notices the
+   * phone says it has recorded (`expired`). Returns how many rows went.
+   */
+  ackInbox(accountId: string, acks: Ack[], now: number, expired?: string[]): Promise<number>;
 }
 
 export function createInboxStore(
@@ -213,8 +216,9 @@ export function createInboxStore(
       exec((data): ListInboxResult => {
         if (!data.accounts[accountId]) return { items: [], expired: [] };
         sweep(data, accountId, now);
-        const expired = data.inboxExpired[accountId] ?? [];
-        delete data.inboxExpired[accountId];
+        // Kept until the phone acks the ids it recorded: a response that never arrived is not a
+        // lost notice, it is sent again.
+        const expired = [...(data.inboxExpired[accountId] ?? [])];
         const items = (data.inboxItems[accountId] ?? []).map((row) => ({
           id: row.id,
           batchId: row.batchId,
@@ -224,13 +228,18 @@ export function createInboxStore(
         }));
         return { items, expired };
       }),
-    ackInbox: (accountId, acks, now) =>
+    ackInbox: (accountId, acks, now, recorded = []) =>
       exec((data) => {
         if (!data.accounts[accountId]) return 0;
         sweep(data, accountId, now);
         const rows = (data.inboxItems[accountId] ??= []);
         const tombstones = data.inboxTombstones[accountId];
         let removed = 0;
+        if (recorded.length > 0 && data.inboxExpired[accountId]) {
+          const done = new Set(recorded);
+          data.inboxExpired[accountId] = data.inboxExpired[accountId].filter((item) => !done.has(item.id));
+          if (data.inboxExpired[accountId].length === 0) delete data.inboxExpired[accountId];
+        }
         for (const ack of acks) {
           const index = rows.findIndex((row) => row.id === ack.id);
           if (index === -1) continue;

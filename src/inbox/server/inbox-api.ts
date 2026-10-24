@@ -81,7 +81,20 @@ export async function getInboxRequest(): Promise<Response> {
   return json(await getStore().listInbox(account.id, Date.now()));
 }
 
-function parseAcks(text: string): Ack[] | null {
+type AckBody = { acks: Ack[]; expired: string[] };
+
+function idList(value: unknown): string[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_ACKS_PER_REQUEST) return null;
+  const ids: string[] = [];
+  for (const id of value) {
+    if (typeof id !== "string" || !id || id.length > 80) return null;
+    ids.push(id);
+  }
+  return ids;
+}
+
+function parseAcks(text: string): AckBody | null {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -89,8 +102,12 @@ function parseAcks(text: string): Ack[] | null {
     return null;
   }
   if (typeof value !== "object" || value === null) return null;
-  const list = (value as Record<string, unknown>).acks;
-  if (!Array.isArray(list) || list.length === 0 || list.length > MAX_ACKS_PER_REQUEST) return null;
+  const { acks: list, expired: expiredList } = value as Record<string, unknown>;
+  const expired = idList(expiredList);
+  if (expired === null) return null;
+  // `acks` may be empty only when the request just says which expiry notices were recorded.
+  if (!Array.isArray(list) || list.length > MAX_ACKS_PER_REQUEST) return null;
+  if (list.length === 0 && expired.length === 0) return null;
   const acks: Ack[] = [];
   for (const item of list) {
     if (typeof item !== "object" || item === null) return null;
@@ -99,11 +116,12 @@ function parseAcks(text: string): Ack[] | null {
     if (status !== "applied" && status !== "skipped" && status !== "discarded") return null;
     acks.push({ id, status });
   }
-  return acks;
+  return { acks, expired };
 }
 
 /**
- * POST /api/inbox/ack  { acks: [{ id, status }] }
+ * POST /api/inbox/ack  { acks: [{ id, status }], expired?: [id] }
+ * `expired` lists the expiry notices the phone has recorded, which the server then forgets.
  * A cookie write, so unlike the GET it checks Origin against Host and wants JSON, like
  * PUT /api/backup. An id the inbox no longer holds is not an error: a retry is a no-op.
  */
@@ -115,7 +133,7 @@ export async function ackInboxRequest(request: Request): Promise<Response> {
   if (!isJson(request)) return json({}, 415);
   const text = await boundedText(request);
   if (text === null) return json({}, 413);
-  const acks = parseAcks(text);
-  if (!acks) return json({}, 400);
-  return json({ acked: await getStore().ackInbox(account.id, acks, Date.now()) });
+  const body = parseAcks(text);
+  if (!body) return json({}, 400);
+  return json({ acked: await getStore().ackInbox(account.id, body.acks, Date.now(), body.expired) });
 }

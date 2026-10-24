@@ -48,7 +48,8 @@ export function parseInstant(value: unknown): number | null {
     offsetMs = (offsetHour * 60 + offsetMinute) * 60_000 * (match[9] === "-" ? -1 : 1);
   }
   const ms = Date.UTC(year, month - 1, day, hour, minute, second, millisecond) - offsetMs;
-  return Number.isNaN(ms) ? null : ms;
+  // An offset can carry the instant back before the epoch (1970-01-01T00:30+01:00).
+  return Number.isNaN(ms) || ms < 0 ? null : ms;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -192,7 +193,10 @@ function parseMedicine(value: Record<string, unknown>, id: string, nowMs: number
   if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || amount > 10_000) {
     return fail("amount must be above 0 and at most 10000");
   }
-  const rounded = Math.round(amount * 100) / 100;
+  // Not rewritten: more than two decimals is refused, as a note over 3000 characters is.
+  const cents = amount * 100;
+  if (Math.abs(cents - Math.round(cents)) > 1e-6) return fail("amount has more than two decimals");
+  const rounded = Math.round(cents) / 100;
   if (rounded <= 0) return fail("amount must be above 0 and at most 10000");
   const note = noteField(value.note);
   if (!note.ok) return note;
