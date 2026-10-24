@@ -103,12 +103,11 @@ export async function runPull(
   accountId: string,
   mode: "apply" | "peek",
 ): Promise<PullOutcome> {
-  const nowDate = deps.now();
-  const nowMs = nowDate.getTime();
-  const nowIso = nowDate.toISOString();
+  if (!deps.active()) return { kind: "failed" };
   const store = recordOf(deps, accountId);
 
   if (mode === "apply") {
+    const startedAt = deps.now();
     const state = deps.loadState();
     if (!state) return { kind: "failed" };
     // An applied row that is no longer in the log was removed by the parent: it must not come back.
@@ -117,7 +116,7 @@ export async function runPull(
       let next = record;
       for (const item of record.unacked) {
         if (item.status === "applied" && !present.has(item.id)) {
-          next = reviseOutcome(withUnacked(next, { id: item.id, status: "discarded" }), item.id, "discarded", nowIso, nowMs);
+          next = reviseOutcome(withUnacked(next, { id: item.id, status: "discarded" }), item.id, "discarded", startedAt.toISOString(), startedAt.getTime());
         }
       }
       return next;
@@ -128,12 +127,24 @@ export async function runPull(
   const answer = await deps.api.get();
   if (answer.kind === "unauthorized") return { kind: "signed-out" };
   if (answer.kind === "failed") return { kind: "failed" };
+  // The answer may have taken a while. If the phone was unlinked meanwhile (the account was
+  // deleted, or signed out and in as another), nothing it holds may be written: not the log
+  // and not the record.
+  if (!deps.active()) return { kind: "failed" };
 
-  // The server tells each expiry once: write it down before anything else can fail.
+  // The clock for everything from here on is read after the answer, not before the request:
+  // an end that was too far ahead when it was sent may be inside the skew budget now.
+  const nowDate = deps.now();
+  const nowMs = nowDate.getTime();
+  const nowIso = nowDate.toISOString();
+
+  // The server tells each expiry once: write it down before anything else can fail. An id the
+  // phone already has an outcome for keeps it: a row that was added and then expired unacked on
+  // the server (a week offline) is still in the log, and Conta must not say it was not added.
   store.update((record) => {
     let next = record;
     for (const expired of answer.expired) {
-      if (next.outcomes.some((outcome) => outcome.id === expired.id && outcome.status === "expired")) continue;
+      if (next.outcomes.some((outcome) => outcome.id === expired.id)) continue;
       next = withOutcome(
         next,
         { id: expired.id, status: "expired", at: nowIso, ...(expired.heard ? { heard: expired.heard } : {}) },
@@ -173,6 +184,11 @@ export async function runPull(
       if (heldIds.has(item.batchId)) {
         waiting += 1;
         continue;
+      }
+      // Unlinked while this pull was applying (a Save is not interrupted, but the next one is).
+      if (!deps.active()) {
+        waiting += items.length - index;
+        break;
       }
       // What the recipe saw, read back after `commit` (the recipe runs inside it).
       const trace: {

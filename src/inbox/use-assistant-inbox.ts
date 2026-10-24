@@ -60,6 +60,7 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
 
   useEffect(() => {
     if (mode === "off" || !accountId) return;
+    let stopped = false;
     const deps: PullDeps = {
       api: inboxApi,
       loadState() {
@@ -69,11 +70,12 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
       commit: (recipe, options) => commitRef.current(recipe, options),
       loadRecord: () => loadInboxRecord(),
       saveRecord: (next) => void saveInboxRecord(next),
-      // A pull that outlives the link (sign-out elsewhere, a deleted account) writes nothing.
-      active: () => mode === "peek" || loadBackupRecord()?.accountId === accountId,
+      // A pull that outlives the link (sign-out elsewhere, a deleted account) writes nothing:
+      // nothing to the record, and no row to the log. Once this effect is torn down (the
+      // account changed or went away) it is over, whichever mode it ran in.
+      active: () => !stopped && (mode === "peek" || loadBackupRecord()?.accountId === accountId),
       now: () => new Date(),
     };
-    let stopped = false;
     const pull = () =>
       withLock(LOCK_NAME, async () => {
         if (stopped) return;

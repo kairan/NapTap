@@ -22,6 +22,8 @@ type Fake = {
   active: boolean;
   /** Runs while a request or a Save is in flight: what a tap on Conta does at that moment. */
   duringGet?: () => void;
+  /** The phone's clock, in ms; a test moves it to make a request slow. */
+  clockMs: number;
   duringCommit?: () => void;
 };
 
@@ -61,7 +63,7 @@ function deps(): PullDeps {
     loadRecord: () => fake.record,
     saveRecord: (record) => void (fake.record = record),
     active: () => fake.active,
-    now: () => NOW,
+    now: () => new Date(fake.clockMs),
   };
 }
 
@@ -114,6 +116,7 @@ beforeEach(() => {
     get: "ok",
     ack: "ok",
     active: true,
+    clockMs: NOW.getTime(),
   };
 });
 
@@ -268,6 +271,27 @@ describe("a linked phone", () => {
     assert.deepEqual(fake.acks, []);
   });
 
+  test("an expiry never replaces what the phone already knows about that id", async () => {
+    post([feed15()]);
+    await pull();
+    // A week offline: the server drops the item it never got an ack for, and says so.
+    fake.expired = [{ id: "b1" }];
+    await pull();
+    const outcomes = fake.record?.outcomes.filter((outcome) => outcome.id === "b1");
+    assert.deepEqual(outcomes?.map((outcome) => outcome.status), ["applied"]);
+    assert.deepEqual(ids(), ["b1"]);
+  });
+
+  test("the skew budget is measured on the clock after the answer, not before the request", async () => {
+    // An end six minutes ahead when the phone asked is four minutes ahead after a slow answer.
+    post([feed("late", "2026-10-24T13:50:00.000Z", "2026-10-24T14:06:00.000Z")]);
+    fake.duringGet = () => {
+      fake.clockMs += 2 * 60_000;
+    };
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled" && outcome.applied.map((item) => item.id).join() === "late");
+  });
+
   test("expired items are recorded once, as outcomes", async () => {
     fake.expired = [{ id: "gone", heard: "mamou" }];
     await pull();
@@ -290,10 +314,37 @@ describe("a linked phone", () => {
     assert.deepEqual(await pull(), { kind: "failed" });
   });
 
-  test("a late answer after the phone was unlinked writes no record", async () => {
+  test("an answer that arrives after the phone was unlinked writes no record and no row", async () => {
     post([diaper("d1", "2026-10-24T13:00:00.000Z")]);
-    fake.active = false;
-    await pull();
+    // The account is deleted while the GET is out.
+    fake.duringGet = () => {
+      fake.active = false;
+    };
+    assert.deepEqual(await pull(), { kind: "failed" });
+    // What was written before the request (nothing to remember) may be there; nothing after it is.
+    assert.deepEqual(fake.record?.unacked ?? [], []);
+    assert.deepEqual(fake.record?.outcomes ?? [], []);
+    assert.deepEqual(ids(), []);
+    assert.deepEqual(fake.acks, []);
+  });
+
+  test("unlinked in the middle of a batch: the rows after that are not added", async () => {
+    post([diaper("d1", "2026-10-24T13:00:00.000Z"), diaper("d2", "2026-10-24T13:10:00.000Z")]);
+    fake.duringCommit = () => {
+      fake.active = false;
+      fake.duringCommit = undefined;
+    };
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled" && outcome.applied.length === 1);
+    assert.deepEqual(ids(), ["d1"]);
+  });
+
+  test("a peek that was stopped writes nothing either", async () => {
+    post([diaper("d1", "2026-10-24T13:00:00.000Z")]);
+    fake.duringGet = () => {
+      fake.active = false;
+    };
+    assert.deepEqual(await pull("peek"), { kind: "failed" });
     assert.ok(fake.record === null);
   });
 
