@@ -64,6 +64,11 @@ export type ListInboxResult = { items: PendingItem[]; expired: ExpiredItem[] };
 // list here would be trimmed the moment it arrived: the oldest expiries are tombstoned either way.
 const EXPIRED_KEPT = 20;
 
+// Tombstones sit on a plain object, and the id is the assistant's to choose: an id of `__proto__`
+// would set the prototype, vanish from the saved JSON, and let the same id in again. A prefix
+// makes every id an ordinary key.
+const tombstoneKey = (id: string) => `id:${id}`;
+
 type AccountData = Pick<StoreData, "accounts"> & InboxData;
 
 /** Drops what has run out for one account: late items, old tombstones, old rate stamps. */
@@ -76,7 +81,7 @@ function sweep(data: AccountData, accountId: string, now: number): void {
       kept.push(row);
       continue;
     }
-    tombstones[row.id] = { entryHash: row.entryHash, status: "expired", createdAt: now };
+    tombstones[tombstoneKey(row.id)] = { entryHash: row.entryHash, status: "expired", createdAt: now };
     const expired = (data.inboxExpired[accountId] ??= []);
     expired.push({ id: row.id, ...(row.heard === undefined ? {} : { heard: row.heard }) });
     if (expired.length > EXPIRED_KEPT) expired.splice(0, expired.length - EXPIRED_KEPT);
@@ -162,7 +167,7 @@ export function createInboxStore(
           const entryHash = sha256Hex(canonicalEntry(item.entry));
           const earlier = seen.get(item.id);
           const known =
-            earlier ?? rows.find((row) => row.id === item.id)?.entryHash ?? tombstones[item.id]?.entryHash;
+            earlier ?? rows.find((row) => row.id === item.id)?.entryHash ?? tombstones[tombstoneKey(item.id)]?.entryHash;
           if (known !== undefined) {
             if (known !== entryHash) return { ok: false, reason: "conflict", id: item.id };
             results.push({ id: item.id, status: "duplicate" });
@@ -229,7 +234,7 @@ export function createInboxStore(
         for (const ack of acks) {
           const index = rows.findIndex((row) => row.id === ack.id);
           if (index === -1) continue;
-          tombstones[ack.id] = { entryHash: rows[index].entryHash, status: ack.status, createdAt: now };
+          tombstones[tombstoneKey(ack.id)] = { entryHash: rows[index].entryHash, status: ack.status, createdAt: now };
           rows.splice(index, 1);
           removed += 1;
         }

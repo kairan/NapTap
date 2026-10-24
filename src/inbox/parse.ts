@@ -35,6 +35,8 @@ export function parseInstant(value: unknown): number | null {
   const [year, month, day, hour, minute] = match.slice(1, 6).map(Number);
   const second = match[6] === undefined ? 0 : Number(match[6]);
   const millisecond = match[7] === undefined ? 0 : Number(match[7].slice(0, 3).padEnd(3, "0"));
+  // `Date.UTC` reads years 0 to 99 as 1900 to 1999, and nothing before the epoch is a baby's log.
+  if (year < 1970) return null;
   if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return null;
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   if (day < 1 || day > daysInMonth) return null;

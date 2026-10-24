@@ -120,6 +120,25 @@ for (const [name, make] of implementations) {
       assert.deepEqual(different, { ok: false, reason: "conflict", id: "a" });
     });
 
+    test("an id that is a property name still gets a tombstone, and keeps it after a reload", async () => {
+      const { store, account } = await setup();
+      for (const id of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
+        await store.postInbox(account.id, [item(id)], T0);
+        await store.ackInbox(account.id, [{ id, status: "applied" }], T0 + 1);
+        const again = await store.postInbox(account.id, [item(id)], T0 + 2);
+        assert.deepEqual(again, { ok: true, results: [{ id, status: "duplicate" }] }, id);
+      }
+    });
+
+    test("an expired id that is a property name is tombstoned too", async () => {
+      const { store, account } = await setup();
+      await store.postInbox(account.id, [item("__proto__")], T0);
+      const late = await store.listInbox(account.id, T0 + ITEM_TTL_MS);
+      assert.deepEqual(late.expired, [{ id: "__proto__" }]);
+      const again = await store.postInbox(account.id, [item("__proto__")], T0 + ITEM_TTL_MS + 1);
+      assert.deepEqual(again, { ok: true, results: [{ id: "__proto__", status: "duplicate" }] });
+    });
+
     test("every ack status leaves a tombstone, and an unknown id is not an error", async () => {
       const { store, account } = await setup();
       await store.postInbox(account.id, [item("a"), item("b"), item("c")], T0);
