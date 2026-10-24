@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { onAccountEnded, onCopySynced } from "../backup/copy-events.ts";
 import { withLock } from "../backup/lock.ts";
 import { loadBackupRecord } from "../backup/record.ts";
@@ -9,7 +9,16 @@ import { loadDaybook } from "../daybook/storage.ts";
 import { useDaybook } from "../daybook/store.tsx";
 import { assistantInboxEnabled } from "./flag.ts";
 import { inboxApi } from "./client.ts";
-import { ackSynced, runPull, type PullDeps, type PullOutcome } from "./pull.ts";
+import {
+  ackSynced,
+  confirmBatch,
+  discardBatch,
+  runPull,
+  undoApplied,
+  type Landed,
+  type Passed,
+  type PullDeps,
+} from "./pull.ts";
 import {
   INBOX_LOCK_NAME,
   inboxRecordFromSnapshot,
@@ -23,10 +32,25 @@ import {
 const LOCK_NAME = INBOX_LOCK_NAME;
 // The quiet timer: while the app is open and visible, look again this often.
 export const PULL_EVERY_MS = 60_000;
+// How long the toast, and its Desfazer, stay (ADR 0002, section 4).
+export const TOAST_MS = 8000;
+
+/** What the last pull did to the log, for the toast. */
+export type Landing = { id: number; applied: Landed[]; skipped: Passed[] };
 
 export type AssistantInbox = {
   /** What this phone remembers about the inbox, for the signed-in account; null if nothing. */
   record: InboxRecord | null;
+  /** "apply" on a linked phone, "peek" when signed in but not linked, "off" otherwise. */
+  mode: "off" | "peek" | "apply";
+  landing: Landing | null;
+  dismissLanding(): void;
+  /** Desfazer: remove what the toast named and tell the server it was discarded. */
+  undo(): Promise<void>;
+  /** The parent said yes to a held batch. */
+  addBatch(batchId: string): Promise<void>;
+  /** The parent said no to a held batch. */
+  discardHeld(batchId: string): Promise<void>;
 };
 
 /**
@@ -49,39 +73,58 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
   const text = useSyncExternalStore(subscribeInboxRecord, inboxRecordSnapshot, () => null);
   const parsed = useMemo(() => inboxRecordFromSnapshot(text), [text]);
   const record = parsed && parsed.accountId === cloud.accountId ? parsed : null;
+  const [landing, setLanding] = useState<Landing | null>(null);
+  const landingCount = useRef(0);
+  const pullNowRef = useRef<(() => Promise<void>) | null>(null);
 
   const { accountId, phase, refresh } = cloud;
-  const mode = !assistantInboxEnabled() || !accountId
-    ? "off"
-    : phase === "linked"
-      ? "apply"
-      : phase === "ask-copy" || phase === "offer-restore" || phase === "choose"
-        ? "peek"
-        : "off";
+  const mode =
+    !assistantInboxEnabled() || !accountId
+      ? "off"
+      : phase === "linked"
+        ? "apply"
+        : phase === "ask-copy" || phase === "offer-restore" || phase === "choose"
+          ? "peek"
+          : "off";
+
+  const makeDeps = useCallback(
+    (): PullDeps | null =>
+      mode === "off" || !accountId
+        ? null
+        : {
+            api: inboxApi,
+            loadState() {
+              const saved = loadDaybook();
+              return saved.recovered || recoveredRef.current ? null : saved.state;
+            },
+            commit: (recipe, options) => commitRef.current(recipe, options),
+            loadRecord: () => loadInboxRecord(),
+            saveRecord: (next) => void saveInboxRecord(next),
+            // A pull that outlives the link (sign-out elsewhere, a deleted account) writes nothing.
+            active: () => mode === "peek" || loadBackupRecord()?.accountId === accountId,
+            now: () => new Date(),
+          },
+    [mode, accountId],
+  );
 
   useEffect(() => {
-    if (mode === "off" || !accountId) return;
+    const base = makeDeps();
+    if (!base || !accountId || mode === "off") return;
     let stopped = false;
-    const deps: PullDeps = {
-      api: inboxApi,
-      loadState() {
-        const saved = loadDaybook();
-        return saved.recovered || recoveredRef.current ? null : saved.state;
-      },
-      commit: (recipe, options) => commitRef.current(recipe, options),
-      loadRecord: () => loadInboxRecord(),
-      saveRecord: (next) => void saveInboxRecord(next),
-      // A pull that outlives the link (sign-out elsewhere, a deleted account) writes nothing:
-      // nothing to the record, and no row to the log. Once this effect is torn down (the
-      // account changed or went away) it is over, whichever mode it ran in.
-      active: () => !stopped && (mode === "peek" || loadBackupRecord()?.accountId === accountId),
-      now: () => new Date(),
-    };
+    // Once this effect is torn down (the account changed or went away) the pull is over,
+    // whichever mode it ran in: it writes nothing to the record and adds no row to the log.
+    const deps: PullDeps = { ...base, active: () => !stopped && base.active() };
     const pull = () =>
       withLock(LOCK_NAME, async () => {
         if (stopped) return;
-        const outcome: PullOutcome = await runPull(deps, accountId, mode);
+        const outcome = await runPull(deps, accountId, mode);
+        if (stopped) return;
         if (outcome.kind === "signed-out") refresh();
+        // Whatever a pull did to the log is said once, even when it only skipped.
+        if (outcome.kind === "pulled" && (outcome.applied.length > 0 || outcome.skipped.length > 0)) {
+          landingCount.current += 1;
+          setLanding({ id: landingCount.current, applied: outcome.applied, skipped: outcome.skipped });
+        }
       });
     const onVisible = () => {
       if (document.visibilityState === "visible") void pull();
@@ -103,16 +146,54 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
             }),
           )
         : () => undefined;
+    pullNowRef.current = pull;
     void pull();
     return () => {
       stopped = true;
+      pullNowRef.current = null;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
       stopListening();
       stopOnEnded();
     };
-  }, [mode, accountId, refresh]);
+  }, [mode, accountId, refresh, makeDeps]);
 
-  return { record };
+
+  const undo = useCallback(async () => {
+    const deps = makeDeps();
+    const shown = landing;
+    if (!deps || !accountId || !shown || shown.applied.length === 0) return;
+    const ids = shown.applied.map((item) => item.id);
+    let undone = false;
+    await withLock(LOCK_NAME, async () => {
+      undone = await undoApplied(deps, accountId, ids);
+    });
+    if (undone) setLanding(null);
+  }, [makeDeps, accountId, landing]);
+
+  const addBatch = useCallback(
+    async (batchId: string) => {
+      const current = loadInboxRecord();
+      if (!current || current.accountId !== accountId) return;
+      saveInboxRecord(confirmBatch(current, batchId));
+      await pullNowRef.current?.();
+    },
+    [accountId],
+  );
+
+  const discardHeld = useCallback(
+    async (batchId: string) => {
+      const deps = makeDeps();
+      if (!deps || !accountId) return;
+      await withLock(LOCK_NAME, async () => {
+        await discardBatch(deps, accountId, batchId);
+      });
+    },
+    [makeDeps, accountId],
+  );
+
+  const dismissLanding = useCallback(() => setLanding(null), []);
+
+  return { record, mode, landing, dismissLanding, undo, addBatch, discardHeld };
 }

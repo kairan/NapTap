@@ -4,7 +4,7 @@ import { commitState } from "../daybook/commit.ts";
 import { emptyState } from "../daybook/storage.ts";
 import type { BreastEntry, DaybookEntry, DaybookState } from "../daybook/types.ts";
 import type { AckResult, GetInboxResult, InboxApi } from "./client.ts";
-import { ackSynced, confirmBatch, runPull, type PullDeps } from "./pull.ts";
+import { ackSynced, confirmBatch, discardBatch, runPull, undoApplied, type PullDeps } from "./pull.ts";
 import { forgetApplied, type InboxRecord } from "./record.ts";
 import type { Ack, ExpiredItem, PendingItem } from "./types.ts";
 
@@ -480,6 +480,65 @@ describe("a tap on Conta while a pull is in flight", () => {
     assert.deepEqual(fake.record?.held, []);
     const second = await pull();
     assert.ok(second.kind === "pulled" && second.applied.length === 11);
+describe("Desfazer", () => {
+  test("removes what the pull added, acks it as discarded, and it does not come back", async () => {
+    fake.state = { ...emptyState(), entries: [diaper("hand", "2026-10-24T08:00:00.000Z")] };
+    post([feed15(), openSleep()]);
+    await pull();
+    assert.equal(fake.state.entries.length, 3);
+
+    assert.equal(await undoApplied(deps(), "acc", ["b1", "s1"]), true);
+    assert.deepEqual(ids(), ["hand"]);
+    assert.deepEqual(fake.acks, [[{ id: "b1", status: "discarded" }, { id: "s1", status: "discarded" }]]);
+    assert.deepEqual(fake.server, []);
+    assert.deepEqual(fake.record?.outcomes.map((o) => o.status), ["discarded", "discarded"]);
+    const again = await pull();
+    assert.ok(again.kind === "pulled" && again.applied.length === 0);
+    assert.deepEqual(ids(), ["hand"]);
+  });
+
+  test("a failed Save changes nothing", async () => {
+    post([feed15()]);
+    await pull();
+    fake.saveWorks = false;
+    assert.equal(await undoApplied(deps(), "acc", ["b1"]), false);
+    assert.deepEqual(ids(), ["b1"]);
+    assert.deepEqual(fake.acks, []);
+    assert.equal(fake.record?.unacked[0].status, "applied");
+  });
+
+  test("an unreachable server leaves the discard to be acked on the next pull", async () => {
+    post([feed15()]);
+    await pull();
+    fake.ack = "failed";
+    assert.equal(await undoApplied(deps(), "acc", ["b1"]), true);
+    assert.deepEqual(ids(), []);
+    assert.deepEqual(fake.record?.unacked, [{ id: "b1", status: "discarded" }]);
+    fake.ack = "ok";
+    await pull();
+    assert.deepEqual(fake.acks, [[{ id: "b1", status: "discarded" }]]);
+  });
+});
+
+describe("Descartar on a held batch", () => {
+  test("acks the batch as discarded without touching the log", async () => {
+    const big = post(Array.from({ length: 11 }, (_, i) => diaper(`big${i}`, new Date(NOW.getTime() - (i + 1) * 600_000).toISOString())));
+    const other = post([feed15()]);
+    await pull();
+    assert.equal(await discardBatch(deps(), "acc", big), true);
+    assert.equal(fake.acks.flat().length, 11);
+    assert.ok(fake.acks.flat().every((ack) => ack.status === "discarded"));
+    // Only the small batch is left on the server: applied, waiting for the copy.
+    assert.deepEqual(fake.server.map((item) => item.batchId), [other]);
+    assert.deepEqual(ids(), ["b1"]);
+    assert.deepEqual(fake.record?.held, []);
+  });
+
+  test("an unreadable server changes nothing", async () => {
+    const big = post([diaper("d1", "2026-10-24T13:00:00.000Z")]);
+    fake.get = "failed";
+    assert.equal(await discardBatch(deps(), "acc", big), false);
+    assert.deepEqual(fake.acks, []);
   });
 });
 

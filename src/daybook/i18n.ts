@@ -95,6 +95,43 @@ export type MessageKey =
   | "cloud.deleteAccount"
   | "cloud.deleteConfirm"
   | "cloud.deleteFailed"
+  | "assistant.title"
+  | "assistant.hint"
+  | "assistant.create"
+  | "assistant.replace"
+  | "assistant.replaceConfirm"
+  | "assistant.keyShown"
+  | "assistant.keyLabel"
+  | "assistant.copyKey"
+  | "assistant.keyCopied"
+  | "assistant.keySaved"
+  | "assistant.hasKey"
+  | "assistant.revoke"
+  | "assistant.revokeConfirm"
+  | "assistant.failed"
+  | "assistant.waiting.one"
+  | "assistant.waiting.other"
+  | "assistant.batch"
+  | "assistant.batchAdd"
+  | "assistant.batchDiscard"
+  | "assistant.recent"
+  | "assistant.outcome.applied"
+  | "assistant.outcome.skipped"
+  | "assistant.outcome.discarded"
+  | "assistant.outcome.expired"
+  | "assistant.reason.in-log"
+  | "assistant.reason.overlap"
+  | "assistant.reason.open-sleep"
+  | "assistant.reason.open-breast"
+  | "assistant.reason.open-timer"
+  | "assistant.reason.unknown-type"
+  | "assistant.reason.invalid"
+  | "assistant.toast.many"
+  | "assistant.toast.notAdded.one"
+  | "assistant.toast.notAdded.other"
+  | "assistant.toast.none"
+  | "assistant.toast.noneMore"
+  | "assistant.undo"
   | "sky.theme.dawn"
   | "sky.theme.day"
   | "sky.theme.dusk"
@@ -304,6 +341,43 @@ const PT: Record<MessageKey, string> = {
   "cloud.deleteAccount": "Apagar a conta",
   "cloud.deleteConfirm": "Isto apaga a conta e a cópia na nuvem. O diário deste telemóvel fica. Continuar?",
   "cloud.deleteFailed": "Não foi possível apagar a conta. Tente outra vez.",
+  "assistant.title": "Assistente",
+  "assistant.hint": "Um assistente pode propor entradas por si. Entram no diário quando este telemóvel abre.",
+  "assistant.create": "Criar chave do assistente",
+  "assistant.replace": "Criar nova chave",
+  "assistant.replaceConfirm": "A chave atual deixa de funcionar. Criar uma nova?",
+  "assistant.keyShown": "Dê esta chave ao seu assistente. Copie-a agora: não volta a aparecer.",
+  "assistant.keyLabel": "Chave do assistente",
+  "assistant.copyKey": "Copiar chave",
+  "assistant.keyCopied": "Copiada",
+  "assistant.keySaved": "Já guardei a chave",
+  "assistant.hasKey": "O assistente tem uma chave, criada a {when}.",
+  "assistant.revoke": "Revogar",
+  "assistant.revokeConfirm": "O assistente deixa de poder enviar entradas. As que já estão à espera ficam. Revogar?",
+  "assistant.failed": "Não foi possível. Tente outra vez.",
+  "assistant.waiting.one": "{n} entrada do assistente à espera. Entra quando este telemóvel estiver ligado à cópia.",
+  "assistant.waiting.other": "{n} entradas do assistente à espera. Entram quando este telemóvel estiver ligado à cópia.",
+  "assistant.batch": "Adicionar {n} entradas do assistente?",
+  "assistant.batchAdd": "Adicionar",
+  "assistant.batchDiscard": "Descartar",
+  "assistant.recent": "Entradas do assistente",
+  "assistant.outcome.applied": "Adicionada",
+  "assistant.outcome.skipped": "Não adicionada",
+  "assistant.outcome.discarded": "Desfeita",
+  "assistant.outcome.expired": "Expirou",
+  "assistant.reason.in-log": "já estava no diário",
+  "assistant.reason.overlap": "sobrepõe-se a outra entrada",
+  "assistant.reason.open-sleep": "já há um sono a decorrer",
+  "assistant.reason.open-breast": "já há uma amamentação a decorrer",
+  "assistant.reason.open-timer": "já há um temporizador a decorrer",
+  "assistant.reason.unknown-type": "o tipo de evento não existe neste telemóvel",
+  "assistant.reason.invalid": "entrada inválida",
+  "assistant.toast.many": "{n} entradas do assistente adicionadas",
+  "assistant.toast.notAdded.one": "{n} não adicionada",
+  "assistant.toast.notAdded.other": "{n} não adicionadas",
+  "assistant.toast.none": "Nada foi adicionado: {reason}",
+  "assistant.toast.noneMore": "Nada foi adicionado: {reason} (e mais {n})",
+  "assistant.undo": "Desfazer",
   "sky.theme.dawn": "Amanhecer",
   "sky.theme.day": "Pleno dia",
   "sky.theme.dusk": "Entardecer",
@@ -513,6 +587,43 @@ const EN: Record<MessageKey, string> = {
   "cloud.deleteAccount": "Delete account",
   "cloud.deleteConfirm": "This deletes the account and the cloud copy. The log on this phone stays. Continue?",
   "cloud.deleteFailed": "Couldn't delete the account. Try again.",
+  "assistant.title": "Assistant",
+  "assistant.hint": "An assistant can propose entries for you. They go into the log when this phone opens.",
+  "assistant.create": "Create assistant key",
+  "assistant.replace": "Create a new key",
+  "assistant.replaceConfirm": "The current key stops working. Create a new one?",
+  "assistant.keyShown": "Give this key to your assistant. Copy it now: it won't be shown again.",
+  "assistant.keyLabel": "Assistant key",
+  "assistant.copyKey": "Copy key",
+  "assistant.keyCopied": "Copied",
+  "assistant.keySaved": "I've saved the key",
+  "assistant.hasKey": "The assistant has a key, made {when}.",
+  "assistant.revoke": "Revoke",
+  "assistant.revokeConfirm": "The assistant can no longer send entries. Ones already waiting stay. Revoke?",
+  "assistant.failed": "Couldn't do that. Try again.",
+  "assistant.waiting.one": "{n} entry from the assistant is waiting. It goes in once this phone is linked to the copy.",
+  "assistant.waiting.other": "{n} entries from the assistant are waiting. They go in once this phone is linked to the copy.",
+  "assistant.batch": "Add {n} entries from the assistant?",
+  "assistant.batchAdd": "Add",
+  "assistant.batchDiscard": "Discard",
+  "assistant.recent": "Entries from the assistant",
+  "assistant.outcome.applied": "Added",
+  "assistant.outcome.skipped": "Not added",
+  "assistant.outcome.discarded": "Undone",
+  "assistant.outcome.expired": "Expired",
+  "assistant.reason.in-log": "already in the log",
+  "assistant.reason.overlap": "overlaps another entry",
+  "assistant.reason.open-sleep": "a sleep is already running",
+  "assistant.reason.open-breast": "a feed is already running",
+  "assistant.reason.open-timer": "a timer is already running",
+  "assistant.reason.unknown-type": "this phone doesn't have that event type",
+  "assistant.reason.invalid": "not a valid entry",
+  "assistant.toast.many": "{n} entries from the assistant added",
+  "assistant.toast.notAdded.one": "{n} not added",
+  "assistant.toast.notAdded.other": "{n} not added",
+  "assistant.toast.none": "Nothing was added: {reason}",
+  "assistant.toast.noneMore": "Nothing was added: {reason} (and {n} more)",
+  "assistant.undo": "Undo",
   "sky.theme.dawn": "Dawn",
   "sky.theme.day": "Daytime",
   "sky.theme.dusk": "Dusk",

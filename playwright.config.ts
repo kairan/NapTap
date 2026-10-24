@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Not 43123: that is the dev server's port and may already be in use.
 const PORT = 43124;
-// The cloud copy is off in that build, so it has its own server with the flag on.
+// The cloud copy and the assistant inbox are off in that build, so they share a server with
+// both flags on (cloud.spec.ts and inbox.spec.ts).
 const CLOUD_PORT = 43125;
 
 export default defineConfig({
@@ -23,13 +24,13 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: "**/cloud.spec.ts",
+      testIgnore: ["**/cloud.spec.ts", "**/inbox.spec.ts"],
       // The app is phone-first: test at a phone's size.
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } },
     },
     {
       name: "cloud",
-      testMatch: "**/cloud.spec.ts",
+      testMatch: ["**/cloud.spec.ts", "**/inbox.spec.ts"],
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 390, height: 844 },
@@ -51,6 +52,7 @@ export default defineConfig({
       timeout: 180_000,
       env: {
         NEXT_PUBLIC_CLOUD_BACKUP: "1",
+        NEXT_PUBLIC_ASSISTANT_INBOX: "1",
         NAPTAP_BACKUP_DEV_FILE: ".data/e2e-backup.json",
         NAPTAP_BACKUP_OUTBOX_FILE: ".data/e2e-outbox.txt",
       },

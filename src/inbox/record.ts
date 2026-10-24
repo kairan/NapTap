@@ -27,7 +27,10 @@ export type OutcomeLabel = {
   /** The medicine, the health title or the event type, when the kind has one. */
   name?: string;
   start: string;
+  /** A timer's end; null for an instant, and for a timer still running. */
   end: string | null;
+  /** A timer (sleep, a feed, a timed custom entry) runs from `start` to `end`; an instant is a point. */
+  timer: boolean;
 };
 
 export type Outcome = {
@@ -160,6 +163,7 @@ function parseLabel(value: unknown): OutcomeLabel | undefined {
     ...(typeof value.name === "string" ? { name: value.name } : {}),
     start: value.start,
     end: typeof value.end === "string" ? value.end : null,
+    timer: value.timer === true,
   };
 }
 
@@ -268,18 +272,24 @@ export function labelOf(
   switch (entry.kind) {
     case "sleep":
     case "breast":
-      return { kind: entry.kind, start: entry.startedAt, end: entry.endedAt };
+      return { kind: entry.kind, start: entry.startedAt, end: entry.endedAt, timer: true };
     case "medicine":
-      return { kind: "medicine", name: entry.name, start: entry.at, end: null };
+      return { kind: "medicine", name: entry.name, start: entry.at, end: null, timer: false };
     case "diaper":
-      return { kind: "diaper", start: entry.at, end: null };
+      return { kind: "diaper", start: entry.at, end: null, timer: false };
     case "health":
-      return { kind: "health", name: entry.title, start: entry.at, end: null };
+      return { kind: "health", name: entry.title, start: entry.at, end: null, timer: false };
     case "custom": {
       const name = typeName(entry.typeId);
       return entry.mode === "timer"
-        ? { kind: "custom", ...(name ? { name } : {}), start: entry.startedAt, end: entry.endedAt }
-        : { kind: "custom", ...(name ? { name } : {}), start: entry.at, end: null };
+        ? {
+            kind: "custom",
+            ...(name ? { name } : {}),
+            start: entry.startedAt,
+            end: entry.endedAt,
+            timer: true,
+          }
+        : { kind: "custom", ...(name ? { name } : {}), start: entry.at, end: null, timer: false };
     }
   }
 }
