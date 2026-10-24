@@ -24,6 +24,11 @@ function respond(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
+// One clock reading, so "now" is the same instant wherever a fixture says it: a feed's end and
+// its last run's end must be equal, and two readings a millisecond apart are not.
+const BASE = Date.now();
+const minutesAgo = (n: number) => new Date(BASE - n * 60_000).toISOString();
+
 const item = (id: string, entry: Record<string, unknown>, batchId = "batch-1") => ({
   id,
   batchId,
@@ -93,7 +98,6 @@ async function mount() {
 const entriesNow = () => loadDaybook().state.entries;
 
 test("a linked phone applies what the assistant queued, then acks it once the copy holds it", async () => {
-  const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
   pending = [
     item("b1", {
       kind: "breast",
