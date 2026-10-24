@@ -27,6 +27,8 @@ type Fake = {
 
 let fake: Fake;
 
+let synced: DaybookState[];
+
 function run(accountId = "acc") {
   const api: BackupApi = {
     async put(request) {
@@ -45,6 +47,7 @@ function run(accountId = "acc") {
       loadRecord: () => fake.record,
       saveRecord: (record) => void (fake.record = record),
       now: () => new Date("2026-10-22T14:32:00.000Z"),
+      synced: (copied) => void synced.push(copied),
     },
     accountId,
   );
@@ -62,6 +65,7 @@ function serverHas(state: DaybookState, version: number): GetResult {
 }
 
 beforeEach(() => {
+  synced = [];
   fake = {
     state: logOf("a"),
     record: newRecord("acc", null),
@@ -215,4 +219,25 @@ test("after Start empty only the new log is uploaded, never the old one", async 
   assert.deepEqual(await run(), { kind: "uploaded", version: 1 });
   assert.equal(fake.puts[0].body.includes("old"), false);
   assert.equal(fake.puts[0].body.includes("new"), true);
+});
+
+test("a 200 upload tells the listeners which log the copy now holds", async () => {
+  await run();
+  assert.deepEqual(synced, [fake.state]);
+});
+
+test("nothing waiting means the copy already holds the log, and says so", async () => {
+  fake.record = newRecord("acc", fake.state, 1);
+  assert.deepEqual(await run(), { kind: "nothing-waiting" });
+  assert.deepEqual(synced, [fake.state]);
+});
+
+test("nothing is announced for an upload that did not land, or a phone that is not linked", async () => {
+  fake.put = { kind: "failed" };
+  await run();
+  fake.put = { kind: "conflict", version: 4, hash: "h", summary: { entryCount: 0, latestEntryAt: null } };
+  await run();
+  fake.record = null;
+  await run();
+  assert.deepEqual(synced, []);
 });

@@ -52,6 +52,26 @@ test("commitTransition keeps store and sets saveError when save fails", () => {
   assert.equal(result.memory.saveError, true);
 });
 
+test("a quiet commit that fails changes nothing and does not raise saveError", () => {
+  const memory = {
+    ready: true,
+    recovered: false,
+    store: emptyState(),
+    saveError: false,
+    showLegacyHint: false,
+  };
+  const next = { ...emptyState(), locale: "en" as const };
+  const result = commitMemory(memory, () => next, () => false, { quiet: true });
+  assert.equal(result.ok, false);
+  assert.equal(result.memory.store, memory.store);
+  assert.equal(result.memory.saveError, false);
+  // It leaves a notice that a tap raised, and a quiet success still clears it.
+  const raised = commitMemory({ ...memory, saveError: true }, () => next, () => false, { quiet: true });
+  assert.equal(raised.memory.saveError, true);
+  const cleared = commitMemory({ ...memory, saveError: true }, () => next, () => true, { quiet: true });
+  assert.equal(cleared.memory.saveError, false);
+});
+
 test("commitTransition replaces store and clears saveError when save succeeds", () => {
   const memory = {
     ready: true,

@@ -13,6 +13,7 @@ import {
   SERVER_SNAPSHOT,
   adoptSavedState,
   commitMemory,
+  type CommitOptions,
   type DaybookMemory,
 } from "./commit.ts";
 import {
@@ -38,7 +39,7 @@ export type DaybookApi = {
   saveError: boolean;
   showLegacyHint: boolean;
   store: DaybookState;
-  commit(recipe: (state: DaybookState) => DaybookState): boolean;
+  commit(recipe: (state: DaybookState) => DaybookState, options?: CommitOptions): boolean;
   dismissLegacyHint(): void;
 };
 
@@ -92,6 +93,12 @@ function readMemory(): DaybookMemory {
     }
   }
   return memory;
+}
+
+// For tests that mount DaybookProvider more than once in one module: the log in memory is a
+// module singleton, so each test starts from what is saved instead of the last test's log.
+export function resetDaybookMemoryForTests() {
+  memory = null;
 }
 
 function subscribe(listener: () => void) {
@@ -150,9 +157,9 @@ export function DaybookProvider({ children }: { children: ReactNode }) {
       saveError: snapshot.saveError,
       showLegacyHint: snapshot.showLegacyHint,
       store: snapshot.store,
-      commit(recipe) {
+      commit(recipe, options) {
         const current = readMemory();
-        const { memory: next, ok } = commitMemory(current, recipe, saveDaybook);
+        const { memory: next, ok } = commitMemory(current, recipe, saveDaybook, options);
         if (next.store !== current.store || next.saveError !== current.saveError) {
           publish(next);
         }

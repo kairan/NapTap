@@ -21,6 +21,11 @@ export function CloudCopyProvider({ children }: { children: ReactNode }) {
   return <CloudCopyContext.Provider value={cloud}>{children}</CloudCopyContext.Provider>;
 }
 
+/** The cloud copy state, or null outside CloudCopyProvider. */
+export function useCloudCopyState(): CloudCopy | null {
+  return useContext(CloudCopyContext);
+}
+
 /**
  * The cloud copy group on Conta (/sky): sign in, the quiet status, and sign out. It
  * renders nothing unless the feature flag is on, so a parent who never signs in sees no

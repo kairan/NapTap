@@ -2,6 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDaybook } from "../daybook/store.tsx";
+import {
+  INBOX_LOCK_NAME,
+  clearInboxRecord,
+  forgetApplied,
+  loadInboxRecord,
+  saveInboxRecord,
+} from "../inbox/record.ts";
 import { deleteAccountAction } from "./actions.ts";
 import { backupApi, fetchSession, type Session } from "./client.ts";
 import { cloudBackupEnabled } from "./flag.ts";
@@ -15,6 +22,8 @@ import {
   saveBackupRecord,
   subscribeBackupRecord,
 } from "./record.ts";
+import { emitAccountEnded, emitCopySynced } from "./copy-events.ts";
+import { withLock as withWebLock } from "./lock.ts";
 import { restoreInto } from "./restore.ts";
 import { createUploadScheduler } from "./scheduler.ts";
 import { hashState, snapshotOf, summarizeSnapshot, type SnapshotSummary } from "./snapshot.ts";
@@ -34,6 +43,8 @@ export type CloudPhase =
 
 export type CloudCopy = {
   phase: CloudPhase;
+  /** The signed-in account, or null. The assistant inbox pulls and peeks for it. */
+  accountId: string | null;
   email: string | null;
   /** The log has changes the backup does not have yet. */
   waiting: boolean;
@@ -65,14 +76,8 @@ export type CloudCopy = {
   deleteAccount(): Promise<void>;
 };
 
-// One upload at a time across the tabs of this phone. A tab that finds the lock busy waits
-// for its turn instead of skipping: the upload reads the saved log when it runs, so the
-// newest change is never left behind because the other tab closed first.
-async function withLock(run: () => Promise<void>): Promise<void> {
-  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
-  if (!locks) return run();
-  await locks.request(LOCK_NAME, run);
-}
+// One upload at a time across the tabs of this phone (see withLock).
+const withLock = (run: () => Promise<void>) => withWebLock(LOCK_NAME, run);
 
 export function useCloudCopy(): CloudCopy {
   const { store, commit } = useDaybook();
@@ -138,6 +143,7 @@ export function useCloudCopy(): CloudCopy {
             loadRecord: () => loadBackupRecord(),
             saveRecord: (next) => void saveBackupRecord(next),
             now: () => new Date(),
+            synced: emitCopySynced,
           },
           accountId,
         );
@@ -219,14 +225,25 @@ export function useCloudCopy(): CloudCopy {
           setPlan({ kind: "choose", server: server.summary });
           return;
         }
-        const restored = restoreInto(loadSavedState(), server.body);
-        if (!restored || !commit(() => restored)) {
+        // Under the inbox lock, so a pull in another tab is not in the middle of adding rows (its
+        // Save would land after this one and put the old log back).
+        let restoredOk = false;
+        await withWebLock(INBOX_LOCK_NAME, async () => {
+          const restored = restoreInto(loadSavedState(), server.body);
+          if (!restored || !commit(() => restored)) return;
+          saveBackupRecord(
+            newRecord(accountId, restored, server.version, new Date().toISOString()),
+          );
+          // The rows the assistant inbox applied are gone with the old log, and the server
+          // still holds them: forget them here so the next pull applies them again.
+          const inbox = loadInboxRecord();
+          if (inbox?.accountId === accountId) saveInboxRecord(forgetApplied(inbox));
+          restoredOk = true;
+        });
+        if (!restoredOk) {
           setRestoreFailed(true);
           return;
         }
-        saveBackupRecord(
-          newRecord(accountId, restored, server.version, new Date().toISOString()),
-        );
         setPlan(null);
       }),
     [accountId, commit, exclusive, plan],
@@ -259,7 +276,9 @@ export function useCloudCopy(): CloudCopy {
           setDeleteFailed(true);
           return;
         }
+        emitAccountEnded();
         clearBackupRecord();
+        clearInboxRecord();
         setPlan(null);
         refresh();
       }),
@@ -290,6 +309,7 @@ export function useCloudCopy(): CloudCopy {
 
   return {
     phase,
+    accountId,
     email: signedIn ? session.email : null,
     waiting,
     uploadedAt: record?.uploadedAt ?? null,
