@@ -93,6 +93,30 @@ async function flushAcks(deps: PullDeps, accountId: string): Promise<Flush> {
   return "ok";
 }
 
+/** Writes down the expiries a GET handed over: the server forgets them as it reports them. */
+function recordExpired(
+  store: ReturnType<typeof recordOf>,
+  expired: ExpiredItem[],
+  nowDate: Date,
+): void {
+  if (expired.length === 0) return;
+  store.update((record) => {
+    let next = record;
+    for (const item of expired) {
+      // An id the phone already has an outcome for keeps it: a row that was added and then expired
+      // unacked on the server (a week offline) is still in the log, and Conta must not say it
+      // was not added.
+      if (next.outcomes.some((outcome) => outcome.id === item.id)) continue;
+      next = withOutcome(
+        next,
+        { id: item.id, status: "expired", at: nowDate.toISOString(), ...(item.heard ? { heard: item.heard } : {}) },
+        nowDate.getTime(),
+      );
+    }
+    return next;
+  });
+}
+
 /**
  * Tells the server which expiry notices this phone now has, so it stops sending them. Best
  * effort: a notice not acknowledged comes again, and an id already recorded is not recorded twice.
@@ -147,21 +171,8 @@ export async function runPull(
   const nowMs = nowDate.getTime();
   const nowIso = nowDate.toISOString();
 
-  // The server tells each expiry once: write it down before anything else can fail. An id the
-  // phone already has an outcome for keeps it: a row that was added and then expired unacked on
-  // the server (a week offline) is still in the log, and Conta must not say it was not added.
-  store.update((record) => {
-    let next = record;
-    for (const expired of answer.expired) {
-      if (next.outcomes.some((outcome) => outcome.id === expired.id)) continue;
-      next = withOutcome(
-        next,
-        { id: expired.id, status: "expired", at: nowIso, ...(expired.heard ? { heard: expired.heard } : {}) },
-        nowMs,
-      );
-    }
-    return next;
-  });
+  // The server tells each expiry once: write it down before anything else can fail.
+  recordExpired(store, answer.expired, nowDate);
 
   const before = store.current();
   const known = new Set(before.unacked.map((item) => item.id));
@@ -351,6 +362,8 @@ export async function discardBatch(deps: PullDeps, accountId: string, batchId: s
   const answer = await deps.api.get();
   if (answer.kind !== "ok") return false;
   const nowDate = deps.now();
+  // This GET hands the expiries over too, once: they are written down like a pull's.
+  recordExpired(recordOf(deps, accountId), answer.expired, nowDate);
   recordOf(deps, accountId).update((record) => {
     const known = new Set(record.unacked.map((item) => item.id));
     let next = record;

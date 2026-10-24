@@ -55,6 +55,13 @@ export type AssistantInbox = {
   revealedKey: string | null;
   revealKey(key: string): void;
   hideKey(): void;
+  /**
+   * A key was made in this session and the session has not said so yet, so it counts as a key:
+   * making another asks first. Held here, not in the Conta screen, so leaving Conta keeps it.
+   */
+  keyMade: boolean;
+  /** The key was revoked: it no longer counts as made. */
+  forgetKey(): void;
   /** The parent said yes to a held batch. */
   addBatch(batchId: string): Promise<void>;
   /** The parent said no to a held batch. */
@@ -83,6 +90,9 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
   const record = parsed && parsed.accountId === cloud.accountId ? parsed : null;
   const [landing, setLanding] = useState<Landing | null>(null);
   const [revealed, setRevealed] = useState<{ accountId: string; key: string } | null>(null);
+  const [madeFor, setMadeFor] = useState<string | null>(null);
+  // The session now says there is a key: it is the source again.
+  if (madeFor !== null && cloud.assistantKey) setMadeFor(null);
   const landingCount = useRef(0);
   const pullNowRef = useRef<(() => Promise<void>) | null>(null);
 
@@ -178,7 +188,9 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
     await withLock(LOCK_NAME, async () => {
       undone = await undoApplied(deps, accountId, ids);
     });
-    if (undone) setLanding(null);
+    // Only the toast that was clicked: a pull that finished while Desfazer waited for the lock
+    // may have put a newer one up, and that one still needs its own Desfazer.
+    if (undone) setLanding((current) => (current?.id === shown.id ? null : current));
   }, [makeDeps, accountId, landing]);
 
   const addBatch = useCallback(
@@ -197,11 +209,17 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
 
   const revealKey = useCallback(
     (key: string) => {
-      if (accountId) setRevealed({ accountId, key });
+      if (!accountId) return;
+      setRevealed({ accountId, key });
+      setMadeFor(accountId);
     },
     [accountId],
   );
   const hideKey = useCallback(() => setRevealed(null), []);
+  const forgetKey = useCallback(() => {
+    setRevealed(null);
+    setMadeFor(null);
+  }, []);
 
   const discardHeld = useCallback(
     async (batchId: string) => {
@@ -217,5 +235,19 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
   const dismissLanding = useCallback(() => setLanding(null), []);
 
   const revealedKey = revealed && revealed.accountId === accountId ? revealed.key : null;
-  return { record, mode, landing, dismissLanding, revealedKey, revealKey, hideKey, undo, addBatch, discardHeld };
+  const keyMade = madeFor !== null && madeFor === accountId;
+  return {
+    record,
+    mode,
+    landing,
+    dismissLanding,
+    revealedKey,
+    revealKey,
+    hideKey,
+    keyMade,
+    forgetKey,
+    undo,
+    addBatch,
+    discardHeld,
+  };
 }

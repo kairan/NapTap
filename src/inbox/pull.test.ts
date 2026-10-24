@@ -537,6 +537,14 @@ describe("Descartar on a held batch", () => {
     assert.deepEqual(fake.record?.held, []);
   });
 
+  test("the expiries its GET hands over are written down, not lost", async () => {
+    const big = post([diaper("d1", "2026-10-24T13:00:00.000Z")]);
+    fake.expired = [{ id: "late", heard: "dormiu" }];
+    assert.equal(await discardBatch(deps(), "acc", big), true);
+    const expired = fake.record?.outcomes.filter((outcome) => outcome.status === "expired");
+    assert.deepEqual(expired?.map((outcome) => [outcome.id, outcome.heard]), [["late", "dormiu"]]);
+  });
+
   test("an unreadable server changes nothing", async () => {
     const big = post([diaper("d1", "2026-10-24T13:00:00.000Z")]);
     fake.get = "failed";

@@ -364,6 +364,11 @@ test("Conta: right after saving the key, making another one still asks first", a
   await settle();
   await act(async () => button("Já guardei a chave").click());
   assert.equal(keyActions.create.mock.calls.length, 1);
+  // Even after leaving Conta and coming back before the session catches up.
+  await act(async () => conta.show(false));
+  await act(async () => conta.show(true));
+  await settle();
+  assert.ok(!text().includes("Criar chave do assistente"));
 
   const confirm = vi.fn(() => false);
   window.confirm = confirm;
@@ -371,4 +376,24 @@ test("Conta: right after saving the key, making another one still asks first", a
   await settle();
   assert.equal(confirm.mock.calls.length, 1);
   assert.equal(keyActions.create.mock.calls.length, 1);
+});
+
+test("Desfazer clears the toast it was tapped on, not a newer one a pull put up meanwhile", async () => {
+  pending = [item("s1", { kind: "sleep", startedAt: minutesAgo(60), endedAt: null })];
+  await mount();
+  const toast = () => container.ownerDocument.querySelector('[data-testid="assistant-toast"]');
+  assert.match(toast()?.textContent ?? "", /Sono/);
+  const undo = [...(toast()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === "Desfazer") as HTMLButtonElement;
+
+  // The app comes back to the foreground and a pull starts first; Desfazer then waits for it.
+  pending.push(item("d1", { kind: "diaper", at: minutesAgo(5), condition: "wet" }, "batch-2"));
+  await act(async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    undo.click();
+  });
+  await settle();
+  // The sleep is undone; the diaper the pull added has its own toast, with its own Desfazer.
+  assert.deepEqual(entriesNow().map((entry) => entry.id), ["d1"]);
+  assert.match(toast()?.textContent ?? "", /Fralda/);
+  assert.ok(toast()?.textContent?.includes("Desfazer"));
 });

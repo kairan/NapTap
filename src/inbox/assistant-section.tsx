@@ -34,10 +34,9 @@ function Assistant({
   const { record } = inbox;
   // The key lives in the inbox state, not here: leaving Conta must not lose the only copy.
   const shownKey = inbox.revealedKey;
-  // A key was made a moment ago and the session has not said so yet: it counts as a key, so
-  // making another asks first instead of silently revoking the one just copied.
-  const [madeNow, setMadeNow] = useState(false);
-  const hasKey = cloud.assistantKey !== null || madeNow;
+  // A key made a moment ago counts as a key before the session says so (the inbox state keeps
+  // that across Conta), so making another asks first instead of revoking the one just copied.
+  const hasKey = cloud.assistantKey !== null || inbox.keyMade;
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -56,7 +55,6 @@ function Assistant({
       return;
     }
     setCopied(false);
-    setMadeNow(true);
     inbox.revealKey(result.key);
     cloud.refresh();
   }
@@ -72,8 +70,7 @@ function Assistant({
       setFailed(true);
       return;
     }
-    setMadeNow(false);
-    inbox.hideKey();
+    inbox.forgetKey();
     cloud.refresh();
   }
 
