@@ -17,6 +17,8 @@ type Fake = {
   server: PendingItem[];
   expired: ExpiredItem[];
   acks: Ack[][];
+  /** Expiry notices the phone has said it recorded. */
+  expiredAcks: string[];
   get: GetInboxResult["kind"];
   ack: AckResult["kind"];
   active: boolean;
@@ -40,9 +42,11 @@ const api: InboxApi = {
     fake.expired = [];
     return { kind: "ok", items: [...fake.server], expired };
   },
-  async ack(acks) {
+  async ack(acks, expired = []) {
     if (fake.ack !== "ok") return { kind: fake.ack } as AckResult;
-    fake.acks.push(acks);
+    fake.expiredAcks.push(...expired);
+    // A request that only names recorded expiries has no acks of its own to count.
+    if (acks.length > 0) fake.acks.push(acks);
     const gone = new Set(acks.map((ack) => ack.id));
     fake.server = fake.server.filter((item) => !gone.has(item.id));
     return { kind: "ok" };
@@ -113,6 +117,7 @@ beforeEach(() => {
     server: [],
     expired: [],
     acks: [],
+    expiredAcks: [],
     get: "ok",
     ack: "ok",
     active: true,
@@ -290,6 +295,18 @@ describe("a linked phone", () => {
     };
     const outcome = await pull();
     assert.ok(outcome.kind === "pulled" && outcome.applied.map((item) => item.id).join() === "late");
+  });
+
+  test("expiry notices are acknowledged once the phone has them, and not before", async () => {
+    fake.expired = [{ id: "gone", heard: "mamou" }];
+    fake.get = "failed";
+    await pull();
+    // The answer never came: nothing was recorded, nothing is acknowledged.
+    assert.deepEqual(fake.expiredAcks, []);
+    fake.get = "ok";
+    await pull();
+    assert.deepEqual(fake.expiredAcks, ["gone"]);
+    assert.equal(fake.record?.outcomes[0].status, "expired");
   });
 
   test("expired items are recorded once, as outcomes", async () => {

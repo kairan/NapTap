@@ -10,7 +10,8 @@ export type AckResult = { kind: "ok" } | { kind: "unauthorized" } | { kind: "fai
 
 export type InboxApi = {
   get(): Promise<GetInboxResult>;
-  ack(acks: Ack[]): Promise<AckResult>;
+  /** `expired`: the expiry notices this phone has recorded, which the server then forgets. */
+  ack(acks: Ack[], expired?: string[]): Promise<AckResult>;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -50,12 +51,12 @@ export const inboxApi: InboxApi = {
     }
   },
 
-  async ack(acks) {
+  async ack(acks, expired = []) {
     try {
       const response = await fetch("/api/inbox/ack", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ acks }),
+        body: JSON.stringify(expired.length > 0 ? { acks, expired } : { acks }),
       });
       if (response.status === 401) return { kind: "unauthorized" };
       return response.ok ? { kind: "ok" } : { kind: "failed" };

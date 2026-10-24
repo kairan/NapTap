@@ -11,7 +11,7 @@ import {
   type HeldBatch,
   type InboxRecord,
 } from "./record.ts";
-import type { Ack, PendingItem } from "./types.ts";
+import type { Ack, ExpiredItem, PendingItem } from "./types.ts";
 
 export type PullDeps = {
   api: InboxApi;
@@ -90,6 +90,14 @@ async function flushAcks(deps: PullDeps, accountId: string): Promise<Flush> {
     unacked: record.unacked.filter((item) => sent.get(item.id) !== item.status),
   }));
   return "ok";
+}
+
+/**
+ * Tells the server which expiry notices this phone now has, so it stops sending them. Best
+ * effort: a notice not acknowledged comes again, and an id already recorded is not recorded twice.
+ */
+async function ackExpired(deps: PullDeps, expired: ExpiredItem[]): Promise<void> {
+  if (expired.length > 0) await deps.api.ack([], expired.map((item) => item.id));
 }
 
 /**
@@ -274,6 +282,7 @@ export async function runPull(
       lastPullAt: nowIso,
     };
   });
+  await ackExpired(deps, answer.expired);
   if (mode === "apply" && (await flushAcks(deps, accountId)) === "signed-out") {
     return { kind: "signed-out" };
   }
