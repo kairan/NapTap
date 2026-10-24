@@ -480,6 +480,9 @@ describe("a tap on Conta while a pull is in flight", () => {
     assert.deepEqual(fake.record?.held, []);
     const second = await pull();
     assert.ok(second.kind === "pulled" && second.applied.length === 11);
+  });
+});
+
 describe("Desfazer", () => {
   test("removes what the pull added, acks it as discarded, and it does not come back", async () => {
     fake.state = { ...emptyState(), entries: [diaper("hand", "2026-10-24T08:00:00.000Z")] };

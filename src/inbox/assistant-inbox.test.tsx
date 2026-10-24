@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { CloudCopyProvider, CloudCopySection } from "../backup/cloud-copy.tsx";
@@ -93,13 +93,21 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+// Conta can be left and come back while the provider above it stays up.
+let showConta: (visible: boolean) => void = () => undefined;
+function Conta() {
+  const [visible, setVisible] = useState(true);
+  showConta = setVisible;
+  return visible ? <CloudCopySection /> : null;
+}
+
 async function mount() {
   await act(async () => {
     root?.render(
       <DaybookProvider>
         <CloudCopyProvider>
           <AssistantInboxProvider>
-            <CloudCopySection />
+            <Conta />
           </AssistantInboxProvider>
         </CloudCopyProvider>
       </DaybookProvider>,
@@ -183,6 +191,8 @@ test("a saved log that could not be read is not mistaken for the parent deleting
   await mount();
   assert.deepEqual(calls.acks, []);
   assert.deepEqual(loadInboxRecord()?.unacked, [{ id: "b1", status: "applied" }]);
+});
+
 const text = () => container.textContent ?? "";
 const button = (name: string) =>
   [...container.querySelectorAll("button")].find((b) => b.textContent?.trim() === name) as HTMLButtonElement;
@@ -324,4 +334,39 @@ test("Conta: Descartar on a held batch acks it as discarded and adds nothing", a
   assert.equal(calls.acks.flat().length, 11);
   assert.ok(calls.acks.flat().every((ack) => (ack as { status: string }).status === "discarded"));
   assert.ok(container.querySelector('[data-testid="assistant-batch"]') === null);
+});
+
+test("Conta: leaving Conta before saving the key does not lose it", async () => {
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+  await settle();
+  assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "KEY-SHOWN-ONCE");
+
+  await act(async () => showConta(false));
+  assert.ok(container.querySelector('[data-testid="assistant-key"]') === null);
+  await act(async () => showConta(true));
+  await settle();
+  assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "KEY-SHOWN-ONCE");
+
+  await act(async () => button("Já guardei a chave").click());
+  await act(async () => showConta(false));
+  await act(async () => showConta(true));
+  await settle();
+  assert.ok(container.querySelector('[data-testid="assistant-key"]') === null);
+});
+
+test("Conta: right after saving the key, making another one still asks first", async () => {
+  // The session has not caught up (it still says no key), as in the moment after the tap.
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+  await settle();
+  await act(async () => button("Já guardei a chave").click());
+  assert.equal(keyActions.create.mock.calls.length, 1);
+
+  const confirm = vi.fn(() => false);
+  window.confirm = confirm;
+  await act(async () => button("Criar nova chave").click());
+  await settle();
+  assert.equal(confirm.mock.calls.length, 1);
+  assert.equal(keyActions.create.mock.calls.length, 1);
 });

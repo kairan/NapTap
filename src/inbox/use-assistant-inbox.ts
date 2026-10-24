@@ -47,6 +47,14 @@ export type AssistantInbox = {
   dismissLanding(): void;
   /** Desfazer: remove what the toast named and tell the server it was discarded. */
   undo(): Promise<void>;
+  /**
+   * The assistant key just made, kept here (not in the Conta screen) so leaving Conta before
+   * "Já guardei a chave" does not lose the only copy. Memory only: it is never saved, and it is
+   * dropped when it is hidden or the account changes.
+   */
+  revealedKey: string | null;
+  revealKey(key: string): void;
+  hideKey(): void;
   /** The parent said yes to a held batch. */
   addBatch(batchId: string): Promise<void>;
   /** The parent said no to a held batch. */
@@ -74,6 +82,7 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
   const parsed = useMemo(() => inboxRecordFromSnapshot(text), [text]);
   const record = parsed && parsed.accountId === cloud.accountId ? parsed : null;
   const [landing, setLanding] = useState<Landing | null>(null);
+  const [revealed, setRevealed] = useState<{ accountId: string; key: string } | null>(null);
   const landingCount = useRef(0);
   const pullNowRef = useRef<(() => Promise<void>) | null>(null);
 
@@ -174,13 +183,25 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
 
   const addBatch = useCallback(
     async (batchId: string) => {
-      const current = loadInboxRecord();
-      if (!current || current.accountId !== accountId) return;
-      saveInboxRecord(confirmBatch(current, batchId));
+      // Under the inbox lock, so a pull in flight finishes before the yes is written and cannot
+      // write a stale record over it; the pull that follows then applies the batch.
+      await withLock(LOCK_NAME, async () => {
+        const current = loadInboxRecord();
+        if (!current || current.accountId !== accountId) return;
+        saveInboxRecord(confirmBatch(current, batchId));
+      });
       await pullNowRef.current?.();
     },
     [accountId],
   );
+
+  const revealKey = useCallback(
+    (key: string) => {
+      if (accountId) setRevealed({ accountId, key });
+    },
+    [accountId],
+  );
+  const hideKey = useCallback(() => setRevealed(null), []);
 
   const discardHeld = useCallback(
     async (batchId: string) => {
@@ -195,5 +216,6 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
 
   const dismissLanding = useCallback(() => setLanding(null), []);
 
-  return { record, mode, landing, dismissLanding, undo, addBatch, discardHeld };
+  const revealedKey = revealed && revealed.accountId === accountId ? revealed.key : null;
+  return { record, mode, landing, dismissLanding, revealedKey, revealKey, hideKey, undo, addBatch, discardHeld };
 }

@@ -32,14 +32,19 @@ function Assistant({
   inbox: NonNullable<ReturnType<typeof useAssistantInboxState>>;
 }) {
   const { record } = inbox;
-  const [shownKey, setShownKey] = useState<string | null>(null);
+  // The key lives in the inbox state, not here: leaving Conta must not lose the only copy.
+  const shownKey = inbox.revealedKey;
+  // A key was made a moment ago and the session has not said so yet: it counts as a key, so
+  // making another asks first instead of silently revoking the one just copied.
+  const [madeNow, setMadeNow] = useState(false);
+  const hasKey = cloud.assistantKey !== null || madeNow;
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
   async function create() {
     if (busy) return;
-    if (cloud.assistantKey && !window.confirm(t(locale, "assistant.replaceConfirm"))) return;
+    if (hasKey && !window.confirm(t(locale, "assistant.replaceConfirm"))) return;
     setBusy(true);
     setFailed(false);
     // A rejection (offline, a server error, a stale action id) fails the same way.
@@ -51,7 +56,8 @@ function Assistant({
       return;
     }
     setCopied(false);
-    setShownKey(result.key);
+    setMadeNow(true);
+    inbox.revealKey(result.key);
     cloud.refresh();
   }
 
@@ -66,7 +72,8 @@ function Assistant({
       setFailed(true);
       return;
     }
-    setShownKey(null);
+    setMadeNow(false);
+    inbox.hideKey();
     cloud.refresh();
   }
 
@@ -82,7 +89,7 @@ function Assistant({
 
   const waitingNotLinked = inbox.mode === "peek" ? (record?.waiting ?? 0) : 0;
   const now = new Date();
-  const created = cloud.assistantKey ? new Date(cloud.assistantKey.createdAt) : null;
+  const created = cloud.assistantKey ? new Date(cloud.assistantKey.createdAt) : now;
 
   return (
     <div className="sky-cloud-form sky-assistant" data-testid="sky-assistant">
@@ -98,11 +105,11 @@ function Assistant({
           <button type="button" className="sky-btn sky-btn-pri" onClick={() => void copyKey()}>
             {t(locale, copied ? "assistant.keyCopied" : "assistant.copyKey")}
           </button>
-          <button type="button" className="sky-btn" onClick={() => setShownKey(null)}>
+          <button type="button" className="sky-btn" onClick={inbox.hideKey}>
             {t(locale, "assistant.keySaved")}
           </button>
         </div>
-      ) : cloud.assistantKey && created ? (
+      ) : hasKey ? (
         <>
           <p>
             {t(locale, "assistant.hasKey").replace(
