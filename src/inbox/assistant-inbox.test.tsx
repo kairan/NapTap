@@ -191,7 +191,6 @@ const settle = async () => {
 };
 
 test("the toast names what landed, and Desfazer removes it and acks it as discarded", async () => {
-  const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
   pending = [item("s1", { kind: "sleep", startedAt: minutesAgo(60), endedAt: null })];
   await mount();
   const toast = container.ownerDocument.querySelector('[data-testid="assistant-toast"]');
@@ -209,7 +208,6 @@ test("the toast names what landed, and Desfazer removes it and acks it as discar
 });
 
 test("a pull that only skipped says nothing was added, and why, with no Desfazer", async () => {
-  const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
   pending = [
     item("b1", {
       kind: "breast",
