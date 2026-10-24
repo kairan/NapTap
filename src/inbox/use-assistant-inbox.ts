@@ -6,6 +6,7 @@ import { withLock } from "../backup/lock.ts";
 import { loadBackupRecord } from "../backup/record.ts";
 import type { CloudCopy } from "../backup/use-cloud-copy.ts";
 import { loadDaybook } from "../daybook/storage.ts";
+import { createAssistantKeyAction, revokeAssistantKeyAction } from "./actions.ts";
 import { useDaybook } from "../daybook/store.tsx";
 import { assistantInboxEnabled } from "./flag.ts";
 import { inboxApi } from "./client.ts";
@@ -53,15 +54,22 @@ export type AssistantInbox = {
    * dropped when it is hidden or the account changes.
    */
   revealedKey: string | null;
-  revealKey(key: string): void;
   hideKey(): void;
+  /**
+   * Makes a new key (revoking the old one) and keeps it for the Conta screen to show. The call
+   * lives here, not in the screen, so leaving Conta while it is out cannot start a second one.
+   * False when it failed.
+   */
+  makeKey(): Promise<boolean>;
+  /** Revokes the key. False when it failed. */
+  dropKey(): Promise<boolean>;
+  /** A key call is in flight. */
+  keyBusy: boolean;
   /**
    * A key was made in this session and the session has not said so yet, so it counts as a key:
    * making another asks first. Held here, not in the Conta screen, so leaving Conta keeps it.
    */
   keyMade: boolean;
-  /** The key was revoked: it no longer counts as made. */
-  forgetKey(): void;
   /** The parent said yes to a held batch. */
   addBatch(batchId: string): Promise<void>;
   /** The parent said no to a held batch. */
@@ -207,19 +215,42 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
     [accountId],
   );
 
-  const revealKey = useCallback(
-    (key: string) => {
-      if (!accountId) return;
-      setRevealed({ accountId, key });
-      setMadeFor(accountId);
-    },
-    [accountId],
-  );
+  const [keyBusy, setKeyBusy] = useState(false);
+  const keyBusyRef = useRef(false);
   const hideKey = useCallback(() => setRevealed(null), []);
-  const forgetKey = useCallback(() => {
-    setRevealed(null);
-    setMadeFor(null);
-  }, []);
+
+  const makeKey = useCallback(async () => {
+    if (!accountId || keyBusyRef.current) return false;
+    keyBusyRef.current = true;
+    setKeyBusy(true);
+    try {
+      // A rejection (offline, a server error, a stale action id) fails the same way.
+      const result = await createAssistantKeyAction().catch(() => ({ ok: false as const }));
+      if (!result.ok) return false;
+      setRevealed({ accountId, key: result.key });
+      setMadeFor(accountId);
+      return true;
+    } finally {
+      keyBusyRef.current = false;
+      setKeyBusy(false);
+    }
+  }, [accountId]);
+
+  const dropKey = useCallback(async () => {
+    if (!accountId || keyBusyRef.current) return false;
+    keyBusyRef.current = true;
+    setKeyBusy(true);
+    try {
+      const result = await revokeAssistantKeyAction().catch(() => ({ ok: false }));
+      if (!result.ok) return false;
+      setRevealed(null);
+      setMadeFor(null);
+      return true;
+    } finally {
+      keyBusyRef.current = false;
+      setKeyBusy(false);
+    }
+  }, [accountId]);
 
   const discardHeld = useCallback(
     async (batchId: string) => {
@@ -242,10 +273,11 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
     landing,
     dismissLanding,
     revealedKey,
-    revealKey,
     hideKey,
+    makeKey,
+    dropKey,
+    keyBusy,
     keyMade,
-    forgetKey,
     undo,
     addBatch,
     discardHeld,

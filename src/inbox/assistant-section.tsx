@@ -5,7 +5,6 @@ import type { CloudCopy } from "../backup/use-cloud-copy.ts";
 import { t } from "../daybook/i18n.ts";
 import { formatClock, formatDayStamp } from "../daybook/time.ts";
 import type { Locale } from "../daybook/types.ts";
-import { createAssistantKeyAction, revokeAssistantKeyAction } from "./actions.ts";
 import { useAssistantInboxState } from "./assistant-inbox.tsx";
 import { describeOutcome } from "./describe.ts";
 import { assistantInboxEnabled } from "./flag.ts";
@@ -38,39 +37,29 @@ function Assistant({
   // that across Conta), so making another asks first instead of revoking the one just copied.
   const hasKey = cloud.assistantKey !== null || inbox.keyMade;
   const [copied, setCopied] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // The key calls live in the inbox state, so leaving Conta while one is out cannot start another.
+  const busy = inbox.keyBusy;
   const [failed, setFailed] = useState(false);
 
   async function create() {
     if (busy) return;
     if (hasKey && !window.confirm(t(locale, "assistant.replaceConfirm"))) return;
-    setBusy(true);
     setFailed(false);
-    // A rejection (offline, a server error, a stale action id) fails the same way.
-    const result = await createAssistantKeyAction()
-      .catch(() => ({ ok: false as const }))
-      .finally(() => setBusy(false));
-    if (!result.ok) {
+    if (!(await inbox.makeKey())) {
       setFailed(true);
       return;
     }
     setCopied(false);
-    inbox.revealKey(result.key);
     cloud.refresh();
   }
 
   async function revoke() {
     if (busy || !window.confirm(t(locale, "assistant.revokeConfirm"))) return;
-    setBusy(true);
     setFailed(false);
-    const result = await revokeAssistantKeyAction()
-      .catch(() => ({ ok: false }))
-      .finally(() => setBusy(false));
-    if (!result.ok) {
+    if (!(await inbox.dropKey())) {
       setFailed(true);
       return;
     }
-    inbox.forgetKey();
     cloud.refresh();
   }
 

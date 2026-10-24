@@ -537,6 +537,31 @@ describe("Descartar on a held batch", () => {
     assert.deepEqual(fake.record?.held, []);
   });
 
+  test("a batch the parent already said yes to is not discarded, whichever tap is queued behind", async () => {
+    const big = post(Array.from({ length: 11 }, (_, i) => diaper(`big${i}`, new Date(NOW.getTime() - (i + 1) * 600_000).toISOString())));
+    await pull();
+    assert.ok(fake.record);
+    // Adicionar has written its yes; Descartar was queued behind it (or is mid-GET).
+    fake.record = confirmBatch(fake.record, big);
+    assert.equal(await discardBatch(deps(), "acc", big), false);
+    assert.deepEqual(fake.acks, []);
+    assert.equal(fake.server.length, 11);
+
+    // Yes given while Descartar's own GET is out.
+    const other = post(Array.from({ length: 11 }, (_, i) => diaper(`two${i}`, new Date(NOW.getTime() - (i + 20) * 600_000).toISOString())));
+    await pull();
+    fake.duringGet = () => {
+      assert.ok(fake.record);
+      fake.record = confirmBatch(fake.record, other);
+      fake.duringGet = undefined;
+    };
+    assert.equal(await discardBatch(deps(), "acc", other), false);
+    assert.deepEqual(fake.acks, []);
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled" && outcome.applied.length === 11);
+    assert.equal(fake.state.entries.length, 22);
+  });
+
   test("the expiries its GET hands over are written down, not lost", async () => {
     const big = post([diaper("d1", "2026-10-24T13:00:00.000Z")]);
     fake.expired = [{ id: "late", heard: "dormiu" }];

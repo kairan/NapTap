@@ -397,3 +397,25 @@ test("Desfazer clears the toast it was tapped on, not a newer one a pull put up 
   assert.match(toast()?.textContent ?? "", /Fralda/);
   assert.ok(toast()?.textContent?.includes("Desfazer"));
 });
+
+test("Conta: leaving while the key is being made, and coming back, does not allow a second call", async () => {
+  let release: (value: { ok: true; key: string }) => void = () => undefined;
+  keyActions.create.mockImplementationOnce(
+    () => new Promise<{ ok: true; key: string }>((resolve) => (release = resolve)),
+  );
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+  assert.equal(keyActions.create.mock.calls.length, 1);
+
+  await act(async () => conta.show(false));
+  await act(async () => conta.show(true));
+  await settle();
+  // The call is still out: the button is off, and a tap makes no second key.
+  assert.equal(button("Criar chave do assistente").disabled, true);
+  await act(async () => button("Criar chave do assistente").click());
+  assert.equal(keyActions.create.mock.calls.length, 1);
+
+  await act(async () => release({ ok: true, key: "FIRST-KEY" }));
+  await settle();
+  assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "FIRST-KEY");
+});

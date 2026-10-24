@@ -359,12 +359,21 @@ export async function undoApplied(deps: PullDeps, accountId: string, ids: string
  * discarded without ever touching the log. False when the server could not be read.
  */
 export async function discardBatch(deps: PullDeps, accountId: string, batchId: string): Promise<boolean> {
+  const store = recordOf(deps, accountId);
+  // A yes already given (Adicionar) wins: that batch is the parent's to add, not to discard.
+  if (store.current().confirmed.includes(batchId)) return false;
   const answer = await deps.api.get();
   if (answer.kind !== "ok") return false;
   const nowDate = deps.now();
   // This GET hands the expiries over too, once: they are written down like a pull's.
   recordExpired(recordOf(deps, accountId), answer.expired, nowDate);
-  recordOf(deps, accountId).update((record) => {
+  let discarded = true;
+  store.update((record) => {
+    // Read again at write time: Adicionar may have been tapped while the GET was out.
+    if (record.confirmed.includes(batchId)) {
+      discarded = false;
+      return record;
+    }
     const known = new Set(record.unacked.map((item) => item.id));
     let next = record;
     for (const item of answer.items) {
@@ -377,6 +386,6 @@ export async function discardBatch(deps: PullDeps, accountId: string, batchId: s
     }
     return { ...next, held: next.held.filter((batch) => batch.batchId !== batchId) };
   });
-  await flushAcks(deps, accountId);
-  return true;
+  if (discarded) await flushAcks(deps, accountId);
+  return discarded;
 }
