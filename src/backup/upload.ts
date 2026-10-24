@@ -27,6 +27,8 @@ export type UploadDeps = {
   loadRecord(): BackupRecord | null;
   saveRecord(record: BackupRecord): void;
   now(): Date;
+  /** The cloud copy now holds this log: an upload was answered 200, or nothing was waiting. */
+  synced?(copied: DaybookState): void;
 };
 
 export type UploadOutcome =
@@ -60,7 +62,10 @@ export async function runUpload(rawDeps: UploadDeps, accountId: string): Promise
 
   const state = deps.loadState();
   const hash = hashState(state);
-  if (hash === record.uploadedHash) return { kind: "nothing-waiting" };
+  if (hash === record.uploadedHash) {
+    deps.synced?.(state);
+    return { kind: "nothing-waiting" };
+  }
 
   deps.saveRecord({ ...record, pending: { hash, baseVersion: record.version } });
   const result = await deps.api.put({
@@ -77,6 +82,7 @@ export async function runUpload(rawDeps: UploadDeps, accountId: string): Promise
         pending: null,
         uploadedAt: deps.now().toISOString(),
       });
+      deps.synced?.(state);
       return { kind: "uploaded", version: result.version };
     case "conflict":
       deps.saveRecord({ ...record, pending: null });

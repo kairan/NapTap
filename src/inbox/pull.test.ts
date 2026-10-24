@@ -1,0 +1,363 @@
+import assert from "node:assert/strict";
+import { beforeEach, describe, test } from "vitest";
+import { commitState } from "../daybook/commit.ts";
+import { emptyState } from "../daybook/storage.ts";
+import type { BreastEntry, DaybookEntry, DaybookState } from "../daybook/types.ts";
+import type { AckResult, GetInboxResult, InboxApi } from "./client.ts";
+import { ackSynced, confirmBatch, runPull, type PullDeps } from "./pull.ts";
+import { forgetApplied, type InboxRecord } from "./record.ts";
+import type { Ack, ExpiredItem, PendingItem } from "./types.ts";
+
+const NOW = new Date("2026-10-24T14:00:00.000Z");
+
+type Fake = {
+  state: DaybookState;
+  saveWorks: boolean;
+  record: InboxRecord | null;
+  server: PendingItem[];
+  expired: ExpiredItem[];
+  acks: Ack[][];
+  get: GetInboxResult["kind"];
+  ack: AckResult["kind"];
+  active: boolean;
+};
+
+let fake: Fake;
+let batch: number;
+
+const api: InboxApi = {
+  async get() {
+    if (fake.get !== "ok") return { kind: fake.get } as GetInboxResult;
+    const expired = fake.expired;
+    fake.expired = [];
+    return { kind: "ok", items: [...fake.server], expired };
+  },
+  async ack(acks) {
+    if (fake.ack !== "ok") return { kind: fake.ack } as AckResult;
+    fake.acks.push(acks);
+    const gone = new Set(acks.map((ack) => ack.id));
+    fake.server = fake.server.filter((item) => !gone.has(item.id));
+    return { kind: "ok" };
+  },
+};
+
+function deps(): PullDeps {
+  return {
+    api,
+    loadState: () => fake.state,
+    commit(recipe) {
+      const result = commitState(fake.state, recipe, () => fake.saveWorks);
+      fake.state = result.state;
+      return result.saved;
+    },
+    loadRecord: () => fake.record,
+    saveRecord: (record) => void (fake.record = record),
+    active: () => fake.active,
+    now: () => NOW,
+  };
+}
+
+const pull = (mode: "apply" | "peek" = "apply") => runPull(deps(), "acc", mode);
+
+/** A POST as the server stores it: items that share a batch id. */
+function post(entries: DaybookEntry[], heard?: string, batchId = `batch-${(batch += 1)}`) {
+  for (const entry of entries) {
+    fake.server.push({
+      id: entry.id,
+      batchId,
+      entry,
+      ...(heard ? { heard } : {}),
+      createdAt: new Date(NOW.getTime() - 60_000 + fake.server.length).toISOString(),
+    });
+  }
+  return batchId;
+}
+
+const feed = (id: string, startedAt: string, endedAt: string | null): BreastEntry => ({
+  id,
+  kind: "breast",
+  startedAt,
+  endedAt,
+  runs: [{ side: "left", startedAt, endedAt }],
+  note: "",
+});
+const feed15 = (id = "b1") => feed(id, "2026-10-24T13:45:00.000Z", "2026-10-24T14:00:00.000Z");
+const openSleep = (id = "s1", start = "2026-10-24T13:00:00.000Z"): DaybookEntry => ({
+  id,
+  kind: "sleep",
+  startedAt: start,
+  endedAt: null,
+  note: "",
+});
+const diaper = (id: string, at: string): DaybookEntry => ({ id, kind: "diaper", at, condition: "wet", note: "" });
+
+const ids = () => fake.state.entries.map((entry) => entry.id);
+
+beforeEach(() => {
+  batch = 0;
+  fake = {
+    state: emptyState(),
+    saveWorks: true,
+    record: null,
+    server: [],
+    expired: [],
+    acks: [],
+    get: "ok",
+    ack: "ok",
+    active: true,
+  };
+});
+
+describe("a linked phone", () => {
+  test("applies two items with their own ids, and holds the applied acks until the copy lands", async () => {
+    post([feed15(), openSleep()], "mamou 15 minutos, dormiu às 14h");
+    const outcome = await pull();
+    assert.equal(outcome.kind, "pulled");
+    if (outcome.kind !== "pulled") return;
+    assert.deepEqual(outcome.applied.map((item) => item.id), ["b1", "s1"]);
+    assert.deepEqual(ids().sort(), ["b1", "s1"]);
+    // Nothing is acked yet: Restore could still wipe the only copy.
+    assert.deepEqual(fake.acks, []);
+    assert.equal(fake.server.length, 2);
+    assert.deepEqual(fake.record?.unacked.map((item) => item.status), ["applied", "applied"]);
+    assert.equal(fake.record?.outcomes[0].heard, "mamou 15 minutos, dormiu às 14h");
+
+    // A second pull does not apply them again.
+    const again = await pull();
+    assert.ok(again.kind === "pulled" && again.applied.length === 0 && again.skipped.length === 0);
+    assert.equal(fake.state.entries.length, 2);
+
+    // The 200 upload held both: the acks go, the server forgets them.
+    assert.equal(await ackSynced(deps(), "acc", fake.state), "ok");
+    assert.deepEqual(fake.acks, [[{ id: "b1", status: "applied" }, { id: "s1", status: "applied" }]]);
+    assert.deepEqual(fake.server, []);
+    assert.deepEqual(fake.record?.unacked, []);
+    // The outcome stays for Conta after the row is gone.
+    assert.equal(fake.record?.outcomes.filter((o) => o.status === "applied").length, 2);
+  });
+
+  test("only the ids the uploaded snapshot holds are acked", async () => {
+    post([feed15()]);
+    await pull();
+    const before = fake.state;
+    post([openSleep()]);
+    await pull();
+    await ackSynced(deps(), "acc", { ...before });
+    assert.deepEqual(fake.acks, [[{ id: "b1", status: "applied" }]]);
+    assert.deepEqual(fake.record?.unacked.map((item) => item.id), ["s1"]);
+  });
+
+  test("a lost ack is retried, and the row is never applied twice", async () => {
+    post([feed15()]);
+    await pull();
+    fake.ack = "failed";
+    assert.equal(await ackSynced(deps(), "acc", fake.state), "failed");
+    assert.equal(fake.record?.unacked.length, 1);
+    fake.ack = "ok";
+    await pull();
+    assert.equal(fake.state.entries.length, 1);
+    assert.deepEqual(fake.acks, [[{ id: "b1", status: "applied" }]]);
+    assert.deepEqual(fake.record?.unacked, []);
+  });
+
+  test("an open breast already running: the finished feed is skipped and acked at once", async () => {
+    fake.state = { ...emptyState(), entries: [feed("hand", "2026-10-24T13:00:00.000Z", null)] };
+    post([feed15()]);
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled");
+    if (outcome.kind !== "pulled") return;
+    assert.deepEqual(outcome.skipped.map((item) => [item.id, item.reason]), [["b1", "open-breast"]]);
+    assert.deepEqual(ids(), ["hand"]);
+    assert.deepEqual(fake.acks, [[{ id: "b1", status: "skipped" }]]);
+    assert.deepEqual(fake.server, []);
+    assert.equal(fake.record?.outcomes[0].status, "skipped");
+    assert.equal(fake.record?.outcomes[0].reason, "open-breast");
+  });
+
+  test("a duplicate of a hand-logged diaper is skipped as an overlap", async () => {
+    fake.state = { ...emptyState(), entries: [diaper("hand", "2026-10-24T13:30:00.000Z")] };
+    post([diaper("d1", "2026-10-24T13:31:00.000Z")]);
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled" && outcome.skipped[0].reason === "overlap");
+    assert.deepEqual(ids(), ["hand"]);
+  });
+
+  test("an id the log already has is skipped without a second row", async () => {
+    fake.state = { ...emptyState(), entries: [diaper("d1", "2026-10-24T09:00:00.000Z")] };
+    post([diaper("d1", "2026-10-24T13:31:00.000Z")]);
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled" && outcome.skipped[0].reason === "in-log");
+    assert.equal(fake.state.entries.length, 1);
+    assert.deepEqual(fake.acks, [[{ id: "d1", status: "skipped" }]]);
+  });
+
+  test("an end 2 minutes ahead of the phone applies; 20 minutes ahead stays pending, not acked", async () => {
+    post([feed("near", "2026-10-24T13:47:00.000Z", "2026-10-24T14:02:00.000Z")]);
+    post([diaper("far", "2026-10-24T14:20:00.000Z")]);
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled");
+    if (outcome.kind !== "pulled") return;
+    assert.deepEqual(outcome.applied.map((item) => item.id), ["near"]);
+    assert.equal(outcome.waiting, 1);
+    assert.deepEqual(fake.server.map((item) => item.id), ["near", "far"]);
+    assert.ok(!fake.record?.unacked.some((item) => item.id === "far"));
+    assert.equal(fake.record?.waiting, 1);
+  });
+
+  test("a failed Save stops the batch, acks nothing, and the next pull tries again", async () => {
+    post([diaper("d1", "2026-10-24T13:00:00.000Z"), diaper("d2", "2026-10-24T13:10:00.000Z")]);
+    fake.saveWorks = false;
+    const failed = await pull();
+    assert.ok(failed.kind === "pulled" && failed.saveFailed && failed.applied.length === 0);
+    assert.deepEqual(ids(), []);
+    assert.deepEqual(fake.acks, []);
+    assert.deepEqual(fake.record?.unacked, []);
+    assert.equal(fake.record?.waiting, 2);
+    fake.saveWorks = true;
+    const retried = await pull();
+    assert.ok(retried.kind === "pulled" && retried.applied.length === 2);
+  });
+
+  test("a row the parent deletes before the ack is acked as discarded and does not come back", async () => {
+    post([feed15()]);
+    await pull();
+    fake.state = { ...fake.state, entries: [] };
+    await pull();
+    assert.deepEqual(fake.acks, [[{ id: "b1", status: "discarded" }]]);
+    assert.deepEqual(ids(), []);
+    assert.equal(fake.record?.outcomes[0].status, "discarded");
+    // The assistant retries the same id: the server tombstone answers, not this phone's code,
+    // so here the item simply is not pending any more.
+    assert.deepEqual(fake.server, []);
+  });
+
+  test("nothing is judged when the saved log cannot be read", async () => {
+    post([feed15()]);
+    const outcome = await runPull({ ...deps(), loadState: () => null }, "acc", "apply");
+    assert.deepEqual(outcome, { kind: "failed" });
+    assert.deepEqual(fake.acks, []);
+    assert.deepEqual(ids(), []);
+  });
+
+  test("after a Restore replaces the log, still-pending items apply onto the restored log", async () => {
+    post([feed15()]);
+    await pull();
+    // 409, then Restore: the log is replaced and the phone forgets what it had applied.
+    const restored: DaybookState = { ...emptyState(), entries: [diaper("old", "2026-10-23T09:00:00.000Z")] };
+    fake.state = restored;
+    assert.ok(fake.record);
+    fake.record = forgetApplied(fake.record);
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled" && outcome.applied.map((item) => item.id).join() === "b1");
+    assert.deepEqual(ids().sort(), ["b1", "old"]);
+    assert.deepEqual(fake.acks, []);
+  });
+
+  test("expired items are recorded once, as outcomes", async () => {
+    fake.expired = [{ id: "gone", heard: "mamou" }];
+    await pull();
+    await pull();
+    const expired = fake.record?.outcomes.filter((outcome) => outcome.status === "expired");
+    assert.deepEqual(expired?.map((outcome) => [outcome.id, outcome.heard]), [["gone", "mamou"]]);
+  });
+
+  test("a signed-out answer stops the pull", async () => {
+    fake.get = "unauthorized";
+    assert.deepEqual(await pull(), { kind: "signed-out" });
+    fake.get = "ok";
+    // Skipped ids are acked at once, so a signed-out ack answer shows up in the pull.
+    fake.state = { ...emptyState(), entries: [diaper("d1", "2026-10-24T09:00:00.000Z")] };
+    post([diaper("d1", "2026-10-24T13:00:00.000Z")]);
+    fake.ack = "unauthorized";
+    assert.deepEqual(await pull(), { kind: "signed-out" });
+    fake.ack = "ok";
+    fake.get = "failed";
+    assert.deepEqual(await pull(), { kind: "failed" });
+  });
+
+  test("a late answer after the phone was unlinked writes no record", async () => {
+    post([diaper("d1", "2026-10-24T13:00:00.000Z")]);
+    fake.active = false;
+    await pull();
+    assert.ok(fake.record === null);
+  });
+
+  test("another account's record is not reused", async () => {
+    fake.record = { ...forgetApplied(fake.record ?? emptyRecord("other")), accountId: "other", unacked: [{ id: "d1", status: "applied" }] };
+    post([diaper("d1", "2026-10-24T13:00:00.000Z")]);
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled" && outcome.applied.length === 1);
+    assert.equal(fake.record?.accountId, "acc");
+  });
+});
+
+function emptyRecord(accountId: string): InboxRecord {
+  return { accountId, unacked: [], outcomes: [], held: [], confirmed: [], waiting: 0, lastPullAt: null };
+}
+
+describe("a signed-in phone that is not linked", () => {
+  test("looks and counts but never changes the log or acks", async () => {
+    post([feed15(), openSleep()]);
+    const outcome = await pull("peek");
+    assert.ok(outcome.kind === "pulled" && outcome.waiting === 2 && outcome.applied.length === 0);
+    assert.deepEqual(ids(), []);
+    assert.deepEqual(fake.acks, []);
+    assert.equal(fake.record?.waiting, 2);
+  });
+
+  test("records an expiry it is told about", async () => {
+    fake.expired = [{ id: "gone" }];
+    await pull("peek");
+    assert.equal(fake.record?.outcomes[0].status, "expired");
+  });
+});
+
+describe("a batch of more than ten", () => {
+  const eleven = () =>
+    Array.from({ length: 11 }, (_, i) => diaper(`big${i}`, new Date(NOW.getTime() - (i + 1) * 10 * 60_000).toISOString()));
+
+  test("waits for the parent; a later two-item POST is a new batch and applies", async () => {
+    const big = post(eleven());
+    const first = await pull();
+    assert.ok(first.kind === "pulled");
+    if (first.kind !== "pulled") return;
+    assert.equal(first.applied.length, 0);
+    assert.deepEqual(first.held, [{ batchId: big, count: 11 }]);
+    assert.equal(first.waiting, 11);
+    assert.deepEqual(ids(), []);
+
+    post([feed15("small1"), openSleep("small2")]);
+    const second = await pull();
+    assert.ok(second.kind === "pulled");
+    if (second.kind !== "pulled") return;
+    assert.deepEqual(second.applied.map((item) => item.id), ["small1", "small2"]);
+    assert.equal(second.waiting, 11);
+  });
+
+  test("ten is not held", async () => {
+    post(eleven().slice(0, 10));
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled" && outcome.applied.length === 10 && outcome.held.length === 0);
+  });
+
+  test("confirming applies the batch on the next pull", async () => {
+    const big = post(eleven());
+    await pull();
+    assert.ok(fake.record);
+    fake.record = confirmBatch(fake.record, big);
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled" && outcome.applied.length === 11 && outcome.held.length === 0);
+    assert.equal(fake.state.entries.length, 11);
+  });
+
+  test("a batch stays held when only some of its items are left", async () => {
+    const big = post(eleven());
+    await pull();
+    fake.server = fake.server.filter((item) => Number(item.id.slice(3)) < 3);
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled");
+    if (outcome.kind !== "pulled") return;
+    assert.equal(outcome.applied.length, 0);
+    assert.deepEqual(outcome.held, [{ batchId: big, count: 3 }]);
+  });
+});
