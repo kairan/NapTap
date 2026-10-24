@@ -13,7 +13,7 @@
 
 ## TL;DR
 
-- **NapTap is one Next.js app with two baby-care tools**, both saved on the phone. Daybook can also keep an optional cloud copy for a parent who signs in (section 2.12); legacy never leaves the phone:
+- **NapTap is one Next.js app with two baby-care tools**, both saved on the phone. Daybook can also keep an optional cloud copy for a parent who signs in (section 2.12), and let an outside assistant queue entries for the phone to add (section 2.13); legacy never leaves the phone:
   - **Daybook** at `/` is the default and the main product.
   - **Legacy NapTap** at `/legacy` is the earlier tracker, kept for existing users.
 - **Daybook logs five built-in activities:** sleep (timer), breastfeeding by side (timer with pause and resume), medicine, diaper, and health. Parents can also define up to **twelve custom event types** (instant or timer), each with a name and icon, shown as extra circles on Home.
@@ -257,6 +257,21 @@ Only on `/sky`, in a "Cópia na nuvem" / "Cloud copy" group on Conta, and only i
 - **Sign out:** stops copying and keeps the log on the phone. If changes are waiting, the parent is warned first.
 - **Delete account:** after a confirm, removes the account and its cloud copy. The log on the phone stays.
 
+### 2.13 Assistant inbox (optional)
+
+Only on `/sky`, inside the cloud copy group on Conta, and only in builds made with `NEXT_PUBLIC_ASSISTANT_INBOX=1` as well as `NEXT_PUBLIC_CLOUD_BACKUP=1` (off by default). A parent who never makes an assistant key sees no change and has the same data on disk as before. The phone stays the only writer of the log: the assistant only queues proposed entries, and the phone adds them through the same Save as a tap (ADR 0002).
+
+- **Assistant key:** signed in, the parent taps "Criar chave do assistente". The key is shown once, with a copy button, and then only "O assistente tem uma chave, criada a …" with "Criar nova chave" (a confirm, since the old key stops working) and "Revogar" (a confirm). There is at most one key per account. The key can only queue entries: it cannot read the log or the cloud copy, sign out or delete the account.
+- **What the assistant sends:** up to 20 entries per message, each a sleep, a feed with its side runs, a medicine dose, a diaper change, a health note, or a custom entry whose event type already exists on the phone. Times carry an offset (an entry with no offset, or more than five minutes ahead of the clock, is refused), notes are at most 3 000 characters, and a pause is never sent. A message of the same ids again changes nothing. A key can queue at most 6 messages and 20 new entries an hour.
+- **When the phone adds them:** only a linked phone, when the app opens, comes back to the foreground or comes back online, and about once a minute while it is open and visible. Never inside a tap. Two tabs do not add the same entry twice.
+- **The toast:** after a pull that added or left out something, a short line above the tab bar names what landed ("Amamentação, 13:45–14:00 · Sono, 14:00–…") with **Desfazer** for about eight seconds, or says nothing was added and why. **Desfazer** removes those entries through the same delete as the edit page, and they do not come back. A wrong row afterwards is edited or removed from its edit page.
+- **Not added:** an id the log already has; an entry that overlaps one of the same kind (an instant within two minutes with the same diaper condition, medicine name, health title or custom type counts as the same); any sleep, feed or timed custom entry while one of that kind is running (the running one is never stopped); a custom type this phone does not have (no type is created). An entry more than five minutes ahead of the phone's clock stays waiting instead.
+- **More than ten in one message:** waits on Conta, "Adicionar N entradas do assistente?" with **Adicionar** or **Descartar**. A later, smaller message is not held behind it.
+- **Signed in, not linked:** Conta says how many entries are waiting. Nothing is added until the parent has answered Copiar, Restaurar, Manter or Começar vazio.
+- **Copy and restore:** added entries are copied like any other change. The assistant's entries are only forgotten by the server once the cloud copy holds them, so a Restore applies the ones still waiting onto the restored log.
+- **Recent list:** Conta lists the last 20 outcomes of the last 7 days (added, not added with why, undone, expired), with the phrase the assistant heard.
+- **Delete account:** removes the assistant key, the waiting entries and their bookkeeping with the account. The log on the phone, including entries already added, stays.
+
 ## 3. Legacy NapTap (`/legacy`): functional behaviour
 
 Kept unchanged for parents who used the earlier version. English only.
@@ -467,6 +482,7 @@ The code is split into layers; upper layers call into lower ones (types → log/
 ## Out of Scope (what the product does not do today)
 
 - Syncing or sharing between phones or parents, or merging logs. The optional cloud copy (section 2.12) is one backup per account, written by one phone at a time.
+- Recording or transcribing a voice note, or an assistant that reads the log. The optional assistant inbox (section 2.13) only accepts entries an outside assistant has already turned into entries.
 - More than one child.
 - Bottle feeds and solid meals in Daybook (they exist only in Legacy).
 - Pumping, growth (weight, height, head), temperature as a number, milestones, or vaccines. There is no Development screen, and that tab is not in the navigation.
