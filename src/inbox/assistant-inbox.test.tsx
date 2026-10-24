@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { act } from "react";
+import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { CloudCopyProvider } from "../backup/cloud-copy.tsx";
+import { CloudCopyProvider, CloudCopySection } from "../backup/cloud-copy.tsx";
 import { BACKUP_KEY } from "../backup/record.ts";
 import { DaybookProvider, resetDaybookMemoryForTests } from "../daybook/store.tsx";
 import { DAYBOOK_KEY, loadDaybook } from "../daybook/storage.ts";
@@ -15,6 +15,16 @@ import { INBOX_KEY, loadInboxRecord } from "./record.ts";
 // real commit path, then ack only once the cloud copy holds the rows.
 
 type Calls = { acks: unknown[]; puts: number };
+const keyActions = vi.hoisted(() => ({
+  create: vi.fn(async () => ({ ok: true as const, key: "KEY-SHOWN-ONCE" })),
+  revoke: vi.fn(async () => ({ ok: true })),
+}));
+vi.mock("./actions.ts", () => ({
+  createAssistantKeyAction: keyActions.create,
+  revokeAssistantKeyAction: keyActions.revoke,
+}));
+
+let assistantKey: { createdAt: string } | null;
 let calls: Calls;
 let pending: Record<string, unknown>[];
 let root: Root | null;
@@ -42,6 +52,9 @@ beforeEach(() => {
   resetDaybookMemoryForTests();
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   vi.stubEnv("NEXT_PUBLIC_ASSISTANT_INBOX", "1");
+  assistantKey = null;
+  keyActions.create.mockClear();
+  keyActions.revoke.mockClear();
   calls = { acks: [], puts: 0 };
   pending = [];
   let version = 0;
@@ -49,7 +62,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (input: string, init?: RequestInit) => {
       if (input === "/api/session") {
-        return respond({ signedIn: true, accountId: "acc", email: "a@b.co", assistantKey: null });
+        return respond({ signedIn: true, accountId: "acc", email: "a@b.co", assistantKey });
       }
       if (input === "/api/backup" && init?.method === "PUT") {
         calls.puts += 1;
@@ -80,13 +93,23 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+// Conta can be left and come back while the provider above it stays up.
+const conta: { show: (visible: boolean) => void } = { show: () => undefined };
+function Conta() {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    conta.show = setVisible;
+  }, []);
+  return visible ? <CloudCopySection /> : null;
+}
+
 async function mount() {
   await act(async () => {
     root?.render(
       <DaybookProvider>
         <CloudCopyProvider>
           <AssistantInboxProvider>
-            <p>app</p>
+            <Conta />
           </AssistantInboxProvider>
         </CloudCopyProvider>
       </DaybookProvider>,
@@ -170,4 +193,229 @@ test("a saved log that could not be read is not mistaken for the parent deleting
   await mount();
   assert.deepEqual(calls.acks, []);
   assert.deepEqual(loadInboxRecord()?.unacked, [{ id: "b1", status: "applied" }]);
+});
+
+const text = () => container.textContent ?? "";
+const button = (name: string) =>
+  [...container.querySelectorAll("button")].find((b) => b.textContent?.trim() === name) as HTMLButtonElement;
+const settle = async () => {
+  for (let i = 0; i < 8; i += 1) await act(async () => void (await Promise.resolve()));
+};
+
+test("the toast names what landed, and Desfazer removes it and acks it as discarded", async () => {
+  pending = [item("s1", { kind: "sleep", startedAt: minutesAgo(60), endedAt: null })];
+  await mount();
+  const toast = container.ownerDocument.querySelector('[data-testid="assistant-toast"]');
+  assert.ok(toast, "a toast follows a pull that applied something");
+  assert.match(toast.textContent ?? "", /^Sono, \d\d:\d\d–…Desfazer$/);
+  assert.equal(entriesNow().length, 1);
+
+  const undo = [...toast.querySelectorAll("button")].find((b) => b.textContent === "Desfazer") as HTMLButtonElement;
+  await act(async () => undo.click());
+  await settle();
+  assert.deepEqual(entriesNow(), []);
+  assert.deepEqual(calls.acks.flat(), [{ id: "s1", status: "discarded" }]);
+  assert.ok(container.ownerDocument.querySelector('[data-testid="assistant-toast"]') === null);
+  assert.match(text(), /Desfeita/);
+});
+
+test("a pull that only skipped says nothing was added, and why, with no Desfazer", async () => {
+  pending = [
+    item("b1", {
+      kind: "breast",
+      startedAt: minutesAgo(15),
+      endedAt: minutesAgo(0),
+      runs: [{ side: "left", startedAt: minutesAgo(15), endedAt: minutesAgo(0) }],
+    }),
+  ];
+  // A phone that is already linked to the account, with a feed left running.
+  localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: 1, accountId: "acc", version: 1, uploadedHash: null, pending: null, uploadedAt: null }));
+  localStorage.setItem(
+    DAYBOOK_KEY,
+    JSON.stringify({
+      version: 1,
+      locale: "pt",
+      skyTheme: "auto",
+      baby: { name: "", birthDate: null },
+      eventTypes: [],
+      entries: [
+        {
+          id: "hand",
+          kind: "breast",
+          startedAt: minutesAgo(30),
+          endedAt: null,
+          runs: [{ side: "right", startedAt: minutesAgo(30), endedAt: null }],
+          note: "",
+        },
+      ],
+    }),
+  );
+  await mount();
+  const toast = container.ownerDocument.querySelector('[data-testid="assistant-toast"]');
+  assert.equal(toast?.textContent, "Nada foi adicionado: já há uma amamentação a decorrer");
+  assert.deepEqual(entriesNow().map((entry) => entry.id), ["hand"]);
+  assert.deepEqual(calls.acks.flat(), [{ id: "b1", status: "skipped" }]);
+  assert.match(text(), /Não adicionada · Amamentação, \d\d:\d\d–\d\d:\d\d · já há uma amamentação a decorrer/);
+});
+
+test("Conta: create a key, see it once, then only that a key exists, with Revogar", async () => {
+  await mount();
+  assert.match(text(), /Criar chave do assistente/);
+  assistantKey = { createdAt: new Date().toISOString() };
+  await act(async () => button("Criar chave do assistente").click());
+  await settle();
+  assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "KEY-SHOWN-ONCE");
+  assert.match(text(), /não volta a aparecer/);
+
+  await act(async () => button("Já guardei a chave").click());
+  await settle();
+  assert.ok(container.querySelector('[data-testid="assistant-key"]') === null);
+  assert.ok(!text().includes("KEY-SHOWN-ONCE"));
+  assert.match(text(), /O assistente tem uma chave, criada a/);
+
+  vi.stubGlobal("confirm", vi.fn(() => true));
+  window.confirm = vi.fn(() => true);
+  assistantKey = null;
+  await act(async () => button("Revogar").click());
+  await settle();
+  assert.equal(keyActions.revoke.mock.calls.length, 1);
+  assert.match(text(), /Criar chave do assistente/);
+});
+
+test("Conta: a failed key action says so and changes nothing", async () => {
+  keyActions.create.mockResolvedValueOnce({ ok: false } as never);
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+  await settle();
+  assert.match(text(), /Não foi possível/);
+  assert.ok(container.querySelector('[data-testid="assistant-key"]') === null);
+});
+
+test("Conta: items waiting for a phone that is not linked yet are said so", async () => {
+  localStorage.setItem(
+    DAYBOOK_KEY,
+    JSON.stringify({
+      version: 1,
+      locale: "pt",
+      skyTheme: "auto",
+      baby: { name: "", birthDate: null },
+      eventTypes: [],
+      entries: [{ id: "hand", kind: "diaper", at: "2026-10-20T08:00:00.000Z", condition: "wet", note: "" }],
+    }),
+  );
+  pending = [item("d1", { kind: "diaper", at: new Date().toISOString(), condition: "dirty" })];
+  await mount();
+  assert.match(container.querySelector('[data-testid="assistant-waiting"]')?.textContent ?? "", /1 entrada do assistente à espera/);
+});
+
+test("Conta: more than ten in one POST waits for a yes; a later two-item POST does not", async () => {
+  const at = (i: number) => new Date(Date.now() - (i + 1) * 20 * 60_000).toISOString();
+  pending = Array.from({ length: 11 }, (_, i) => item(`big${i}`, { kind: "diaper", at: at(i), condition: "wet" }, "big"));
+  await mount();
+  assert.deepEqual(entriesNow(), []);
+  assert.match(container.querySelector('[data-testid="assistant-batch"]')?.textContent ?? "", /Adicionar 11 entradas do assistente\?/);
+
+  pending.push(item("small1", { kind: "health", at: at(20), title: "Febre" }, "small"));
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  await settle();
+  assert.deepEqual(entriesNow().map((entry) => entry.id), ["small1"]);
+
+  await act(async () => button("Adicionar").click());
+  await settle();
+  assert.equal(entriesNow().length, 12);
+  assert.ok(container.querySelector('[data-testid="assistant-batch"]') === null);
+});
+
+test("Conta: Descartar on a held batch acks it as discarded and adds nothing", async () => {
+  const at = (i: number) => new Date(Date.now() - (i + 1) * 20 * 60_000).toISOString();
+  pending = Array.from({ length: 11 }, (_, i) => item(`big${i}`, { kind: "diaper", at: at(i), condition: "wet" }, "big"));
+  await mount();
+  await act(async () => button("Descartar").click());
+  await settle();
+  assert.deepEqual(entriesNow(), []);
+  assert.equal(calls.acks.flat().length, 11);
+  assert.ok(calls.acks.flat().every((ack) => (ack as { status: string }).status === "discarded"));
+  assert.ok(container.querySelector('[data-testid="assistant-batch"]') === null);
+});
+
+test("Conta: leaving Conta before saving the key does not lose it", async () => {
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+  await settle();
+  assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "KEY-SHOWN-ONCE");
+
+  await act(async () => conta.show(false));
+  assert.ok(container.querySelector('[data-testid="assistant-key"]') === null);
+  await act(async () => conta.show(true));
+  await settle();
+  assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "KEY-SHOWN-ONCE");
+
+  await act(async () => button("Já guardei a chave").click());
+  await act(async () => conta.show(false));
+  await act(async () => conta.show(true));
+  await settle();
+  assert.ok(container.querySelector('[data-testid="assistant-key"]') === null);
+});
+
+test("Conta: right after saving the key, making another one still asks first", async () => {
+  // The session has not caught up (it still says no key), as in the moment after the tap.
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+  await settle();
+  await act(async () => button("Já guardei a chave").click());
+  assert.equal(keyActions.create.mock.calls.length, 1);
+  // Even after leaving Conta and coming back before the session catches up.
+  await act(async () => conta.show(false));
+  await act(async () => conta.show(true));
+  await settle();
+  assert.ok(!text().includes("Criar chave do assistente"));
+
+  const confirm = vi.fn(() => false);
+  window.confirm = confirm;
+  await act(async () => button("Criar nova chave").click());
+  await settle();
+  assert.equal(confirm.mock.calls.length, 1);
+  assert.equal(keyActions.create.mock.calls.length, 1);
+});
+
+test("Desfazer clears the toast it was tapped on, not a newer one a pull put up meanwhile", async () => {
+  pending = [item("s1", { kind: "sleep", startedAt: minutesAgo(60), endedAt: null })];
+  await mount();
+  const toast = () => container.ownerDocument.querySelector('[data-testid="assistant-toast"]');
+  assert.match(toast()?.textContent ?? "", /Sono/);
+  const undo = [...(toast()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === "Desfazer") as HTMLButtonElement;
+
+  // The app comes back to the foreground and a pull starts first; Desfazer then waits for it.
+  pending.push(item("d1", { kind: "diaper", at: minutesAgo(5), condition: "wet" }, "batch-2"));
+  await act(async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    undo.click();
+  });
+  await settle();
+  // The sleep is undone; the diaper the pull added has its own toast, with its own Desfazer.
+  assert.deepEqual(entriesNow().map((entry) => entry.id), ["d1"]);
+  assert.match(toast()?.textContent ?? "", /Fralda/);
+  assert.ok(toast()?.textContent?.includes("Desfazer"));
+});
+
+test("Conta: leaving while the key is being made, and coming back, does not allow a second call", async () => {
+  let release: (value: { ok: true; key: string }) => void = () => undefined;
+  keyActions.create.mockImplementationOnce(
+    () => new Promise<{ ok: true; key: string }>((resolve) => (release = resolve)),
+  );
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+  assert.equal(keyActions.create.mock.calls.length, 1);
+
+  await act(async () => conta.show(false));
+  await act(async () => conta.show(true));
+  await settle();
+  // The call is still out: the button is off, and a tap makes no second key.
+  assert.equal(button("Criar chave do assistente").disabled, true);
+  await act(async () => button("Criar chave do assistente").click());
+  assert.equal(keyActions.create.mock.calls.length, 1);
+
+  await act(async () => release({ ok: true, key: "FIRST-KEY" }));
+  await settle();
+  assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "FIRST-KEY");
 });

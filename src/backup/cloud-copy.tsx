@@ -1,16 +1,16 @@
 "use client";
 
-import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useState, type FormEvent, type ReactNode } from "react";
 import { t } from "../daybook/i18n.ts";
 import { useDaybook } from "../daybook/store.tsx";
 import { formatClock, formatDayStamp } from "../daybook/time.ts";
 import type { Locale } from "../daybook/types.ts";
 import { requestSignInLink, signOutAction } from "./actions.ts";
+import { AssistantSection } from "../inbox/assistant-section.tsx";
+import { CloudCopyContext } from "./cloud-copy-context.ts";
 import { cloudBackupEnabled } from "./flag.ts";
 import type { SnapshotSummary } from "./snapshot.ts";
 import { useCloudCopy, type CloudCopy } from "./use-cloud-copy.ts";
-
-const CloudCopyContext = createContext<CloudCopy | null>(null);
 
 /**
  * Runs the cloud copy for the whole app, not only while Conta is open: the uploads
@@ -19,11 +19,6 @@ const CloudCopyContext = createContext<CloudCopy | null>(null);
 export function CloudCopyProvider({ children }: { children: ReactNode }) {
   const cloud = useCloudCopy();
   return <CloudCopyContext.Provider value={cloud}>{children}</CloudCopyContext.Provider>;
-}
-
-/** The cloud copy state, or null outside CloudCopyProvider. */
-export function useCloudCopyState(): CloudCopy | null {
-  return useContext(CloudCopyContext);
 }
 
 /**
@@ -46,6 +41,7 @@ function CloudCopyGroup({ cloud }: { cloud: CloudCopy }) {
       <h2 id="sky-acc-cloud">{t(locale, "cloud.title")}</h2>
       <div className="sky-glass sky-cloud">
         <CloudBody cloud={cloud} locale={locale} />
+        <AssistantSection cloud={cloud} locale={locale} />
       </div>
     </section>
   );

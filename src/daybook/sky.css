@@ -3110,6 +3110,116 @@
   padding: 0 16px;
 }
 
+/* The assistant group inside the Cloud copy card (ADR 0002). */
+.sky-assistant {
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.sky-assistant h3 {
+  font-size: var(--sky-fs-meta);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
+.sky-assistant h4 {
+  margin-bottom: 6px;
+  font-size: var(--sky-fs-meta);
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+.sky-assistant-key {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sky-assistant-key code {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.sky-assistant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sky-assistant-actions .sky-btn {
+  padding: 0 16px;
+}
+
+.sky-assistant-batch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sky-assistant-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.sky-assistant-recent li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sky-assistant-recent q {
+  font-size: var(--sky-fs-meta);
+}
+
+/* Not under .sky: the provider sits outside <main>, so it brings its own colours. It floats
+   above the tab bar for a few seconds and does not move anything. */
+.sky-assistant-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(calc(100vw - 24px), 536px);
+  min-height: 48px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 16px;
+  transform: translateX(-50%);
+  font-size: 14px;
+  line-height: 1.35;
+  color: #fff;
+  background: rgba(18, 22, 40, 0.96);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.sky-assistant-toast button {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.16);
+}
+
 .sky-acc-baby {
   display: flex;
   align-items: center;

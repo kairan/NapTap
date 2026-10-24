@@ -46,6 +46,8 @@ export type CloudCopy = {
   /** The signed-in account, or null. The assistant inbox pulls and peeks for it. */
   accountId: string | null;
   email: string | null;
+  /** The assistant key's creation time, or null when it has none (ADR 0002). */
+  assistantKey: { createdAt: string } | null;
   /** The log has changes the backup does not have yet. */
   waiting: boolean;
   /** ISO time of the last upload, or null. */
@@ -311,6 +313,7 @@ export function useCloudCopy(): CloudCopy {
     phase,
     accountId,
     email: signedIn ? session.email : null,
+    assistantKey: signedIn ? session.assistantKey : null,
     waiting,
     uploadedAt: record?.uploadedAt ?? null,
     failed,

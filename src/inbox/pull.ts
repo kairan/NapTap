@@ -1,3 +1,4 @@
+import { deleteEntry } from "../daybook/log.ts";
 import type { DaybookEntry, DaybookState } from "../daybook/types.ts";
 import { applyProposedEntry, decideProposed, type SkipReason } from "./apply.ts";
 import type { InboxApi } from "./client.ts";
@@ -92,6 +93,30 @@ async function flushAcks(deps: PullDeps, accountId: string): Promise<Flush> {
   return "ok";
 }
 
+/** Writes down the expiries a GET handed over: the server forgets them as it reports them. */
+function recordExpired(
+  store: ReturnType<typeof recordOf>,
+  expired: ExpiredItem[],
+  nowDate: Date,
+): void {
+  if (expired.length === 0) return;
+  store.update((record) => {
+    let next = record;
+    for (const item of expired) {
+      // An id the phone already has an outcome for keeps it: a row that was added and then expired
+      // unacked on the server (a week offline) is still in the log, and Conta must not say it
+      // was not added.
+      if (next.outcomes.some((outcome) => outcome.id === item.id)) continue;
+      next = withOutcome(
+        next,
+        { id: item.id, status: "expired", at: nowDate.toISOString(), ...(item.heard ? { heard: item.heard } : {}) },
+        nowDate.getTime(),
+      );
+    }
+    return next;
+  });
+}
+
 /**
  * Tells the server which expiry notices this phone now has, so it stops sending them. Best
  * effort: a notice not acknowledged comes again, and an id already recorded is not recorded twice.
@@ -146,21 +171,8 @@ export async function runPull(
   const nowMs = nowDate.getTime();
   const nowIso = nowDate.toISOString();
 
-  // The server tells each expiry once: write it down before anything else can fail. An id the
-  // phone already has an outcome for keeps it: a row that was added and then expired unacked on
-  // the server (a week offline) is still in the log, and Conta must not say it was not added.
-  store.update((record) => {
-    let next = record;
-    for (const expired of answer.expired) {
-      if (next.outcomes.some((outcome) => outcome.id === expired.id)) continue;
-      next = withOutcome(
-        next,
-        { id: expired.id, status: "expired", at: nowIso, ...(expired.heard ? { heard: expired.heard } : {}) },
-        nowMs,
-      );
-    }
-    return next;
-  });
+  // The server tells each expiry once: write it down before anything else can fail.
+  recordExpired(store, answer.expired, nowDate);
 
   const before = store.current();
   const known = new Set(before.unacked.map((item) => item.id));
@@ -314,4 +326,67 @@ export function confirmBatch(record: InboxRecord, batchId: string): InboxRecord 
     held: record.held.filter((batch) => batch.batchId !== batchId),
     confirmed: [...record.confirmed.filter((id) => id !== batchId), batchId],
   };
+}
+
+/**
+ * Desfazer on the toast: deletes the entries the pull just added through `commit(deleteEntry)`
+ * and acks them as discarded, so they do not come back. False, with nothing changed, when the
+ * Save fails. An id that is already gone from the log is still acked as discarded.
+ */
+export async function undoApplied(deps: PullDeps, accountId: string, ids: string[]): Promise<boolean> {
+  const drop = new Set(ids);
+  const saved = deps.commit((state) =>
+    state.entries.some((entry) => drop.has(entry.id))
+      ? ids.reduce((next, id) => deleteEntry(next, id), state)
+      : state,
+  );
+  const present = deps.loadState()?.entries.some((entry) => drop.has(entry.id)) ?? false;
+  if (!saved && present) return false;
+  const nowDate = deps.now();
+  recordOf(deps, accountId).update((record) => {
+    let next = record;
+    for (const id of ids) {
+      next = reviseOutcome(withUnacked(next, { id, status: "discarded" }), id, "discarded", nowDate.toISOString(), nowDate.getTime());
+    }
+    return next;
+  });
+  await flushAcks(deps, accountId);
+  return true;
+}
+
+/**
+ * "Descartar" on a held batch: the items of that batch still on the server are acked as
+ * discarded without ever touching the log. False when the server could not be read.
+ */
+export async function discardBatch(deps: PullDeps, accountId: string, batchId: string): Promise<boolean> {
+  const store = recordOf(deps, accountId);
+  // A yes already given (Adicionar) wins: that batch is the parent's to add, not to discard.
+  if (store.current().confirmed.includes(batchId)) return false;
+  const answer = await deps.api.get();
+  if (answer.kind !== "ok") return false;
+  const nowDate = deps.now();
+  // This GET hands the expiries over too, once: they are written down like a pull's.
+  recordExpired(recordOf(deps, accountId), answer.expired, nowDate);
+  await ackExpired(deps, answer.expired);
+  let discarded = true;
+  store.update((record) => {
+    // Read again at write time: Adicionar may have been tapped while the GET was out.
+    if (record.confirmed.includes(batchId)) {
+      discarded = false;
+      return record;
+    }
+    const known = new Set(record.unacked.map((item) => item.id));
+    let next = record;
+    for (const item of answer.items) {
+      if (item.batchId !== batchId || known.has(item.id)) continue;
+      next = withOutcome(
+        withUnacked(next, { id: item.id, status: "discarded" }),
+        { id: item.id, status: "discarded", at: nowDate.toISOString(), ...(item.heard ? { heard: item.heard } : {}) },
+        nowDate.getTime(),
+      );
+    }
+    return { ...next, held: next.held.filter((batch) => batch.batchId !== batchId) };
+  });
+  if (discarded) await flushAcks(deps, accountId);
+  return discarded;
 }

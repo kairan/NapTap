@@ -34,7 +34,7 @@ test("a saved record reads back; the key is its own, not the Daybook's", () => {
   const record = {
     ...emptyInboxRecord("acc"),
     unacked: [{ id: "a", status: "applied" as const, synced: true }, { id: "b", status: "skipped" as const }],
-    outcomes: [{ ...outcome("a", "2026-10-24T13:00:00.000Z"), heard: "mamou", label: { kind: "breast" as const, start: "2026-10-24T12:45:00.000Z", end: null } }],
+    outcomes: [{ ...outcome("a", "2026-10-24T13:00:00.000Z"), heard: "mamou", label: { kind: "breast" as const, start: "2026-10-24T12:45:00.000Z", end: null, timer: true } }],
     held: [{ batchId: "x", count: 11 }],
     confirmed: ["y"],
     waiting: 3,
@@ -98,7 +98,7 @@ test("a new outcome goes first and replaces an earlier one for the same id", () 
 test("revising an outcome keeps what it said about the entry and drops the skip reason", () => {
   let record = withOutcome(
     emptyInboxRecord("acc"),
-    { id: "a", status: "skipped", reason: "overlap", heard: "mamou", at: "t0", label: { kind: "diaper", start: "s", end: null } },
+    { id: "a", status: "skipped", reason: "overlap", heard: "mamou", at: "t0", label: { kind: "diaper", start: "s", end: null, timer: false } },
     NOW,
   );
   record = reviseOutcome(record, "a", "discarded", "2026-10-24T13:00:00.000Z", NOW);
@@ -107,7 +107,7 @@ test("revising an outcome keeps what it said about the entry and drops the skip 
     status: "discarded",
     at: "2026-10-24T13:00:00.000Z",
     heard: "mamou",
-    label: { kind: "diaper", start: "s", end: null },
+    label: { kind: "diaper", start: "s", end: null, timer: false },
   });
   assert.equal(reviseOutcome(record, "missing", "expired", "t", NOW), record);
 });
@@ -123,18 +123,18 @@ test("labels name an entry without keeping it", () => {
   const typeName = (id: string) => (id === "t1" ? "Banho" : undefined);
   assert.deepEqual(
     labelOf({ id: "1", kind: "breast", startedAt: "s", endedAt: "e", runs: [], note: "" }, typeName),
-    { kind: "breast", start: "s", end: "e" },
+    { kind: "breast", start: "s", end: "e", timer: true },
   );
   assert.deepEqual(
     labelOf({ id: "2", kind: "medicine", at: "a", name: "Paracetamol", amount: 1, unit: "ml", note: "" }, typeName),
-    { kind: "medicine", name: "Paracetamol", start: "a", end: null },
+    { kind: "medicine", name: "Paracetamol", start: "a", end: null, timer: false },
   );
   assert.deepEqual(
     labelOf({ id: "3", kind: "custom", mode: "timer", typeId: "t1", startedAt: "s", endedAt: null, note: "" }, typeName),
-    { kind: "custom", name: "Banho", start: "s", end: null },
+    { kind: "custom", name: "Banho", start: "s", end: null, timer: true },
   );
   assert.deepEqual(
     labelOf({ id: "4", kind: "custom", mode: "instant", typeId: "gone", at: "a", note: "" }, typeName),
-    { kind: "custom", start: "a", end: null },
+    { kind: "custom", start: "a", end: null, timer: false },
   );
 });

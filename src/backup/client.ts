@@ -1,7 +1,15 @@
 import type { SnapshotSummary } from "./snapshot.ts";
 import type { BackupApi, GetResult, PutResult } from "./upload.ts";
 
-export type Session = { signedIn: false } | { signedIn: true; accountId: string; email: string };
+export type Session =
+  | { signedIn: false }
+  | {
+      signedIn: true;
+      accountId: string;
+      email: string;
+      /** The assistant key's creation time, or null when it has none (ADR 0002). Never the key. */
+      assistantKey: { createdAt: string } | null;
+    };
 
 /** The signed-in account, `{ signedIn: false }`, or null when the server cannot be reached. */
 export async function fetchSession(): Promise<Session | null> {
@@ -11,7 +19,10 @@ export async function fetchSession(): Promise<Session | null> {
     const body: unknown = await response.json();
     if (!isRecord(body)) return null;
     if (body.signedIn === true && typeof body.accountId === "string" && typeof body.email === "string") {
-      return { signedIn: true, accountId: body.accountId, email: body.email };
+      const key = body.assistantKey;
+      const assistantKey =
+        isRecord(key) && typeof key.createdAt === "string" ? { createdAt: key.createdAt } : null;
+      return { signedIn: true, accountId: body.accountId, email: body.email, assistantKey };
     }
     return { signedIn: false };
   } catch {
