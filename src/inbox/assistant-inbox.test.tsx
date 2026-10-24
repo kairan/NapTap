@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { act, useState } from "react";
+import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { CloudCopyProvider, CloudCopySection } from "../backup/cloud-copy.tsx";
@@ -94,10 +94,12 @@ afterEach(async () => {
 });
 
 // Conta can be left and come back while the provider above it stays up.
-let showConta: (visible: boolean) => void = () => undefined;
+const conta: { show: (visible: boolean) => void } = { show: () => undefined };
 function Conta() {
   const [visible, setVisible] = useState(true);
-  showConta = setVisible;
+  useEffect(() => {
+    conta.show = setVisible;
+  }, []);
   return visible ? <CloudCopySection /> : null;
 }
 
@@ -342,15 +344,15 @@ test("Conta: leaving Conta before saving the key does not lose it", async () => 
   await settle();
   assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "KEY-SHOWN-ONCE");
 
-  await act(async () => showConta(false));
+  await act(async () => conta.show(false));
   assert.ok(container.querySelector('[data-testid="assistant-key"]') === null);
-  await act(async () => showConta(true));
+  await act(async () => conta.show(true));
   await settle();
   assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "KEY-SHOWN-ONCE");
 
   await act(async () => button("Já guardei a chave").click());
-  await act(async () => showConta(false));
-  await act(async () => showConta(true));
+  await act(async () => conta.show(false));
+  await act(async () => conta.show(true));
   await settle();
   assert.ok(container.querySelector('[data-testid="assistant-key"]') === null);
 });
