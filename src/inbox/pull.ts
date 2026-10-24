@@ -367,6 +367,7 @@ export async function discardBatch(deps: PullDeps, accountId: string, batchId: s
   const nowDate = deps.now();
   // This GET hands the expiries over too, once: they are written down like a pull's.
   recordExpired(recordOf(deps, accountId), answer.expired, nowDate);
+  await ackExpired(deps, answer.expired);
   let discarded = true;
   store.update((record) => {
     // Read again at write time: Adicionar may have been tapped while the GET was out.

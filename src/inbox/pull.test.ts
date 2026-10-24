@@ -568,6 +568,7 @@ describe("Descartar on a held batch", () => {
     assert.equal(await discardBatch(deps(), "acc", big), true);
     const expired = fake.record?.outcomes.filter((outcome) => outcome.status === "expired");
     assert.deepEqual(expired?.map((outcome) => [outcome.id, outcome.heard]), [["late", "dormiu"]]);
+    assert.deepEqual(fake.expiredAcks, ["late"]);
   });
 
   test("an unreadable server changes nothing", async () => {
