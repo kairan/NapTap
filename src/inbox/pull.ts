@@ -50,6 +50,25 @@ export type PullOutcome =
 
 type Flush = "ok" | "signed-out" | "failed";
 
+/**
+ * The record, read and written one synchronous step at a time. Every change reads what is
+ * saved now and writes the result back before anything else can run, so a pull, an ack after
+ * an upload, a Desfazer and another tab never overwrite one another with a stale copy. A late
+ * write after the phone was unlinked is dropped.
+ */
+function recordOf(deps: PullDeps, accountId: string) {
+  const current = (): InboxRecord => {
+    const saved = deps.loadRecord();
+    return saved && saved.accountId === accountId ? saved : emptyInboxRecord(accountId);
+  };
+  const update = (change: (record: InboxRecord) => InboxRecord): InboxRecord => {
+    const next = change(current());
+    if (deps.active()) deps.saveRecord(next);
+    return next;
+  };
+  return { current, update };
+}
+
 /** The acks that may go now: skipped and discarded at once, applied only once the copy holds them. */
 function readyAcks(record: InboxRecord): Ack[] {
   return record.unacked
@@ -57,23 +76,20 @@ function readyAcks(record: InboxRecord): Ack[] {
     .map((item) => ({ id: item.id, status: item.status }));
 }
 
-async function flushAcks(deps: PullDeps, record: InboxRecord): Promise<{ record: InboxRecord; result: Flush }> {
-  const acks = readyAcks(record);
-  if (acks.length === 0) return { record, result: "ok" };
+async function flushAcks(deps: PullDeps, accountId: string): Promise<Flush> {
+  const store = recordOf(deps, accountId);
+  const acks = readyAcks(store.current());
+  if (acks.length === 0) return "ok";
   const answer = await deps.api.ack(acks);
-  if (answer.kind === "unauthorized") return { record, result: "signed-out" };
-  if (answer.kind === "failed") return { record, result: "failed" };
-  // Re-read: the record may have moved while the request was out (a Desfazer, a pull in another tab).
-  const latest = deps.loadRecord();
-  const base = latest?.accountId === record.accountId ? latest : record;
-  const sent = new Set(acks.map((ack) => ack.id));
-  const sentStatus = new Map(acks.map((ack) => [ack.id, ack.status]));
-  const next: InboxRecord = {
-    ...base,
-    // Only what was sent: an id whose status changed meanwhile is sent again next time.
-    unacked: base.unacked.filter((item) => !(sent.has(item.id) && sentStatus.get(item.id) === item.status)),
-  };
-  return { record: next, result: "ok" };
+  if (answer.kind === "unauthorized") return "signed-out";
+  if (answer.kind === "failed") return "failed";
+  // Only what was sent, with the status it was sent with: an id that changed meanwhile goes again.
+  const sent = new Map(acks.map((ack) => [ack.id, ack.status]));
+  store.update((record) => ({
+    ...record,
+    unacked: record.unacked.filter((item) => sent.get(item.id) !== item.status),
+  }));
+  return "ok";
 }
 
 /**
@@ -83,40 +99,30 @@ async function flushAcks(deps: PullDeps, record: InboxRecord): Promise<{ record:
  * failure leaves everything pending for the next trigger.
  */
 export async function runPull(
-  rawDeps: PullDeps,
+  deps: PullDeps,
   accountId: string,
   mode: "apply" | "peek",
 ): Promise<PullOutcome> {
-  const deps: PullDeps = {
-    ...rawDeps,
-    saveRecord(next) {
-      if (rawDeps.active()) rawDeps.saveRecord(next);
-    },
-  };
   const nowDate = deps.now();
   const nowMs = nowDate.getTime();
   const nowIso = nowDate.toISOString();
-  const loaded = deps.loadRecord();
-  let record = loaded && loaded.accountId === accountId ? loaded : emptyInboxRecord(accountId);
-  const save = (next: InboxRecord) => {
-    record = next;
-    deps.saveRecord(next);
-  };
+  const store = recordOf(deps, accountId);
 
   if (mode === "apply") {
     const state = deps.loadState();
     if (!state) return { kind: "failed" };
     // An applied row that is no longer in the log was removed by the parent: it must not come back.
     const present = new Set(state.entries.map((entry) => entry.id));
-    for (const item of record.unacked) {
-      if (item.status === "applied" && !present.has(item.id)) {
-        record = reviseOutcome(withUnacked(record, { id: item.id, status: "discarded" }), item.id, "discarded", nowIso, nowMs);
+    store.update((record) => {
+      let next = record;
+      for (const item of record.unacked) {
+        if (item.status === "applied" && !present.has(item.id)) {
+          next = reviseOutcome(withUnacked(next, { id: item.id, status: "discarded" }), item.id, "discarded", nowIso, nowMs);
+        }
       }
-    }
-    save(record);
-    const flushed = await flushAcks(deps, record);
-    if (flushed.result === "signed-out") return { kind: "signed-out" };
-    save(flushed.record);
+      return next;
+    });
+    if ((await flushAcks(deps, accountId)) === "signed-out") return { kind: "signed-out" };
   }
 
   const answer = await deps.api.get();
@@ -124,16 +130,21 @@ export async function runPull(
   if (answer.kind === "failed") return { kind: "failed" };
 
   // The server tells each expiry once: write it down before anything else can fail.
-  for (const expired of answer.expired) {
-    if (record.outcomes.some((outcome) => outcome.id === expired.id && outcome.status === "expired")) continue;
-    record = withOutcome(
-      record,
-      { id: expired.id, status: "expired", at: nowIso, ...(expired.heard ? { heard: expired.heard } : {}) },
-      nowMs,
-    );
-  }
+  store.update((record) => {
+    let next = record;
+    for (const expired of answer.expired) {
+      if (next.outcomes.some((outcome) => outcome.id === expired.id && outcome.status === "expired")) continue;
+      next = withOutcome(
+        next,
+        { id: expired.id, status: "expired", at: nowIso, ...(expired.heard ? { heard: expired.heard } : {}) },
+        nowMs,
+      );
+    }
+    return next;
+  });
 
-  const known = new Set(record.unacked.map((item) => item.id));
+  const before = store.current();
+  const known = new Set(before.unacked.map((item) => item.id));
   const items: PendingItem[] = answer.items
     .filter((item) => !known.has(item.id))
     .sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
@@ -142,10 +153,10 @@ export async function runPull(
   // its items are on the server, so an item left over from it is not auto-applied later.
   const counts = new Map<string, number>();
   for (const item of items) counts.set(item.batchId, (counts.get(item.batchId) ?? 0) + 1);
-  const confirmed = record.confirmed.filter((batchId) => counts.has(batchId));
+  const confirmed = before.confirmed.filter((batchId) => counts.has(batchId));
   const heldIds = new Set<string>();
   for (const [batchId, count] of counts) {
-    const wasHeld = record.held.some((batch) => batch.batchId === batchId);
+    const wasHeld = before.held.some((batch) => batch.batchId === batchId);
     if ((count > AUTO_APPLY_BATCH_MAX || wasHeld) && !confirmed.includes(batchId)) heldIds.add(batchId);
   }
   const held: HeldBatch[] = [...heldIds].map((batchId) => ({ batchId, count: counts.get(batchId) ?? 0 }));
@@ -192,42 +203,55 @@ export async function runPull(
         waiting += items.length - index;
         break;
       }
-      if (trace.landed) {
-        record = withOutcome(
-          withUnacked(record, { id: item.id, status: "applied" }),
-          { id: item.id, status: "applied", at: nowIso, ...heard, label: labelOf(trace.landed, trace.typeName) },
-          nowMs,
+      const landed = trace.landed;
+      if (landed) {
+        store.update((record) =>
+          withOutcome(
+            withUnacked(record, { id: item.id, status: "applied" }),
+            { id: item.id, status: "applied", at: nowIso, ...heard, label: labelOf(landed, trace.typeName) },
+            nowMs,
+          ),
         );
-        applied.push({ id: item.id, batchId: item.batchId, entry: trace.landed, ...heard });
+        applied.push({ id: item.id, batchId: item.batchId, entry: landed, ...heard });
       } else if (trace.reason) {
         const reason = trace.reason;
-        record = withOutcome(
-          withUnacked(record, { id: item.id, status: "skipped" }),
-          {
-            id: item.id,
-            status: "skipped",
-            reason,
-            at: nowIso,
-            ...heard,
-            // An entry the parser refuses has nothing worth naming.
-            ...(reason === "invalid" ? {} : { label: labelOf(item.entry, trace.typeName) }),
-          },
-          nowMs,
+        store.update((record) =>
+          withOutcome(
+            withUnacked(record, { id: item.id, status: "skipped" }),
+            {
+              id: item.id,
+              status: "skipped",
+              reason,
+              at: nowIso,
+              ...heard,
+              // An entry the parser refuses has nothing worth naming.
+              ...(reason === "invalid" ? {} : { label: labelOf(item.entry, trace.typeName) }),
+            },
+            nowMs,
+          ),
         );
         skipped.push({ id: item.id, reason, entry: item.entry, ...heard });
       } else {
         // Ahead of the clock: stays pending.
         waiting += 1;
       }
-      save(record);
     }
   }
 
-  save({ ...record, held, confirmed, waiting, lastPullAt: nowIso });
-  if (mode === "apply") {
-    const flushed = await flushAcks(deps, record);
-    if (flushed.result === "signed-out") return { kind: "signed-out" };
-    save(flushed.record);
+  // A yes the parent gave while the GET was out (Adicionar saves it on its own) is in the record
+  // now, not in `before`: keep it, and do not hold that batch again.
+  store.update((record) => {
+    const confirmedNow = record.confirmed.filter((batchId) => counts.has(batchId));
+    return {
+      ...record,
+      held: held.filter((batch) => !confirmedNow.includes(batch.batchId)),
+      confirmed: confirmedNow,
+      waiting,
+      lastPullAt: nowIso,
+    };
+  });
+  if (mode === "apply" && (await flushAcks(deps, accountId)) === "signed-out") {
+    return { kind: "signed-out" };
   }
   return { kind: "pulled", applied, skipped, waiting, held, saveFailed };
 }
@@ -237,19 +261,17 @@ export async function runPull(
  * applied ids it contains may be acked. Others stay unacked until a copy holds them.
  */
 export async function ackSynced(deps: PullDeps, accountId: string, synced: DaybookState): Promise<Flush> {
+  const store = recordOf(deps, accountId);
   const loaded = deps.loadRecord();
-  if (!loaded || loaded.accountId !== accountId || !deps.active()) return "ok";
+  if (!loaded || loaded.accountId !== accountId) return "ok";
   const present = new Set(synced.entries.map((entry) => entry.id));
-  const marked: InboxRecord = {
-    ...loaded,
-    unacked: loaded.unacked.map((item) =>
+  store.update((record) => ({
+    ...record,
+    unacked: record.unacked.map((item) =>
       item.status === "applied" && present.has(item.id) ? { ...item, synced: true } : item,
     ),
-  };
-  deps.saveRecord(marked);
-  const flushed = await flushAcks(deps, marked);
-  if (flushed.result === "ok" && deps.active()) deps.saveRecord(flushed.record);
-  return flushed.result;
+  }));
+  return flushAcks(deps, accountId);
 }
 
 /** The parent said yes to a held batch on Conta: the next pull applies its items. */

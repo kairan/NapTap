@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { CloudCopyProvider } from "../backup/cloud-copy.tsx";
 import { BACKUP_KEY } from "../backup/record.ts";
-import { DaybookProvider } from "../daybook/store.tsx";
+import { DaybookProvider, resetDaybookMemoryForTests } from "../daybook/store.tsx";
 import { DAYBOOK_KEY, loadDaybook } from "../daybook/storage.ts";
 import { AssistantInboxProvider } from "./assistant-inbox.tsx";
 import { INBOX_KEY, loadInboxRecord } from "./record.ts";
@@ -39,6 +39,7 @@ const item = (id: string, entry: Record<string, unknown>, batchId = "batch-1") =
 
 beforeEach(() => {
   localStorage.clear();
+  resetDaybookMemoryForTests();
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   vi.stubEnv("NEXT_PUBLIC_ASSISTANT_INBOX", "1");
   calls = { acks: [], puts: 0 };
@@ -157,4 +158,16 @@ test("a signed-in phone that is not linked looks but does not apply", async () =
   assert.ok(localStorage.getItem(BACKUP_KEY) === null);
   assert.equal(loadInboxRecord()?.waiting, 1);
   assert.deepEqual(calls.acks, []);
+});
+
+test("a saved log that could not be read is not mistaken for the parent deleting rows", async () => {
+  // The phone applied a row, then the saved log became unreadable: the provider replaces it with
+  // an empty one before any effect runs. The row must not be acked as discarded.
+  localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: 1, accountId: "acc", version: 1, uploadedHash: null, pending: null, uploadedAt: null }));
+  localStorage.setItem(INBOX_KEY, JSON.stringify({ v: 1, accountId: "acc", unacked: [{ id: "b1", status: "applied" }], outcomes: [], held: [], confirmed: [], waiting: 0, lastPullAt: null }));
+  localStorage.setItem(DAYBOOK_KEY, "{not json");
+  pending = [item("b1", { kind: "diaper", at: new Date().toISOString(), condition: "wet" })];
+  await mount();
+  assert.deepEqual(calls.acks, []);
+  assert.deepEqual(loadInboxRecord()?.unacked, [{ id: "b1", status: "applied" }]);
 });

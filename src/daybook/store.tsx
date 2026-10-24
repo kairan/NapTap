@@ -95,6 +95,12 @@ function readMemory(): DaybookMemory {
   return memory;
 }
 
+// For tests that mount DaybookProvider more than once in one module: the log in memory is a
+// module singleton, so each test starts from what is saved instead of the last test's log.
+export function resetDaybookMemoryForTests() {
+  memory = null;
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

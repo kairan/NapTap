@@ -20,6 +20,9 @@ type Fake = {
   get: GetInboxResult["kind"];
   ack: AckResult["kind"];
   active: boolean;
+  /** Runs while a request or a Save is in flight: what a tap on Conta does at that moment. */
+  duringGet?: () => void;
+  duringCommit?: () => void;
 };
 
 let fake: Fake;
@@ -29,6 +32,7 @@ let commitOptions: ({ quiet?: boolean } | undefined)[];
 
 const api: InboxApi = {
   async get() {
+    fake.duringGet?.();
     if (fake.get !== "ok") return { kind: fake.get } as GetInboxResult;
     const expired = fake.expired;
     fake.expired = [];
@@ -49,6 +53,7 @@ function deps(): PullDeps {
     loadState: () => fake.state,
     commit(recipe, options) {
       commitOptions.push(options);
+      fake.duringCommit?.();
       const result = commitState(fake.state, recipe, () => fake.saveWorks);
       fake.state = result.state;
       return result.saved;
@@ -369,5 +374,43 @@ describe("a batch of more than ten", () => {
     if (outcome.kind !== "pulled") return;
     assert.equal(outcome.applied.length, 0);
     assert.deepEqual(outcome.held, [{ batchId: big, count: 3 }]);
+  });
+});
+
+describe("a tap on Conta while a pull is in flight", () => {
+  test("a Restore during the GET is not undone by the pull's own write", async () => {
+    post([feed15()]);
+    await pull();
+    // The parent restores while the next pull waits on the server: the log is replaced, and
+    // the rows the phone applied are forgotten so they apply again onto it.
+    fake.duringGet = () => {
+      fake.state = { ...emptyState(), entries: [diaper("old", "2026-10-23T09:00:00.000Z")] };
+      assert.ok(fake.record);
+      fake.record = forgetApplied(fake.record);
+      fake.duringGet = undefined;
+    };
+    const outcome = await pull();
+    assert.ok(outcome.kind === "pulled" && outcome.applied.map((item) => item.id).join() === "b1");
+    assert.deepEqual(ids().sort(), ["b1", "old"]);
+    assert.deepEqual(fake.acks, []);
+    assert.deepEqual(fake.record?.unacked, [{ id: "b1", status: "applied" }]);
+  });
+
+  test("a yes to a held batch given mid-pull is kept, and the next pull applies the batch", async () => {
+    const big = post(
+      Array.from({ length: 11 }, (_, i) => diaper(`big${i}`, new Date(NOW.getTime() - (i + 1) * 600_000).toISOString())),
+    );
+    post([feed15("small")]);
+    fake.duringCommit = () => {
+      assert.ok(fake.record);
+      fake.record = confirmBatch(fake.record, big);
+      fake.duringCommit = undefined;
+    };
+    const first = await pull();
+    assert.ok(first.kind === "pulled" && first.applied.map((item) => item.id).join() === "small");
+    assert.deepEqual(fake.record?.confirmed, [big]);
+    assert.deepEqual(fake.record?.held, []);
+    const second = await pull();
+    assert.ok(second.kind === "pulled" && second.applied.length === 11);
   });
 });

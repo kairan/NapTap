@@ -35,11 +35,15 @@ export type AssistantInbox = {
  * waiting. Two tabs share a Web Lock so they do not apply the same item twice.
  */
 export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
-  const { commit } = useDaybook();
+  const { commit, recovered } = useDaybook();
   const commitRef = useRef(commit);
+  // When the saved log could not be read, the provider replaced it with an empty one before any
+  // effect ran. That empty log is not the parent deleting rows, so nothing is judged by it.
+  const recoveredRef = useRef(recovered);
   useEffect(() => {
     commitRef.current = commit;
-  }, [commit]);
+    recoveredRef.current = recovered;
+  }, [commit, recovered]);
 
   const text = useSyncExternalStore(subscribeInboxRecord, inboxRecordSnapshot, () => null);
   const parsed = useMemo(() => inboxRecordFromSnapshot(text), [text]);
@@ -60,7 +64,7 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
       api: inboxApi,
       loadState() {
         const saved = loadDaybook();
-        return saved.recovered ? null : saved.state;
+        return saved.recovered || recoveredRef.current ? null : saved.state;
       },
       commit: (recipe, options) => commitRef.current(recipe, options),
       loadRecord: () => loadInboxRecord(),
