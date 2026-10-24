@@ -465,3 +465,42 @@ describe("a tap on Conta while a pull is in flight", () => {
     assert.ok(second.kind === "pulled" && second.applied.length === 11);
   });
 });
+
+describe("a batch the parent said yes to", () => {
+  const eleven = () =>
+    Array.from({ length: 11 }, (_, i) => diaper(`big${i}`, new Date(NOW.getTime() - (i + 1) * 600_000).toISOString()));
+
+  test("keeps its yes while the server still holds the rows, so a Restore re-adds them without a new prompt", async () => {
+    const big = post(eleven());
+    await pull();
+    assert.ok(fake.record);
+    fake.record = confirmBatch(fake.record, big);
+    const first = await pull();
+    assert.ok(first.kind === "pulled" && first.applied.length === 11);
+
+    // Added and waiting for their ack: a peek (a 409 puts the phone on the choice screen) and
+    // another pull both see the batch with nothing left to deal with.
+    await pull("peek");
+    assert.deepEqual(fake.record?.confirmed, [big]);
+
+    // Restore replaces the log and forgets what was added.
+    fake.state = { ...emptyState(), entries: [diaper("old", "2026-10-23T09:00:00.000Z")] };
+    assert.ok(fake.record);
+    fake.record = forgetApplied(fake.record);
+    const again = await pull();
+    assert.ok(again.kind === "pulled" && again.applied.length === 11 && again.held.length === 0);
+    assert.equal(fake.state.entries.length, 12);
+  });
+
+  test("is forgotten once the server no longer has any of its rows", async () => {
+    const big = post(eleven());
+    await pull();
+    assert.ok(fake.record);
+    fake.record = confirmBatch(fake.record, big);
+    await pull();
+    await ackSynced(deps(), "acc", fake.state);
+    assert.deepEqual(fake.server, []);
+    await pull();
+    assert.deepEqual(fake.record?.confirmed, []);
+  });
+});

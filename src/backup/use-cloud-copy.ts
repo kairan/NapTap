@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDaybook } from "../daybook/store.tsx";
-import { clearInboxRecord, forgetApplied, loadInboxRecord, saveInboxRecord } from "../inbox/record.ts";
+import {
+  INBOX_LOCK_NAME,
+  clearInboxRecord,
+  forgetApplied,
+  loadInboxRecord,
+  saveInboxRecord,
+} from "../inbox/record.ts";
 import { deleteAccountAction } from "./actions.ts";
 import { backupApi, fetchSession, type Session } from "./client.ts";
 import { cloudBackupEnabled } from "./flag.ts";
@@ -16,7 +22,7 @@ import {
   saveBackupRecord,
   subscribeBackupRecord,
 } from "./record.ts";
-import { emitCopySynced } from "./copy-events.ts";
+import { emitAccountEnded, emitCopySynced } from "./copy-events.ts";
 import { withLock as withWebLock } from "./lock.ts";
 import { restoreInto } from "./restore.ts";
 import { createUploadScheduler } from "./scheduler.ts";
@@ -219,18 +225,25 @@ export function useCloudCopy(): CloudCopy {
           setPlan({ kind: "choose", server: server.summary });
           return;
         }
-        const restored = restoreInto(loadSavedState(), server.body);
-        if (!restored || !commit(() => restored)) {
+        // Under the inbox lock, so a pull in another tab is not in the middle of adding rows (its
+        // Save would land after this one and put the old log back).
+        let restoredOk = false;
+        await withWebLock(INBOX_LOCK_NAME, async () => {
+          const restored = restoreInto(loadSavedState(), server.body);
+          if (!restored || !commit(() => restored)) return;
+          saveBackupRecord(
+            newRecord(accountId, restored, server.version, new Date().toISOString()),
+          );
+          // The rows the assistant inbox applied are gone with the old log, and the server
+          // still holds them: forget them here so the next pull applies them again.
+          const inbox = loadInboxRecord();
+          if (inbox?.accountId === accountId) saveInboxRecord(forgetApplied(inbox));
+          restoredOk = true;
+        });
+        if (!restoredOk) {
           setRestoreFailed(true);
           return;
         }
-        saveBackupRecord(
-          newRecord(accountId, restored, server.version, new Date().toISOString()),
-        );
-        // The rows the assistant inbox applied are gone with the old log, and the server
-        // still holds them: forget them here so the next pull applies them again.
-        const inbox = loadInboxRecord();
-        if (inbox?.accountId === accountId) saveInboxRecord(forgetApplied(inbox));
         setPlan(null);
       }),
     [accountId, commit, exclusive, plan],
@@ -263,6 +276,7 @@ export function useCloudCopy(): CloudCopy {
           setDeleteFailed(true);
           return;
         }
+        emitAccountEnded();
         clearBackupRecord();
         clearInboxRecord();
         setPlan(null);

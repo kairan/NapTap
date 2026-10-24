@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { onCopySynced } from "../backup/copy-events.ts";
+import { onAccountEnded, onCopySynced } from "../backup/copy-events.ts";
 import { withLock } from "../backup/lock.ts";
 import { loadBackupRecord } from "../backup/record.ts";
 import type { CloudCopy } from "../backup/use-cloud-copy.ts";
@@ -11,6 +11,7 @@ import { assistantInboxEnabled } from "./flag.ts";
 import { inboxApi } from "./client.ts";
 import { ackSynced, runPull, type PullDeps, type PullOutcome } from "./pull.ts";
 import {
+  INBOX_LOCK_NAME,
   inboxRecordFromSnapshot,
   inboxRecordSnapshot,
   loadInboxRecord,
@@ -19,7 +20,7 @@ import {
   type InboxRecord,
 } from "./record.ts";
 
-const LOCK_NAME = "naptap.daybook.inbox";
+const LOCK_NAME = INBOX_LOCK_NAME;
 // The quiet timer: while the app is open and visible, look again this often.
 export const PULL_EVERY_MS = 60_000;
 
@@ -89,6 +90,11 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
     const timer = window.setInterval(onVisible, PULL_EVERY_MS);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
+    // Delete account says so at once, before the session is read again: a peek whose answer
+    // arrives in that gap must not write the account's expiries and counts back.
+    const stopOnEnded = onAccountEnded(() => {
+      stopped = true;
+    });
     const stopListening =
       mode === "apply"
         ? onCopySynced((copied) =>
@@ -104,6 +110,7 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
       stopListening();
+      stopOnEnded();
     };
   }, [mode, accountId, refresh]);
 

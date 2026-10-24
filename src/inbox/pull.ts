@@ -162,13 +162,21 @@ export async function runPull(
 
   // A POST of more than ten entries waits for the parent. The batch stays held while any of
   // its items are on the server, so an item left over from it is not auto-applied later.
+  // `sizes` counts every item of a batch the server still holds, the ones this phone has
+  // already added (waiting for their ack) included: a yes stays kept until the batch is gone
+  // from the server, and a Restore that makes the phone add the rows again does not hold them
+  // again. `counts` is only what is left to deal with now.
+  const sizes = new Map<string, number>();
+  for (const item of answer.items) sizes.set(item.batchId, (sizes.get(item.batchId) ?? 0) + 1);
   const counts = new Map<string, number>();
   for (const item of items) counts.set(item.batchId, (counts.get(item.batchId) ?? 0) + 1);
-  const confirmed = before.confirmed.filter((batchId) => counts.has(batchId));
+  const confirmed = before.confirmed.filter((batchId) => sizes.has(batchId));
   const heldIds = new Set<string>();
-  for (const [batchId, count] of counts) {
+  for (const [batchId, size] of sizes) {
     const wasHeld = before.held.some((batch) => batch.batchId === batchId);
-    if ((count > AUTO_APPLY_BATCH_MAX || wasHeld) && !confirmed.includes(batchId)) heldIds.add(batchId);
+    if ((size > AUTO_APPLY_BATCH_MAX || wasHeld) && !confirmed.includes(batchId) && counts.has(batchId)) {
+      heldIds.add(batchId);
+    }
   }
   const held: HeldBatch[] = [...heldIds].map((batchId) => ({ batchId, count: counts.get(batchId) ?? 0 }));
 
@@ -257,7 +265,7 @@ export async function runPull(
   // A yes the parent gave while the GET was out (Adicionar saves it on its own) is in the record
   // now, not in `before`: keep it, and do not hold that batch again.
   store.update((record) => {
-    const confirmedNow = record.confirmed.filter((batchId) => counts.has(batchId));
+    const confirmedNow = record.confirmed.filter((batchId) => sizes.has(batchId));
     return {
       ...record,
       held: held.filter((batch) => !confirmedNow.includes(batch.batchId)),
