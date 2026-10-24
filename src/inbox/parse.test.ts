@@ -42,8 +42,8 @@ describe("instants", () => {
   });
 
   test("a year before 1970 is refused, not read as a century later", () => {
-    assert.equal(parseInstant("0026-10-24T14:00:00Z"), null);
-    assert.equal(parseInstant("1926-10-24T14:00:00Z"), null);
+    assert.ok(parseInstant("0026-10-24T14:00:00Z") === null);
+    assert.ok(parseInstant("1926-10-24T14:00:00Z") === null);
     assert.equal(parseInstant("1970-01-01T00:00:00Z"), 0);
   });
 
