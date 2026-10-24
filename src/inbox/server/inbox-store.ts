@@ -60,6 +60,8 @@ export type PostInboxResult =
 
 export type ListInboxResult = { items: PendingItem[]; expired: ExpiredItem[] };
 
+// The phone keeps only its newest 20 outcomes (OUTCOMES_KEPT in the phone's record), so a longer
+// list here would be trimmed the moment it arrived: the oldest expiries are tombstoned either way.
 const EXPIRED_KEPT = 20;
 
 type AccountData = Pick<StoreData, "accounts"> & InboxData;

@@ -91,12 +91,16 @@ test("a session cookie is not a key: a session POST to /api/inbox is 401", async
   assert.equal((await POST(post({ items: [diaper("a")] }, { authorization: "" }))).status, 401);
 });
 
-test("the key is not a session: a bearer request to /api/backup, and to the inbox reads, is 401", async () => {
-  const withKey = { headers: { authorization: `Bearer ${key}` } };
+test("the key is not a session: the copy and the inbox reads answer on the cookie alone", async () => {
+  // GET /api/backup takes no request at all: it can only ask who the session cookie is. With a
+  // copy stored and no session, the assistant's key gets a 401 and none of the copy.
+  await store.putBackup(account.id, 0, "h", "secret log", Date.now());
   const backup = await getBackup();
   assert.equal(backup.status, 401);
+  assert.equal(JSON.stringify(await backup.json()).includes("secret log"), false);
   assert.equal((await GET()).status, 401);
-  assert.equal((await ACK(ack({ acks: [{ id: "a", status: "applied" }] }, withKey.headers))).status, 401);
+  const withKey = { authorization: `Bearer ${key}` };
+  assert.equal((await ACK(ack({ acks: [{ id: "a", status: "applied" }] }, withKey))).status, 401);
 });
 
 test("a deleted account's key is 401", async () => {
