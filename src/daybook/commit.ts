@@ -39,17 +39,27 @@ export function commitState(
   return { state, saveError: true, saved: false };
 }
 
+export type CommitOptions = {
+  /**
+   * A failed Save changes nothing and does not raise the save-failed notice. For writes the
+   * parent did not just ask for (the assistant inbox, ADR 0002): the caller tries again later.
+   */
+  quiet?: boolean;
+};
+
 export function commitMemory(
   memory: DaybookMemory,
   recipe: (state: DaybookState) => DaybookState,
   save: (state: DaybookState) => boolean,
+  options: CommitOptions = {},
 ): { memory: DaybookMemory; ok: boolean } {
   const result = commitState(memory.store, recipe, save, memory.saveError);
   return {
     memory: {
       ...memory,
       store: result.state,
-      saveError: result.saveError,
+      // A quiet commit that did not save leaves the notice as it was.
+      saveError: options.quiet && !result.saved ? memory.saveError : result.saveError,
     },
     ok: result.saved,
   };

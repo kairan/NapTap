@@ -24,6 +24,8 @@ type Fake = {
 
 let fake: Fake;
 let batch: number;
+// How each commit was asked for: a pull is quiet, a Desfazer is the parent's own tap.
+let commitOptions: ({ quiet?: boolean } | undefined)[];
 
 const api: InboxApi = {
   async get() {
@@ -45,7 +47,8 @@ function deps(): PullDeps {
   return {
     api,
     loadState: () => fake.state,
-    commit(recipe) {
+    commit(recipe, options) {
+      commitOptions.push(options);
       const result = commitState(fake.state, recipe, () => fake.saveWorks);
       fake.state = result.state;
       return result.saved;
@@ -95,6 +98,7 @@ const ids = () => fake.state.entries.map((entry) => entry.id);
 
 beforeEach(() => {
   batch = 0;
+  commitOptions = [];
   fake = {
     state: emptyState(),
     saveWorks: true,
@@ -202,6 +206,12 @@ describe("a linked phone", () => {
     assert.deepEqual(fake.server.map((item) => item.id), ["near", "far"]);
     assert.ok(!fake.record?.unacked.some((item) => item.id === "far"));
     assert.equal(fake.record?.waiting, 1);
+  });
+
+  test("a pull saves quietly, so a failed Save never raises the save-failed notice", async () => {
+    post([diaper("d1", "2026-10-24T13:00:00.000Z"), diaper("d2", "2026-10-24T13:10:00.000Z")]);
+    await pull();
+    assert.deepEqual(commitOptions, [{ quiet: true }, { quiet: true }]);
   });
 
   test("a failed Save stops the batch, acks nothing, and the next pull tries again", async () => {

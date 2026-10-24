@@ -17,8 +17,11 @@ export type PullDeps = {
   api: InboxApi;
   /** The log as saved on the phone, or null when it cannot be read (nothing is judged then). */
   loadState(): DaybookState | null;
-  /** The ordinary Save path: runs the recipe on the log and saves it. True only if it saved. */
-  commit(recipe: (state: DaybookState) => DaybookState): boolean;
+  /**
+   * The ordinary Save path: runs the recipe on the log and saves it. True only if it saved.
+   * `quiet` keeps a failed Save from raising the save-failed notice.
+   */
+  commit(recipe: (state: DaybookState) => DaybookState, options?: { quiet?: boolean }): boolean;
   loadRecord(): InboxRecord | null;
   saveRecord(record: InboxRecord): void;
   /** False once this phone is no longer linked to the account: a late answer then writes nothing. */
@@ -166,17 +169,22 @@ export async function runPull(
         reason: SkipReason | null;
         typeName: (typeId: string) => string | undefined;
       } = { landed: null, reason: null, typeName: () => undefined };
-      const saved = deps.commit((state) => {
-        trace.typeName = (typeId) => state.eventTypes.find((type) => type.id === typeId)?.name;
-        const next = applyProposedEntry(state, item.entry, nowDate);
-        if (next !== state) {
-          trace.landed = next.entries[next.entries.length - 1];
-          return next;
-        }
-        const decision = decideProposed(state, item.entry, nowMs);
-        if (decision.kind === "skip") trace.reason = decision.reason;
-        return state;
-      });
+      const saved = deps.commit(
+        (state) => {
+          trace.typeName = (typeId) => state.eventTypes.find((type) => type.id === typeId)?.name;
+          const next = applyProposedEntry(state, item.entry, nowDate);
+          if (next !== state) {
+            trace.landed = next.entries[next.entries.length - 1];
+            return next;
+          }
+          const decision = decideProposed(state, item.entry, nowMs);
+          if (decision.kind === "skip") trace.reason = decision.reason;
+          return state;
+        },
+        // The parent did not just ask for this write: a failed Save is retried at the next
+        // pull, and does not use the save-failed notice (ADR 0002, section 4).
+        { quiet: true },
+      );
       const heard = item.heard ? { heard: item.heard } : {};
       if (trace.landed && !saved) {
         // A failed Save changes nothing and acks nothing; the next pull tries again.

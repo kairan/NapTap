@@ -62,7 +62,7 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
         const saved = loadDaybook();
         return saved.recovered ? null : saved.state;
       },
-      commit: (recipe) => commitRef.current(recipe),
+      commit: (recipe, options) => commitRef.current(recipe, options),
       loadRecord: () => loadInboxRecord(),
       saveRecord: (next) => void saveInboxRecord(next),
       // A pull that outlives the link (sign-out elsewhere, a deleted account) writes nothing.
