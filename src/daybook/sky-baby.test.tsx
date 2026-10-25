@@ -16,7 +16,6 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { BabyDialog } from "@/daybook/baby-dialog";
 import { SkyShell } from "@/daybook/sky-shell";
 import { emptyState } from "@/daybook/storage.ts";
 import { DaybookTestProvider, type DaybookApi } from "@/daybook/store.tsx";
@@ -45,7 +44,6 @@ function Harness({
     ready: true,
     recovered: false,
     saveError: false,
-    showLegacyHint: false,
     store,
     commit(recipe) {
       const next = recipe(storeRef.current);
@@ -54,7 +52,6 @@ function Harness({
       setStore(next);
       return true;
     },
-    dismissLegacyHint: () => undefined,
   };
   return <DaybookTestProvider value={api}>{children}</DaybookTestProvider>;
 }
@@ -75,7 +72,7 @@ afterEach(async () => {
 
 async function mount(
   initial: DaybookState,
-  options: { failWrites?: boolean; classic?: boolean } = {},
+  options: { failWrites?: boolean } = {},
 ) {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -91,7 +88,7 @@ async function mount(
           getStore = read;
         }}
       >
-        {options.classic ? <BabyDialog open onClose={() => undefined} /> : <SkyShell />}
+        <SkyShell />
       </Harness>,
     );
   });
@@ -254,14 +251,3 @@ test("a failed write changes nothing and keeps the sheet open", async () => {
   );
 });
 
-test("the classic dialog is not the Sky sheet", async () => {
-  await mount(isaac, { classic: true });
-  const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
-  assert.ok(dialog);
-  assert.equal(dialog.classList.contains("sky-sheet"), false);
-  assert.ok(dialog.querySelector("#daybook-baby-birth"));
-  assert.ok(dialog.querySelector("#sky-baby-name") === null);
-  // The classic dialog's field and behavior are as they were: no max, no Sky message.
-  assert.equal(dialog.querySelector("#daybook-baby-birth")?.hasAttribute("max"), false);
-  assert.ok(dialog.querySelector(".sky-ed-problem") === null);
-});

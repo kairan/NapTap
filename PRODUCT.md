@@ -20,7 +20,7 @@ The history lives on this phone. A parent can choose to sign in, and NapTap then
 
 ## Operating Context
 
-The parent uses a phone, often with one hand, in ordinary daylight and in a dark room. The app is Portuguese (pt-PT) by default and English in full, including breast sides (E/D and L/R). Corrections, notes, and back-dating stay in the full-screen loggers. Many days at once stay on Timeline. The Isaac sample day in `design/explore/` is demonstration data for mocks and tests, not the parent's log.
+The parent uses a phone, often with one hand, in ordinary daylight and in a dark room. The app is Portuguese (pt-PT) by default and English in full, including breast sides (E/D and L/R). Corrections, notes, and back-dating stay in the full-screen loggers. Many days at once stay on Timeline. The Isaac sample day (`src/daybook/sample.ts`) is demonstration data for tests and development builds, not the parent's log.
 
 ## Capabilities and Constraints
 
@@ -28,19 +28,19 @@ Confirmed on `main` today, and kept by the redesign:
 
 - Built-in activities: sleep, breastfeeding by side, medicine, diaper, health.
 - Up to twelve custom event types (instant or timer).
-- Daybook saves under `naptap.daybook.v1`. Legacy NapTap at `/legacy` saves under `naptap.v1`. Daybook does not write that key.
+- Daybook saves under `naptap.daybook.v1`.
 - Memory changes only after the local write succeeds.
 - No predicted clock time and no countdown.
 
 Confirmed for the redesign on 11 October 2026:
 
-- Início shows a typical wake-window hint: elapsed time awake against a band for the baby's age. The hint never states a clock time. Until the real ranges arrive, the band is the legacy typical duration plus or minus 15 minutes. That width is temporary.
-- The sky follows the local clock: dawn 06:00, day 09:00, dusk 17:00, night 21:00. An open sleep does not change the sky. Conta on `/sky` can pin one sky instead (Amanhecer, Dia, Entardecer, Noite); "Pela hora do dia" is the default. A pinned sky stays put. (Changed 13 October 2026: there is now a control. Changed 14 October 2026: an open sleep no longer turns the sky to night.)
+- Início shows a typical wake-window hint: elapsed time awake against a band for the baby's age. The hint never states a clock time. Until the real ranges arrive, the band is the typical duration for the baby's age (from the table in `src/daybook/wake-window.ts`, which began in Legacy NapTap) plus or minus 15 minutes. That width is temporary.
+- The sky follows the local clock: dawn 06:00, day 09:00, dusk 17:00, night 21:00. An open sleep does not change the sky. Conta can pin one sky instead (Amanhecer, Dia, Entardecer, Noite); "Pela hora do dia" is the default. A pinned sky stays put. (Changed 13 October 2026: there is now a control. Changed 14 October 2026: an open sleep no longer turns the sky to night.)
 - Timeline stays as the multi-day screen after the Dia tab exists.
 
 Confirmed for the redesign on 15 October 2026, after the first hands-on test:
 
-- A running sleep or amamentação has a round stop button on its row in Início's recent list (**Acordou** / **Terminar**). Running rows in that list, and Dia's live card, count seconds like the classic list (`12min 7 s`). The big number on Início and on the edit page stays in whole minutes, and only the state word is announced. This replaces the earlier rule, from the same day, that no running timer counts seconds.
+- A running sleep or amamentação has a round stop button on its row in Início's recent list (**Acordou** / **Terminar**). Running rows in that list, and Dia's live card, count seconds (`12min 7 s`). The big number on Início and on the edit page stays in whole minutes, and only the state word is announced. This replaces the earlier rule, from the same day, that no running timer counts seconds.
 - A stopped sleep, amamentação or timed custom entry can be taken back up from its edit page (**Retomar**; on an amamentação, pick the side). On a sleep the time it stood stopped is a **pause**, not time asleep; on an amamentação it is the gap between side runs, which is also Pausa. A timed custom entry has no pause, so the time it stood stopped stays in its length.
 - Sleep has a **Pausa** like the amamentação: it is left out of the sleep's length and the day's total, can be edited on the edit page (also while the sleep runs), and can never be longer than the sleep (or, on an amamentação, longer than the time since it started less the time on the breast). The day strip still draws a sleep from its start to its end.
 - Times on the Sky pages are picked on 24 hour wheels that open under the row, with no AM or PM, whatever the phone's clock setting; the date uses the phone's own date picker. Pausa and other durations use hours, minutes and seconds wheels. The classic loggers at `/` keep the browser's pickers.
@@ -61,9 +61,11 @@ Confirmed for the redesign on 16 October 2026:
 - (Superseded on 17 October 2026: the card has no buttons or chevron, and Sono and Amamentação are always circles.) Início's state card (the hint, the gauge, Sono and Amamentação) folds away with a chevron on its top edge, and the choice is kept on the phone (`naptap.sky.nowCardHidden`). While it is folded, Sono and Amamentação lead the row of circles (ringed while a timer runs) and, like Fralda, open a panel under the row instead of logging at once: Sono holds Dormir agora (Acordou while asleep, with Mais detalhes), and Amamentação holds Esquerdo and Direito with the next side filled (Parar, which ends the feed, and the other side during a feed; a feed left paused keeps Terminar) and ends in Mais detalhes. Both panels stay open after a tap so the next step is already there, unlike Fralda and Remédio, which close once they log. A timed custom type's circle opens the same kind of panel (Iniciar, then Parar, with Mais detalhes while it runs) instead of the full page; instant custom types still open their form. The amamentação edit page works the same way: Parar on the running side ends the feed, and Terminar appears only on a paused one. A chevron in the card's place brings the card back. (Changed 16 October 2026.)
 - Every timer, custom ones included, shows in Início's list the moment it starts, with its seconds counting and a round stop button. On every Sky edit page Voltar is a round arrow at the top left, opposite the trash, and Guardar (with a check icon) or the page's main action has the bottom dock to itself. The new-sleep page no longer has a past-sleep form (**Já passou**); it only has Iniciar. (Changed 16 October 2026.)
 
-Confirmed on 23 October 2026 (ADR 0001): an optional cloud copy, on `/sky` only, behind `NEXT_PUBLIC_CLOUD_BACKUP=1` and off by default until hosting, the sign-in library, the email sender and a legal review are decided. Sign-in is by email link. The phone stays the source of truth and the server keeps one snapshot per account, written by one phone at a time. It never merges: when the phone and the cloud copy disagree, the parent chooses. Signing out keeps the log on the phone, and deleting the account removes the cloud copy only.
+Confirmed on 23 October 2026 (ADR 0001): an optional cloud copy, behind `NEXT_PUBLIC_CLOUD_BACKUP=1` and off by default until hosting, the sign-in library, the email sender and a legal review are decided. Sign-in is by email link. The phone stays the source of truth and the server keeps one snapshot per account, written by one phone at a time. It never merges: when the phone and the cloud copy disagree, the parent chooses. Signing out keeps the log on the phone, and deleting the account removes the cloud copy only.
 
-Confirmed on 24 October 2026 (ADR 0002): an optional **assistant inbox**, on `/sky` only, behind `NEXT_PUBLIC_ASSISTANT_INBOX=1` (which also needs `NEXT_PUBLIC_CLOUD_BACKUP=1`) and off by default, with the same open questions as the cloud copy plus the legal review of a parent-held key. A signed-in parent can make one **assistant key** on Conta (shown once, revocable) and give it to an outside assistant, such as a personal bot that turns a voice note into entries. The assistant can only queue proposed entries; it cannot read the log or the cloud copy, and it never writes the snapshot. The phone pulls the queue when the app opens or comes back to the foreground, adds the entries to the log through the same Save as a tap, and the cloud copy then copies them as it copies anything else. Because that row did not come from a tap, a short toast names what was added and offers **Desfazer** for about eight seconds (an exception to the one-tap rule below). An entry that overlaps one already in the log, a feed or sleep that is already running, or a custom type this phone does not have is not added, and the toast and Conta say why. More than ten entries in one message wait on Conta for a yes. Spoken times are read in Europe/Lisbon by the assistant and sent as absolute instants.
+Confirmed on 24 October 2026 (ADR 0002): an optional **assistant inbox**, behind `NEXT_PUBLIC_ASSISTANT_INBOX=1` (which also needs `NEXT_PUBLIC_CLOUD_BACKUP=1`) and off by default, with the same open questions as the cloud copy plus the legal review of a parent-held key. A signed-in parent can make one **assistant key** on Conta (shown once, revocable) and give it to an outside assistant, such as a personal bot that turns a voice note into entries. The assistant can only queue proposed entries; it cannot read the log or the cloud copy, and it never writes the snapshot. The phone pulls the queue when the app opens or comes back to the foreground, adds the entries to the log through the same Save as a tap, and the cloud copy then copies them as it copies anything else. Because that row did not come from a tap, a short toast names what was added and offers **Desfazer** for about eight seconds (an exception to the one-tap rule below). An entry that overlaps one already in the log, a feed or sleep that is already running, or a custom type this phone does not have is not added, and the toast and Conta say why. More than ten entries in one message wait on Conta for a yes. Spoken times are read in Europe/Lisbon by the assistant and sent as absolute instants.
+
+Confirmed on 25 October 2026: the Sky app is the home page. The classic Daybook screens and Legacy NapTap (`/legacy`) are removed, so there is one app at `/`. `/sky` and `/daybook` redirect to `/`; `/legacy` is a 404. A log that Legacy NapTap saved under `naptap.v1` stays in the browser's storage but nothing reads it, and the banner that pointed at `/legacy` is gone. The cloud copy and the assistant inbox, which lived on `/sky`, are now on the home page.
 
 Undecided, and out of this redesign: a second baby, a second parent, and sync between phones or parents.
 
@@ -73,14 +75,14 @@ The product name is NapTap. The app at `/` is Daybook.
 
 Voice is plain pt-PT and plain English. New labels ship in both.
 
-Binding direction, chosen 11 October 2026: new screens share the Sky system in `design/explore/index.html?variant=E`. Início is that home. Dia uses the day-journal layout in `?variant=B` on the same system. The paper-board home is not the direction.
+Binding direction, chosen 11 October 2026: new screens share the Sky system (the stylesheet is `src/daybook/sky.css`). Início is that home. Dia uses a day-journal layout on the same system. The paper-board home is not the direction. The mocks this was chosen from (`design/explore/`, variants E and B) were removed from the repo on 25 October 2026 and are in git history.
 
-Dia stays on the dark Sky system and follows the sky (decided 15 October 2026), not mock B's cream paper.
+Dia stays on the dark Sky system and follows the sky (decided 15 October 2026), not the cream paper of the earlier mock B.
 
 ## Evidence on Hand
 
 - `docs/prd/daybook-as-built.md` and `GLOSSARY.md` record the app on `main`.
-- `design/explore/` holds the Sky and Day journal mocks. They are not wired into the Next.js app.
+- The Sky and Day journal mocks lived in `design/explore/` until 25 October 2026. They are in git history.
 - There are no usage numbers, testimonials, or support records in the repo. Do not invent them.
 
 ## Product Principles

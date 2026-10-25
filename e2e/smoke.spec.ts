@@ -4,8 +4,8 @@ import { expect, test as base, type Page } from "@playwright/test";
 // hydration mismatch shows up here (React reports it through console.error),
 // which the happy-dom tests cannot see.
 //
-// Nothing is allow-listed: the production build is silent on all three
-// routes. If a benign message ever has to be ignored, filter it below with a
+// Nothing is allow-listed: the production build is silent on every
+// route. If a benign message ever has to be ignored, filter it below with a
 // comment saying why.
 const test = base.extend<{ errors: string[] }>({
   errors: [
@@ -29,38 +29,37 @@ function storedKeys(page: Page): Promise<string[]> {
 }
 
 test.describe("routes load without errors", () => {
-  test("/ (Daybook)", async ({ page }) => {
+  test("/", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("button", { name: "Ir para hoje" })).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Previsões de sono" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("navigation").getByRole("button", { name: "Início" }),
-    ).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Navegação principal" });
+    await expect(nav.getByRole("button", { name: "Hoje" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
     // A fresh browser context starts with empty storage.
     expect(await storedKeys(page)).toEqual([]);
   });
 
-  test("/sky", async ({ page }) => {
-    await page.goto("/sky");
-    const nav = page.getByRole("navigation", { name: "Navegação principal" });
-    await expect(nav.getByRole("button", { name: "Hoje" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
-    expect(await storedKeys(page)).toEqual([]);
+  test("/sky and /daybook redirect to /", async ({ page }) => {
+    for (const old of ["/sky", "/daybook"]) {
+      await page.goto(old);
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
+    }
   });
 
-  test("/legacy", async ({ page }) => {
-    await page.goto("/legacy");
-    const nav = page.getByRole("navigation", { name: "App" });
-    await expect(nav.getByRole("button", { name: "Today" })).toBeVisible();
-    await expect(page.getByText("Nothing logged yet")).toBeVisible();
-    expect(await storedKeys(page)).toEqual([]);
+  test("/legacy is gone", async ({ page, errors }) => {
+    const response = await page.goto("/legacy");
+    expect(response?.status()).toBe(404);
+    // The browser logs the 404 itself, which is the expected outcome. Drop only that line, so
+    // a throw or hydration mismatch on the not-found page still fails the test.
+    const notFound = "console: Failed to load resource: the server responded with a status of 404 (Not Found)";
+    for (let index = errors.length - 1; index >= 0; index -= 1) {
+      if (errors[index] === notFound) errors.splice(index, 1);
+    }
   });
 });
 
-test("/sky: a diaper logged in the UI survives a reload", async ({ page }) => {
-  await page.goto("/sky");
+test("a diaper logged in the UI survives a reload", async ({ page }) => {
+  await page.goto("/");
   const diaper = page.getByRole("button", { name: "Fralda", exact: true });
   await expect(diaper).toBeVisible();
   expect(await storedKeys(page)).toEqual([]);

@@ -197,7 +197,7 @@ Skipped is terminal for that item (tombstone). Retrying the same id will 200 `du
 
 The inbox flag is **separate** from `NEXT_PUBLIC_CLOUD_BACKUP`. Backup can stay on while this stays off. The inbox cannot turn on without backup: there is no account to hang the key on, and no linked phone to apply.
 
-Classic `/` has no cloud-copy group today; this stays on `/sky`, like the rest of ADR 0001.
+Classic `/` has no cloud-copy group today; this stays on `/sky`, like the rest of ADR 0001. *(Update, 25 October 2026: the classic app was removed and the Sky app now is `/`; see the note in ADR 0001.)*
 
 ### 9. Privacy and account deletion
 

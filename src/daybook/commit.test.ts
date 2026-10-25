@@ -62,7 +62,6 @@ test("adoptSavedState follows another tab's save and keeps the rest of the memor
     recovered: false,
     store: emptyState(),
     saveError: true,
-    showLegacyHint: false,
   };
   const saved = { ...emptyState(), locale: "en" as const };
   const next = adoptSavedState(memory, { state: saved, recovered: false });
@@ -76,7 +75,6 @@ test("adoptSavedState ignores a save that matches or is damaged", () => {
     recovered: false,
     store: emptyState(),
     saveError: false,
-    showLegacyHint: false,
   };
   assert.ok(adoptSavedState(memory, { state: emptyState(), recovered: false }) === null);
   assert.ok(

@@ -1,7 +1,6 @@
 "use client";
 
 import { CalendarDays, Home, User } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { startOfDay } from "../lib/time.ts";
 import { AccountScreen } from "./account-screen";
@@ -34,10 +33,8 @@ export function SkyShell() {
     ready,
     recovered,
     saveError,
-    showLegacyHint,
     store,
     now,
-    dismissLegacyHint,
     commit,
   } = useDaybook();
   const locale = store.locale;
@@ -175,7 +172,7 @@ export function SkyShell() {
         />
       );
     }
-    return <AccountScreen showSkyTheme onOpenBaby={() => setBabyOpen(true)} />;
+    return <AccountScreen onOpenBaby={() => setBabyOpen(true)} />;
   }
 
   // The day journal clears the tab bar inside its own layout (.sky-tl), because its + sheet has
@@ -197,27 +194,6 @@ export function SkyShell() {
         <p className="sky-save-alert" role="alert">
           {t(locale, "notice.saveFailed")}
         </p>
-      ) : null}
-      {showLegacyHint ? (
-        <div
-          className="border-b border-white/10 bg-black/20 px-4 py-3 text-center text-sm sky-muted"
-          role="status"
-        >
-          <p>{t(locale, "notice.legacyHint")}</p>
-          <p className="mt-1">
-            <Link href="/legacy" className="underline underline-offset-2">
-              {t(locale, "notice.legacyOpen")}
-            </Link>
-            <span aria-hidden="true"> · </span>
-            <button
-              type="button"
-              className="underline underline-offset-2"
-              onClick={dismissLegacyHint}
-            >
-              {t(locale, "notice.legacyDismiss")}
-            </button>
-          </p>
-        </div>
       ) : null}
 
       <div

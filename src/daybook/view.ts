@@ -1,6 +1,6 @@
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
 import { sideLetter, t } from "./i18n.ts";
-import { activeSide, sideTotals, sleepActiveMs } from "./log.ts";
+import { sideTotals, sleepActiveMs } from "./log.ts";
 import {
   ageParts,
   dateLine as formatDateLine,
@@ -8,7 +8,6 @@ import {
   formatClock,
   formatDayStamp,
   formatDuration,
-  formatSummaryDuration,
   weekOfLife,
 } from "./time.ts";
 import type {
@@ -28,8 +27,6 @@ export type HomeRow = {
   timeLabel: string;
   valueLabel: string;
   nameLabel: string;
-  sun: boolean;
-  night: boolean;
 };
 
 export type SummaryLine = {
@@ -63,14 +60,6 @@ export type StripDay = {
   bars: StripBar[];
   marks: StripMark[];
 };
-
-const KIND_ORDER: ActivityKind[] = [
-  "sleep",
-  "breast",
-  "medicine",
-  "diaper",
-  "health",
-];
 
 const PT_WEEKDAYS = [
   "domingo",
@@ -116,11 +105,6 @@ function entryEndMs(entry: DaybookEntry, now: Date): number {
 function isOpen(entry: DaybookEntry): boolean {
   if (entry.kind === "custom") return entry.mode === "timer" && entry.endedAt === null;
   return (entry.kind === "sleep" || entry.kind === "breast") && entry.endedAt === null;
-}
-
-function sleepSun(start: Date): boolean {
-  const hour = start.getHours();
-  return hour >= 7 && hour <= 18;
 }
 
 function onDay(entry: DaybookEntry, day: Date, now: Date): boolean {
@@ -324,51 +308,6 @@ export function ageLineLong(baby: BabyProfile, now: Date, locale: Locale): strin
   return `${parts.months} months ${parts.days} days · week ${week}`;
 }
 
-export function circleLabel(
-  entries: DaybookEntry[],
-  kind: ActivityKind,
-  now: Date,
-  locale: Locale,
-): string | null {
-  const ofKind = entries.filter((entry) => entry.kind === kind);
-  if (ofKind.length === 0) return null;
-
-  if (kind === "sleep") {
-    const open = ofKind.find(
-      (entry): entry is Extract<DaybookEntry, { kind: "sleep" }> =>
-        entry.kind === "sleep" && entry.endedAt === null,
-    );
-    if (open) {
-      return formatDuration(sleepActiveMs(open, now), locale);
-    }
-    const latest = latestCompletedEntry(ofKind, kind);
-    if (!latest) return null;
-    return formatAgo(now.getTime() - entryEndMs(latest, now), locale);
-  }
-
-  if (kind === "breast") {
-    const open = ofKind.find(
-      (entry): entry is BreastEntry => entry.kind === "breast" && entry.endedAt === null,
-    );
-    if (open) {
-      const side = activeSide(open) ?? open.runs[open.runs.length - 1]?.side;
-      if (side) {
-        const totals = sideTotals(open, now);
-        return `${formatDuration(totals[side], locale)} (${sideLetter(side, locale)})`;
-      }
-    }
-    const latest = latestCompletedEntry(ofKind, kind) as BreastEntry | null;
-    if (!latest) return null;
-    const lastRun = latest.runs[latest.runs.length - 1];
-    const side = lastRun?.side ?? "left";
-    return `${formatAgo(now.getTime() - entryEndMs(latest, now), locale)} (${sideLetter(side, locale)})`;
-  }
-
-  const latest = latestCompletedEntry(ofKind, kind);
-  if (!latest) return null;
-  return formatAgo(now.getTime() - entryEndMs(latest, now), locale);
-}
-
 // How long ago the latest finished sleep or feed ended, for the panel that starts the next
 // one. A feed also names the side it ended on, which is where the next one is suggested from.
 export function lastRunLabel(
@@ -419,30 +358,6 @@ export function dateLine(day: Date, now: Date, locale: Locale): string {
   return formatDateLine(day, now, locale);
 }
 
-export function predictionCopy(locale: Locale): { title: string; body: string } {
-  return {
-    title: t(locale, "prediction.title"),
-    body: t(locale, "prediction.body"),
-  };
-}
-
-export function todayCounts(
-  entries: DaybookEntry[],
-  now: Date,
-): { kind: ActivityKind; count: number }[] {
-  const counts = new Map<ActivityKind, number>();
-  for (const kind of KIND_ORDER) counts.set(kind, 0);
-  for (const entry of entries) {
-    const start = entryStart(entry);
-    if (!isSameDay(start, now) || entry.kind === "custom") continue;
-    counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1);
-  }
-  return KIND_ORDER.flatMap((kind) => {
-    const count = counts.get(kind) ?? 0;
-    return count > 0 ? [{ kind, count }] : [];
-  });
-}
-
 export function homeRows(
   entries: DaybookEntry[],
   day: Date,
@@ -460,128 +375,6 @@ export function homeRows(
     .sort((a, b) => entryStart(b).getTime() - entryStart(a).getTime())
     .map((entry) => toHomeRow(entry, day, now, locale, eventTypes));
   return [...openRows, ...completedRows];
-}
-
-export function daySummary(
-  entries: DaybookEntry[],
-  day: Date,
-  now: Date,
-  locale: Locale,
-  eventTypes: EventType[] = [],
-): SummaryLine[] {
-  const visible = entries.filter((entry) => onDay(entry, day, now));
-  const builtIn = KIND_ORDER.flatMap((kind): SummaryLine[] => {
-    const ofKind = visible.filter((entry) => entry.kind === kind);
-    if (ofKind.length === 0) return [];
-    if (kind === "sleep") {
-      const total = ofKind.reduce((sum, entry) => {
-        if (entry.kind !== "sleep") return sum;
-        return sum + sleepActiveMs(entry, now);
-      }, 0);
-      return [
-        {
-          kind,
-          count: ofKind.length,
-          totalLabel: formatSummaryDuration(total),
-          detailLabel: "",
-        },
-      ];
-    }
-    if (kind === "breast") {
-      let left = 0;
-      let right = 0;
-      for (const entry of ofKind) {
-        if (entry.kind !== "breast") continue;
-        const totals = sideTotals(entry, entry.endedAt ? new Date(entry.endedAt) : now);
-        left += totals.left;
-        right += totals.right;
-      }
-      const parts: string[] = [];
-      if (left > 0) {
-        parts.push(`${t(locale, "breast.sideLeft")}: ${formatSummaryDuration(left)}`);
-      }
-      if (right > 0) {
-        parts.push(`${t(locale, "breast.sideRight")}: ${formatSummaryDuration(right)}`);
-      }
-      return [
-        {
-          kind,
-          count: ofKind.length,
-          totalLabel: formatSummaryDuration(left + right),
-          detailLabel: parts.join(" "),
-        },
-      ];
-    }
-    if (kind === "medicine") {
-      const medicines = ofKind.filter(
-        (entry): entry is Extract<DaybookEntry, { kind: "medicine" }> =>
-          entry.kind === "medicine",
-      );
-      const units = new Set(medicines.map((entry) => entry.unit));
-      const totalLabel =
-        units.size === 1
-          ? medicineValueLabel(
-              medicines.reduce((sum, entry) => sum + entry.amount, 0),
-              medicines[0].unit,
-              locale,
-            )
-          : "";
-      return [
-        {
-          kind,
-          count: medicines.length,
-          totalLabel,
-          detailLabel: medicines.map((entry) => entry.name).join(", "),
-        },
-      ];
-    }
-    if (kind === "diaper") {
-      return [{ kind, count: ofKind.length, totalLabel: "", detailLabel: "" }];
-    }
-    const titles = ofKind
-      .filter((entry): entry is Extract<DaybookEntry, { kind: "health" }> => entry.kind === "health")
-      .map((entry) => entry.title);
-    return [
-      {
-        kind,
-        count: ofKind.length,
-        totalLabel: "",
-        detailLabel: titles.join(", "),
-      },
-    ];
-  });
-  const custom = eventTypes.flatMap((type): SummaryLine[] => {
-    const ofType = visible.filter(
-      (entry) => entry.kind === "custom" && entry.typeId === type.id,
-    );
-    if (ofType.length === 0) return [];
-    if (!type.timed) {
-      return [
-        {
-          kind: "custom",
-          typeId: type.id,
-          count: ofType.length,
-          totalLabel: "",
-          detailLabel: "",
-        },
-      ];
-    }
-    const total = ofType.reduce((sum, entry) => {
-      if (entry.kind !== "custom" || entry.mode !== "timer") return sum;
-      const end = entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
-      return sum + Math.max(0, end - Date.parse(entry.startedAt));
-    }, 0);
-    return [
-      {
-        kind: "custom",
-        typeId: type.id,
-        count: ofType.length,
-        totalLabel: formatSummaryDuration(total),
-        detailLabel: "",
-      },
-    ];
-  });
-  return [...builtIn, ...custom];
 }
 
 function toHomeRow(
@@ -603,8 +396,6 @@ function toHomeRow(
         : formatClock(start),
       valueLabel: formatDuration(sleepActiveMs(entry, now), locale),
       nameLabel: "",
-      sun: sleepSun(start),
-      night: !sleepSun(start),
     };
   }
   if (entry.kind === "breast") {
@@ -618,8 +409,6 @@ function toHomeRow(
         ? breastSideLabel(entry, locale)
         : t(locale, "timer.inProgress"),
       nameLabel: "",
-      sun: false,
-      night: false,
     };
   }
   if (entry.kind === "medicine") {
@@ -630,8 +419,6 @@ function toHomeRow(
       timeLabel: formatClock(start),
       valueLabel: medicineValueLabel(entry.amount, entry.unit, locale),
       nameLabel: entry.name,
-      sun: false,
-      night: false,
     };
   }
   if (entry.kind === "diaper") {
@@ -642,8 +429,6 @@ function toHomeRow(
       timeLabel: formatClock(start),
       valueLabel: diaperValueLabel(entry.condition, locale),
       nameLabel: "",
-      sun: false,
-      night: false,
     };
   }
   if (entry.kind === "health") {
@@ -654,8 +439,6 @@ function toHomeRow(
       timeLabel: formatClock(start),
       valueLabel: "",
       nameLabel: entry.title,
-      sun: false,
-      night: false,
     };
   }
   const nameLabel = eventTypes.find((type) => type.id === entry.typeId)?.name ?? "";
@@ -671,8 +454,6 @@ function toHomeRow(
         ? formatDuration(end!.getTime() - start.getTime(), locale)
         : t(locale, "timer.inProgress"),
       nameLabel,
-      sun: false,
-      night: false,
     };
   }
   return {
@@ -683,34 +464,12 @@ function toHomeRow(
     timeLabel: formatClock(start),
     valueLabel: entry.note,
     nameLabel,
-    sun: false,
-    night: false,
   };
-}
-
-export function stripDay(
-  entries: DaybookEntry[],
-  day: Date,
-  now: Date,
-  locale: Locale,
-  eventTypes: EventType[] = [],
-): StripDay {
-  return buildStripDay(dayKey(day), entries, now, locale, eventTypes);
 }
 
 export function kindFilterKey(item: { kind: string; typeId?: string }): string {
   if (item.kind === "custom" && item.typeId) return `custom:${item.typeId}`;
   return item.kind;
-}
-
-export function toggleKindFilter(selected: readonly string[], kind: string): string[] {
-  if (selected.length === 0) return [kind];
-  if (selected.includes(kind)) return selected.filter((item) => item !== kind);
-  return [...selected, kind];
-}
-
-export function kindFilterActive(selected: readonly string[], kind: string): boolean {
-  return selected.length === 0 || selected.includes(kind);
 }
 
 export function applyKindFilter<T extends { kind: string; typeId?: string }>(
@@ -728,12 +487,6 @@ export function filterStripDay(day: StripDay, selected: readonly string[]): Stri
     bars: applyKindFilter(day.bars, selected),
     marks: applyKindFilter(day.marks, selected),
   };
-}
-
-export function shiftDay(key: string, delta: number): string {
-  const date = parseDayKey(key);
-  date.setDate(date.getDate() + delta);
-  return dayKey(date);
 }
 
 export function dayBounds(

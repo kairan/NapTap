@@ -5,7 +5,7 @@
 | **Status** | Direction locked 11 October 2026 |
 | **Product truth** | `PRODUCT.md` |
 | **As built** | `docs/prd/daybook-as-built.md` and `GLOSSARY.md` |
-| **Mocks** | `design/explore/index.html?variant=E` (Início) and `?variant=B` (Dia layout) |
+| **Mocks** | Removed on 25 October 2026 (in git history): `design/explore/index.html?variant=E` (Início) and `?variant=B` (Dia layout) |
 | **Start from** | Current `main` |
 
 `GLOSSARY.md` still names the screens that ship today (Home, Timeline, Account). It changes when those screens change. This PRD is the plan. `PRODUCT.md` wins if a user, constraint, or principle here drifts from it.
@@ -317,4 +317,4 @@ Gates: lint, typecheck, and tests in CI.
 
 - `PRODUCT.md`
 - `docs/prd/daybook-as-built.md`, `GLOSSARY.md`
-- `design/README.md`, `design/explore/index.html`
+- `design/README.md` and `design/explore/index.html`, removed from the repo on 25 October 2026 (in git history)

@@ -12,14 +12,7 @@ import { SKY_THEMES, type Locale } from "./types.ts";
 import { useDaybook } from "./store.tsx";
 import { ageLineLong } from "./view.ts";
 
-export function AccountScreen({
-  showSkyTheme = false,
-  onOpenBaby,
-}: {
-  showSkyTheme?: boolean;
-  // /sky only: opens the baby's name and birth date, and adds that group to the screen.
-  onOpenBaby?: () => void;
-}) {
+export function AccountScreen({ onOpenBaby }: { onOpenBaby: () => void }) {
   const { store, commit, now } = useDaybook();
   const locale = store.locale;
 
@@ -48,8 +41,7 @@ export function AccountScreen({
   ) : null;
   const languages = (["pt", "en"] as const).map((option) => {
     const label = t(locale, option === "pt" ? "locale.portuguese" : "locale.english");
-    // The Sky app styles its picks itself; the classic app at / keeps its buttons.
-    return showSkyTheme ? (
+    return (
       <button
         key={option}
         type="button"
@@ -59,27 +51,8 @@ export function AccountScreen({
       >
         {label}
       </button>
-    ) : (
-      <Button
-        key={option}
-        type="button"
-        variant={locale === option ? "default" : "outline"}
-        aria-pressed={locale === option}
-        onClick={() => choose(option)}
-      >
-        {label}
-      </Button>
     );
   });
-
-  if (!showSkyTheme) {
-    return (
-      <div className="daybook flex flex-col gap-3 p-4">
-        {devSample}
-        {languages}
-      </div>
-    );
-  }
 
   const name = store.baby.name.trim();
   const age = ageLineLong(store.baby, new Date(now), locale);
@@ -88,21 +61,19 @@ export function AccountScreen({
   return (
     <div className="daybook sky-account" data-testid="sky-account">
       <h1 className="sky-serif text-2xl">{t(locale, "nav.account")}</h1>
-      {onOpenBaby ? (
-        <section className="sky-acc-group" aria-labelledby="sky-acc-baby">
-          <h2 id="sky-acc-baby">{t(locale, "account.baby")}</h2>
-          <button type="button" className="sky-acc-baby sky-glass" onClick={onOpenBaby}>
-            <span className="sky-b-av" aria-hidden="true">
-              {babyInitial(name) ?? "·"}
-            </span>
-            <span className="sky-acc-baby-text">
-              {name ? <b>{name}</b> : null}
-              <small className="sky-muted">{age}</small>
-            </span>
-            <ChevronRight aria-hidden="true" />
-          </button>
-        </section>
-      ) : null}
+      <section className="sky-acc-group" aria-labelledby="sky-acc-baby">
+        <h2 id="sky-acc-baby">{t(locale, "account.baby")}</h2>
+        <button type="button" className="sky-acc-baby sky-glass" onClick={onOpenBaby}>
+          <span className="sky-b-av" aria-hidden="true">
+            {babyInitial(name) ?? "·"}
+          </span>
+          <span className="sky-acc-baby-text">
+            {name ? <b>{name}</b> : null}
+            <small className="sky-muted">{age}</small>
+          </span>
+          <ChevronRight aria-hidden="true" />
+        </button>
+      </section>
       <section className="sky-acc-group" aria-labelledby="sky-acc-language">
         <h2 id="sky-acc-language">{t(locale, "account.language")}</h2>
         {languages}

@@ -112,7 +112,7 @@ Shipped as five stacked PRs, in the order of the rollout in "Consequences". It s
 4. **Account deletion** (`deleteAccountAction` in `src/backup/actions.ts`): a confirmed action on Conta that removes the account and its snapshot (`deleteAccount` in the store), ends the session, unlinks the phone and keeps the phone's log.
 5. **Docs**: `PRODUCT.md`, `docs/prd/daybook-as-built.md` and `GLOSSARY.md`.
 
-Still open, so the feature stays off in production: the hosting and database vendor, the auth library, the email sender, and the consent text and legal review for health data (see "Open questions"). The classic app at `/` has no cloud copy group; it lives on `/sky`.
+Still open, so the feature stays off in production: the hosting and database vendor, the auth library, the email sender, and the consent text and legal review for health data (see "Open questions"). The classic app at `/` has no cloud copy group; it lives on `/sky`. *(Update, 25 October 2026: the classic app and Legacy NapTap were removed and the Sky app now is `/`, so the cloud copy group is on the home page. `/sky` redirects to `/`, and sign-in links return to `/`.)*
 
 ## Considered options
 

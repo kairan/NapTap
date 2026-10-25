@@ -10,8 +10,8 @@ export async function GET(request: NextRequest) {
   if (!cloudBackupEnabled()) return new Response(null, { status: 404 });
   const token = request.nextUrl.searchParams.get("token");
   const account = token ? await getStore().consumeLoginToken(hashToken(token), Date.now()) : null;
-  if (!account) return NextResponse.redirect(new URL("/sky?signin=failed", request.url));
-  const response = NextResponse.redirect(new URL("/sky", request.url));
+  if (!account) return NextResponse.redirect(new URL("/?signin=failed", request.url));
+  const response = NextResponse.redirect(new URL("/", request.url));
   response.cookies.set(SESSION_COOKIE, await createSession(account.id), sessionCookieOptions());
   response.headers.set("Cache-Control", "no-store");
   return response;

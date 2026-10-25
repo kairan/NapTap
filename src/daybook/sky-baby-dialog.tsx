@@ -2,21 +2,62 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import type { RefObject } from "react";
-import { useBabyForm } from "./baby-dialog";
+import { useState, type FormEvent, type RefObject } from "react";
+import { dayKey, startOfDay } from "../lib/time.ts";
 import { t } from "./i18n.ts";
-import { dayKey } from "../lib/time.ts";
+import { saveBaby } from "./log.ts";
 import { ageParts, formatDayStamp } from "./time.ts";
 import { useDaybook } from "./store.tsx";
 import { ageLineLong, parseDayKey } from "./view.ts";
 import type { BabyProfile, Locale } from "./types.ts";
 
-/**
- * The baby's details on /sky: a sheet on the page, like Registar, on the Base UI dialog so
- * focus stays inside, Escape closes it and the title names it. The classic `/` keeps
- * BabyDialog; the saving is the same (useBabyForm).
- */
+/** The draft and the save of the baby's details. */
+function useBabyForm({
+  baby,
+  now,
+  onClose,
+}: {
+  baby: BabyProfile;
+  now: number;
+  onClose: () => void;
+}) {
+  const { commit } = useDaybook();
+  const [name, setName] = useState(baby.name);
+  const [birthDate, setBirthDateValue] = useState(baby.birthDate ?? "");
+  // True once a save put the requested date back to the stored one; any edit clears it.
+  const [snapped, setSnapped] = useState(false);
 
+  function setBirthDate(value: string) {
+    setSnapped(false);
+    setBirthDateValue(value);
+  }
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    const requestedBirthDate = birthDate || null;
+    const today = startOfDay(new Date(now));
+    let storedBirthDate = baby.birthDate;
+    const saved = commit((state) => {
+      const next = saveBaby(state, { name, birthDate: requestedBirthDate }, today);
+      storedBirthDate = next.baby.birthDate;
+      return next;
+    });
+    if (!saved) return;
+    if (birthDate && birthDate !== (storedBirthDate ?? "")) {
+      setBirthDateValue(storedBirthDate ?? "");
+      setSnapped(true);
+      return;
+    }
+    onClose();
+  }
+
+  return { name, setName, birthDate, setBirthDate, snapped, save };
+}
+
+/**
+ * The baby's details: a sheet on the page, like Registar, on the Base UI dialog so focus
+ * stays inside, Escape closes it and the title names it.
+ */
 function SkyBabyForm({
   baby,
   locale,

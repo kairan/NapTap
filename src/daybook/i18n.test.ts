@@ -3,18 +3,8 @@ import { test } from "vitest";
 import { sideLetter, t } from "./i18n.ts";
 
 test("navigation labels exist in Portuguese and English", () => {
-  assert.equal(t("pt", "nav.home"), "Início");
-  assert.equal(t("en", "nav.home"), "Home");
-  assert.equal(t("pt", "nav.summary"), "Resumo");
-  assert.equal(t("en", "nav.summary"), "Summary");
-  assert.equal(t("pt", "nav.timeline"), "Linha de tempo");
-  assert.equal(t("en", "nav.timeline"), "Timeline");
-  assert.equal(t("pt", "nav.history"), "Histórico");
-  assert.equal(t("en", "nav.history"), "History");
   assert.equal(t("pt", "account.language"), "Idioma");
   assert.equal(t("en", "account.language"), "Language");
-  assert.equal(t("pt", "nav.development"), "Desenvolvimento");
-  assert.equal(t("en", "nav.development"), "Development");
   assert.equal(t("pt", "nav.account"), "Conta");
   assert.equal(t("en", "nav.account"), "Account");
 });
@@ -32,18 +22,6 @@ test("timer verbs exist in Portuguese and English", () => {
   assert.equal(t("en", "timer.inProgress"), "In progress");
   assert.equal(t("pt", "timer.inProgressEllipsis"), "Em curso...");
   assert.equal(t("en", "timer.inProgressEllipsis"), "In progress...");
-});
-
-test("prediction copy matches the spec and has no clock time", () => {
-  assert.equal(t("pt", "prediction.title"), "Previsões de sono");
-  assert.equal(t("en", "prediction.title"), "Sleep predictions");
-  assert.equal(
-    t("pt", "prediction.body"),
-    "A hora da soneca segue a idade do bebé.",
-  );
-  assert.equal(t("en", "prediction.body"), "Nap time follows the baby's age.");
-  assert.doesNotMatch(t("pt", "prediction.body"), /\d{1,2}:\d{2}/);
-  assert.doesNotMatch(t("en", "prediction.body"), /\d{1,2}:\d{2}/);
 });
 
 test("diaper choices match the spec", () => {
@@ -98,14 +76,6 @@ test("age labels match the spec", () => {
 test("logger titles and account language choices match the spec", () => {
   assert.equal(t("pt", "sleep.title"), "A dormir");
   assert.equal(t("en", "sleep.title"), "Sleep");
-  assert.equal(
-    t("pt", "sleep.pastInvalid"),
-    "Indica um início e um fim no passado. O fim não pode ser antes do início.",
-  );
-  assert.equal(
-    t("en", "sleep.pastInvalid"),
-    "Enter a start and an end in the past. The end cannot be before the start.",
-  );
   assert.equal(t("pt", "medicine.name"), "Nome");
   assert.equal(t("en", "medicine.name"), "Name");
   assert.equal(t("pt", "delete.title"), "Remover este registo?");
@@ -116,14 +86,6 @@ test("logger titles and account language choices match the spec", () => {
   assert.equal(t("en", "delete.remove"), "Remove");
   assert.equal(t("pt", "breast.title"), "Amamentação");
   assert.equal(t("en", "breast.title"), "Breastfeeding");
-  assert.equal(t("pt", "breast.idleLeft"), "(E) Iniciar");
-  assert.equal(t("en", "breast.idleLeft"), "(L) Start");
-  assert.equal(t("pt", "breast.idleRight"), "(D) Iniciar");
-  assert.equal(t("en", "breast.idleRight"), "(R) Start");
-  assert.equal(t("pt", "timeline.title"), "Linha de tempo");
-  assert.equal(t("en", "timeline.title"), "Timeline");
-  assert.equal(t("pt", "timeline.filterClear"), "Limpar filtro");
-  assert.equal(t("en", "timeline.filterClear"), "Clear filter");
   assert.equal(t("pt", "locale.portuguese"), "Português");
   assert.equal(t("en", "locale.portuguese"), "Português");
   assert.equal(t("pt", "locale.english"), "English");
@@ -170,12 +132,6 @@ test("day navigation labels match Portuguese and English", () => {
   assert.equal(t("en", "date.today"), "Today");
   assert.equal(t("pt", "date.yesterday"), "Ontem");
   assert.equal(t("en", "date.yesterday"), "Yesterday");
-  assert.equal(t("pt", "day.previous"), "Dia anterior");
-  assert.equal(t("en", "day.previous"), "Previous day");
-  assert.equal(t("pt", "day.next"), "Dia seguinte");
-  assert.equal(t("en", "day.next"), "Next day");
-  assert.equal(t("pt", "day.goToday"), "Ir para hoje");
-  assert.equal(t("en", "day.goToday"), "Go to today");
   assert.equal(t("pt", "day.strip"), "Dia");
   assert.equal(t("en", "day.strip"), "Day");
   assert.equal(t("pt", "day.seeAll"), "Ver o dia todo");
@@ -196,8 +152,6 @@ test("sky live state and action labels match Portuguese and English", () => {
   assert.equal(t("en", "action.sleep"), "Start sleep");
   assert.equal(t("pt", "state.lastFeed").replace("{time}", "2h"), "última amamentação há 2h");
   assert.equal(t("en", "state.lastFeed").replace("{time}", "2h"), "last feed 2h ago");
-  assert.equal(t("pt", "card.amount"), "Montante");
-  assert.equal(t("en", "card.amount"), "Amount");
   assert.equal(t("pt", "sky.medicine.amount"), "Dose");
   assert.equal(t("en", "sky.medicine.amount"), "Dose");
   assert.equal(t("pt", "sky.theme.day"), "Pleno dia");

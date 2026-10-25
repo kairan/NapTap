@@ -1,11 +1,6 @@
 import type { Locale, Side } from "./types.ts";
 
 export type MessageKey =
-  | "nav.home"
-  | "nav.summary"
-  | "nav.timeline"
-  | "nav.history"
-  | "nav.development"
   | "nav.account"
   | "account.language"
   | "nav.today"
@@ -16,17 +11,12 @@ export type MessageKey =
   | "timer.save"
   | "timer.inProgress"
   | "timer.inProgressEllipsis"
-  | "prediction.title"
-  | "prediction.body"
   | "diaper.wet"
   | "diaper.dirty"
   | "diaper.both"
   | "notice.recovered"
   | "notice.saveFailed"
   | "notice.saveFailedRetry"
-  | "notice.legacyHint"
-  | "notice.legacyOpen"
-  | "notice.legacyDismiss"
   | "action.fullForm"
   | "action.medicineOtherDose"
   | "action.medicineAgain"
@@ -43,15 +33,9 @@ export type MessageKey =
   | "baby.futureDate"
   | "sleep.title"
   | "sleep.start"
-  | "sleep.end"
-  | "sleep.pastInvalid"
   | "breast.title"
-  | "breast.idleLeft"
-  | "breast.idleRight"
   | "breast.sideLeft"
   | "breast.sideRight"
-  | "timeline.title"
-  | "timeline.filterClear"
   | "locale.portuguese"
   | "locale.english"
   | "sky.theme"
@@ -142,7 +126,6 @@ export type MessageKey =
   | "account.baby"
   | "unit.drops"
   | "unit.ml"
-  | "card.duration"
   | "card.pause"
   | "pick.date"
   | "pick.time"
@@ -151,13 +134,9 @@ export type MessageKey =
   | "pick.second"
   | "card.started"
   | "card.ended"
-  | "card.group"
-  | "card.groupPick"
   | "card.entryTitle"
   | "card.notes"
-  | "card.attachments"
   | "card.time"
-  | "card.amount"
   | "medicine.title"
   | "medicine.name"
   | "delete.title"
@@ -185,9 +164,6 @@ export type MessageKey =
   | "discard.save"
   | "date.today"
   | "date.yesterday"
-  | "day.previous"
-  | "day.next"
-  | "day.goToday"
   | "day.strip"
   | "dia.view.day"
   | "dia.view.week"
@@ -243,11 +219,6 @@ export type MessageKey =
   | "edit.trash";
 
 const PT: Record<MessageKey, string> = {
-  "nav.home": "Início",
-  "nav.summary": "Resumo",
-  "nav.timeline": "Linha de tempo",
-  "nav.history": "Histórico",
-  "nav.development": "Desenvolvimento",
   "nav.account": "Conta",
   "account.language": "Idioma",
   "nav.today": "Hoje",
@@ -258,8 +229,6 @@ const PT: Record<MessageKey, string> = {
   "timer.save": "Guardar",
   "timer.inProgress": "Em curso",
   "timer.inProgressEllipsis": "Em curso...",
-  "prediction.title": "Previsões de sono",
-  "prediction.body": "A hora da soneca segue a idade do bebé.",
   "diaper.wet": "Molhada",
   "diaper.dirty": "Suja",
   "diaper.both": "Ambas",
@@ -268,10 +237,6 @@ const PT: Record<MessageKey, string> = {
   "notice.saveFailed": "Não foi possível guardar neste telemóvel.",
   "notice.saveFailedRetry":
     "Não foi possível guardar neste telemóvel. Tenta outra vez.",
-  "notice.legacyHint":
-    "Este telemóvel ainda tem o registo NapTap antigo. O Daybook guarda um registo separado.",
-  "notice.legacyOpen": "Abrir NapTap antigo",
-  "notice.legacyDismiss": "Fechar",
   "action.fullForm": "Mais detalhes",
   "action.medicineOtherDose": "Outra dose",
   "action.medicineAgain": "Registar de novo · {name}, {dose}",
@@ -288,16 +253,9 @@ const PT: Record<MessageKey, string> = {
   "baby.futureDate": "A data não pode ser no futuro, por isso não foi alterada.",
   "sleep.title": "A dormir",
   "sleep.start": "Início",
-  "sleep.end": "Fim",
-  "sleep.pastInvalid":
-    "Indica um início e um fim no passado. O fim não pode ser antes do início.",
   "breast.title": "Amamentação",
-  "breast.idleLeft": "(E) Iniciar",
-  "breast.idleRight": "(D) Iniciar",
   "breast.sideLeft": "Esquerdo",
   "breast.sideRight": "Direito",
-  "timeline.title": "Linha de tempo",
-  "timeline.filterClear": "Limpar filtro",
   "locale.portuguese": "Português",
   "locale.english": "English",
   "sky.theme": "Céu",
@@ -388,7 +346,6 @@ const PT: Record<MessageKey, string> = {
   "account.baby": "Bebé",
   "unit.drops": "gotas",
   "unit.ml": "ml",
-  "card.duration": "Duração",
   "card.pause": "Pausa",
   "pick.date": "Data",
   "pick.time": "Hora",
@@ -397,13 +354,9 @@ const PT: Record<MessageKey, string> = {
   "pick.second": "Segundos",
   "card.started": "Começou",
   "card.ended": "Terminou",
-  "card.group": "Grupo",
-  "card.groupPick": "Seleccionar grupo",
   "card.entryTitle": "Título",
   "card.notes": "Notas",
-  "card.attachments": "Anexos",
   "card.time": "Hora",
-  "card.amount": "Montante",
   "medicine.title": "Remédio",
   "medicine.name": "Nome",
   "delete.title": "Remover este registo?",
@@ -431,9 +384,6 @@ const PT: Record<MessageKey, string> = {
   "discard.save": "Guardar",
   "date.today": "Hoje",
   "date.yesterday": "Ontem",
-  "day.previous": "Dia anterior",
-  "day.next": "Dia seguinte",
-  "day.goToday": "Ir para hoje",
   "day.strip": "Dia",
   "dia.view.day": "Diário",
   "dia.view.week": "Semana",
@@ -490,11 +440,6 @@ const PT: Record<MessageKey, string> = {
 };
 
 const EN: Record<MessageKey, string> = {
-  "nav.home": "Home",
-  "nav.summary": "Summary",
-  "nav.timeline": "Timeline",
-  "nav.history": "History",
-  "nav.development": "Development",
   "nav.account": "Account",
   "account.language": "Language",
   "nav.today": "Today",
@@ -505,8 +450,6 @@ const EN: Record<MessageKey, string> = {
   "timer.save": "Save",
   "timer.inProgress": "In progress",
   "timer.inProgressEllipsis": "In progress...",
-  "prediction.title": "Sleep predictions",
-  "prediction.body": "Nap time follows the baby's age.",
   "diaper.wet": "Wet",
   "diaper.dirty": "Dirty",
   "diaper.both": "Both",
@@ -514,10 +457,6 @@ const EN: Record<MessageKey, string> = {
     "The saved log could not be read, so it was cleared on this phone.",
   "notice.saveFailed": "Could not save on this phone.",
   "notice.saveFailedRetry": "Couldn't save on this phone. Try again.",
-  "notice.legacyHint":
-    "This phone still has your previous NapTap log. Daybook keeps a separate log.",
-  "notice.legacyOpen": "Open legacy NapTap",
-  "notice.legacyDismiss": "Dismiss",
   "action.fullForm": "More details",
   "action.medicineOtherDose": "Different dose",
   "action.medicineAgain": "Log again · {name}, {dose}",
@@ -534,16 +473,9 @@ const EN: Record<MessageKey, string> = {
   "baby.futureDate": "The date can't be in the future, so it wasn't changed.",
   "sleep.title": "Sleep",
   "sleep.start": "Start",
-  "sleep.end": "End",
-  "sleep.pastInvalid":
-    "Enter a start and an end in the past. The end cannot be before the start.",
   "breast.title": "Breastfeeding",
-  "breast.idleLeft": "(L) Start",
-  "breast.idleRight": "(R) Start",
   "breast.sideLeft": "Left",
   "breast.sideRight": "Right",
-  "timeline.title": "Timeline",
-  "timeline.filterClear": "Clear filter",
   "locale.portuguese": "Português",
   "locale.english": "English",
   "sky.theme": "Sky",
@@ -634,7 +566,6 @@ const EN: Record<MessageKey, string> = {
   "account.baby": "Baby",
   "unit.drops": "drops",
   "unit.ml": "ml",
-  "card.duration": "Duration",
   "card.pause": "Pause",
   "pick.date": "Date",
   "pick.time": "Time",
@@ -643,13 +574,9 @@ const EN: Record<MessageKey, string> = {
   "pick.second": "Seconds",
   "card.started": "Started",
   "card.ended": "Ended",
-  "card.group": "Group",
-  "card.groupPick": "Select group",
   "card.entryTitle": "Title",
   "card.notes": "Notes",
-  "card.attachments": "Attachments",
   "card.time": "Time",
-  "card.amount": "Amount",
   "medicine.title": "Medicine",
   "medicine.name": "Name",
   "delete.title": "Remove this from the log?",
@@ -677,9 +604,6 @@ const EN: Record<MessageKey, string> = {
   "discard.save": "Save",
   "date.today": "Today",
   "date.yesterday": "Yesterday",
-  "day.previous": "Previous day",
-  "day.next": "Next day",
-  "day.goToday": "Go to today",
   "day.strip": "Day",
   "dia.view.day": "Journal",
   "dia.view.week": "Week",

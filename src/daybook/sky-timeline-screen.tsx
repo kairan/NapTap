@@ -6,12 +6,25 @@ import { dayKey, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
 import { t } from "./i18n.ts";
-import { customFilterKey, FILTER_KINDS, kindFilterLabel } from "./timeline-screen";
+import type { ActivityKind, EventType, Locale } from "./types.ts";
 import { dateLine, dayBounds, parseDayKey, timelineDays } from "./view.ts";
 import { useDaybook } from "./store.tsx";
 
-// The multi-day screen on /sky ("Semana" in Dia). Same data and filter as the classic
-// TimelineScreen at /, drawn with the Sky tokens.
+const FILTER_KINDS: ActivityKind[] = ["sleep", "breast", "medicine", "diaper", "health"];
+
+function kindFilterLabel(locale: Locale, kind: ActivityKind) {
+  if (kind === "sleep") return t(locale, "orb.sleep");
+  if (kind === "breast") return t(locale, "orb.breast");
+  if (kind === "medicine") return t(locale, "orb.medicine");
+  if (kind === "diaper") return t(locale, "diaper.title");
+  return t(locale, "health.title");
+}
+
+function customFilterKey(type: EventType) {
+  return `custom:${type.id}`;
+}
+
+// The multi-day screen ("Semana" in Dia): many days at once, one filter, a pinned day.
 export function SkyTimelineScreen({
   filter,
   onFilter,

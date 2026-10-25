@@ -1,39 +1,3 @@
-.daybook-logger {
-  display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
-
-.daybook-logger-header {
-  position: relative;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  min-height: 3.5rem;
-}
-
-.daybook-logger-header [aria-label="Back"] {
-  position: relative;
-  z-index: 60;
-  min-width: 2rem;
-  min-height: 2rem;
-}
-
-.daybook-logger-body {
-  position: relative;
-  display: flex;
-  min-height: 12rem;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
-
-.daybook-logger-confirm {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-}
-
 .daybook {
   --daybook-sleep: oklch(0.72 0.16 145);
   --daybook-breast: oklch(0.74 0.14 350);
@@ -134,31 +98,6 @@
 .daybook-glyph-row svg {
   width: 0.875rem;
   height: 0.875rem;
-}
-
-.daybook-timer-stop {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 9999px;
-  transition: transform 150ms ease, background-color 150ms ease;
-}
-
-.daybook-timer-stop:active {
-  transform: scale(0.94);
-}
-
-.daybook-timer-stop-sleep {
-  background: color-mix(in oklch, var(--daybook-sleep) 26%, transparent);
-  color: var(--daybook-sleep);
-}
-
-.daybook-timer-stop-breast {
-  background: color-mix(in oklch, var(--daybook-breast) 26%, transparent);
-  color: var(--daybook-breast);
 }
 
 .daybook-day-strip {
@@ -332,16 +271,6 @@
     daybook-open-sleep 1.8s ease-in-out 0.45s infinite;
 }
 
-.daybook-summary {
-  display: grid;
-  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.daybook [data-action="toggle-summary"],
-.daybook [data-action="filter-kind"] {
-  outline: none;
-}
-
 @keyframes daybook-sheet-in {
   from {
     opacity: 0;
@@ -426,9 +355,5 @@
   .daybook .daybook-strip-mark,
   .daybook .daybook-strip-now {
     animation: none;
-  }
-
-  .daybook-summary {
-    transition: none;
   }
 }

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "@/daybook/daybook.css";
+import "@/daybook/sky.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -12,13 +14,19 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const fraunces = Fraunces({
+  variable: "--font-sky-serif",
+  subsets: ["latin"],
+  weight: "variable",
+});
+
 export const metadata: Metadata = {
   title: {
     default: "Daybook",
     template: "%s",
   },
   description:
-    "Local-first baby care: Daybook at / and legacy NapTap at /legacy. Saved on this phone, with no account.",
+    "Track sleep, feeds, medicine, and more for one baby. Saved on this phone; signing in is optional.",
   applicationName: "NapTap",
 };
 
@@ -40,10 +48,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       translate="no"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} dark h-full antialiased`}
     >
       <body className="flex min-h-dvh flex-col" suppressHydrationWarning>
-        {children}
+        <div className="flex min-h-dvh flex-1 flex-col">{children}</div>
       </body>
     </html>
   );

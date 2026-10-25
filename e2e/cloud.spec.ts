@@ -15,13 +15,13 @@ function lastLinkFor(email: string): string {
 }
 
 async function signIn(page: Page, email: string) {
-  await page.goto("/sky");
+  await page.goto("/");
   await page.getByText("Conta", { exact: true }).click();
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
   await page.goto(lastLinkFor(email));
-  await expect(page).toHaveURL(/\/sky$/);
+  await expect(page).toHaveURL(/\/$/);
 }
 
 async function freshPhone(browser: Browser) {
@@ -50,7 +50,7 @@ test("sign in, log, then restore the log on a fresh phone", async ({ browser }) 
   // same email within 30 seconds is refused by design, so it takes the session instead.
   const second = await freshPhone(browser);
   await second.context.addCookies(session);
-  await second.page.goto("/sky");
+  await second.page.goto("/");
   await second.page.getByText("Conta", { exact: true }).click();
   await expect(second.page.getByTestId("sky-cloud")).toContainText("já tem uma cópia");
   await second.page.getByRole("button", { name: "Restaurar", exact: true }).click();
@@ -79,7 +79,7 @@ test("both phones have a log: the parent chooses, and keeping this phone replace
 
   // Another phone that already has its own log, then signs in to the same account.
   const second = await freshPhone(browser);
-  await second.page.goto("/sky");
+  await second.page.goto("/");
   await second.page.getByRole("button", { name: "Fralda", exact: true }).click();
   await second.page.getByRole("button", { name: "Suja", exact: true }).click();
   await expect(second.page.getByRole("button", { name: diaperRow })).toHaveCount(1);
@@ -114,7 +114,7 @@ test("a restore offered to an empty phone becomes a choice once the parent logs 
 
   const second = await freshPhone(browser);
   await second.context.addCookies(session);
-  await second.page.goto("/sky");
+  await second.page.goto("/");
   await second.page.getByText("Conta", { exact: true }).click();
   const cloud = second.page.getByTestId("sky-cloud");
   await expect(cloud).toContainText("Restaurar neste telemóvel?");
