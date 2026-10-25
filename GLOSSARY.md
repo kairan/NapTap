@@ -22,7 +22,6 @@ The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an op
 | **Day strip** | 24-hour bar: sleep bars split at midnight; timed-custom spans on each day they touch; **breastfeeding only on the session start day**; instant entries as points; “now” line on today only. |
 | **Timeline filter** | One built-in or custom type at a time; clear control resets to all. Other kinds fade on strips. |
 | **Pinned day** | Date picker limits the day list to that day and earlier days in range. |
-| **Sleep sun or moon** | Sun or moon on every sleep row, open or finished, from its start: sun at 07:00–18:59 local, moon otherwise. |
 
 ## The Daybook log
 

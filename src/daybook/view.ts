@@ -27,8 +27,6 @@ export type HomeRow = {
   timeLabel: string;
   valueLabel: string;
   nameLabel: string;
-  sun: boolean;
-  night: boolean;
 };
 
 export type SummaryLine = {
@@ -107,11 +105,6 @@ function entryEndMs(entry: DaybookEntry, now: Date): number {
 function isOpen(entry: DaybookEntry): boolean {
   if (entry.kind === "custom") return entry.mode === "timer" && entry.endedAt === null;
   return (entry.kind === "sleep" || entry.kind === "breast") && entry.endedAt === null;
-}
-
-function sleepSun(start: Date): boolean {
-  const hour = start.getHours();
-  return hour >= 7 && hour <= 18;
 }
 
 function onDay(entry: DaybookEntry, day: Date, now: Date): boolean {
@@ -403,8 +396,6 @@ function toHomeRow(
         : formatClock(start),
       valueLabel: formatDuration(sleepActiveMs(entry, now), locale),
       nameLabel: "",
-      sun: sleepSun(start),
-      night: !sleepSun(start),
     };
   }
   if (entry.kind === "breast") {
@@ -418,8 +409,6 @@ function toHomeRow(
         ? breastSideLabel(entry, locale)
         : t(locale, "timer.inProgress"),
       nameLabel: "",
-      sun: false,
-      night: false,
     };
   }
   if (entry.kind === "medicine") {
@@ -430,8 +419,6 @@ function toHomeRow(
       timeLabel: formatClock(start),
       valueLabel: medicineValueLabel(entry.amount, entry.unit, locale),
       nameLabel: entry.name,
-      sun: false,
-      night: false,
     };
   }
   if (entry.kind === "diaper") {
@@ -442,8 +429,6 @@ function toHomeRow(
       timeLabel: formatClock(start),
       valueLabel: diaperValueLabel(entry.condition, locale),
       nameLabel: "",
-      sun: false,
-      night: false,
     };
   }
   if (entry.kind === "health") {
@@ -454,8 +439,6 @@ function toHomeRow(
       timeLabel: formatClock(start),
       valueLabel: "",
       nameLabel: entry.title,
-      sun: false,
-      night: false,
     };
   }
   const nameLabel = eventTypes.find((type) => type.id === entry.typeId)?.name ?? "";
@@ -471,8 +454,6 @@ function toHomeRow(
         ? formatDuration(end!.getTime() - start.getTime(), locale)
         : t(locale, "timer.inProgress"),
       nameLabel,
-      sun: false,
-      night: false,
     };
   }
   return {
@@ -483,8 +464,6 @@ function toHomeRow(
     timeLabel: formatClock(start),
     valueLabel: entry.note,
     nameLabel,
-    sun: false,
-    night: false,
   };
 }
 

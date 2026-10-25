@@ -49,8 +49,12 @@ test.describe("routes load without errors", () => {
   test("/legacy is gone", async ({ page, errors }) => {
     const response = await page.goto("/legacy");
     expect(response?.status()).toBe(404);
-    // The browser logs the 404 itself; it is the expected outcome here.
-    errors.length = 0;
+    // The browser logs the 404 itself, which is the expected outcome. Drop only that line, so
+    // a throw or hydration mismatch on the not-found page still fails the test.
+    const notFound = "console: Failed to load resource: the server responded with a status of 404 (Not Found)";
+    for (let index = errors.length - 1; index >= 0; index -= 1) {
+      if (errors[index] === notFound) errors.splice(index, 1);
+    }
   });
 });
 

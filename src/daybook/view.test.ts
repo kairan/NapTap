@@ -125,7 +125,7 @@ test("homeRows show both open kinds with the newer start first", () => {
   assert.equal(rows[1].kind, "sleep");
 });
 
-test("homeRows show a daytime sleep with sun and duration", () => {
+test("homeRows show a sleep with its span and duration", () => {
   const start = new Date(2026, 8, 28, 14, 41, 0);
   const end = new Date(2026, 8, 28, 16, 0, 0);
   let state = startSleep(emptyState(), start);
@@ -133,14 +133,6 @@ test("homeRows show a daytime sleep with sun and duration", () => {
   const row = homeRows(state.entries, end, end, "pt")[0];
   assert.equal(row.timeLabel, "14:41 - 16:00");
   assert.equal(row.valueLabel, "1h 19min");
-  assert.equal(row.sun, true);
-});
-
-test("homeRows hide the sun for a sleep starting at twenty hundred", () => {
-  const start = new Date(2026, 8, 28, 20, 0, 0);
-  const state = startSleep(emptyState(), start);
-  const row = homeRows(state.entries, monday, monday, "pt")[0];
-  assert.equal(row.sun, false);
 });
 
 test("homeRows show an open breast row as in progress", () => {
@@ -441,8 +433,6 @@ test("applyKindFilter keeps all rows when selection is empty", () => {
       timeLabel: "10:00 - 11:00",
       valueLabel: "1h",
       nameLabel: "",
-      sun: true,
-      night: false,
     },
     {
       id: "medicine-1",
@@ -451,8 +441,6 @@ test("applyKindFilter keeps all rows when selection is empty", () => {
       timeLabel: "13:53",
       valueLabel: "2 gotas",
       nameLabel: "Vitamina D",
-      sun: false,
-      night: false,
     },
   ];
   assert.deepEqual(applyKindFilter(rows, []), rows);
