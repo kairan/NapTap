@@ -2,7 +2,6 @@
 
 import { Play } from "lucide-react";
 import { useEffect, useState } from "react";
-import { parseAmount } from "../lib/entries.ts";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { removeEntryQuestion } from "./event-title.ts";
@@ -56,6 +55,15 @@ type TimerCustom = Extract<CustomEntry, { mode: "timer" }>;
 type InstantCustom = Extract<CustomEntry, { mode: "instant" }>;
 type InstantEntry = Extract<DaybookEntry, { kind: "medicine" | "diaper" | "health" }>;
 export type InstantKind = InstantEntry["kind"];
+
+/** The dose as typed ("0,5" or "0.5"): above 0, up to 10 000, two decimals. Null if it is not one. */
+function parseAmount(raw: string): number | null {
+  const trimmed = raw.trim().replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  if (!Number.isFinite(value) || value <= 0 || value > 10_000) return null;
+  return Math.round(value * 100) / 100;
+}
 
 const DIAPER_CHOICES: readonly DiaperCondition[] = ["wet", "dirty", "both"];
 

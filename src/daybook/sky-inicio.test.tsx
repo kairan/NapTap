@@ -87,7 +87,6 @@ function ReactiveSky({
     ready: true,
     recovered: false,
     saveError: false,
-    showLegacyHint: false,
     store,
     commit(recipe) {
       const next = recipe(storeRef.current);
@@ -96,7 +95,6 @@ function ReactiveSky({
       setStore(next);
       return true;
     },
-    dismissLegacyHint: () => undefined,
   };
   return (
     <DaybookTestProvider value={api}>

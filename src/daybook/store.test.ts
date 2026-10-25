@@ -9,10 +9,8 @@ type ExpectedDaybookApi = {
   ready: boolean;
   recovered: boolean;
   saveError: boolean;
-  showLegacyHint: boolean;
   store: DaybookState;
   commit(recipe: (state: DaybookState) => DaybookState): boolean;
-  dismissLegacyHint(): void;
 };
 
 const REQUIRED_API_KEYS: (keyof ExpectedDaybookApi)[] = [
@@ -20,10 +18,8 @@ const REQUIRED_API_KEYS: (keyof ExpectedDaybookApi)[] = [
   "ready",
   "recovered",
   "saveError",
-  "showLegacyHint",
   "store",
   "commit",
-  "dismissLegacyHint",
 ];
 
 test("SERVER_SNAPSHOT is empty and not recovered", () => {
@@ -39,7 +35,6 @@ test("commitTransition keeps store and sets saveError when save fails", () => {
     recovered: false,
     store: emptyState(),
     saveError: false,
-    showLegacyHint: false,
   };
   const next = { ...emptyState(), locale: "en" as const };
   const result = commitMemory(
@@ -58,7 +53,6 @@ test("a quiet commit that fails changes nothing and does not raise saveError", (
     recovered: false,
     store: emptyState(),
     saveError: false,
-    showLegacyHint: false,
   };
   const next = { ...emptyState(), locale: "en" as const };
   const result = commitMemory(memory, () => next, () => false, { quiet: true });
@@ -78,7 +72,6 @@ test("commitTransition replaces store and clears saveError when save succeeds", 
     recovered: false,
     store: emptyState(),
     saveError: true,
-    showLegacyHint: false,
   };
   const next = { ...emptyState(), locale: "en" as const };
   const result = commitMemory(
@@ -97,7 +90,6 @@ test("commitTransition returns false when the recipe returns the same state", ()
     recovered: false,
     store: emptyState(),
     saveError: false,
-    showLegacyHint: false,
   };
   let saveCalls = 0;
   const result = commitMemory(
@@ -120,7 +112,6 @@ test("commitTransition keeps saveError when the recipe returns the same state", 
     recovered: false,
     store: emptyState(),
     saveError: true,
-    showLegacyHint: false,
   };
   const result = commitMemory(
     memory,
@@ -138,10 +129,8 @@ test("DaybookApi exposes now, ready, recovered, saveError, store, and commit", (
     ready: false,
     recovered: false,
     saveError: false,
-    showLegacyHint: false,
     store: emptyState(),
     commit: () => false,
-    dismissLegacyHint: () => undefined,
   };
   for (const key of REQUIRED_API_KEYS) {
     assert.ok(key in api);

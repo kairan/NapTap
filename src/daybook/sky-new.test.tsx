@@ -17,7 +17,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { SkyGlyphs } from "@/daybook/activity-glyph";
 import { SkyShell } from "@/daybook/sky-shell";
 import { t } from "@/daybook/i18n.ts";
 import { emptyState } from "@/daybook/storage.ts";
@@ -49,7 +48,6 @@ function ReactiveSky({
     ready: true,
     recovered: false,
     saveError,
-    showLegacyHint: false,
     store,
     commit(recipe) {
       const next = recipe(storeRef.current);
@@ -62,13 +60,10 @@ function ReactiveSky({
       setStore(next);
       return true;
     },
-    dismissLegacyHint: () => undefined,
   };
   return (
     <DaybookTestProvider value={api}>
-      <SkyGlyphs value={true}>
-        <SkyShell />
-      </SkyGlyphs>
+      <SkyShell />
     </DaybookTestProvider>
   );
 }
@@ -176,8 +171,6 @@ function endedAt(entry: DaybookEntry | undefined): string | null | undefined {
 
 function assertSkyPage(container: ParentNode) {
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.ok(container.querySelector(".daybook-logger") === null);
-  assert.ok(container.querySelector('[data-logger-chrome="header"]') === null);
   assert.ok(container.querySelector("nav") === null);
 }
 
@@ -224,7 +217,7 @@ const kinds = [
 ];
 
 for (const kind of kinds) {
-  test(`starting ${kind.name} from Início opens the Sky page, not the classic logger`, async () => {
+  test(`starting ${kind.name} from Início opens the new-entry page`, async () => {
     const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle, bath] });
     await kind.open(container);
     assertSkyPage(container);

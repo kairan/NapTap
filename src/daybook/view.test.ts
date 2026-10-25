@@ -18,83 +18,18 @@ import type { DaybookEntry } from "./types.ts";
 import {
   ageLine,
   applyKindFilter,
-  circleLabel,
   dateLine,
   dayBounds,
-  daySummary,
   filterStripDay,
   homeRows,
-  kindFilterActive,
   lastRunLabel,
-  predictionCopy,
-  shiftDay,
-  stripDay,
-  todayCounts,
   timelineDays,
-  toggleKindFilter,
   type HomeRow,
   type StripDay,
 } from "./view.ts";
 
 const monday = new Date(2026, 8, 28, 12, 0);
 const birthDate = "2026-04-22";
-
-function entriesFrom(state: ReturnType<typeof emptyState>): DaybookEntry[] {
-  return state.entries;
-}
-
-test("circleLabel is null when a kind has never been logged", () => {
-  assert.ok(circleLabel([], "sleep", monday, "pt") === null);
-  assert.ok(circleLabel([], "medicine", monday, "en") === null);
-});
-
-test("circleLabel shows under one minute ago for a sleep that ended thirty seconds ago", () => {
-  const start = new Date(2026, 8, 28, 11, 0, 0);
-  const end = new Date(2026, 8, 28, 11, 59, 30);
-  const now = new Date(2026, 8, 28, 12, 0, 0);
-  let state = startSleep(emptyState(), start);
-  state = stopSleep(state, state.entries[0].id, end);
-  assert.equal(
-    circleLabel(entriesFrom(state), "sleep", now, "pt"),
-    "há <1min",
-  );
-  assert.equal(
-    circleLabel(entriesFrom(state), "sleep", now, "en"),
-    "<1min ago",
-  );
-});
-
-test("circleLabel shows four days five hours ago for an older completed sleep", () => {
-  const start = new Date(2026, 8, 24, 6, 0, 0);
-  const end = new Date(2026, 8, 24, 7, 0, 0);
-  const now = new Date(2026, 8, 28, 12, 0, 0);
-  let state = startSleep(emptyState(), start);
-  state = stopSleep(state, state.entries[0].id, end);
-  assert.equal(
-    circleLabel(entriesFrom(state), "sleep", now, "pt"),
-    "há 4d 5h",
-  );
-  assert.equal(
-    circleLabel(entriesFrom(state), "sleep", now, "en"),
-    "4d 5h ago",
-  );
-});
-
-test("circleLabel shows ago text for the latest completed sleep", () => {
-  const start = new Date(2026, 8, 28, 7, 0, 0);
-  const end = new Date(2026, 8, 28, 9, 35, 0);
-  const now = new Date(2026, 8, 28, 12, 0, 0);
-  let state = startSleep(emptyState(), start);
-  state = stopSleep(state, state.entries[0].id, end);
-  assert.equal(
-    circleLabel(entriesFrom(state), "sleep", now, "pt"),
-    "há 2h 25min",
-  );
-  assert.equal(
-    circleLabel(entriesFrom(state), "sleep", now, "en"),
-    "2h 25min ago",
-  );
-});
 
 test("lastRunLabel skips a sleep or feed that ends after now, and names the side of the one before", () => {
   const now = new Date(2026, 8, 28, 12, 0, 0);
@@ -124,62 +59,6 @@ test("lastRunLabel skips a sleep or feed that ends after now, and names the side
   assert.ok(lastRunLabel(entries.filter((e) => e.id === "s2"), "sleep", now, "pt") === null);
 });
 
-test("circleLabel shows live sleep duration without ago", () => {
-  const start = new Date(2026, 8, 28, 11, 30, 0);
-  const state = startSleep(emptyState(), start);
-  assert.equal(
-    circleLabel(entriesFrom(state), "sleep", monday, "pt"),
-    "30min",
-  );
-});
-
-test("circleLabel shows a running breast side under sixty seconds", () => {
-  const start = new Date(2026, 8, 28, 11, 59, 16);
-  const state = startSide(emptyState(), "left", start);
-  assert.equal(
-    circleLabel(entriesFrom(state), "breast", monday, "pt"),
-    "44 s (E)",
-  );
-  assert.equal(
-    circleLabel(entriesFrom(state), "breast", monday, "en"),
-    "44 sec (L)",
-  );
-});
-
-test("circleLabel ends with the completed breast side letter", () => {
-  const start = new Date(2026, 8, 27, 10, 0, 0);
-  const end = new Date(2026, 8, 27, 10, 10, 0);
-  let state = startSide(emptyState(), "right", start);
-  const breast = state.entries.find((entry) => entry.kind === "breast");
-  assert.ok(breast);
-  state = pauseBreast(state, breast.id, end);
-  state = saveTimed(state, breast.id, { note: "", startedAt: breast.startedAt }, end);
-  const now = new Date(2026, 8, 28, 12, 0, 0);
-  const label = circleLabel(entriesFrom(state), "breast", now, "pt");
-  assert.ok(label?.endsWith("(D)"));
-  const englishLabel = circleLabel(entriesFrom(state), "breast", now, "en");
-  assert.ok(englishLabel?.endsWith("(R)"));
-});
-
-test("circleLabel keeps an open paused breast instead of an older completed feed", () => {
-  const oldStart = new Date(2026, 8, 27, 10, 0, 0);
-  const oldEnd = new Date(2026, 8, 27, 10, 10, 0);
-  let state = startSide(emptyState(), "right", oldStart);
-  const first = state.entries.find((entry) => entry.kind === "breast");
-  assert.ok(first);
-  state = pauseBreast(state, first.id, oldEnd);
-  state = saveTimed(state, first.id, { note: "", startedAt: first.startedAt }, oldEnd);
-  const openStart = new Date(2026, 8, 28, 11, 59, 16);
-  state = startSide(state, "left", openStart);
-  const open = state.entries.find(
-    (entry) => entry.kind === "breast" && entry.endedAt === null,
-  );
-  assert.ok(open);
-  state = pauseBreast(state, open.id, monday);
-  assert.equal(circleLabel(entriesFrom(state), "breast", monday, "pt"), "44 s (E)");
-  assert.equal(circleLabel(entriesFrom(state), "breast", monday, "en"), "44 sec (L)");
-});
-
 test("dateLine matches the spec on Monday 28 Sep 2026", () => {
   assert.equal(dateLine(monday, monday, "pt"), "Hoje, segunda, 28 set.");
   assert.equal(dateLine(monday, monday, "en"), "Today, Monday, 28 Sep.");
@@ -196,58 +75,6 @@ test("ageLine matches the spec example and the empty birth line", () => {
   );
   assert.equal(ageLine({ name: "", birthDate: null }, monday, "pt"), "Definir nascimento");
   assert.equal(ageLine({ name: "", birthDate: null }, monday, "en"), "Set birth date");
-});
-
-test("predictionCopy uses the spec strings without clock time", () => {
-  const pt = predictionCopy("pt");
-  const en = predictionCopy("en");
-  assert.equal(pt.title, "Previsões de sono");
-  assert.equal(pt.body, "A hora da soneca segue a idade do bebé.");
-  assert.equal(en.title, "Sleep predictions");
-  assert.equal(en.body, "Nap time follows the baby's age.");
-  assert.match(pt.body, /^\D*(?<!\d:\d{2})/);
-  assert.doesNotMatch(pt.body, /\d{1,2}:\d{2}/);
-  assert.doesNotMatch(en.body, /\d/);
-});
-
-test("todayCounts omits zero kinds in spec order", () => {
-  const entries: DaybookEntry[] = [
-    ...Array.from({ length: 5 }, (_, index) => ({
-      id: `sleep-${index}`,
-      kind: "sleep" as const,
-      startedAt: new Date(2026, 8, 28, 8 + index, 0).toISOString(),
-      endedAt: new Date(2026, 8, 28, 9 + index, 0).toISOString(),
-      note: "",
-    })),
-    ...Array.from({ length: 6 }, (_, index) => ({
-      id: `breast-${index}`,
-      kind: "breast" as const,
-      startedAt: new Date(2026, 8, 28, 10, index).toISOString(),
-      endedAt: new Date(2026, 8, 28, 10, index + 5).toISOString(),
-      runs: [
-        {
-          side: "left" as const,
-          startedAt: new Date(2026, 8, 28, 10, index).toISOString(),
-          endedAt: new Date(2026, 8, 28, 10, index + 5).toISOString(),
-        },
-      ],
-      note: "",
-    })),
-    {
-      id: "medicine-1",
-      kind: "medicine",
-      at: new Date(2026, 8, 28, 13, 53).toISOString(),
-      name: "Vitamina D",
-      amount: 2,
-      unit: "drops",
-      note: "",
-    },
-  ];
-  assert.deepEqual(todayCounts(entries, monday), [
-    { kind: "sleep", count: 5 },
-    { kind: "breast", count: 6 },
-    { kind: "medicine", count: 1 },
-  ]);
 });
 
 test("homeRows place open sessions above completed rows newest first", () => {
@@ -510,33 +337,6 @@ test("timelineDays extend an open sleep bar to now", () => {
   assert.equal(day.bars[0].icon, true);
 });
 
-test("the Isaac day summary matches the expanded home", () => {
-  const now = new Date(2026, 8, 28, 18, 9, 0);
-  const state = sampleState();
-  const summary = daySummary(state.entries, now, now, "pt");
-  assert.deepEqual(
-    summary.map((line) => line.kind),
-    ["sleep", "breast", "medicine"],
-  );
-  assert.equal(summary[0].count, 5);
-  assert.equal(summary[1].count, 8);
-  assert.equal(summary[1].totalLabel, "1h 4min");
-  assert.match(summary[1].detailLabel, /Esquerdo: 34min/);
-  assert.match(summary[1].detailLabel, /Direito: 30min/);
-  assert.equal(summary[2].count, 1);
-  assert.equal(summary[2].totalLabel, "2 gotas");
-  assert.equal(summary[2].detailLabel, "Vitamina D");
-  const rows = homeRows(state.entries, now, now, "pt");
-  assert.equal(rows.some((row) => row.timeLabel === "17:51 - 17:56"), true);
-  assert.equal(rows.some((row) => row.valueLabel === "Direito: 5min 3 s"), true);
-  assert.equal(rows.some((row) => row.timeLabel === "27 set., 19:48 - 02:44"), true);
-  assert.equal(rows.some((row) => row.night && row.timeLabel.includes("05:23")), true);
-  assert.equal(rows.some((row) => row.sun && row.timeLabel.includes("08:47")), true);
-  assert.equal(rows.some((row) => row.kind === "diaper" || row.kind === "health"), false);
-  assert.equal(circleLabel(state.entries, "sleep", now, "pt"), "há 2h 9min");
-  assert.equal(ageLine(state.baby, now, "pt"), "Idade: 5m 6d (Sem. 23)");
-});
-
 test("timelineDays clip a sleep that crosses midnight per local day", () => {
   const start = new Date(2026, 8, 27, 23, 0, 0);
   const end = new Date(2026, 8, 28, 2, 0, 0);
@@ -607,20 +407,6 @@ test("dateLine shows today yesterday and older days in Portuguese and English", 
   assert.equal(dateLine(older, today, "en"), "Tuesday, 22 Sep.");
 });
 
-test("homeRows and daySummary for a browsed past day exclude today-only entries", () => {
-  const now = new Date(2026, 8, 28, 18, 9, 0);
-  const yesterday = new Date(2026, 8, 27, 12, 0);
-  const state = sampleState();
-  const todayRows = homeRows(state.entries, now, now, "pt");
-  const yesterdayRows = homeRows(state.entries, yesterday, now, "pt");
-  assert.equal(todayRows.some((row) => row.timeLabel === "17:51 - 17:56"), true);
-  assert.equal(yesterdayRows.some((row) => row.timeLabel === "17:51 - 17:56"), false);
-  const todaySummary = daySummary(state.entries, now, now, "pt");
-  const yesterdaySummary = daySummary(state.entries, yesterday, now, "pt");
-  assert.equal(todaySummary.find((line) => line.kind === "medicine")?.count, 1);
-  assert.equal(yesterdaySummary.find((line) => line.kind === "medicine"), undefined);
-});
-
 test("an overnight sleep appears on both the start day and the end day", () => {
   const start = new Date(2026, 8, 27, 23, 0, 0);
   const end = new Date(2026, 8, 28, 2, 0, 0);
@@ -634,11 +420,6 @@ test("an overnight sleep appears on both the start day and the end day", () => {
   assert.equal(endRows.some((row) => row.kind === "sleep"), true);
 });
 
-test("shiftDay crosses month boundaries in both directions", () => {
-  assert.equal(shiftDay("2026-09-01", -1), "2026-08-31");
-  assert.equal(shiftDay("2026-08-31", 1), "2026-09-01");
-});
-
 test("dayBounds returns today when there are no entries", () => {
   const now = new Date(2026, 8, 28, 12, 0);
   assert.deepEqual(dayBounds([], now), { first: "2026-09-28", last: "2026-09-28" });
@@ -649,28 +430,6 @@ test("dayBounds spans from the earliest entry to today", () => {
   const bounds = dayBounds(sampleState().entries, now);
   assert.equal(bounds.last, "2026-09-28");
   assert.equal(bounds.first, "2026-08-26");
-});
-
-test("empty selection plus toggle sleep selects only sleep", () => {
-  assert.deepEqual(toggleKindFilter([], "sleep"), ["sleep"]);
-});
-
-test("sleep selection plus toggle breast adds breast in order", () => {
-  assert.deepEqual(toggleKindFilter(["sleep"], "breast"), ["sleep", "breast"]);
-});
-
-test("sleep and breast selection plus toggle sleep removes sleep", () => {
-  assert.deepEqual(toggleKindFilter(["sleep", "breast"], "sleep"), ["breast"]);
-});
-
-test("breast selection plus toggle breast clears the selection", () => {
-  assert.deepEqual(toggleKindFilter(["breast"], "breast"), []);
-});
-
-test("kindFilterActive treats empty selection as all active", () => {
-  assert.equal(kindFilterActive([], "sleep"), true);
-  assert.equal(kindFilterActive(["breast"], "sleep"), false);
-  assert.equal(kindFilterActive(["breast"], "breast"), true);
 });
 
 test("applyKindFilter keeps all rows when selection is empty", () => {
@@ -717,7 +476,7 @@ test("filterStripDay with medicine keeps only medicine marks", () => {
   assert.equal(filtered.weekday, day.weekday);
 });
 
-test("homeRows name a custom event with its type and the day strip marks it", () => {
+test("homeRows name a custom event with its type and the week strip marks it", () => {
   const at = new Date(2026, 8, 28, 15, 10, 0);
   const withType = addEventType(emptyState(), { name: "Banho", icon: "bath" });
   const typeId = withType.eventTypes[0]?.id;
@@ -733,11 +492,7 @@ test("homeRows name a custom event with its type and the day strip marks it", ()
   assert.equal(row.nameLabel, "Banho");
   assert.equal(row.timeLabel, "15:10");
   assert.equal(row.valueLabel, "quente");
-  const summary = daySummary(state.entries, at, at, "pt", state.eventTypes);
-  assert.deepEqual(summary, [
-    { kind: "custom", typeId, count: 1, totalLabel: "", detailLabel: "" },
-  ]);
-  const strip = stripDay(state.entries, at, at, "pt", state.eventTypes);
+  const strip = timelineDays(state.entries, at, "all", null, "pt", state.eventTypes)[0];
   assert.equal(strip.marks.length, 1);
   assert.equal(strip.marks[0]?.kind, "custom");
   assert.equal(strip.marks[0]?.icon, "bath");
@@ -765,17 +520,7 @@ test("a timed custom event shows as in progress and then as a duration", () => {
   assert.equal(row.open, false);
   assert.equal(row.valueLabel, "10min");
   assert.equal(row.timeLabel, "15:00 - 15:10");
-  const summary = daySummary(stopped.entries, end, end, "pt", stopped.eventTypes);
-  assert.equal(summary[0]?.totalLabel, "10min");
-  const strip = stripDay(stopped.entries, end, end, "pt", stopped.eventTypes);
+  const strip = timelineDays(stopped.entries, end, "all", null, "pt", stopped.eventTypes)[0];
   assert.equal(strip.marks[0]?.endMinute, 15 * 60 + 10);
 });
 
-test("stripDay returns an empty strip for a day with no entries", () => {
-  const day = new Date(2026, 8, 20, 12, 0);
-  const now = new Date(2026, 8, 28, 12, 0);
-  const strip = stripDay([], day, now, "pt");
-  assert.equal(strip.key, "2026-09-20");
-  assert.deepEqual(strip.bars, []);
-  assert.deepEqual(strip.marks, []);
-});

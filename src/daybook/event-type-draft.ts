@@ -16,9 +16,8 @@ export const ICON_LABEL: Record<EventIcon, MessageKey> = {
 };
 
 /**
- * The state and rules of defining a new event type, shared by the classic screen at `/`
- * and the Sky page at `/sky`: name, icon, timer, the limit and the duplicate check, and
- * the two writes. A failed write changes nothing and leaves the draft as it was.
+ * The state and rules of defining a new event type: name, icon, timer, the limit and the
+ * duplicate check, and the two writes. A failed write changes nothing and leaves the draft as it was.
  */
 export function useEventTypeDraft() {
   const { store, commit } = useDaybook();

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { DaybookEntry } from "./types.ts";
-import { awakeBeforeSleepMs, wakeBandMinutes, wakeWindowHint } from "./wake-window.ts";
+import { awakeBeforeSleepMs, wakeBandMinutes, wakeWindowHint, wakeWindowMs } from "./wake-window.ts";
 
 function d(
   year: number,
@@ -145,4 +145,11 @@ test("the typical band lands on the arc from when the baby woke, and is cut to t
   });
   // Woke long ago: the whole band is before today.
   assert.ok(wakeBandMinutes(d(2026, 8, 27, 12).getTime(), hint, dayStart) === null);
+});
+
+test("wake window grows with age", () => {
+  const now = d(2026, 8, 24, 12, 0);
+  assert.equal(wakeWindowMs("2026-09-10", now), 45 * 60 * 1000);
+  assert.equal(wakeWindowMs("2026-04-24", now), 2 * 60 * 60 * 1000);
+  assert.equal(wakeWindowMs(null, now), 2 * 60 * 60 * 1000);
 });

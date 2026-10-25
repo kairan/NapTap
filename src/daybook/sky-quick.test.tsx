@@ -78,7 +78,6 @@ function ReactiveSky({
     ready: true,
     recovered: false,
     saveError,
-    showLegacyHint: false,
     store,
     commit(recipe) {
       if (apiPatch?.commit) return apiPatch.commit(recipe);
@@ -88,7 +87,6 @@ function ReactiveSky({
       setStore(next);
       return true;
     },
-    dismissLegacyHint: () => undefined,
     ...apiPatch,
   };
   return (

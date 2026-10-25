@@ -1,38 +1,28 @@
 # Daybook
 
-The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an optional account for a **cloud copy**. Parents use **Home**, **Timeline**, and **Account**, open **loggers** to record or edit, and everything lives in the **Daybook log** on this device.
+The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an optional account for a **cloud copy**. Parents use **Hoje**, **Dia**, and **Conta**, open **loggers** to record or edit, and everything lives in the **Daybook log** on this device. (`/sky`, `/daybook`, and the old classic app and Legacy NapTap no longer exist; the first two redirect to `/`.)
 
 ## Navigation
 
 | Term | Definition |
 | --- | --- |
-| **Bottom navigation** | Início (Home), Linha de tempo (Timeline), Conta (Account). Hidden while a logger is open. |
-| **Home** | Header (baby avatar and name), activity circles, day selector, day strip, sleep-predictions card, age and day summary, entry list for the selected day. |
-| **Timeline** | One 24-hour strip per day, newest first; optional filter to one built-in or custom type at a time. |
-| **Account** | Language choice (Portuguese or English). In development builds only, a control can load a sample day. Baby details are edited via the header or age line. On `/sky`, Conta also holds the **Cloud copy** group (see “The cloud copy”), shown only in builds with `NEXT_PUBLIC_CLOUD_BACKUP=1`, and inside it the **Assistant** group (see “The assistant inbox”), shown only when `NEXT_PUBLIC_ASSISTANT_INBOX=1` too. |
-| **Baby dialog** | Name and birth date, from the header avatar or “set birth date” on Home. |
-| **Logger** | Full-screen sheet to log or edit a built-in activity, a custom type, or define a **new event type** (name, icon, timer or instant). Saving a new type closes the sheet. |
-| **Sky** | Redesign at `/sky`: bottom navigation **Hoje** (Today), **Dia**, **Conta** (opens on Hoje). Inside Dia a small round button beside the baby's avatar (and, on Semana, beside the date) switches between the day journal (**Diário**, so it never shares a name with the Dia tab), and the multi-day **Timeline** (**Semana**); Dia remembers the view while the parent visits another tab, and opens scrolled to now (today) or to the first entry (other days). **Conta** lists the baby (name and age; tapping it, or the avatar, opens a Sky sheet with the name and birth date, which cannot be a future date), then the language, then the sky (its hint says the sky changes with the hour only for **Pela hora do dia**; a pinned sky says it stays put). **Início** logs from its circles: **Sono**, **Amamentação** and **Fralda** lead them and each opens a panel under the row, whose buttons start or stop a sleep, start or end a feed, or log a diaper condition; **Remédio** opens a confirm panel for the latest dose, and **Saúde** one for the latest health note (**Registar de novo** repeats its title, **Outro evento** opens the empty form; with no note yet the circle opens the form). The Sono and Amamentação panels lead with when the last one ended (**Último sono há 1h 30min**, **Última amamentação · D há 40min**, the side being the one the feed ended on); with none yet they show no such line. A custom type behaves the same way: a timed one opens an Iniciar/Parar panel that says when it last ended; an instant one with an earlier entry opens a panel with when it last happened, **Registar de novo** and **Outro evento** (with none yet, its circle opens the form). Their full forms live in Dia's add sheet. There is no state card between the arc and the circles: the typical time awake for the baby's age is the pale band on the arc (a screen reader gets it as a sentence), and while the birth date is missing the age line under the name reads **Definir nascimento** and opens the baby sheet. While a timer runs, the big number on Início and the edit page show whole minutes (**<1min** before the first), while Início's recent rows and Dia's live card count seconds like the classic list (**12min 7 s**); a running sleep or amamentação row also carries a round stop button (**Acordou** / **Terminar**) beside its open button. Only the state (**A dormir**, **Acordado**) is a live region, so the counting seconds are never announced. Tapping an existing entry opens the **Sky edit page** (Sky-styled form with back, remove, and Guardar). Starting a new entry (the circles, **Mais detalhes**, Dia's add sheet) opens the same page in create mode: timers show **Iniciar** first, instants open empty. Defining a **new event type** (**Novo tipo**, a plus circle apart from the loggers) opens a Sky event-type page too, with the name, icon and timer choice and the list of existing types to remove. **Home** at `/` is unchanged and keeps the classic logger for **Novo** (circles open loggers without creating entries until Iniciar or Guardar). |
+| **Bottom navigation** | **Hoje** (Today), **Dia**, **Conta** (opens on Hoje). Hidden while a logger is open. |
+| **Timeline** | One 24-hour strip per day, newest first (**Semana** inside Dia); optional filter to one built-in or custom type at a time. |
+| **Account** | **Conta**: the baby, the language, and the sky. In development builds only, a control can load a sample day. Conta also holds the **Cloud copy** group (see “The cloud copy”), shown only in builds with `NEXT_PUBLIC_CLOUD_BACKUP=1`, and inside it the **Assistant** group (see “The assistant inbox”), shown only when `NEXT_PUBLIC_ASSISTANT_INBOX=1` too. |
+| **Baby sheet** | Name and birth date, from the header avatar, the baby row on Conta, or **Definir nascimento** on Início. |
+| **Logger** | The page to log or edit a built-in activity, a custom type, or define a **new event type** (name, icon, timer or instant). Saving a new type closes the page. |
+| **Sky** | The app at `/`: bottom navigation **Hoje** (Today), **Dia**, **Conta** (opens on Hoje). Inside Dia a small round button beside the baby's avatar (and, on Semana, beside the date) switches between the day journal (**Diário**, so it never shares a name with the Dia tab), and the multi-day **Timeline** (**Semana**); Dia remembers the view while the parent visits another tab, and opens scrolled to now (today) or to the first entry (other days). **Conta** lists the baby (name and age; tapping it, or the avatar, opens a Sky sheet with the name and birth date, which cannot be a future date), then the language, then the sky (its hint says the sky changes with the hour only for **Pela hora do dia**; a pinned sky says it stays put). **Início** logs from its circles: **Sono**, **Amamentação** and **Fralda** lead them and each opens a panel under the row, whose buttons start or stop a sleep, start or end a feed, or log a diaper condition; **Remédio** opens a confirm panel for the latest dose, and **Saúde** one for the latest health note (**Registar de novo** repeats its title, **Outro evento** opens the empty form; with no note yet the circle opens the form). The Sono and Amamentação panels lead with when the last one ended (**Último sono há 1h 30min**, **Última amamentação · D há 40min**, the side being the one the feed ended on); with none yet they show no such line. A custom type behaves the same way: a timed one opens an Iniciar/Parar panel that says when it last ended; an instant one with an earlier entry opens a panel with when it last happened, **Registar de novo** and **Outro evento** (with none yet, its circle opens the form). Their full forms live in Dia's add sheet. There is no state card between the arc and the circles: the typical time awake for the baby's age is the pale band on the arc (a screen reader gets it as a sentence), and while the birth date is missing the age line under the name reads **Definir nascimento** and opens the baby sheet. While a timer runs, the big number on Início and the edit page show whole minutes (**<1min** before the first), while Início's recent rows and Dia's live card count seconds (**12min 7 s**); a running sleep or amamentação row also carries a round stop button (**Acordou** / **Terminar**) beside its open button. Only the state (**A dormir**, **Acordado**) is a live region, so the counting seconds are never announced. Tapping an existing entry opens the **Sky edit page** (Sky-styled form with back, remove, and Guardar). Starting a new entry (the circles, **Mais detalhes**, Dia's add sheet) opens the same page in create mode: timers show **Iniciar** first, instants open empty. Defining a **new event type** (**Novo tipo**, a plus circle apart from the loggers) opens a Sky event-type page too, with the name, icon and timer choice and the list of existing types to remove. |
 
-## Home layout
+## Início, Dia and Semana
 
 | Term | Definition |
 | --- | --- |
-| **Activity circle** | Opens a logger without creating an entry. Built-ins show live duration or “time since last”; custom types show only the type name. |
-| **Add event type** | Dashed **Novo** circle: define a new type (≤12 types, unique names ≤40 characters). |
-| **Day selector** | Previous / date line (tap for today) / next. From first entry’s day through today. Swipe the strip (>40px) or arrow keys when focused to change day. |
+| **Activity circle** | Opens a panel under the row, or the form when there is nothing to repeat. Built-ins show live duration or “time since last”; custom types show only the type name. |
+| **Add event type** | **Novo tipo**, a plus circle apart from the loggers: define a new type (≤12 types, unique names ≤40 characters). |
 | **Day strip** | 24-hour bar: sleep bars split at midnight; timed-custom spans on each day they touch; **breastfeeding only on the session start day**; instant entries as points; “now” line on today only. |
-| **Sleep predictions card** | Fixed copy on Home—no clock time or countdown. |
-| **Day summary** | Age or birth-date prompt; count chips; expandable totals (including per-breast and custom types when present). |
-| **Home activity filter** | With birth date set: tap chips or summary lines to filter list and strip (multi-select; none selected = all). No birth date → no filter chips. |
-| **Entry list** | Entries that **overlap** the selected day (breast overlap ≠ strip rules). Open timers first, then completed, newest start first. Inline **Parar** on open sleep and breast only (breast **Parar** ends the session). No inline stop for open custom timers. Sun or moon on every sleep row, open or finished, from its start: sun at 07:00–18:59 local, moon otherwise. |
-
-## Timeline layout
-
-| Term | Definition |
-| --- | --- |
 | **Timeline filter** | One built-in or custom type at a time; clear control resets to all. Other kinds fade on strips. |
 | **Pinned day** | Date picker limits the day list to that day and earlier days in range. |
+| **Sleep sun or moon** | Sun or moon on every sleep row, open or finished, from its start: sun at 07:00–18:59 local, moon otherwise. |
 
 ## The Daybook log
 
@@ -45,7 +35,7 @@ The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an op
 
 ## The cloud copy
 
-Optional, on `/sky` only. The phone stays the source of truth; the server keeps one snapshot per account and never merges (ADR 0001).
+Optional. The phone stays the source of truth; the server keeps one snapshot per account and never merges (ADR 0001).
 
 | Term | Definition |
 | --- | --- |
@@ -61,7 +51,7 @@ Optional, on `/sky` only. The phone stays the source of truth; the server keeps 
 
 ## The assistant inbox
 
-Optional, on `/sky` only, inside the cloud copy group. An outside assistant proposes entries; the phone still writes the log and the server still never merges (ADR 0002). User-facing text says “entradas do assistente” / “entries from the assistant”, never “inbox”, “database” or “sync”.
+Optional, inside the cloud copy group. An outside assistant proposes entries; the phone still writes the log and the server still never merges (ADR 0002). User-facing text says “entradas do assistente” / “entries from the assistant”, never “inbox”, “database” or “sync”.
 
 | Term | Definition |
 | --- | --- |
@@ -101,7 +91,7 @@ Optional, on `/sky` only, inside the cloud copy group. An outside assistant prop
 
 | Term | Definition |
 | --- | --- |
-| **Medicine dose** | Instant: name (≤80 chars), amount above 0 and up to 10 000, unit drops or ml. Classic loggers label the amount **Montante** / **Amount** (`card.amount`); the Sky edit page uses **Dose** (`sky.medicine.amount`). The Portuguese name of the kind is **Remédio** everywhere (circle, Dia's add sheet, edit page title), never Medicamentos; English is **Medicine**. |
+| **Medicine dose** | Instant: name (≤80 chars), amount above 0 and up to 10 000, unit drops or ml. The edit page labels the amount **Dose** (`sky.medicine.amount`). The Portuguese name of the kind is **Remédio** everywhere (circle, Dia's add sheet, edit page title), never Medicamentos; English is **Medicine**. |
 | **Diaper change** | Instant: wet, dirty, or both. |
 | **Health note** | Instant: title ≤80 characters. |
 
@@ -118,7 +108,7 @@ Optional, on `/sky` only, inside the cloud copy group. An outside assistant prop
 | Term | Definition |
 | --- | --- |
 | **Calendar day** | Local date. Entries appear on every day they overlap (including sleep across midnight). |
-| **Selected day** | Day Home is showing; strip, summary, and list follow it. |
+| **Selected day** | Day Dia is showing; the journal follows it. |
 | **Overlap** | Entry counts on a day if any part of its range (or instant time) falls there; open timers use “now” until stopped. |
 
 ## Confirmations and notices
@@ -130,7 +120,6 @@ Optional, on `/sky` only, inside the cloud copy group. An outside assistant prop
 | **Remove event type dialog** | Before removing a type and its custom entries: keep or remove. Failed save keeps type and dialog open. |
 | **Recovered log notice** | Unreadable save cleared; empty log saved on this phone. |
 | **Save failed notice** | Write failed; change not applied. A failed Save while the phone adds entries from the assistant does not show it (they stay queued and the next pull tries again); the parent's own **Desfazer** on the assistant toast does. |
-| **Legacy hint banner** | When old NapTap log exists and Daybook is empty: link to legacy or dismiss (once). Not part of the Daybook log. |
 
 ## Word choice (agents)
 

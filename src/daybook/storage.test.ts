@@ -271,7 +271,6 @@ test("saveDaybook writes only the daybook key on success", () => {
   assert.equal(saveDaybook(state, storageApi(memory, { setItem: (key) => setKeys.push(key) })), true);
   assert.deepEqual(setKeys, [DAYBOOK_KEY]);
   assert.equal(memory.data.has(DAYBOOK_KEY), true);
-  assert.equal(memory.data.has("naptap.v1"), false);
 });
 
 test("loadDaybook round-trips a saved English locale", () => {
@@ -289,12 +288,11 @@ test("loadDaybook round-trips a saved English locale", () => {
   assert.equal(loaded.state.locale, "en");
 });
 
-test("loadDaybook never reads naptap.v1 when the daybook key is missing", () => {
+test("loadDaybook reads only the Daybook key when it is missing", () => {
   const memory = createStorage();
   const getKeys: string[] = [];
   loadDaybook(storageApi(memory, { getItem: (key) => getKeys.push(key) }));
   assert.deepEqual(getKeys, [DAYBOOK_KEY]);
-  assert.ok(!getKeys.includes("naptap.v1"));
 });
 
 test("parseDaybook keeps a custom event type and drops an entry whose type is missing", () => {

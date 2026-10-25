@@ -11,7 +11,7 @@ import { EVENT_ICONS } from "./types.ts";
 
 /**
  * The Sky page for defining a new event type: a name, an icon and whether it runs a timer.
- * The rules and the writes are useEventTypeDraft, the same as the classic screen at `/`.
+ * The rules and the writes are useEventTypeDraft.
  */
 export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
   const { store } = useDaybook();

@@ -17,7 +17,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { SkyGlyphs } from "@/daybook/activity-glyph";
 import { SkyShell } from "@/daybook/sky-shell";
 import { t } from "@/daybook/i18n.ts";
 import { emptyState } from "@/daybook/storage.ts";
@@ -52,7 +51,6 @@ function ReactiveSky({
     ready: true,
     recovered: false,
     saveError,
-    showLegacyHint: false,
     store,
     commit(recipe) {
       const next = recipe(storeRef.current);
@@ -66,13 +64,10 @@ function ReactiveSky({
       setStore(next);
       return true;
     },
-    dismissLegacyHint: () => undefined,
   };
   return (
     <DaybookTestProvider value={api}>
-      <SkyGlyphs value={true}>
-        <SkyShell />
-      </SkyGlyphs>
+      <SkyShell />
     </DaybookTestProvider>
   );
 }
@@ -144,8 +139,6 @@ async function type(target: Element | null, value: string) {
 
 function assertSkyPage(container: ParentNode) {
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.ok(container.querySelector(".daybook-logger") === null);
-  assert.ok(container.querySelector('[data-logger-chrome="header"]') === null);
   assert.ok(container.querySelector("nav") === null);
 }
 
@@ -173,14 +166,13 @@ function twelveTypes(): EventType[] {
   }));
 }
 
-test("Novo opens a Sky page, not the classic header", async () => {
+test("Novo opens the event-type page", async () => {
   const { container, unmount } = await renderSky();
   await openNovo(container);
   assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
   assert.ok(container.querySelector(".sky-ed-ic.sky-k-custom"));
   assert.ok(container.querySelector(".sky-glass.sky-ed-card"));
   assert.ok(container.querySelector("button.sky-btn-pri.sky-ed-save"));
-  assert.ok(container.querySelector("header.bg-primary") === null);
   await unmount();
 });
 

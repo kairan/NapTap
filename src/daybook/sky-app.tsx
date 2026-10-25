@@ -2,7 +2,6 @@
 
 import { CloudCopyProvider } from "../backup/cloud-copy.tsx";
 import { AssistantInboxProvider } from "../inbox/assistant-inbox.tsx";
-import { SkyGlyphs } from "./activity-glyph";
 import { SkyShell } from "./sky-shell";
 import { DaybookProvider } from "./store.tsx";
 
@@ -11,9 +10,7 @@ export function SkyApp() {
     <DaybookProvider>
       <CloudCopyProvider>
         <AssistantInboxProvider>
-          <SkyGlyphs value={true}>
-            <SkyShell />
-          </SkyGlyphs>
+          <SkyShell />
         </AssistantInboxProvider>
       </CloudCopyProvider>
     </DaybookProvider>

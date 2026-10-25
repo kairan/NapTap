@@ -1,5 +1,5 @@
 import { SkyApp } from "@/daybook/sky-app";
 
-export default function SkyPage() {
+export default function Home() {
   return <SkyApp />;
 }

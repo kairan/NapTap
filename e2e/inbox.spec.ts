@@ -14,13 +14,13 @@ function lastLinkFor(email: string): string {
 }
 
 async function signInAndMakeKey(page: Page, email: string): Promise<string> {
-  await page.goto("/sky");
+  await page.goto("/");
   await page.getByText("Conta", { exact: true }).click();
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
   await page.goto(lastLinkFor(email));
-  await expect(page).toHaveURL(/\/sky$/);
+  await expect(page).toHaveURL(/\/$/);
   await page.getByText("Conta", { exact: true }).click();
   await page.getByRole("button", { name: "Criar chave do assistente" }).click();
   const key = (await page.getByTestId("assistant-key").textContent()) ?? "";

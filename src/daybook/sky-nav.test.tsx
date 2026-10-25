@@ -17,12 +17,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { act, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { AccountScreen } from "@/daybook/account-screen";
 import { SkyShell } from "@/daybook/sky-shell";
 import { emptyState } from "@/daybook/storage.ts";
 import { DaybookTestProvider, type DaybookApi } from "@/daybook/store.tsx";
 import type { DaybookEntry, DaybookState } from "@/daybook/types.ts";
-import { renderToStaticMarkup } from "react-dom/server";
 
 const style = document.createElement("style");
 style.textContent =
@@ -50,7 +48,6 @@ function Reactive({ initial }: { initial: DaybookState }) {
     ready: true,
     recovered: false,
     saveError: false,
-    showLegacyHint: false,
     store,
     commit(recipe) {
       const next = recipe(storeRef.current);
@@ -59,7 +56,6 @@ function Reactive({ initial }: { initial: DaybookState }) {
       setStore(next);
       return true;
     },
-    dismissLegacyHint: () => undefined,
   };
   return (
     <DaybookTestProvider value={api}>
@@ -290,27 +286,6 @@ test("Conta lists the baby, then the language, then the sky, with the sample loa
   await act(async () => {
     root.unmount();
   });
-});
-
-test("the classic Conta at / has no heading, baby group or sky picker", () => {
-  const html = renderToStaticMarkup(
-    <DaybookTestProvider
-      value={{
-        now: nowMs,
-        ready: true,
-        recovered: false,
-        saveError: false,
-        showLegacyHint: false,
-        store: emptyState(),
-        commit: () => false,
-        dismissLegacyHint: () => undefined,
-      }}
-    >
-      <AccountScreen />
-    </DaybookTestProvider>,
-  );
-  assert.doesNotMatch(html, /<h1|<h2|sky-account|sky-theme"/);
-  assert.match(html, /Português/);
 });
 
 test("the Dia view button is on Dia only, in both views, and is a 44px target", async () => {

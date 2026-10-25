@@ -45,7 +45,6 @@ function ReactiveSky({
     ready: true,
     recovered: false,
     saveError: false,
-    showLegacyHint: false,
     store,
     commit(recipe) {
       const next = recipe(storeRef.current);
@@ -54,7 +53,6 @@ function ReactiveSky({
       setStore(next);
       return true;
     },
-    dismissLegacyHint: () => undefined,
   };
   return (
     <DaybookTestProvider value={api}>
@@ -163,11 +161,9 @@ function sleep(id: string, endedAt: string | null): DaybookEntry {
   return { id, kind: "sleep", startedAt: at(10), endedAt, note: "" };
 }
 
-test("tapping an entry opens the Sky edit page, not the classic logger", async () => {
+test("tapping an entry opens the edit page", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.ok(container.querySelector(".daybook-logger") === null);
-  assert.ok(container.querySelector('[data-logger-chrome="header"]') === null);
   assert.ok(button(container, "Conta") === null);
   assert.equal(container.querySelector("h1")?.textContent, "Sono");
   assert.match(container.textContent ?? "", /1h/);
@@ -784,7 +780,7 @@ test("a timed custom entry stops from its edit page", async () => {
   });
 });
 
-test("new sleep and breast open the Sky form, not the classic logger", async () => {
+test("new sleep and breast open the edit form", async () => {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -801,23 +797,19 @@ test("new sleep and breast open the Sky form, not the classic logger", async () 
   });
   await openForm(container, "sleep");
   assert.ok(container.querySelector('[data-testid="sky-edit"]'));
-  assert.ok(container.querySelector(".daybook-logger") === null);
   assert.ok(container.querySelector("nav") === null);
   await click(button(container, "Iniciar"));
   const started = getStore().entries.find((entry) => entry.kind === "sleep");
   assert.ok(started && started.kind === "sleep");
   assert.ok(started.endedAt === null);
-  assert.ok(container.querySelector(".daybook-logger") === null);
   await click(container.querySelector('button[aria-label="Voltar"]'));
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
   await openForm(container, "breast");
   assert.ok(button(container, "Esquerdo"));
-  assert.ok(container.querySelector(".daybook-logger") === null);
   await click(button(container, "Esquerdo"));
   assert.ok(getStore().entries.some((entry) => entry.kind === "breast"));
-  assert.ok(container.querySelector(".daybook-logger") === null);
   await act(async () => {
     root.unmount();
   });
@@ -862,7 +854,6 @@ test("a failed sleep save keeps the note and shows retry copy", async () => {
     ready: true,
     recovered: false,
     saveError: false,
-    showLegacyHint: false,
     store: { ...emptyState(), entries: [sleep("s1", at(11))] },
     commit(recipe) {
       if (blockSave) return false;
@@ -871,7 +862,6 @@ test("a failed sleep save keeps the note and shows retry copy", async () => {
       api.store = next;
       return true;
     },
-    dismissLegacyHint: () => undefined,
   };
   let storeRef = api.store;
   getStore = () => storeRef;

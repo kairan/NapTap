@@ -17,10 +17,6 @@ import {
   type DaybookMemory,
 } from "./commit.ts";
 import {
-  dismissLegacyHint as persistLegacyHintDismissed,
-  shouldShowLegacyHint,
-} from "./legacy-hint.ts";
-import {
   confirmDevSampleOverwrite,
   daybookHasUserData,
   devSampleFromUrl,
@@ -37,18 +33,12 @@ export type DaybookApi = {
   ready: boolean;
   recovered: boolean;
   saveError: boolean;
-  showLegacyHint: boolean;
   store: DaybookState;
   commit(recipe: (state: DaybookState) => DaybookState, options?: CommitOptions): boolean;
-  dismissLegacyHint(): void;
 };
 
 let memory: DaybookMemory | null = null;
 const listeners = new Set<() => void>();
-
-function legacyHintVisible(): boolean {
-  return shouldShowLegacyHint(window.localStorage);
-}
 
 function readMemory(): DaybookMemory {
   if (typeof window === "undefined") return SERVER_SNAPSHOT;
@@ -67,12 +57,10 @@ function readMemory(): DaybookMemory {
           recovered: false,
           store: devSample,
           saveError: !saved,
-          showLegacyHint: legacyHintVisible(),
         };
         return memory;
       }
     }
-    const showLegacyHint = legacyHintVisible();
     if (loaded.recovered) {
       const saved = saveDaybook(loaded.state);
       memory = {
@@ -80,7 +68,6 @@ function readMemory(): DaybookMemory {
         recovered: true,
         store: loaded.state,
         saveError: !saved,
-        showLegacyHint,
       };
     } else {
       memory = {
@@ -88,7 +75,6 @@ function readMemory(): DaybookMemory {
         recovered: false,
         store: loaded.state,
         saveError: false,
-        showLegacyHint,
       };
     }
   }
@@ -155,7 +141,6 @@ export function DaybookProvider({ children }: { children: ReactNode }) {
       ready: snapshot.ready,
       recovered: snapshot.recovered,
       saveError: snapshot.saveError,
-      showLegacyHint: snapshot.showLegacyHint,
       store: snapshot.store,
       commit(recipe, options) {
         const current = readMemory();
@@ -164,12 +149,6 @@ export function DaybookProvider({ children }: { children: ReactNode }) {
           publish(next);
         }
         return ok;
-      },
-      dismissLegacyHint() {
-        const current = readMemory();
-        if (!current.showLegacyHint) return;
-        persistLegacyHintDismissed();
-        publish({ ...current, showLegacyHint: false });
       },
     }),
     [snapshot, now],
