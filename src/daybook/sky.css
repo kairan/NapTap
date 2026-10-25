@@ -456,7 +456,7 @@
 
 .sky-live-num {
   display: block;
-  margin-top: 6px;
+  margin-top: 0;
   font-size: clamp(32px, 11vw, 44px);
   font-weight: 250;
   letter-spacing: -0.03em;
@@ -479,18 +479,24 @@
   opacity: 1;
 }
 
-/* "desde as 16:00 · última amamentação há 15min": one line under the number, wrapping only when the
-   phone is too narrow for both. */
+/* "desde as 16:00" over "última amamentação há 15min", one part to a line. The sun rides the arc, and
+   near the horizon (late evening, early morning) it sits just inside the arc's ends, so the caption
+   keeps to the chord between them rather than the full width: a long Portuguese caption then wraps
+   instead of running under the marker. Stacking the parts also keeps the block the same shape as
+   the minutes tick over (5min, 1h 45min). The block grows upward, toward the sun at the top of the arc at
+   noon, so the margins around the number are kept small to leave the state word clear of it. */
 .sky-center-meta {
-  margin: 6px 0 0;
+  box-sizing: border-box;
+  max-width: min(236px, calc((100vw - 32px) * 0.72));
+  margin: 2px auto 0;
   font-size: var(--sky-fs-meta);
-  line-height: 1.35;
+  line-height: 1.25;
   opacity: 0.9;
   text-wrap: balance;
 }
 
-.sky-center-meta > span + span::before {
-  content: " \00b7  ";
+.sky-center-meta > span {
+  display: block;
 }
 
 /* The orb whose panel is open keeps a steady ring; a running timer's ring breathes instead. */
