@@ -1,6 +1,6 @@
 import "server-only";
 import { appendFile } from "node:fs/promises";
-import { LOGIN_TOKEN_TTL_MS } from "./tokens.ts";
+import { LOGIN_TOKEN_TTL_MS, hashToken } from "./tokens.ts";
 
 export interface Mailer {
   /** True when the link was sent (or printed, in development); false when nothing can send it. */
@@ -11,7 +11,7 @@ const LOGIN_TOKEN_MINUTES = LOGIN_TOKEN_TTL_MS / 60_000;
 
 export function signInEmailText(link: string): string {
   return [
-    `Clique neste link para entrar no NapTap. É válido durante ${LOGIN_TOKEN_MINUTES} minutos.`,
+    `Abra esta ligação para entrar no NapTap. É válida durante ${LOGIN_TOKEN_MINUTES} minutos.`,
     "",
     link,
     "",
@@ -22,6 +22,9 @@ export function signInEmailText(link: string): string {
 export const SIGN_IN_EMAIL_SUBJECT = "Entrar no NapTap";
 
 const RESEND_EMAILS_URL = "https://api.resend.com/emails";
+// A stalled connection must not hold the Server Action (and the cooldown) until the platform
+// kills the function.
+const RESEND_TIMEOUT_MS = 8_000;
 
 // Prints the link in development (and appends it to NAPTAP_BACKUP_OUTBOX_FILE when set,
 // for the e2e test). In production it sends nothing and does not log the link, because
@@ -39,6 +42,8 @@ export const consoleMailer: Mailer = {
   },
 };
 
+// What is logged on a failure is the HTTP status or the error's name, and nothing else: not the
+// address, the link, the token or the response body (Resend's error bodies can echo the recipient).
 export const resendMailer: Mailer = {
   async sendSignInLink(email, link) {
     const apiKey = process.env.RESEND_API_KEY;
@@ -50,6 +55,8 @@ export const resendMailer: Mailer = {
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
+          // One link, one email: a repeat of this exact request cannot send it twice.
+          "Idempotency-Key": `sign-in-${hashToken(link)}`,
         },
         body: JSON.stringify({
           from,
@@ -57,15 +64,28 @@ export const resendMailer: Mailer = {
           subject: SIGN_IN_EMAIL_SUBJECT,
           text: signInEmailText(link),
         }),
+        signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
       });
+      if (!response.ok) {
+        console.warn(`[naptap] resend rejected the sign-in email (HTTP ${response.status})`);
+      }
       return response.ok;
-    } catch {
+    } catch (error) {
+      console.warn(`[naptap] resend request failed (${error instanceof Error ? error.name : "unknown"})`);
       return false;
     }
   },
 };
 
-/** Resend when RESEND_API_KEY is set; otherwise the console mailer (dev print / prod refuse). */
+/**
+ * Resend when both RESEND_API_KEY and NAPTAP_EMAIL_FROM are set; otherwise the console mailer
+ * (development prints the link, production refuses and says so). A key without a sender must
+ * not select Resend: it could only fail without a word.
+ */
 export function getMailer(): Mailer {
-  return process.env.RESEND_API_KEY ? resendMailer : consoleMailer;
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.NAPTAP_EMAIL_FROM;
+  if (key && from) return resendMailer;
+  if (key) console.warn("[naptap] RESEND_API_KEY is set but NAPTAP_EMAIL_FROM is not; using the console mailer");
+  return consoleMailer;
 }

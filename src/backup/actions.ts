@@ -26,12 +26,21 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
   if (await store.claimLinkRequest(address, now, LINK_REQUEST_WINDOW_MS)) {
     const account = await store.accountForEmail(address);
     const token = newToken();
-    await store.saveLoginToken(account.id, hashToken(token), now + LOGIN_TOKEN_TTL_MS);
+    const tokenHash = hashToken(token);
+    await store.saveLoginToken(account.id, tokenHash, now + LOGIN_TOKEN_TTL_MS);
     const link = `${await publicOrigin()}/api/auth/verify?token=${token}`;
-    // No sender, no link: say so instead of reporting a link that does not exist.
-    if (!(await getMailer().sendSignInLink(address, link))) {
-      return { ok: false, error: "unavailable" };
+    // No sender, no link: say so instead of reporting a link that does not exist. The claim and
+    // the unsent token go too, so the retry the screen asks for really sends.
+    let sent = false;
+    try {
+      sent = await getMailer().sendSignInLink(address, link);
+    } finally {
+      if (!sent) {
+        await store.releaseLinkRequest(address);
+        await store.deleteLoginToken(tokenHash);
+      }
     }
+    if (!sent) return { ok: false, error: "unavailable" };
   }
   return { ok: true };
 }

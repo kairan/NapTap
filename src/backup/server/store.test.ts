@@ -69,6 +69,25 @@ for (const { name, make, reset } of implementations) {
       assert.equal(await store.claimLinkRequest("a@b.co", 31_000, 30_000), true);
     });
 
+    test.skipIf(name === "postgres (pg-mem)")("a released claim can be made again at once, and a window runs again after it", async () => {
+      const store = make();
+      assert.equal(await store.claimLinkRequest("a@b.co", 1_000, 30_000), true);
+      await store.releaseLinkRequest("A@b.co");
+      assert.equal(await store.claimLinkRequest("a@b.co", 2_000, 30_000), true);
+      assert.equal(await store.claimLinkRequest("a@b.co", 3_000, 30_000), false);
+    });
+
+    test("a deleted login token is gone, and the others stay", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.saveLoginToken(account.id, "t1", 9_000);
+      await store.saveLoginToken(account.id, "t2", 9_000);
+      await store.deleteLoginToken("t1");
+      await store.deleteLoginToken("missing");
+      assert.ok((await store.consumeLoginToken("t1", 1_000)) === null);
+      assert.deepEqual(await store.consumeLoginToken("t2", 1_000), account);
+    });
+
     test.skipIf(name === "postgres (pg-mem)")("the cooldown does not tell Ana@B.co from ana@b.co", async () => {
       const store = make();
       assert.equal(await store.claimLinkRequest("Ana@B.co", 1_000, 30_000), true);

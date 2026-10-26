@@ -355,6 +355,12 @@ export function createPostgresStore(
       );
       return claimed.rowCount === 1;
     },
+    async releaseLinkRequest(email) {
+      await sql.query("DELETE FROM link_requests WHERE email_hash = $1", [linkRequestKey(email)]);
+    },
+    async deleteLoginToken(tokenHash) {
+      await sql.query("DELETE FROM login_tokens WHERE token_hash = $1", [tokenHash]);
+    },
     async saveLoginToken(accountId, tokenHash, expiresAt) {
       await sql.query(
         `INSERT INTO login_tokens (token_hash, account_id, expires_at) VALUES ($1, $2, $3)

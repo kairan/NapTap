@@ -46,7 +46,11 @@ export interface BackupStore extends InboxStore {
    * atomic step: of any number of overlapping calls for one address, exactly one is true.
    */
   claimLinkRequest(email: string, now: number, windowMs: number): Promise<boolean>;
+  /** Forgets the claim, so the address can ask again at once (the link could not be sent). */
+  releaseLinkRequest(email: string): Promise<void>;
   saveLoginToken(accountId: string, tokenHash: string, expiresAt: number): Promise<void>;
+  /** Drops a token that was never sent, so it cannot be used for the rest of its 15 minutes. */
+  deleteLoginToken(tokenHash: string): Promise<void>;
   /** Single use: the token is gone after the first call, valid or not. */
   consumeLoginToken(tokenHash: string, now: number): Promise<Account | null>;
   createSession(accountId: string, tokenHash: string, expiresAt: number): Promise<void>;
@@ -187,6 +191,14 @@ export function createStore(
         if (last !== undefined && now - last < windowMs) return false;
         data.linkRequests[key] = now;
         return true;
+      }),
+    releaseLinkRequest: (email) =>
+      run((data) => {
+        delete data.linkRequests[linkRequestKey(email)];
+      }),
+    deleteLoginToken: (tokenHash) =>
+      run((data) => {
+        delete data.tokens[tokenHash];
       }),
     saveLoginToken: (accountId, tokenHash, expiresAt) =>
       run((data) => {

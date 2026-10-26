@@ -7,12 +7,16 @@ import { createStore, memoryPersistence, type BackupStore } from "./server/store
 
 let store: BackupStore;
 let canSend = true;
+let throwOnSend = false;
+let lastLink = "";
 const sent: { email: string; link: string }[] = [];
 
 vi.mock("./server/index.ts", () => ({ getStore: () => store }));
 vi.mock("./server/mailer.ts", () => ({
   getMailer: () => ({
     sendSignInLink: async (email: string, link: string) => {
+      lastLink = link;
+      if (throwOnSend) throw new Error("mailer down");
       if (!canSend) return false;
       sent.push({ email, link });
       return true;
@@ -35,6 +39,8 @@ beforeEach(() => {
   store = createStore(memoryPersistence());
   sent.length = 0;
   canSend = true;
+  throwOnSend = false;
+  lastLink = "";
   signedInAs = null;
   sessionEnded = false;
 });
@@ -73,6 +79,36 @@ test("with no email sender the answer says so instead of claiming a link was sen
   canSend = false;
   assert.deepEqual(await requestSignInLink("a@b.co"), { ok: false, error: "unavailable" });
   assert.equal(sent.length, 0);
+});
+
+test("a failed send frees the address, so the retry the screen asks for sends again", async () => {
+  canSend = false;
+  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: false, error: "unavailable" });
+  assert.equal(sent.length, 0);
+  canSend = true;
+  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: true });
+  assert.equal(sent.length, 1);
+  // The window is back in force once a link has really gone out.
+  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: true });
+  assert.equal(sent.length, 1);
+});
+
+test("the token of a link that was never sent does not work", async () => {
+  canSend = false;
+  await requestSignInLink("a@b.co");
+  assert.ok(lastLink !== "");
+  const token = new URL(lastLink).searchParams.get("token") ?? "";
+  assert.ok((await store.consumeLoginToken(hashToken(token), Date.now())) === null);
+});
+
+test("a mailer that throws also frees the address, and the error still reaches the caller", async () => {
+  canSend = false;
+  throwOnSend = true;
+  await assert.rejects(requestSignInLink("a@b.co"), /mailer down/);
+  throwOnSend = false;
+  canSend = true;
+  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: true });
+  assert.equal(sent.length, 1);
 });
 
 test("deleting the account removes it and its copy, and ends the session", async () => {
