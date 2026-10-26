@@ -8,6 +8,7 @@ import { createStore, memoryPersistence, type BackupStore } from "./server/store
 let store: BackupStore;
 let canSend = true;
 let throwOnSend = false;
+let origin: string | null = "http://naptap.test";
 let lastLink = "";
 const sent: { email: string; link: string }[] = [];
 
@@ -31,7 +32,7 @@ vi.mock("./server/session.ts", () => ({
   endSession: async () => {
     sessionEnded = true;
   },
-  publicOrigin: async () => "http://naptap.test",
+  publicOrigin: async () => origin,
 }));
 
 beforeEach(() => {
@@ -40,6 +41,7 @@ beforeEach(() => {
   sent.length = 0;
   canSend = true;
   throwOnSend = false;
+  origin = "http://naptap.test";
   lastLink = "";
   signedInAs = null;
   sessionEnded = false;
@@ -113,6 +115,16 @@ test("a failure while freeing the address does not hide the error that caused it
   vi.spyOn(store, "accountForEmail").mockRejectedValueOnce(new Error("database down"));
   vi.spyOn(store, "releaseLinkRequest").mockRejectedValueOnce(new Error("also down"));
   await assert.rejects(requestSignInLink("a@b.co"), /database down/);
+});
+
+test("in production without NAPTAP_PUBLIC_URL nothing is sent, claimed or stored", async () => {
+  origin = null;
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: false, error: "unavailable" });
+  assert.equal(sent.length, 0);
+  assert.ok(warn.mock.calls.some((args) => String(args[0]).includes("NAPTAP_PUBLIC_URL")));
+  assert.equal(await store.claimLinkRequest("a@b.co", Date.now(), 30_000), true);
+  warn.mockRestore();
 });
 
 test("a mailer that throws also frees the address, and the error still reaches the caller", async () => {
