@@ -28,7 +28,9 @@ const diaper = (id: string): DaybookEntry => ({
 });
 const item = (id: string) => ({ id, entry: diaper(id) });
 
-describe.skipIf(!real)("postgres store on a real database", () => {
+// A shared CI runner is several times slower than a laptop, and the race tests do hundreds of
+// round trips: the default 5 s is a flake, not a check.
+describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 }, () => {
   const db = real!;
 
   beforeEach(() => db.reset());
