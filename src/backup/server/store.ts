@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import {
+  cleanupInboxData,
   createInboxStore,
   emptyInboxData,
   removeInboxData,
@@ -48,7 +49,20 @@ export interface BackupStore extends InboxStore {
     now: number,
   ): Promise<PutResult>;
   deleteAccount(accountId: string): Promise<void>;
+  /**
+   * Drops expired login tokens and sessions, tombstones overdue inbox items (so a late
+   * retry cannot revive them), and forgets tombstones past 30 days. Sweep-on-access still
+   * does this for the account being used; this is the global pass.
+   */
+  cleanupExpired(now: number): Promise<CleanupCounts>;
 }
+
+export type CleanupCounts = {
+  tokens: number;
+  sessions: number;
+  inboxItems: number;
+  tombstones: number;
+};
 
 type Expiring = { accountId: string; expiresAt: number };
 
@@ -212,6 +226,24 @@ export function createStore(
             if (value.accountId === accountId) delete table[key];
           }
         }
+      }),
+    cleanupExpired: (now) =>
+      run((data) => {
+        let tokens = 0;
+        let sessions = 0;
+        for (const [hash, token] of Object.entries(data.tokens)) {
+          if (token.expiresAt <= now) {
+            delete data.tokens[hash];
+            tokens += 1;
+          }
+        }
+        for (const [hash, session] of Object.entries(data.sessions)) {
+          if (session.expiresAt <= now) {
+            delete data.sessions[hash];
+            sessions += 1;
+          }
+        }
+        return { tokens, sessions, ...cleanupInboxData(data, now) };
       }),
   };
 }

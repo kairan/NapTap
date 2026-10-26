@@ -4,15 +4,22 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "vitest";
+import { postgresStoreFactory } from "./postgres-test.ts";
 import { createStore, filePersistence, memoryPersistence, type BackupStore } from "./store.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "naptap-store-"));
 let files = 0;
+const postgres = postgresStoreFactory();
 
 const implementations: [string, () => BackupStore][] = [
   ["memory", () => createStore(memoryPersistence())],
   ["file", () => createStore(filePersistence(join(directory, `store-${files++}.json`)))],
+  ...(postgres ? ([["postgres", postgres]] as [string, () => BackupStore][]) : []),
 ];
+
+if (!postgres) {
+  test.skip("postgres store (pg-mem unavailable)", () => {});
+}
 
 for (const [name, make] of implementations) {
   describe(`${name} store`, () => {
@@ -147,6 +154,25 @@ for (const [name, make] of implementations) {
       assert.equal((await store.getBackup(other.id))?.body, "two");
       const again = await store.accountForEmail("a@b.co");
       assert.notEqual(again.id, account.id);
+    });
+
+    test("cleanupExpired removes expired tokens and sessions and leaves live ones", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.saveLoginToken(account.id, "t", 2_000);
+      await store.createSession(account.id, "s", 2_000);
+      await store.saveLoginToken(account.id, "t2", 9_000);
+      await store.createSession(account.id, "s2", 9_000);
+      assert.deepEqual(await store.cleanupExpired(2_000), {
+        tokens: 1,
+        sessions: 1,
+        inboxItems: 0,
+        tombstones: 0,
+      });
+      assert.ok((await store.consumeLoginToken("t", 1_000)) === null);
+      assert.ok((await store.accountForSession("s", 1_000)) === null);
+      assert.deepEqual(await store.consumeLoginToken("t2", 1_000), account);
+      assert.deepEqual(await store.accountForSession("s2", 1_000), account);
     });
 
     test("an upload that was in flight when the account was deleted stores nothing", async () => {

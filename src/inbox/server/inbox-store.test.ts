@@ -4,6 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "vitest";
+import { postgresStoreFactory } from "../../backup/server/postgres-test.ts";
 import {
   createStore,
   filePersistence,
@@ -16,10 +17,17 @@ import { HOUR_MS, ITEM_TTL_MS, TOMBSTONE_TTL_MS } from "../limits.ts";
 const directory = mkdtempSync(join(tmpdir(), "naptap-inbox-"));
 let files = 0;
 
+const postgres = postgresStoreFactory();
+
 const implementations: [string, () => BackupStore][] = [
   ["memory", () => createStore(memoryPersistence())],
   ["file", () => createStore(filePersistence(join(directory, `store-${files++}.json`)))],
+  ...(postgres ? ([["postgres", postgres]] as [string, () => BackupStore][]) : []),
 ];
+
+if (!postgres) {
+  test.skip("postgres store (pg-mem unavailable)", () => {});
+}
 
 const T0 = Date.parse("2026-10-24T14:00:00.000Z");
 
@@ -285,6 +293,23 @@ for (const [name, make] of implementations) {
       assert.deepEqual((await store.listInbox(other.id, T0 + 1)).items, []);
       assert.equal(await store.ackInbox(other.id, [{ id: "a", status: "applied" }], T0 + 2), 0);
       assert.equal((await store.listInbox(account.id, T0 + 3)).items.length, 1);
+    });
+
+    test("cleanupExpired tombstones overdue items and drops old tombstones", async () => {
+      const { store, account } = await setup();
+      await store.postInbox(account.id, [item("a")], T0);
+      await store.postInbox(account.id, [item("b")], T0);
+      await store.ackInbox(account.id, [{ id: "b", status: "applied" }], T0 + 1);
+      const expired = await store.cleanupExpired(T0 + ITEM_TTL_MS);
+      assert.equal(expired.inboxItems, 1);
+      assert.deepEqual((await store.listInbox(account.id, T0 + ITEM_TTL_MS + 1)).expired, [{ id: "a" }]);
+      const retry = await store.postInbox(account.id, [item("a")], T0 + ITEM_TTL_MS + 2);
+      assert.deepEqual(retry, { ok: true, results: [{ id: "a", status: "duplicate" }] });
+
+      const later = await store.cleanupExpired(T0 + 1 + TOMBSTONE_TTL_MS);
+      assert.ok(later.tombstones >= 1);
+      const again = await store.postInbox(account.id, [item("b")], T0 + 1 + TOMBSTONE_TTL_MS);
+      assert.ok(again.ok && again.results[0].status === "stored");
     });
 
     test("the inbox never touches the snapshot", async () => {
