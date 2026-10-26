@@ -24,20 +24,23 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
   const store = getStore();
   const now = Date.now();
   if (await store.claimLinkRequest(address, now, LINK_REQUEST_WINDOW_MS)) {
-    const account = await store.accountForEmail(address);
-    const token = newToken();
-    const tokenHash = hashToken(token);
-    await store.saveLoginToken(account.id, tokenHash, now + LOGIN_TOKEN_TTL_MS);
-    const link = `${await publicOrigin()}/api/auth/verify?token=${token}`;
-    // No sender, no link: say so instead of reporting a link that does not exist. The claim and
-    // the unsent token go too, so the retry the screen asks for really sends.
+    // From here to the send, anything that fails (the database, the mailer) must free the claim,
+    // or the retry the screen asks for would answer "sent" for a mail that never left.
+    let tokenHash: string | null = null;
     let sent = false;
     try {
+      const account = await store.accountForEmail(address);
+      const token = newToken();
+      tokenHash = hashToken(token);
+      await store.saveLoginToken(account.id, tokenHash, now + LOGIN_TOKEN_TTL_MS);
+      const link = `${await publicOrigin()}/api/auth/verify?token=${token}`;
+      // No sender, no link: say so instead of reporting a link that does not exist.
       sent = await getMailer().sendSignInLink(address, link);
     } finally {
       if (!sent) {
-        await store.releaseLinkRequest(address);
-        await store.deleteLoginToken(tokenHash);
+        // Best effort: the error that got us here is the one worth reporting.
+        await store.releaseLinkRequest(address).catch(() => undefined);
+        if (tokenHash) await store.deleteLoginToken(tokenHash).catch(() => undefined);
       }
     }
     if (!sent) return { ok: false, error: "unavailable" };

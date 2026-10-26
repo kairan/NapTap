@@ -101,6 +101,20 @@ test("the token of a link that was never sent does not work", async () => {
   assert.ok((await store.consumeLoginToken(hashToken(token), Date.now())) === null);
 });
 
+test("a database failure after the claim frees the address too", async () => {
+  const failing = vi.spyOn(store, "saveLoginToken").mockRejectedValueOnce(new Error("database down"));
+  await assert.rejects(requestSignInLink("a@b.co"), /database down/);
+  failing.mockRestore();
+  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: true });
+  assert.equal(sent.length, 1);
+});
+
+test("a failure while freeing the address does not hide the error that caused it", async () => {
+  vi.spyOn(store, "accountForEmail").mockRejectedValueOnce(new Error("database down"));
+  vi.spyOn(store, "releaseLinkRequest").mockRejectedValueOnce(new Error("also down"));
+  await assert.rejects(requestSignInLink("a@b.co"), /database down/);
+});
+
 test("a mailer that throws also frees the address, and the error still reaches the caller", async () => {
   canSend = false;
   throwOnSend = true;
