@@ -178,7 +178,7 @@ Skipped is terminal for that item (tombstone). Retrying the same id will 200 `du
 
 ### 7. Expiry and cleanup
 
-- An unacked item lives **7 days** from `created_at`, then the next inbox read or write for that account deletes the pending row, records it in the short-lived `expired` list for the next GET, and writes a tombstone so a late retry does not revive it. There is no cron in the JSON-file store ADR 0001 shipped; sweep-on-access matches `claimLinkRequest`.
+- An unacked item lives **7 days** from `created_at`, then the next inbox read or write for that account deletes the pending row, records it in the short-lived `expired` list for the next GET, and writes a tombstone so a late retry does not revive it. Sweep-on-access stays, because the phone must see those `expired` notices. *(Update, 26 October 2026: production also runs a daily Vercel Cron at `GET /api/cron/cleanup` so dormant accounts' expired tokens, sessions, items and tombstones do not wait for a visit. The JSON-file store implements the same `cleanupExpired` for tests.)*
 - An ack (applied, skipped, or discarded) deletes the pending row at once and writes a tombstone. The server does not keep the entry body. The log on the phone (and then the cloud copy) is the record of what landed.
 - Tombstones last 30 days (section 3). `inbox_rate` drops timestamps older than one hour.
 - The phone's `naptap.daybook.inbox.v1` holds: unacked ids (applied, waiting for the 200 upload, or skip/discard waiting for ack); the last 20 outcomes for Conta (7 days); and the last pull time. It is not a second log. A parent who never used the inbox does not have the key.
@@ -217,7 +217,7 @@ Classic `/` has no cloud-copy group today; this stays on `/sky`, like the rest o
 - Push, email, or a badge that items are waiting while the app is closed.
 - Custom event types as a first-class assistant feature (apply will take a `custom` item whose `typeId` already exists; it will not create types or resolve types by name).
 - Browser callers, CORS, and using the email-link session as an API key.
-- Hosting, the database vendor, the email sender, and the consent text — still ADR 0001's open questions. The inbox uses the same `BackupStore` persistence.
+- Hosting, the database vendor and the email sender — answered in ADR 0001 (Vercel + Neon, Resend). The consent text is still open. The inbox uses the same `BackupStore` persistence.
 
 ## Implemented
 
@@ -288,4 +288,4 @@ Rejected for this version. It would tell the bot "applied" versus "skipped", but
 
 - The exact hourly numbers (6 POSTs / 20 items) can be tuned once a real host exists; the fact of a server-side hourly limit cannot.
 - **Whether the assistant may later read a redacted type list** (event type ids and names, no entries) so it can post custom entries by name. That is a new read surface and needs its own decision. Until then custom items work only if the assistant already knows the `typeId`. Status-by-id for the key is rejected for this version (option F).
-- The hosting, auth-library, email-sender and consent questions in ADR 0001, including whether the consent text must mention the assistant key.
+- The consent text in ADR 0001, including whether it must mention the assistant key. Hosting is Vercel + Neon, email is Resend, and auth stays in-house (ADR 0001, 26 October 2026). The inbox uses that same `BackupStore`.

@@ -19,12 +19,25 @@ The log lives in `localStorage` under `naptap.daybook.v1` on this origin. Cleari
 
 ## Cloud backup (optional, off by default)
 
-The server half of [ADR 0001](docs/adr/0001-optional-cloud-backup.md): email sign-in and one snapshot per account at `/api/backup`. Nothing changes for a parent unless it is turned on.
+The server half of [ADR 0001](docs/adr/0001-optional-cloud-backup.md): email sign-in and one snapshot per account at `/api/backup`. The assistant inbox ([ADR 0002](docs/adr/0002-assistant-pending-inbox.md)) hangs on the same account. Nothing changes for a parent unless the flags are on at **build** time.
 
-- `NEXT_PUBLIC_CLOUD_BACKUP=1` turns it on at build or dev time. With it off, `/api/backup`, `/api/session` and `/api/auth/verify` return 404.
-- `NAPTAP_BACKUP_DEV_FILE` is the JSON file the dev store keeps accounts and snapshots in (default `.data/backup-dev.json`, ignored by git). There is no hosted database yet.
+### Local development
+
+- `NEXT_PUBLIC_CLOUD_BACKUP=1` turns on sign-in and `/api/backup`. With it off, those routes return 404.
+- `NEXT_PUBLIC_ASSISTANT_INBOX=1` turns on the assistant key and `/api/inbox` (also needs the backup flag).
+- With no `DATABASE_URL`, the store is a JSON file (`NAPTAP_BACKUP_DEV_FILE`, default `.data/backup-dev.json`, ignored by git).
 - `NAPTAP_PUBLIC_URL` sets the origin used in sign-in links (default: the request's host).
-- In development the sign-in link is printed in the server console; nothing is emailed.
+- In development the sign-in link is printed in the server console (and written to `NAPTAP_BACKUP_OUTBOX_FILE` when set, for e2e). Nothing is emailed unless `RESEND_API_KEY` is set.
+
+Copy `.env.example` to `.env.local` and uncomment what you need.
+
+### Production (Vercel + Neon + Resend)
+
+1. **Neon.** In the Vercel dashboard: Integrations / Marketplace → Neon. Create the project in an **EU region** (Frankfurt is the usual choice). The integration sets `DATABASE_URL`. Then run `npm run migrate` against that URL (from this repo, with `DATABASE_URL` in the environment) so the schema exists before the first request.
+2. **Resend.** Add a domain in Resend and verify the DNS records. Set `RESEND_API_KEY` and `NAPTAP_EMAIL_FROM` (for example `NapTap <entrar@yourdomain>`). Until both are set, production refuses to send a sign-in link and does not print it.
+3. **Cron.** Set `CRON_SECRET`. Vercel Cron (`vercel.json`) hits `GET /api/cron/cleanup` daily to drop expired login tokens, sessions, inbox items and tombstones. Sweep-on-access still runs for the account being used. Production returns 401 if the secret is missing.
+4. **Flags.** Set `NEXT_PUBLIC_CLOUD_BACKUP=1` (and `NEXT_PUBLIC_ASSISTANT_INBOX=1` if you want the inbox) as build-time env vars, then redeploy.
+5. **`NAPTAP_PUBLIC_URL`** should be the public origin (`https://…`) so magic links are not built from an internal host.
 
 ## Scripts
 
@@ -38,4 +51,5 @@ The server half of [ADR 0001](docs/adr/0001-optional-cloud-backup.md): email sig
 - `npm run test:safe` — the same, inside a 6 GB memory limit (Linux with systemd). A test that prints a whole DOM when an assertion fails can eat all the RAM; this kills it at the limit instead of freezing the machine.
 - `npm run test:watch` — Vitest in watch mode
 - `npm run build` — production build
+- `npm run migrate` — apply `migrations/*.sql` to `DATABASE_URL`. Exits with an error if the URL is unset (the JSON dev store needs no schema).
 - `npm run e2e` — Playwright smoke tests in Chromium against a production build (`next build` + `next start` on port 43124): each route loads without console errors, and a Sky entry survives a reload. First run: `npx playwright install chromium`.
