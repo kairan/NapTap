@@ -269,6 +269,30 @@ describe("the POST body", () => {
     assert.equal(post([{ ...item("a"), heard: "x".repeat(3000) }]).ok, true);
   });
 
+  test("U+0000 and an unpaired surrogate are 400 in any text, because Postgres cannot store them", () => {
+    const bad = ["a\u0000b", "cut \ud83d", "\ude34 first", "ok \ud83d\ude34 and \ud83d"];
+    for (const text of bad) {
+      for (const field of ["heard", "note", "id"] as const) {
+        const entry = field === "note" ? diaper({ id: "a", note: text }) : diaper({ id: "a" });
+        const raw = field === "id" ? { id: `a${text}`, entry } : { ...item("a"), entry, ...(field === "heard" ? { heard: text } : {}) };
+        const result = post([raw]);
+        assert.equal(!result.ok && result.status, 400, `${field}: ${JSON.stringify(text)}`);
+      }
+    }
+    // The same characters as raw escapes in the JSON text, which is how a bot sends them.
+    const escaped = parsePostBody('{"items":[{"id":"a","entry":{"id":"a","kind":"diaper","at":"2026-10-24T13:30:00Z","condition":"wet"},"heard":"x\\ud800y"}]}', NOW);
+    assert.equal(!escaped.ok && escaped.status, 400);
+    const keyed = parsePostBody('{"items":[{"id":"a","entry":{"id":"a","kind":"diaper","at":"2026-10-24T13:30:00Z","condition":"wet"},"a\\u0000":1}]}', NOW);
+    assert.equal(!keyed.ok && keyed.status, 400);
+  });
+
+  test("a whole emoji, an accent and a quote are fine", () => {
+    const heard = 'mudou a fralda 😴 "molhada" ç';
+    const ok = post([{ ...item("a"), heard }]);
+    assert.ok(ok.ok && ok.items[0].heard === heard);
+    assert.ok(post([{ id: "é-😴", entry: diaper({ id: "é-😴" }) }]).ok);
+  });
+
   test("not JSON, or not an object with items, is 400", () => {
     assert.equal(parsePostBody("{", NOW).ok, false);
     assert.equal(parsePostBody("[]", NOW).ok, false);
