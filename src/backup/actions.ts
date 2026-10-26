@@ -21,6 +21,12 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
   if (!cloudBackupEnabled()) return { ok: false, error: "disabled" };
   const address = normalizeEmail(email);
   if (!address) return { ok: false, error: "invalid-email" };
+  // Checked first, so a deploy without its public URL burns nobody's cooldown and stores no token.
+  const origin = await publicOrigin();
+  if (!origin) {
+    console.warn("[naptap] NAPTAP_PUBLIC_URL is required in production, so no sign-in link was sent");
+    return { ok: false, error: "unavailable" };
+  }
   const store = getStore();
   const now = Date.now();
   if (await store.claimLinkRequest(address, now, LINK_REQUEST_WINDOW_MS)) {
@@ -33,7 +39,7 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
       const token = newToken();
       tokenHash = hashToken(token);
       await store.saveLoginToken(account.id, tokenHash, now + LOGIN_TOKEN_TTL_MS);
-      const link = `${await publicOrigin()}/api/auth/verify?token=${token}`;
+      const link = `${origin}/api/auth/verify?token=${token}`;
       // No sender, no link: say so instead of reporting a link that does not exist.
       sent = await getMailer().sendSignInLink(address, link);
     } finally {

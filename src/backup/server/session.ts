@@ -36,13 +36,16 @@ export async function endSession(): Promise<void> {
   cookieStore.delete(SESSION_COOKIE);
 }
 
-/** Where a magic link points: NAPTAP_PUBLIC_URL, else the host of this request. */
-export async function publicOrigin(): Promise<string> {
+/**
+ * Where a magic link points: NAPTAP_PUBLIC_URL, else (outside production) the host of this
+ * request. In production it is null without NAPTAP_PUBLIC_URL: a link that is emailed must not
+ * be built from a request header, whatever the platform does with them.
+ */
+export async function publicOrigin(): Promise<string | null> {
   if (process.env.NAPTAP_PUBLIC_URL) return process.env.NAPTAP_PUBLIC_URL.replace(/\/$/, "");
+  if (process.env.NODE_ENV === "production") return null;
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost";
-  const protocol =
-    requestHeaders.get("x-forwarded-proto") ??
-    (process.env.NODE_ENV === "production" ? "https" : "http");
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
   return `${protocol}://${host}`;
 }
