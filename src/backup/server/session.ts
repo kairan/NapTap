@@ -38,12 +38,17 @@ export async function endSession(): Promise<void> {
 
 /**
  * Where a magic link points: NAPTAP_PUBLIC_URL, else (outside production) the host of this
- * request. In production it is null without NAPTAP_PUBLIC_URL: a link that is emailed must not
- * be built from a request header, whatever the platform does with them.
+ * request. In production it is null without NAPTAP_PUBLIC_URL, or when that is not an `https://`
+ * origin: a link that is emailed must not be built from a request header, and a value with no
+ * scheme would put a relative link in the mail.
  */
 export async function publicOrigin(): Promise<string | null> {
-  if (process.env.NAPTAP_PUBLIC_URL) return process.env.NAPTAP_PUBLIC_URL.replace(/\/$/, "");
-  if (process.env.NODE_ENV === "production") return null;
+  const configured = process.env.NAPTAP_PUBLIC_URL?.trim().replace(/\/+$/, "");
+  const production = process.env.NODE_ENV === "production";
+  if (configured) {
+    return (production ? /^https:\/\/[^/\s]+$/ : /^https?:\/\/[^/\s]+$/).test(configured) ? configured : null;
+  }
+  if (production) return null;
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost";
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";

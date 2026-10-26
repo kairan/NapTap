@@ -31,6 +31,22 @@ test("production without it has no origin: a link is never built from a request 
   assert.ok((await publicOrigin()) === null);
 });
 
+test("in production a value that is not an https origin is no origin: no relative or http link is mailed", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  for (const bad of ["naptap.example", "http://naptap.example", "https://naptap.example/app", "/", "ftp://x.example"]) {
+    vi.stubEnv("NAPTAP_PUBLIC_URL", bad);
+    assert.ok((await publicOrigin()) === null, bad);
+  }
+});
+
+test("in development http is fine, and a bare host is still not an origin", async () => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("NAPTAP_PUBLIC_URL", "http://localhost:43123/");
+  assert.equal(await publicOrigin(), "http://localhost:43123");
+  vi.stubEnv("NAPTAP_PUBLIC_URL", "localhost:43123");
+  assert.ok((await publicOrigin()) === null);
+});
+
 test("development falls back to the request's host", async () => {
   vi.stubEnv("NODE_ENV", "development");
   vi.stubEnv("NAPTAP_PUBLIC_URL", "");
