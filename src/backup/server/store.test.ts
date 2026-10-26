@@ -3,26 +3,25 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, test } from "vitest";
-import { postgresStoreFactory } from "./postgres-test.ts";
-import { createStore, filePersistence, memoryPersistence, type BackupStore } from "./store.ts";
+import { beforeEach, describe, test } from "vitest";
+import { postgresImplementations, type StoreImplementation } from "./postgres-test.ts";
+import { createStore, filePersistence, memoryPersistence } from "./store.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "naptap-store-"));
 let files = 0;
-const postgres = postgresStoreFactory();
 
-const implementations: [string, () => BackupStore][] = [
-  ["memory", () => createStore(memoryPersistence())],
-  ["file", () => createStore(filePersistence(join(directory, `store-${files++}.json`)))],
-  ...(postgres ? ([["postgres", postgres]] as [string, () => BackupStore][]) : []),
+const implementations: StoreImplementation[] = [
+  { name: "memory", make: () => createStore(memoryPersistence()) },
+  { name: "file", make: () => createStore(filePersistence(join(directory, `store-${files++}.json`))) },
+  ...(await postgresImplementations()),
 ];
 
-if (!postgres) {
-  test.skip("postgres store (pg-mem unavailable)", () => {});
-}
-
-for (const [name, make] of implementations) {
+for (const { name, make, reset } of implementations) {
   describe(`${name} store`, () => {
+    beforeEach(async () => {
+      await reset?.();
+    });
+
     test("one account per email", async () => {
       const store = make();
       const first = await store.accountForEmail("a@b.co");
@@ -60,12 +59,20 @@ for (const [name, make] of implementations) {
       assert.ok((await store.accountForSession("missing", 1_000)) === null);
     });
 
-    test("link requests are limited per email", async () => {
+    // pg-mem ignores the WHERE of ON CONFLICT DO UPDATE, so the atomic claim cannot be tried on
+    // it; the real-Postgres layer (and postgres-real.test.ts) runs this and the race.
+    test.skipIf(name === "postgres (pg-mem)")("link requests are limited per email", async () => {
       const store = make();
       assert.equal(await store.claimLinkRequest("a@b.co", 1_000, 30_000), true);
       assert.equal(await store.claimLinkRequest("a@b.co", 20_000, 30_000), false);
       assert.equal(await store.claimLinkRequest("c@d.co", 20_000, 30_000), true);
       assert.equal(await store.claimLinkRequest("a@b.co", 31_000, 30_000), true);
+    });
+
+    test.skipIf(name === "postgres (pg-mem)")("the cooldown does not tell Ana@B.co from ana@b.co", async () => {
+      const store = make();
+      assert.equal(await store.claimLinkRequest("Ana@B.co", 1_000, 30_000), true);
+      assert.equal(await store.claimLinkRequest("ana@b.co", 2_000, 30_000), false);
     });
 
     test("the first upload is version 1 from base 0", async () => {
@@ -149,8 +156,8 @@ for (const [name, make] of implementations) {
       assert.ok((await store.getBackup(account.id)) === null);
       assert.ok((await store.consumeLoginToken("t", 1_000)) === null);
       assert.ok((await store.accountForSession("s", 1_000)) === null);
-      assert.equal(await store.claimLinkRequest("a@b.co", 2_000, 30_000), false);
-      assert.equal(await store.claimLinkRequest("a@b.co", 31_001, 30_000), true);
+      // Nothing about the address is kept, the cooldown row included.
+      assert.equal(await store.claimLinkRequest("a@b.co", 2_000, 30_000), true);
       assert.equal((await store.getBackup(other.id))?.body, "two");
       const again = await store.accountForEmail("a@b.co");
       assert.notEqual(again.id, account.id);
@@ -168,11 +175,22 @@ for (const [name, make] of implementations) {
         sessions: 1,
         inboxItems: 0,
         tombstones: 0,
+        linkRequests: 0,
+        expiredNotices: 0,
       });
       assert.ok((await store.consumeLoginToken("t", 1_000)) === null);
       assert.ok((await store.accountForSession("s", 1_000)) === null);
       assert.deepEqual(await store.consumeLoginToken("t2", 1_000), account);
       assert.deepEqual(await store.accountForSession("s2", 1_000), account);
+    });
+
+    test.skipIf(name === "postgres (pg-mem)")("an old cooldown row does not outlive the cleanup, a fresh one stays", async () => {
+      const store = make();
+      await store.claimLinkRequest("old@b.co", 1_000, 30_000);
+      await store.claimLinkRequest("new@b.co", 3_590_000, 30_000);
+      await store.cleanupExpired(3_601_000);
+      assert.equal(await store.claimLinkRequest("old@b.co", 3_601_001, 30_000), true);
+      assert.equal(await store.claimLinkRequest("new@b.co", 3_601_001, 30_000), false);
     });
 
     test("an upload that was in flight when the account was deleted stores nothing", async () => {

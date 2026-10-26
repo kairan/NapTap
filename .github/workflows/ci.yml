@@ -33,6 +33,47 @@ jobs:
       - name: Check
         run: npm run check
 
+  postgres:
+    name: Store tests on a real Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HUSKY: "0"
+      # Not DATABASE_URL: the store tests must never be able to reach the app's database. The
+      # tests also refuse any host but localhost and any database not named *_test.
+      NAPTAP_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/naptap_test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: naptap_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d naptap_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The store and inbox suites on the real server, plus the concurrency tests (parallel
+      # claims, same-base uploads, a post against the cleanup, double acks, account deletion).
+      # NAPTAP_REQUIRE_POSTGRES makes a missing or unreachable server a failure, not a skip.
+      - name: Store tests
+        run: npm run test:postgres
+
   e2e:
     name: Playwright smoke tests
     runs-on: ubuntu-latest

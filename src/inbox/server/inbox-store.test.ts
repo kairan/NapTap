@@ -3,31 +3,20 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, test } from "vitest";
-import { postgresStoreFactory } from "../../backup/server/postgres-test.ts";
-import {
-  createStore,
-  filePersistence,
-  memoryPersistence,
-  type BackupStore,
-} from "../../backup/server/store.ts";
+import { beforeEach, describe, test } from "vitest";
+import { postgresImplementations, type StoreImplementation } from "../../backup/server/postgres-test.ts";
+import { createStore, filePersistence, memoryPersistence } from "../../backup/server/store.ts";
 import type { DaybookEntry } from "../../daybook/types.ts";
 import { HOUR_MS, ITEM_TTL_MS, TOMBSTONE_TTL_MS } from "../limits.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "naptap-inbox-"));
 let files = 0;
 
-const postgres = postgresStoreFactory();
-
-const implementations: [string, () => BackupStore][] = [
-  ["memory", () => createStore(memoryPersistence())],
-  ["file", () => createStore(filePersistence(join(directory, `store-${files++}.json`)))],
-  ...(postgres ? ([["postgres", postgres]] as [string, () => BackupStore][]) : []),
+const implementations: StoreImplementation[] = [
+  { name: "memory", make: () => createStore(memoryPersistence()) },
+  { name: "file", make: () => createStore(filePersistence(join(directory, `store-${files++}.json`))) },
+  ...(await postgresImplementations()),
 ];
-
-if (!postgres) {
-  test.skip("postgres store (pg-mem unavailable)", () => {});
-}
 
 const T0 = Date.parse("2026-10-24T14:00:00.000Z");
 
@@ -40,8 +29,12 @@ const diaper = (id: string, condition: "wet" | "dirty" = "wet"): DaybookEntry =>
 });
 const item = (id: string, condition: "wet" | "dirty" = "wet") => ({ id, entry: diaper(id, condition) });
 
-for (const [name, make] of implementations) {
+for (const { name, make, reset } of implementations) {
   describe(`${name} store: the assistant inbox`, () => {
+    beforeEach(async () => {
+      await reset?.();
+    });
+
     async function setup() {
       const store = make();
       const account = await store.accountForEmail("a@b.co");
