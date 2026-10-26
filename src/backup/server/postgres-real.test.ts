@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeEach, describe, test } from "vitest";
+import { afterAll, beforeEach, describe, test, vi } from "vitest";
 import { HOUR_MS, ITEM_TTL_MS } from "../../inbox/limits.ts";
 import type { DaybookEntry } from "../../daybook/types.ts";
 import { runMigrations } from "./migrate.ts";
@@ -76,7 +76,9 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
     return ids;
   }
 
-  test("cleanupExpired never loses a post that commits while it runs", async () => {
+  // The account under test holds an item that is overdue at `at` (so the cleanup sweeps THIS
+  // account, under its lock) while a post or an ack for the same account arrives.
+  test("cleanupExpired and a post on the same overdue account: nothing lost, nothing twice", async () => {
     const poster = db.store();
     const cleaner = db.store();
     const account = await poster.accountForEmail("c@d.pt");
@@ -84,22 +86,60 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
     for (let round = 0; round < 12; round += 1) {
       const at = T0 + ITEM_TTL_MS + 1_000 + round * HOUR_MS;
       const id = `r${round}`;
+      await poster.postInbox(account.id, [item(`o${round}`)], at - ITEM_TTL_MS - 1);
       await seedOverdue(poster, seeds, `s${round}`, at);
       const cleanup = cleaner.cleanupExpired(at);
-      await new Promise((resolve) => setTimeout(resolve, 1 + (round % 4) * 6));
+      await new Promise((resolve) => setTimeout(resolve, (round % 5) * 3));
       const post = await poster.postInbox(account.id, [item(id)], at);
       const counts = await cleanup;
       assert.equal(post.ok, true, `round ${round}: ${JSON.stringify(post)}`);
-      assert.equal(counts.inboxItems, seeds.length, `round ${round}: the cleanup did not do its work`);
+      assert.ok(counts.inboxItems >= seeds.length, `round ${round}: the cleanup did not do its work`);
       const listed = await poster.listInbox(account.id, at);
       assert.ok(
         listed.items.some((pending) => pending.id === id),
         `round ${round}: the acknowledged post ${id} is gone after a concurrent cleanup`,
       );
+      assert.ok(!listed.items.some((pending) => pending.id === `o${round}`), `round ${round}: an overdue item is pending`);
+      assert.equal(
+        listed.expired.filter((notice) => notice.id === `o${round}`).length,
+        1,
+        `round ${round}: the expiry notice is missing or doubled`,
+      );
+      const tombstone = await db.sql.query("SELECT status FROM inbox_tombstones WHERE account_id = $1 AND id = $2", [
+        account.id,
+        `o${round}`,
+      ]);
+      assert.deepEqual(tombstone.rows, [{ status: "expired" }], `round ${round}`);
     }
   });
 
-  test("cleanupExpired never undoes an ack that commits while it runs", async () => {
+  // The cleanup's only overdue account is the one being posted to, so the post and the sweep
+  // meet inside the same few milliseconds. The delay moves the post across the sweep.
+  test("a post that lands during the sweep of its own account is neither lost nor doubled", async () => {
+    const poster = db.store();
+    const cleaner = db.store();
+    const account = await poster.accountForEmail("c@d.pt");
+    for (let round = 0; round < 40; round += 1) {
+      const at = T0 + ITEM_TTL_MS + 1_000 + round * HOUR_MS;
+      await poster.postInbox(account.id, [item(`o${round}`), item(`p${round}`)], at - ITEM_TTL_MS - 1);
+      const cleanup = cleaner.cleanupExpired(at);
+      await new Promise((resolve) => setTimeout(resolve, round % 14));
+      const post = await poster.postInbox(account.id, [item(`r${round}`)], at);
+      await cleanup;
+      assert.equal(post.ok, true, `round ${round}: ${JSON.stringify(post)}`);
+      const listed = await poster.listInbox(account.id, at);
+      assert.ok(listed.items.some((pending) => pending.id === `r${round}`), `round ${round}: the post is gone`);
+      for (const overdue of [`o${round}`, `p${round}`]) {
+        assert.equal(
+          listed.expired.filter((notice) => notice.id === overdue).length,
+          1,
+          `round ${round}: the notice for ${overdue} is missing or doubled`,
+        );
+      }
+    }
+  });
+
+  test("cleanupExpired and an ack on the same overdue account: the ack stands, the notice is kept", async () => {
     const store = db.store();
     const cleaner = db.store();
     const account = await store.accountForEmail("c@d.pt");
@@ -107,14 +147,51 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
     for (let round = 0; round < 8; round += 1) {
       const at = T0 + ITEM_TTL_MS + 1_000 + round * HOUR_MS;
       const id = `k${round}`;
+      await store.postInbox(account.id, [item(`o${round}`)], at - ITEM_TTL_MS - 1);
       await store.postInbox(account.id, [item(id)], at - 1_000);
       await seedOverdue(store, seeds, `s${round}`, at);
       const cleanup = cleaner.cleanupExpired(at);
-      await new Promise((resolve) => setTimeout(resolve, 1 + (round % 4) * 6));
+      await new Promise((resolve) => setTimeout(resolve, (round % 5) * 3));
       await store.ackInbox(account.id, [{ id, status: "discarded" }], at);
       await cleanup;
       const listed = await store.listInbox(account.id, at);
-      assert.ok(!listed.items.some((pending) => pending.id === id), `round ${round}: the acked item is pending again`);
+      assert.deepEqual(listed.items, [], `round ${round}: something is pending again`);
+      assert.equal(listed.expired.filter((notice) => notice.id === `o${round}`).length, 1, `round ${round}`);
+      const tombstone = await db.sql.query("SELECT status FROM inbox_tombstones WHERE account_id = $1 AND id = $2", [
+        account.id,
+        id,
+      ]);
+      assert.deepEqual(tombstone.rows, [{ status: "discarded" }], `round ${round}: the ack was undone`);
+    }
+  });
+
+  test("a run of failing accounts does not starve the others, and the failure is reported", async () => {
+    const store = db.store();
+    const ids: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const account = await store.accountForEmail(`f${i}@x.pt`);
+      ids.push(account.id);
+      await store.postInbox(account.id, [item(`i${i}`)], T0);
+    }
+    // A trigger that refuses to tombstone for three of the accounts makes their sweep fail.
+    await db.sql.query(`
+      CREATE FUNCTION refuse_tombstone() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF NEW.id IN ('i0', 'i1', 'i2') THEN RAISE EXCEPTION 'refused'; END IF;
+        RETURN NEW;
+      END $$;
+      CREATE TRIGGER refuse BEFORE INSERT ON inbox_tombstones FOR EACH ROW EXECUTE FUNCTION refuse_tombstone();
+    `);
+    try {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      await assert.rejects(store.cleanupExpired(T0 + ITEM_TTL_MS + 1), /refused/);
+      assert.ok(error.mock.calls.some((args) => String(args[0]).includes("3 account(s)")));
+      error.mockRestore();
+      const left = await db.sql.query("SELECT id FROM inbox_items ORDER BY id");
+      assert.deepEqual(left.rows, [{ id: "i0" }, { id: "i1" }, { id: "i2" }]);
+    } finally {
+      await db.sql.query("DROP TRIGGER refuse ON inbox_tombstones");
+      await db.sql.query("DROP FUNCTION refuse_tombstone()");
     }
   });
 

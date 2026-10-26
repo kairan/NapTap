@@ -15,7 +15,8 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const sql = connectPostgres(url);
+  // No statement or lock timeout: a second run waits for the first, and DDL may take a while.
+  const sql = connectPostgres(url, { timeouts: false });
   try {
     await runMigrations(sql, join(root, "migrations"));
   } finally {

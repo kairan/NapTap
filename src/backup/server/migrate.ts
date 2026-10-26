@@ -11,6 +11,8 @@ const MIGRATE_LOCK = 7_424_001;
  * the same time waits, then finds the work done and skips it, instead of failing half way on
  * `CREATE TABLE`. Each file goes to the server whole, as one simple-protocol query, so it may
  * hold any number of statements, and `;` inside a string or a function body is no problem.
+ * One transaction also means no `CREATE INDEX CONCURRENTLY` here; a migration that needs it needs
+ * its own runner. The script runs without the app's statement and lock timeouts.
  */
 export async function runMigrations(
   sql: SqlExecutor,

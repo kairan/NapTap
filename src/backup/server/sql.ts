@@ -90,8 +90,12 @@ const IDLE_TIMEOUT_MS = 5_000;
 const CONNECT_TIMEOUT_MS = 5_000;
 const STATEMENT_TIMEOUT_MS = 15_000;
 
-/** Neon WebSocket pool. Node 22 has `WebSocket`; older runtimes need a polyfill. */
-export function connectPostgres(databaseUrl: string): SqlExecutor {
+/**
+ * Neon WebSocket pool. Node 22 has `WebSocket`; older runtimes need a polyfill.
+ * `timeouts: false` is for a script (npm run migrate): a migration may wait on a lock or build an
+ * index for longer than a request is allowed to.
+ */
+export function connectPostgres(databaseUrl: string, { timeouts = true }: { timeouts?: boolean } = {}): SqlExecutor {
   if (typeof WebSocket === "undefined") {
     throw new Error("connectPostgres needs a global WebSocket (Node 22 or later)");
   }
@@ -102,7 +106,7 @@ export function connectPostgres(databaseUrl: string): SqlExecutor {
     idleTimeoutMillis: IDLE_TIMEOUT_MS,
     connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
     // A client-side bound for single statements, which run outside a transaction.
-    query_timeout: STATEMENT_TIMEOUT_MS + 5_000,
+    ...(timeouts ? { query_timeout: STATEMENT_TIMEOUT_MS + 5_000 } : {}),
   });
   // A connection that Neon drops while idle is reported here. With no listener it would be an
   // uncaught exception that takes the whole instance, and every request on it, down.
@@ -113,7 +117,7 @@ export function connectPostgres(databaseUrl: string): SqlExecutor {
   } catch {
     // Outside Vercel there is nothing to attach to.
   }
-  return fromPool(pool, { statementTimeoutMs: STATEMENT_TIMEOUT_MS, lockTimeoutMs: 10_000 });
+  return fromPool(pool, timeouts ? { statementTimeoutMs: STATEMENT_TIMEOUT_MS, lockTimeoutMs: 10_000 } : {});
 }
 
 /** `$from, $from+1, ...`: a placeholder list for `IN (...)`, which pg-mem and Postgres both take. */

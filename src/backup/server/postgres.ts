@@ -509,6 +509,8 @@ export function createPostgresStore(
       return removed ?? 0;
     },
     async cleanupExpired(now): Promise<CleanupCounts> {
+      // The budget covers the whole run, the set-based deletes included.
+      const started = Date.now();
       // Set-based, one statement each. None of it rewrites an account's rows.
       const tokens = await count(sql, "DELETE FROM login_tokens WHERE expires_at <= $1", [now]);
       const sessions = await count(sql, "DELETE FROM sessions WHERE expires_at <= $1", [now]);
@@ -526,16 +528,21 @@ export function createPostgresStore(
       // Overdue items are the one thing that needs the rules (a tombstone, a notice the phone
       // will be handed), so each account that has any is swept in its own short transaction,
       // under its lock, exactly as a pull would sweep it.
-      const started = Date.now();
       const swept = new Set<string>();
       let inboxItems = 0;
+      let failures = 0;
       let failure: unknown;
       batches: for (;;) {
+        // Accounts already tried (swept or failed) are left out in SQL, so a run of failing
+        // accounts cannot fill the batch and starve the rest.
+        const done = [...swept];
         const due = await sql.query<{ account_id: string }>(
-          "SELECT DISTINCT account_id FROM inbox_items WHERE expires_at <= $1 LIMIT $2",
-          [now, CLEANUP_BATCH],
+          `SELECT DISTINCT account_id FROM inbox_items WHERE expires_at <= $1
+           ${done.length > 0 ? `AND account_id NOT IN (${placeholders(3, done.length)})` : ""}
+           LIMIT $2`,
+          [now, CLEANUP_BATCH, ...done],
         );
-        const accounts = due.rows.map((row) => row.account_id).filter((id) => !swept.has(id));
+        const accounts = due.rows.map((row) => row.account_id);
         if (accounts.length === 0) break;
         for (const accountId of accounts) {
           if (Date.now() - started > CLEANUP_BUDGET_MS) break batches;
@@ -549,11 +556,15 @@ export function createPostgresStore(
             inboxItems += expired ?? 0;
           } catch (error) {
             // One account's failure must not leave the others unswept; the run still fails.
+            failures += 1;
             failure ??= error;
           }
         }
       }
-      if (failure) throw failure;
+      if (failure) {
+        console.error(`[naptap] cleanup: ${failures} account(s) could not be swept; ${inboxItems} items expired`);
+        throw failure;
+      }
       return { tokens, sessions, inboxItems, tombstones, linkRequests, expiredNotices };
     },
   };
