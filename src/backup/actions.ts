@@ -2,7 +2,7 @@
 
 import { cloudBackupEnabled } from "./flag.ts";
 import { getStore } from "./server/index.ts";
-import { consoleMailer } from "./server/mailer.ts";
+import { getMailer } from "./server/mailer.ts";
 import { currentAccount, endSession, publicOrigin } from "./server/session.ts";
 import {
   LINK_REQUEST_WINDOW_MS,
@@ -29,7 +29,7 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
     await store.saveLoginToken(account.id, hashToken(token), now + LOGIN_TOKEN_TTL_MS);
     const link = `${await publicOrigin()}/api/auth/verify?token=${token}`;
     // No sender, no link: say so instead of reporting a link that does not exist.
-    if (!(await consoleMailer.sendSignInLink(address, link))) {
+    if (!(await getMailer().sendSignInLink(address, link))) {
       return { ok: false, error: "unavailable" };
     }
   }

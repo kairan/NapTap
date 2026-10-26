@@ -11,13 +11,13 @@ const sent: { email: string; link: string }[] = [];
 
 vi.mock("./server/index.ts", () => ({ getStore: () => store }));
 vi.mock("./server/mailer.ts", () => ({
-  consoleMailer: {
+  getMailer: () => ({
     sendSignInLink: async (email: string, link: string) => {
       if (!canSend) return false;
       sent.push({ email, link });
       return true;
     },
-  },
+  }),
 }));
 let signedInAs: string | null = null;
 let sessionEnded = false;
