@@ -57,6 +57,7 @@ export default defineConfig({
         DATABASE_URL: "",
         DATABASE_URL_UNPOOLED: "",
         RESEND_API_KEY: "",
+        NAPTAP_EMAIL_FROM: "",
         CRON_SECRET: "",
         NEXT_PUBLIC_CLOUD_BACKUP: "1",
         NEXT_PUBLIC_ASSISTANT_INBOX: "1",
