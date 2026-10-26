@@ -51,6 +51,13 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
       env: {
+        // `next dev` loads .env.local, but a variable already in the environment wins, even an
+        // empty one. Blank what could reach a real database or a real mailbox, so a developer
+        // whose .env.local holds production values cannot run these tests against them.
+        DATABASE_URL: "",
+        DATABASE_URL_UNPOOLED: "",
+        RESEND_API_KEY: "",
+        CRON_SECRET: "",
         NEXT_PUBLIC_CLOUD_BACKUP: "1",
         NEXT_PUBLIC_ASSISTANT_INBOX: "1",
         NAPTAP_BACKUP_DEV_FILE: ".data/e2e-backup.json",

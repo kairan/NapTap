@@ -13,6 +13,13 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+test("getStore refuses to fall back to the JSON file in production", () => {
+  vi.stubEnv("DATABASE_URL", "");
+  vi.stubEnv("NODE_ENV", "production");
+  resetStoreCache();
+  assert.throws(() => getStore(), /DATABASE_URL is required in production/);
+});
+
 test("getStore uses the JSON file when DATABASE_URL is unset", async () => {
   const path = join(directory, "dev.json");
   vi.stubEnv("DATABASE_URL", "");

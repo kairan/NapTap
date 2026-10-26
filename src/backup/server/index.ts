@@ -8,6 +8,12 @@ const globalForStore = globalThis as { naptapBackupStore?: BackupStore };
 function storeFromEnv(): BackupStore {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   if (databaseUrl) return createPostgresStore(connectPostgres(databaseUrl));
+  // The JSON file is for development and tests. On a serverless host its filesystem is read-only
+  // or private to one instance, so accounts would vanish between requests while sign-in seemed
+  // to work: refuse instead.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("DATABASE_URL is required in production: the JSON file store is for development only");
+  }
   return createStore(filePersistence(process.env.NAPTAP_BACKUP_DEV_FILE ?? ".data/backup-dev.json"));
 }
 
