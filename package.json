@@ -2,6 +2,9 @@
   "name": "naptap",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.4"
+  },
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0 --port 43123",
     "build": "next build",
@@ -12,11 +15,15 @@
     "test": "vitest run",
     "test:safe": "systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 vitest run",
     "test:watch": "vitest",
+    "test:postgres": "NAPTAP_REQUIRE_POSTGRES=1 vitest run src/backup/server/store.test.ts src/backup/server/postgres-real.test.ts src/backup/server/postgres.test.ts src/inbox/server/inbox-store.test.ts",
     "prepare": "husky || true",
+    "migrate": "tsx scripts/migrate.ts",
     "e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
+    "@neondatabase/serverless": "^1.2.0",
+    "@vercel/functions": "^3.10.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
     "lucide-react": "^1.48.0",
@@ -31,6 +38,7 @@
     "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5.2.0",
@@ -38,6 +46,8 @@
     "eslint-config-next": "16.3.6",
     "happy-dom": "^20.14.5",
     "husky": "^9.1.7",
+    "pg": "^8.23.1",
+    "pg-mem": "^3.0.14",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",

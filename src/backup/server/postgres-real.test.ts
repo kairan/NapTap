@@ -1,0 +1,342 @@
+// @vitest-environment node
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeEach, describe, test, vi } from "vitest";
+import { HOUR_MS, ITEM_TTL_MS } from "../../inbox/limits.ts";
+import type { DaybookEntry } from "../../daybook/types.ts";
+import { runMigrations } from "./migrate.ts";
+import { openRealPostgres } from "./postgres-test.ts";
+import type { BackupStore } from "./store.ts";
+
+// What pg-mem cannot say: the races, the locks and the rollbacks. These run on a real Postgres
+// (NAPTAP_TEST_DATABASE_URL; the CI job sets it) and are skipped, loudly, where there is none.
+// The CI job also sets NAPTAP_REQUIRE_POSTGRES, which turns "none" into a failure.
+
+const real = await openRealPostgres();
+afterAll(() => real?.close());
+
+const T0 = Date.parse("2026-10-24T14:00:00.000Z");
+
+const diaper = (id: string): DaybookEntry => ({
+  id,
+  kind: "diaper",
+  at: "2026-10-24T13:30:00.000Z",
+  condition: "wet",
+  note: "",
+});
+const item = (id: string) => ({ id, entry: diaper(id) });
+
+// A shared CI runner is several times slower than a laptop, and the race tests do hundreds of
+// round trips: the default 5 s is a flake, not a check.
+describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 }, () => {
+  const db = real!;
+
+  beforeEach(() => db.reset());
+
+  test("parallel claimLinkRequest across separate stores: exactly one wins, and it claims again after the window", async () => {
+    const stores = [db.store(), db.store(), db.store()];
+    for (let round = 0; round < 5; round += 1) {
+      const email = `p${round}@q.pt`;
+      const results = await Promise.all(
+        Array.from({ length: 12 }, (_, i) => stores[i % stores.length].claimLinkRequest(email, T0, 30_000)),
+      );
+      assert.equal(results.filter(Boolean).length, 1, `round ${round}`);
+      assert.equal(await stores[0].claimLinkRequest(email, T0 + 29_999, 30_000), false);
+      assert.equal(await stores[1].claimLinkRequest(email, T0 + 30_000, 30_000), true);
+    }
+  });
+
+  test("two uploads from the same base: exactly one wins, however they interleave", async () => {
+    const stores = [db.store(), db.store()];
+    const account = await stores[0].accountForEmail("a@b.co");
+    for (let round = 0; round < 10; round += 1) {
+      const [a, b] = await Promise.all([
+        stores[0].putBackup(account.id, round, `a${round}`, `a${round}`, T0),
+        stores[1].putBackup(account.id, round, `b${round}`, `b${round}`, T0),
+      ]);
+      assert.deepEqual([a.ok, b.ok].sort(), [false, true], `round ${round}`);
+      const loser = a.ok ? b : a;
+      assert.ok(!loser.ok && "backup" in loser && loser.backup !== null);
+      assert.equal((await stores[0].getBackup(account.id))?.version, round + 1);
+    }
+  });
+
+  // Accounts that each hold an item that is overdue at `at`, so a cleanup at `at` has real work.
+  async function seedOverdue(store: BackupStore, ids: string[], tag: string, at: number) {
+    for (const [index, id] of ids.entries()) {
+      await store.postInbox(id, [item(`${tag}-${index}`)], at - ITEM_TTL_MS - 1);
+    }
+  }
+
+  async function seedAccounts(store: BackupStore, count: number): Promise<string[]> {
+    const ids: string[] = [];
+    for (let i = 0; i < count; i += 1) ids.push((await store.accountForEmail(`seed${i}@x.pt`)).id);
+    return ids;
+  }
+
+  // The account under test holds an item that is overdue at `at` (so the cleanup sweeps THIS
+  // account, under its lock) while a post or an ack for the same account arrives.
+  test("cleanupExpired and a post on the same overdue account: nothing lost, nothing twice", async () => {
+    const poster = db.store();
+    const cleaner = db.store();
+    const account = await poster.accountForEmail("c@d.pt");
+    const seeds = await seedAccounts(poster, 40);
+    for (let round = 0; round < 12; round += 1) {
+      const at = T0 + ITEM_TTL_MS + 1_000 + round * HOUR_MS;
+      const id = `r${round}`;
+      await poster.postInbox(account.id, [item(`o${round}`)], at - ITEM_TTL_MS - 1);
+      await seedOverdue(poster, seeds, `s${round}`, at);
+      const cleanup = cleaner.cleanupExpired(at);
+      await new Promise((resolve) => setTimeout(resolve, (round % 5) * 3));
+      const post = await poster.postInbox(account.id, [item(id)], at);
+      const counts = await cleanup;
+      assert.equal(post.ok, true, `round ${round}: ${JSON.stringify(post)}`);
+      assert.ok(counts.inboxItems >= seeds.length, `round ${round}: the cleanup did not do its work`);
+      const listed = await poster.listInbox(account.id, at);
+      assert.ok(
+        listed.items.some((pending) => pending.id === id),
+        `round ${round}: the acknowledged post ${id} is gone after a concurrent cleanup`,
+      );
+      assert.ok(!listed.items.some((pending) => pending.id === `o${round}`), `round ${round}: an overdue item is pending`);
+      assert.equal(
+        listed.expired.filter((notice) => notice.id === `o${round}`).length,
+        1,
+        `round ${round}: the expiry notice is missing or doubled`,
+      );
+      const tombstone = await db.sql.query("SELECT status FROM inbox_tombstones WHERE account_id = $1 AND id = $2", [
+        account.id,
+        `o${round}`,
+      ]);
+      assert.deepEqual(tombstone.rows, [{ status: "expired" }], `round ${round}`);
+    }
+  });
+
+  // The cleanup's only overdue account is the one being posted to, so the post and the sweep
+  // meet inside the same few milliseconds. The delay moves the post across the sweep.
+  test("a post that lands during the sweep of its own account is neither lost nor doubled", async () => {
+    const poster = db.store();
+    const cleaner = db.store();
+    const account = await poster.accountForEmail("c@d.pt");
+    for (let round = 0; round < 40; round += 1) {
+      const at = T0 + ITEM_TTL_MS + 1_000 + round * HOUR_MS;
+      await poster.postInbox(account.id, [item(`o${round}`), item(`p${round}`)], at - ITEM_TTL_MS - 1);
+      const cleanup = cleaner.cleanupExpired(at);
+      await new Promise((resolve) => setTimeout(resolve, round % 14));
+      const post = await poster.postInbox(account.id, [item(`r${round}`)], at);
+      await cleanup;
+      assert.equal(post.ok, true, `round ${round}: ${JSON.stringify(post)}`);
+      const listed = await poster.listInbox(account.id, at);
+      assert.ok(listed.items.some((pending) => pending.id === `r${round}`), `round ${round}: the post is gone`);
+      for (const overdue of [`o${round}`, `p${round}`]) {
+        assert.equal(
+          listed.expired.filter((notice) => notice.id === overdue).length,
+          1,
+          `round ${round}: the notice for ${overdue} is missing or doubled`,
+        );
+      }
+    }
+  });
+
+  test("cleanupExpired and an ack on the same overdue account: the ack stands, the notice is kept", async () => {
+    const store = db.store();
+    const cleaner = db.store();
+    const account = await store.accountForEmail("c@d.pt");
+    const seeds = await seedAccounts(store, 40);
+    for (let round = 0; round < 8; round += 1) {
+      const at = T0 + ITEM_TTL_MS + 1_000 + round * HOUR_MS;
+      const id = `k${round}`;
+      await store.postInbox(account.id, [item(`o${round}`)], at - ITEM_TTL_MS - 1);
+      await store.postInbox(account.id, [item(id)], at - 1_000);
+      await seedOverdue(store, seeds, `s${round}`, at);
+      const cleanup = cleaner.cleanupExpired(at);
+      await new Promise((resolve) => setTimeout(resolve, (round % 5) * 3));
+      await store.ackInbox(account.id, [{ id, status: "discarded" }], at);
+      await cleanup;
+      const listed = await store.listInbox(account.id, at);
+      assert.deepEqual(listed.items, [], `round ${round}: something is pending again`);
+      assert.equal(listed.expired.filter((notice) => notice.id === `o${round}`).length, 1, `round ${round}`);
+      const tombstone = await db.sql.query("SELECT status FROM inbox_tombstones WHERE account_id = $1 AND id = $2", [
+        account.id,
+        id,
+      ]);
+      assert.deepEqual(tombstone.rows, [{ status: "discarded" }], `round ${round}: the ack was undone`);
+    }
+  });
+
+  test("a run of failing accounts does not starve the others, and the failure is reported", async () => {
+    const store = db.store();
+    const ids: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const account = await store.accountForEmail(`f${i}@x.pt`);
+      ids.push(account.id);
+      await store.postInbox(account.id, [item(`i${i}`)], T0);
+    }
+    // A trigger that refuses to tombstone for three of the accounts makes their sweep fail.
+    await db.sql.query(`
+      CREATE FUNCTION refuse_tombstone() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF NEW.id IN ('i0', 'i1', 'i2') THEN RAISE EXCEPTION 'refused'; END IF;
+        RETURN NEW;
+      END $$;
+      CREATE TRIGGER refuse BEFORE INSERT ON inbox_tombstones FOR EACH ROW EXECUTE FUNCTION refuse_tombstone();
+    `);
+    try {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      await assert.rejects(store.cleanupExpired(T0 + ITEM_TTL_MS + 1), /refused/);
+      assert.ok(error.mock.calls.some((args) => String(args[0]).includes("3 account(s)")));
+      error.mockRestore();
+      const left = await db.sql.query("SELECT id FROM inbox_items ORDER BY id");
+      assert.deepEqual(left.rows, [{ id: "i0" }, { id: "i1" }, { id: "i2" }]);
+    } finally {
+      await db.sql.query("DROP TRIGGER refuse ON inbox_tombstones");
+      await db.sql.query("DROP FUNCTION refuse_tombstone()");
+    }
+  });
+
+  test("postInbox and ackInbox on one account serialize, and the stored rows add up", async () => {
+    const stores = [db.store(), db.store(), db.store()];
+    const account = await stores[0].accountForEmail("c@d.pt");
+    await stores[0].postInbox(account.id, [item("a"), item("b"), item("c")], T0);
+    const [post, ack] = await Promise.all([
+      stores[1].postInbox(account.id, [item("d")], T0 + 1),
+      stores[2].ackInbox(account.id, [{ id: "a", status: "applied" }], T0 + 1),
+    ]);
+    assert.equal(post.ok, true);
+    assert.equal(ack, 1);
+    const listed = await stores[0].listInbox(account.id, T0 + 2);
+    assert.deepEqual(listed.items.map((pending) => pending.id).sort(), ["b", "c", "d"]);
+  });
+
+  test("a double ack removes the item once and tombstones it once", async () => {
+    const stores = [db.store(), db.store()];
+    const account = await stores[0].accountForEmail("c@d.pt");
+    await stores[0].postInbox(account.id, [item("a")], T0);
+    const removed = await Promise.all([
+      stores[0].ackInbox(account.id, [{ id: "a", status: "applied" }], T0 + 1),
+      stores[1].ackInbox(account.id, [{ id: "a", status: "applied" }], T0 + 1),
+    ]);
+    assert.equal(removed[0] + removed[1], 1);
+    assert.equal((await stores[0].listInbox(account.id, T0 + 2)).items.length, 0);
+    const tombstones = await db.sql.query("SELECT status FROM inbox_tombstones WHERE account_id = $1", [account.id]);
+    assert.deepEqual(tombstones.rows, [{ status: "applied" }]);
+  });
+
+  test("two sweeps of one account at once expire each item once", async () => {
+    const stores = [db.store(), db.store(), db.store()];
+    const account = await stores[0].accountForEmail("c@d.pt");
+    await stores[0].postInbox(account.id, [item("a"), item("b")], T0);
+    const at = T0 + ITEM_TTL_MS + 1;
+    const lists = await Promise.all(stores.map((store) => store.listInbox(account.id, at)));
+    for (const listed of lists) {
+      assert.deepEqual(listed.items, []);
+      assert.deepEqual(listed.expired.map((notice) => notice.id).sort(), ["a", "b"]);
+    }
+    const tombstones = await db.sql.query("SELECT id FROM inbox_tombstones WHERE account_id = $1", [account.id]);
+    assert.equal(tombstones.rows.length, 2);
+  });
+
+  test("deleteAccount leaves no row in any table, link_requests included", async () => {
+    const store = db.store();
+    const account = await store.accountForEmail("gone@x.pt");
+    await store.claimLinkRequest("gone@x.pt", T0, 30_000);
+    await store.saveLoginToken(account.id, "t", T0 + 1_000);
+    await store.createSession(account.id, "s", T0 + 1_000);
+    await store.putBackup(account.id, 0, "h", "{}", T0);
+    await store.createInboxKey(account.id, "k", T0);
+    await store.postInbox(account.id, [item("a"), item("b")], T0);
+    await store.ackInbox(account.id, [{ id: "a", status: "applied" }], T0 + 1);
+    await store.listInbox(account.id, T0 + ITEM_TTL_MS + 1);
+    await store.postInbox(account.id, [item("c")], T0 + ITEM_TTL_MS + 2);
+    // Every table has something in it before the delete.
+    const before = await db.rowCounts();
+    for (const [table, count] of Object.entries(before)) assert.ok(count > 0, `${table} was not seeded`);
+
+    await store.deleteAccount(account.id);
+
+    const after = await db.rowCounts();
+    assert.deepEqual(
+      Object.entries(after).filter(([, count]) => count !== 0),
+      [],
+    );
+  });
+
+  test("deleteAccount racing an upload and a post leaves no orphan and no error", async () => {
+    const stores = [db.store(), db.store(), db.store()];
+    for (let round = 0; round < 8; round += 1) {
+      const account = await stores[0].accountForEmail(`d${round}@x.pt`);
+      const results = await Promise.allSettled([
+        stores[0].putBackup(account.id, 0, "h", "{}", T0),
+        stores[1].postInbox(account.id, [item(`i${round}`)], T0),
+        stores[2].deleteAccount(account.id),
+      ]);
+      for (const result of results) assert.equal(result.status, "fulfilled", JSON.stringify(result));
+    }
+    const after = await db.rowCounts();
+    assert.deepEqual(
+      Object.entries(after).filter(([, count]) => count !== 0),
+      [],
+    );
+  });
+
+  test("the cooldown keeps a hash, not the address, and the cleanup drops it after an hour", async () => {
+    const store = db.store();
+    await store.claimLinkRequest("Ana@B.co", T0, 30_000);
+    await store.claimLinkRequest("fresh@b.co", T0 + HOUR_MS - 1_000, 30_000);
+    const stored = await db.sql.query<{ email_hash: string }>("SELECT email_hash FROM link_requests");
+    assert.equal(stored.rows.length, 2);
+    for (const row of stored.rows) assert.match(row.email_hash, /^[0-9a-f]{64}$/);
+    const counts = await store.cleanupExpired(T0 + HOUR_MS);
+    assert.equal(counts.linkRequests, 1);
+    assert.equal((await db.sql.query("SELECT 1 FROM link_requests")).rows.length, 1);
+  });
+
+  test("two migrate runs at once apply a file once, and a file may hold ';' in a string and a function body", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "naptap-migrations-"));
+    try {
+      writeFileSync(
+        join(directory, "001_probe.sql"),
+        `-- a comment; with a semicolon
+CREATE TABLE mig_probe (note TEXT NOT NULL);
+INSERT INTO mig_probe VALUES ('a;b');
+CREATE FUNCTION mig_probe_count() RETURNS bigint LANGUAGE sql AS $$ SELECT count(*) FROM mig_probe; $$;
+`,
+      );
+      const lines: string[] = [];
+      await Promise.all([
+        runMigrations(db.sql, directory, (line) => lines.push(line)),
+        runMigrations(db.sql, directory, (line) => lines.push(line)),
+        runMigrations(db.sql, directory, (line) => lines.push(line)),
+      ]);
+      assert.deepEqual(lines.filter((line) => line.startsWith("applied")), ["applied 001_probe.sql"]);
+      assert.equal(lines.filter((line) => line.startsWith("skip")).length, 2);
+      assert.deepEqual((await db.sql.query("SELECT note, mig_probe_count() AS n FROM mig_probe")).rows, [
+        { note: "a;b", n: "1" },
+      ]);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+      await db.sql.query("DROP TABLE IF EXISTS mig_probe");
+      await db.sql.query("DROP FUNCTION IF EXISTS mig_probe_count()");
+    }
+  });
+
+  test("a transaction that throws rolls back everything it did", async () => {
+    await assert.rejects(
+      db.sql.transaction(async (client) => {
+        await client.query("INSERT INTO accounts (id, email) VALUES ('x', 'x@y.pt')");
+        throw new Error("boom");
+      }),
+      /boom/,
+    );
+    assert.equal((await db.sql.query("SELECT 1 FROM accounts")).rows.length, 0);
+  });
+
+  test("text with an emoji, a quote and a backslash round-trips through the inbox", async () => {
+    const store = db.store();
+    const account = await store.accountForEmail("a@b.co");
+    const heard = 'ele "dormiu" \\ 😴 — 100%';
+    await store.postInbox(account.id, [{ ...item("a"), heard }], T0);
+    assert.equal((await store.listInbox(account.id, T0 + 1)).items[0].heard, heard);
+  });
+});

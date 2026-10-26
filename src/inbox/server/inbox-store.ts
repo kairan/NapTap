@@ -66,13 +66,14 @@ const EXPIRED_KEPT = 20;
 
 // Tombstones sit on a plain object, and the id is the assistant's to choose: an id of `__proto__`
 // would set the prototype, vanish from the saved JSON, and let the same id in again. A prefix
-// makes every id an ordinary key.
-const tombstoneKey = (id: string) => `id:${id}`;
+// makes every id an ordinary key. Postgres stores the raw id; load/save uses this same prefix.
+export const tombstoneKey = (id: string) => `id:${id}`;
+export const tombstoneId = (key: string) => key.slice(3);
 
-type AccountData = Pick<StoreData, "accounts"> & InboxData;
+export type AccountData = Pick<StoreData, "accounts"> & InboxData;
 
 /** Drops what has run out for one account: late items, old tombstones, old rate stamps. */
-function sweep(data: AccountData, accountId: string, now: number): void {
+export function sweep(data: InboxData, accountId: string, now: number): void {
   const rows = data.inboxItems[accountId] ?? [];
   const tombstones = (data.inboxTombstones[accountId] ??= {});
   const kept: InboxItemRow[] = [];
@@ -110,6 +111,134 @@ export function removeInboxData(data: InboxData, accountId: string): void {
   delete data.inboxTombstones[accountId];
   delete data.inboxRate[accountId];
   delete data.inboxExpired[accountId];
+}
+
+/**
+ * Sweep every account that still has inbox rows. `inboxItems` is how many pending rows
+ * expired; `tombstones` is how many aged-out tombstones were dropped (new expiry
+ * tombstones are not counted).
+ */
+export function cleanupInboxData(data: InboxData, now: number): { inboxItems: number; tombstones: number } {
+  let inboxItems = 0;
+  let tombstones = 0;
+  const ids = new Set([
+    ...Object.keys(data.inboxItems),
+    ...Object.keys(data.inboxTombstones),
+    ...Object.keys(data.inboxRate),
+    ...Object.keys(data.inboxExpired),
+  ]);
+  for (const id of ids) {
+    const itemCount = data.inboxItems[id]?.length ?? 0;
+    const tombCount = Object.keys(data.inboxTombstones[id] ?? {}).length;
+    sweep(data, id, now);
+    const expiredNow = itemCount - (data.inboxItems[id]?.length ?? 0);
+    inboxItems += expiredNow;
+    tombstones += tombCount + expiredNow - Object.keys(data.inboxTombstones[id] ?? {}).length;
+  }
+  return { inboxItems, tombstones };
+}
+
+export function postInboxOn(
+  data: AccountData,
+  accountId: string,
+  items: ProposedItem[],
+  now: number,
+  newBatchId: () => string,
+): PostInboxResult {
+  if (!data.accounts[accountId]) return { ok: false, reason: "no-account" };
+  sweep(data, accountId, now);
+  const rows = (data.inboxItems[accountId] ??= []);
+  const tombstones = (data.inboxTombstones[accountId] ??= {});
+
+  // Settle every item against what is known before storing any, so a conflict
+  // anywhere stores nothing.
+  const results: { id: string; status: PostStatus }[] = [];
+  const fresh: { item: ProposedItem; entryHash: string }[] = [];
+  const seen = new Map<string, string>();
+  for (const item of items) {
+    const entryHash = sha256Hex(canonicalEntry(item.entry));
+    const earlier = seen.get(item.id);
+    const known =
+      earlier ?? rows.find((row) => row.id === item.id)?.entryHash ?? tombstones[tombstoneKey(item.id)]?.entryHash;
+    if (known !== undefined) {
+      if (known !== entryHash) return { ok: false, reason: "conflict", id: item.id };
+      results.push({ id: item.id, status: "duplicate" });
+      continue;
+    }
+    seen.set(item.id, entryHash);
+    fresh.push({ item, entryHash });
+    results.push({ id: item.id, status: "stored" });
+  }
+  // A retry of ids the inbox already knows costs nothing.
+  if (fresh.length === 0) return { ok: true, results };
+
+  const rate = (data.inboxRate[accountId] ??= { posts: [], items: [] });
+  // How many stamps must age out before this POST fits, and for how long.
+  const postWait = waitFor(rate.posts, rate.posts.length - (MAX_POSTS_PER_HOUR - 1), now);
+  const itemWait = waitFor(rate.items, rate.items.length + fresh.length - MAX_NEW_ITEMS_PER_HOUR, now);
+  if (postWait > 0 || itemWait > 0) {
+    return { ok: false, reason: "rate", retryAfterMs: Math.max(postWait, itemWait) };
+  }
+  if (rows.length + fresh.length > MAX_PENDING_ITEMS) return { ok: false, reason: "full" };
+
+  rate.posts.push(now);
+  for (let i = 0; i < fresh.length; i += 1) rate.items.push(now);
+  const batchId = newBatchId();
+  for (const { item, entryHash } of fresh) {
+    rows.push({
+      id: item.id,
+      batchId,
+      entry: item.entry,
+      entryHash,
+      ...(item.heard === undefined ? {} : { heard: item.heard }),
+      createdAt: now,
+      expiresAt: now + ITEM_TTL_MS,
+    });
+  }
+  return { ok: true, results };
+}
+
+export function listInboxOn(data: AccountData, accountId: string, now: number): ListInboxResult {
+  if (!data.accounts[accountId]) return { items: [], expired: [] };
+  sweep(data, accountId, now);
+  // Kept until the phone acks the ids it recorded: a response that never arrived is not a
+  // lost notice, it is sent again.
+  const expired = [...(data.inboxExpired[accountId] ?? [])];
+  const items = (data.inboxItems[accountId] ?? []).map((row) => ({
+    id: row.id,
+    batchId: row.batchId,
+    entry: row.entry,
+    ...(row.heard === undefined ? {} : { heard: row.heard }),
+    createdAt: new Date(row.createdAt).toISOString(),
+  }));
+  return { items, expired };
+}
+
+export function ackInboxOn(
+  data: AccountData,
+  accountId: string,
+  acks: Ack[],
+  now: number,
+  recorded: string[] = [],
+): number {
+  if (!data.accounts[accountId]) return 0;
+  sweep(data, accountId, now);
+  const rows = (data.inboxItems[accountId] ??= []);
+  const tombstones = (data.inboxTombstones[accountId] ??= {});
+  let removed = 0;
+  if (recorded.length > 0 && data.inboxExpired[accountId]) {
+    const done = new Set(recorded);
+    data.inboxExpired[accountId] = data.inboxExpired[accountId].filter((item) => !done.has(item.id));
+    if (data.inboxExpired[accountId].length === 0) delete data.inboxExpired[accountId];
+  }
+  for (const ack of acks) {
+    const index = rows.findIndex((row) => row.id === ack.id);
+    if (index === -1) continue;
+    tombstones[tombstoneKey(ack.id)] = { entryHash: rows[index].entryHash, status: ack.status, createdAt: now };
+    rows.splice(index, 1);
+    removed += 1;
+  }
+  return removed;
 }
 
 export interface InboxStore {
@@ -155,99 +284,9 @@ export function createInboxStore(
         return null;
       }),
     postInbox: (accountId, items, now) =>
-      exec((data): PostInboxResult => {
-        if (!data.accounts[accountId]) return { ok: false, reason: "no-account" };
-        sweep(data, accountId, now);
-        const rows = (data.inboxItems[accountId] ??= []);
-        const tombstones = data.inboxTombstones[accountId];
-
-        // Settle every item against what is known before storing any, so a conflict
-        // anywhere stores nothing.
-        const results: { id: string; status: PostStatus }[] = [];
-        const fresh: { item: ProposedItem; entryHash: string }[] = [];
-        const seen = new Map<string, string>();
-        for (const item of items) {
-          const entryHash = sha256Hex(canonicalEntry(item.entry));
-          const earlier = seen.get(item.id);
-          const known =
-            earlier ?? rows.find((row) => row.id === item.id)?.entryHash ?? tombstones[tombstoneKey(item.id)]?.entryHash;
-          if (known !== undefined) {
-            if (known !== entryHash) return { ok: false, reason: "conflict", id: item.id };
-            results.push({ id: item.id, status: "duplicate" });
-            continue;
-          }
-          seen.set(item.id, entryHash);
-          fresh.push({ item, entryHash });
-          results.push({ id: item.id, status: "stored" });
-        }
-        // A retry of ids the inbox already knows costs nothing.
-        if (fresh.length === 0) return { ok: true, results };
-
-        const rate = (data.inboxRate[accountId] ??= { posts: [], items: [] });
-        // How many stamps must age out before this POST fits, and for how long.
-        const postWait = waitFor(rate.posts, rate.posts.length - (MAX_POSTS_PER_HOUR - 1), now);
-        const itemWait = waitFor(
-          rate.items,
-          rate.items.length + fresh.length - MAX_NEW_ITEMS_PER_HOUR,
-          now,
-        );
-        if (postWait > 0 || itemWait > 0) {
-          return { ok: false, reason: "rate", retryAfterMs: Math.max(postWait, itemWait) };
-        }
-        if (rows.length + fresh.length > MAX_PENDING_ITEMS) return { ok: false, reason: "full" };
-
-        rate.posts.push(now);
-        for (let i = 0; i < fresh.length; i += 1) rate.items.push(now);
-        const batchId = newBatchId();
-        for (const { item, entryHash } of fresh) {
-          rows.push({
-            id: item.id,
-            batchId,
-            entry: item.entry,
-            entryHash,
-            ...(item.heard === undefined ? {} : { heard: item.heard }),
-            createdAt: now,
-            expiresAt: now + ITEM_TTL_MS,
-          });
-        }
-        return { ok: true, results };
-      }),
-    listInbox: (accountId, now) =>
-      exec((data): ListInboxResult => {
-        if (!data.accounts[accountId]) return { items: [], expired: [] };
-        sweep(data, accountId, now);
-        // Kept until the phone acks the ids it recorded: a response that never arrived is not a
-        // lost notice, it is sent again.
-        const expired = [...(data.inboxExpired[accountId] ?? [])];
-        const items = (data.inboxItems[accountId] ?? []).map((row) => ({
-          id: row.id,
-          batchId: row.batchId,
-          entry: row.entry,
-          ...(row.heard === undefined ? {} : { heard: row.heard }),
-          createdAt: new Date(row.createdAt).toISOString(),
-        }));
-        return { items, expired };
-      }),
+      exec((data) => postInboxOn(data, accountId, items, now, newBatchId)),
+    listInbox: (accountId, now) => exec((data) => listInboxOn(data, accountId, now)),
     ackInbox: (accountId, acks, now, recorded = []) =>
-      exec((data) => {
-        if (!data.accounts[accountId]) return 0;
-        sweep(data, accountId, now);
-        const rows = (data.inboxItems[accountId] ??= []);
-        const tombstones = data.inboxTombstones[accountId];
-        let removed = 0;
-        if (recorded.length > 0 && data.inboxExpired[accountId]) {
-          const done = new Set(recorded);
-          data.inboxExpired[accountId] = data.inboxExpired[accountId].filter((item) => !done.has(item.id));
-          if (data.inboxExpired[accountId].length === 0) delete data.inboxExpired[accountId];
-        }
-        for (const ack of acks) {
-          const index = rows.findIndex((row) => row.id === ack.id);
-          if (index === -1) continue;
-          tombstones[tombstoneKey(ack.id)] = { entryHash: rows[index].entryHash, status: ack.status, createdAt: now };
-          rows.splice(index, 1);
-          removed += 1;
-        }
-        return removed;
-      }),
+      exec((data) => ackInboxOn(data, accountId, acks, now, recorded)),
   };
 }

@@ -7,6 +7,7 @@ import type {
   Side,
   SideRun,
 } from "../daybook/types.ts";
+import { allTextStorable } from "../lib/storable-text.ts";
 import { CLOCK_SKEW_MS, MAX_ITEMS_PER_POST, MAX_TEXT_CHARS } from "./limits.ts";
 import type { ProposedItem } from "./types.ts";
 
@@ -309,6 +310,9 @@ export function parsePostBody(text: string, nowMs: number): PostBody {
     value = JSON.parse(text);
   } catch {
     return { ok: false, status: 400, error: "the body is not JSON" };
+  }
+  if (!allTextStorable(value)) {
+    return { ok: false, status: 400, error: "text must not contain U+0000 or an unpaired surrogate" };
   }
   if (!isRecord(value) || !Array.isArray(value.items)) {
     return { ok: false, status: 400, error: "the body needs an items list" };

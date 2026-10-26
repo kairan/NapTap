@@ -12,6 +12,9 @@ export default defineConfig({
   },
   test: {
     environment: "happy-dom",
+    // Node 25 and later ship their own `localStorage`, which shadows happy-dom's and is undefined
+    // without a storage file. The tests want happy-dom's.
+    execArgv: ["--no-experimental-webstorage"],
     // Playwright specs in e2e/ run with `npm run e2e`, not here.
     exclude: [...configDefaults.exclude, "e2e/**"],
   },

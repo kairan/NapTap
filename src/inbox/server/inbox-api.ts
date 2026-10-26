@@ -3,6 +3,7 @@ import { json, sameOrigin } from "../../backup/server/backup-api.ts";
 import { getStore } from "../../backup/server/index.ts";
 import { currentAccount } from "../../backup/server/session.ts";
 import { hashToken } from "../../backup/server/tokens.ts";
+import { allTextStorable } from "../../lib/storable-text.ts";
 import { assistantInboxEnabled } from "../flag.ts";
 import { MAX_ACKS_PER_REQUEST, MAX_BODY_BYTES } from "../limits.ts";
 import { parsePostBody } from "../parse.ts";
@@ -101,7 +102,7 @@ function parseAcks(text: string): AckBody | null {
   } catch {
     return null;
   }
-  if (typeof value !== "object" || value === null) return null;
+  if (typeof value !== "object" || value === null || !allTextStorable(value)) return null;
   const { acks: list, expired: expiredList } = value as Record<string, unknown>;
   const expired = idList(expiredList);
   if (expired === null) return null;

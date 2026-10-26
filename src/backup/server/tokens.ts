@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { isStorableText } from "../../lib/storable-text.ts";
 
 export const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -14,6 +15,6 @@ export function hashToken(token: string): string {
 
 export function normalizeEmail(value: string): string | null {
   const email = value.trim().toLowerCase();
-  if (email.length > 254) return null;
+  if (email.length > 254 || !isStorableText(email)) return null;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }

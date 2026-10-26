@@ -55,6 +55,9 @@ test("a valid email gets a link whose token opens the account", async () => {
 
 test("an invalid email, or a disabled flag, sends nothing", async () => {
   assert.deepEqual(await requestSignInLink("nope"), { ok: false, error: "invalid-email" });
+  // Text Postgres cannot store is an invalid address, not a 500 on one store.
+  assert.deepEqual(await requestSignInLink("a\u0000b@c.co"), { ok: false, error: "invalid-email" });
+  assert.deepEqual(await requestSignInLink("a\ud800@c.co"), { ok: false, error: "invalid-email" });
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
   assert.deepEqual(await requestSignInLink("a@b.co"), { ok: false, error: "disabled" });
   assert.equal(sent.length, 0);

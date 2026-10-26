@@ -1,6 +1,9 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { sha256Hex } from "../snapshot.ts";
+import { HOUR_MS } from "../../inbox/limits.ts";
 import {
+  cleanupInboxData,
   createInboxStore,
   emptyInboxData,
   removeInboxData,
@@ -9,6 +12,17 @@ import {
 } from "../../inbox/server/inbox-store.ts";
 
 export type Account = { id: string; email: string };
+
+/**
+ * What the sign-in cooldown is keyed by: the SHA-256 of the lowercased address. An equality check
+ * is all the cooldown needs, so no store keeps the address itself for it.
+ */
+export function linkRequestKey(email: string): string {
+  return sha256Hex(email.trim().toLowerCase());
+}
+
+/** How long a cooldown row is kept. The cooldown itself (30 s) is far shorter. */
+export const LINK_REQUEST_KEPT_MS = HOUR_MS;
 
 export type Backup = {
   version: number;
@@ -27,7 +41,10 @@ export type PutResult =
 // A real database vendor (ADR 0001, open questions) implements this same interface.
 export interface BackupStore extends InboxStore {
   accountForEmail(email: string): Promise<Account>;
-  /** True, and recorded, when the email has not asked for a link in the last `windowMs`. */
+  /**
+   * True, and recorded, when the email has not asked for a link in the last `windowMs`. One
+   * atomic step: of any number of overlapping calls for one address, exactly one is true.
+   */
   claimLinkRequest(email: string, now: number, windowMs: number): Promise<boolean>;
   saveLoginToken(accountId: string, tokenHash: string, expiresAt: number): Promise<void>;
   /** Single use: the token is gone after the first call, valid or not. */
@@ -47,8 +64,26 @@ export interface BackupStore extends InboxStore {
     body: string,
     now: number,
   ): Promise<PutResult>;
+  /** Deletes the account and everything about it, the sign-in cooldown row included. */
   deleteAccount(accountId: string): Promise<void>;
+  /**
+   * The global pass. It drops expired login tokens and sessions, old cooldown rows, old rate
+   * stamps and tombstones past 30 days and expiry notices past 30 days, and it tombstones
+   * overdue inbox items (so a late retry cannot revive them) while keeping their expiry notice
+   * for the phone to ack. Inbox rows are also swept on access, for the account being used.
+   */
+  cleanupExpired(now: number): Promise<CleanupCounts>;
 }
+
+export type CleanupCounts = {
+  tokens: number;
+  sessions: number;
+  inboxItems: number;
+  tombstones: number;
+  linkRequests: number;
+  /** Expiry notices dropped for being older than the tombstone TTL (Postgres only). */
+  expiredNotices: number;
+};
 
 type Expiring = { accountId: string; expiresAt: number };
 
@@ -144,12 +179,13 @@ export function createStore(
       }),
     claimLinkRequest: (email, now, windowMs) =>
       run((data) => {
+        const key = linkRequestKey(email);
         for (const [address, at] of Object.entries(data.linkRequests)) {
           if (now - at >= windowMs) delete data.linkRequests[address];
         }
-        const last = data.linkRequests[email];
+        const last = data.linkRequests[key];
         if (last !== undefined && now - last < windowMs) return false;
-        data.linkRequests[email] = now;
+        data.linkRequests[key] = now;
         return true;
       }),
     saveLoginToken: (accountId, tokenHash, expiresAt) =>
@@ -202,16 +238,41 @@ export function createStore(
       }),
     deleteAccount: (accountId) =>
       run((data) => {
+        const email = data.accounts[accountId]?.email;
+        if (email !== undefined) delete data.linkRequests[linkRequestKey(email)];
         delete data.accounts[accountId];
         delete data.backups[accountId];
         removeInboxData(data, accountId);
-        // The sign-in cooldown for the address stays until it runs out, so deleting and
-        // signing in again cannot be used to get around it.
         for (const table of [data.tokens, data.sessions]) {
           for (const [key, value] of Object.entries(table)) {
             if (value.accountId === accountId) delete table[key];
           }
         }
+      }),
+    cleanupExpired: (now) =>
+      run((data) => {
+        let tokens = 0;
+        let sessions = 0;
+        for (const [hash, token] of Object.entries(data.tokens)) {
+          if (token.expiresAt <= now) {
+            delete data.tokens[hash];
+            tokens += 1;
+          }
+        }
+        for (const [hash, session] of Object.entries(data.sessions)) {
+          if (session.expiresAt <= now) {
+            delete data.sessions[hash];
+            sessions += 1;
+          }
+        }
+        let linkRequests = 0;
+        for (const [key, at] of Object.entries(data.linkRequests)) {
+          if (now - at >= LINK_REQUEST_KEPT_MS) {
+            delete data.linkRequests[key];
+            linkRequests += 1;
+          }
+        }
+        return { tokens, sessions, ...cleanupInboxData(data, now), linkRequests, expiredNotices: 0 };
       }),
   };
 }
