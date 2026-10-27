@@ -1831,7 +1831,8 @@
   gap: 10px;
 }
 
-.sky-qcard > span:last-child {
+.sky-qcard > span:last-child,
+.sky-qcard .log-press-visual > span:last-child {
   max-width: 100%;
   overflow: hidden;
   display: -webkit-box;
@@ -3420,15 +3421,17 @@
 }
 
 .sky-li-stop .log-timer-glyph {
-  width: 12px;
-  height: 12px;
+  /* The stop square covers 8/24 of the viewBox; 36px paints the old 12px mark. */
+  width: 36px;
+  height: 36px;
 }
 
 .sky-qcard.log-press .log-press-visual {
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  /* Fill the card so the icon sits on top and the label at the bottom. */
+  flex: 1 1 auto;
+  align-self: stretch;
   height: auto;
+  min-height: 0;
 }
 
 .log-timer-glyph {

@@ -84,7 +84,9 @@ export function LogButton({
       }}
       onPointerLeave={(event: PointerEvent<HTMLButtonElement>) => {
         onPointerLeave?.(event);
-        if (event.buttons === 0) pressOff();
+        // No pointer capture: a release outside never reaches onPointerUp, and
+        // the browser cancels the click, so the squash must end here.
+        pressOff();
       }}
       onBlur={(event) => {
         onBlur?.(event);

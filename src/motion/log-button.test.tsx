@@ -129,6 +129,31 @@ test("reduced motion skips the squash, the pulse and the confirm burst", async (
   }
 });
 
+test("a press that leaves the button while held ends the squash", async () => {
+  const host = await render(<LogButton>Molhada</LogButton>);
+  const button = host.querySelector("button");
+  assert.ok(button);
+  const visual = button.querySelector(".log-press-visual") as HTMLElement;
+  const fire = (type: string, init: PointerEventInit) =>
+    act(async () => {
+      button.dispatchEvent(new window.PointerEvent(type, { bubbles: true, ...init }));
+    });
+  await fire("pointerdown", { button: 0, buttons: 1 });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  });
+  assert.ok(visual.style.transform && visual.style.transform !== "none", "squashed while held");
+  // React derives onPointerLeave from pointerout, not from a dispatched pointerleave.
+  await fire("pointerout", { buttons: 1 });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+  });
+  assert.ok(
+    !visual.style.transform || /scale(Y)?\(1\)|none/.test(visual.style.transform),
+    `released after leaving, got ${visual.style.transform}`,
+  );
+});
+
 test("the confirm burst is silent: no Registado or Desfazer copy", async () => {
   const host = await render(<ConfirmPop show />);
   const pop = host.querySelector('[data-testid="log-confirm"]');
