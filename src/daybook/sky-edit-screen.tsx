@@ -429,6 +429,7 @@ function BreastEdit({
           {/* Stopping the running side ends the feed, so only a paused feed needs Terminar. */}
           {!running && entry.endedAt === null ? (
             <StopButton
+              running={false}
               label={t(locale, "action.end")}
               onClick={() => commit((state) => stopBreast(state, entry.id, nowDate))}
             />

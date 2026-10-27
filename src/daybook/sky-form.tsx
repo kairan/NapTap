@@ -516,9 +516,23 @@ export function ResumeButton({ label, onClick }: { label: string; onClick: () =>
   );
 }
 
-export function StopButton({ label, onClick }: { label: string; onClick: () => void }) {
+/** `running` is false for a paused feed: Terminar is there, but nothing is ticking, so no pulse. */
+export function StopButton({
+  label,
+  onClick,
+  running = true,
+}: {
+  label: string;
+  onClick: () => void;
+  running?: boolean;
+}) {
   return (
-    <LogButton className="sky-btn sky-btn-pri sky-ed-stop" glyph="stop" running onClick={onClick}>
+    <LogButton
+      className="sky-btn sky-btn-pri sky-ed-stop"
+      glyph="stop"
+      running={running}
+      onClick={onClick}
+    >
       {label}
     </LogButton>
   );
