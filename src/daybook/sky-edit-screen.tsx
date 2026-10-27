@@ -1,7 +1,7 @@
 "use client";
 
-import { Play } from "lucide-react";
 import { useEffect, useState } from "react";
+import { LogButton } from "@/motion/log-button.tsx";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { removeEntryQuestion } from "./event-title.ts";
@@ -436,11 +436,12 @@ function BreastEdit({
           {entry.endedAt === null || !openBreast(store) ? (
             <div className="sky-ed-sides" role="group" aria-label={t(locale, "orb.breast")}>
               {BREAST_SIDES.map((choice) => (
-                <button
+                <LogButton
                   key={choice}
-                  type="button"
                   className={`sky-btn${side === choice ? " is-on" : ""}`}
                   data-side={choice}
+                  glyph={running && side === choice ? "stop" : "start"}
+                  running={Boolean(running && side === choice)}
                   onClick={() =>
                     commit((state) =>
                       side === choice
@@ -449,14 +450,8 @@ function BreastEdit({
                     )
                   }
                 >
-                  {side === choice ? (
-                    <span className="sky-ed-stop-mark" aria-hidden="true" />
-                  ) : null}
-                  {(running && side !== choice) || entry.endedAt !== null ? (
-                    <Play className="size-3.5 fill-current" aria-hidden="true" />
-                  ) : null}
                   {sideLabel(locale, choice, side, entry.endedAt !== null)}
-                </button>
+                </LogButton>
               ))}
             </div>
           ) : null}
@@ -826,15 +821,14 @@ export function InstantForm({
         kind === "diaper" ? (
           <div className="sky-ed-choices" role="group" aria-label={t(locale, TITLES.diaper)}>
             {DIAPER_CHOICES.map((choice) => (
-              <button
+              <LogButton
                 key={choice}
-                type="button"
                 aria-pressed={condition === choice}
                 className="sky-btn"
                 onClick={() => edit(setCondition, choice)}
               >
                 {t(locale, DIAPER_KEYS[choice])}
-              </button>
+              </LogButton>
             ))}
           </div>
         ) : null

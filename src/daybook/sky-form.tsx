@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, Check, Play, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Trash2 } from "lucide-react";
+import { LogButton } from "@/motion/log-button.tsx";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { fromDatetimeLocal } from "../lib/time.ts";
 import { t } from "./i18n.ts";
@@ -509,18 +510,16 @@ export function NoteRow({
 /** Takes a stopped timer back to running, from its edit page. */
 export function ResumeButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" className="sky-btn sky-btn-pri sky-ed-stop" onClick={onClick}>
-      <Play className="size-3.5 fill-current" aria-hidden="true" />
+    <LogButton className="sky-btn sky-btn-pri sky-ed-stop" glyph="start" onClick={onClick}>
       {label}
-    </button>
+    </LogButton>
   );
 }
 
 export function StopButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" className="sky-btn sky-btn-pri sky-ed-stop" onClick={onClick}>
-      <span className="sky-ed-stop-mark" aria-hidden="true" />
+    <LogButton className="sky-btn sky-btn-pri sky-ed-stop" glyph="stop" running onClick={onClick}>
       {label}
-    </button>
+    </LogButton>
   );
 }
