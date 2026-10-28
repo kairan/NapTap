@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LogButton } from "@/motion/log-button.tsx";
 import { ActivityGlyph } from "./activity-glyph";
 import { t } from "./i18n.ts";
 import { nextBreastSide } from "./next-side.ts";
@@ -89,14 +90,14 @@ function StartButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <LogButton
       className="sky-btn sky-btn-pri sky-ed-start"
       data-action={action}
+      glyph="start"
       onClick={onClick}
     >
       {label}
-    </button>
+    </LogButton>
   );
 }
 
@@ -152,15 +153,14 @@ function BreastNew({ onClose }: { onClose: () => void }) {
       actions={
         <div className="sky-ed-sides">
           {SIDES.map((side) => (
-            <button
+            <LogButton
               key={side}
-              type="button"
               className={side === primarySide ? "sky-btn sky-btn-pri" : "sky-btn"}
               data-side={side}
               onClick={() => commit((state) => startSide(state, side, new Date(now)))}
             >
               {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
-            </button>
+            </LogButton>
           ))}
         </div>
       }

@@ -2,7 +2,9 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Moon, Plus, Sun } from "lucide-react";
+import { Plus } from "lucide-react";
+import { ConfirmPop, useConfirmFlash } from "@/motion/confirm-pop.tsx";
+import { LogButton } from "@/motion/log-button.tsx";
 import { startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
@@ -93,16 +95,6 @@ function gaugeDescription(
     .replace("{elapsed}", formatSummaryDuration(hint.elapsedMs))
     .replace("{min}", formatSummaryDuration(hint.bandMinMs))
     .replace("{max}", formatSummaryDuration(hint.bandMaxMs));
-}
-
-function StateActionIcon({
-  labelKey,
-}: {
-  labelKey: "orb.sleep" | "action.woke" | "action.end";
-}) {
-  if (labelKey === "action.end") return null;
-  const Icon = labelKey === "action.woke" ? Sun : Moon;
-  return <Icon aria-hidden="true" size={18} strokeWidth={2.25} />;
 }
 
 // A running row counts seconds, like the old list; the big number above stays in minutes.
@@ -246,6 +238,7 @@ export function InicioScreen({
   const healthOpen = openPanel === "health";
   const medicineSubmitting = useRef(false);
   const healthSubmitting = useRef(false);
+  const [confirmKey, flashConfirm] = useConfirmFlash();
   const quickRow = useSideScroll(store.eventTypes.length);
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
   const priorHealth = latestHealthAtOrBefore(store, nowDate);
@@ -266,13 +259,16 @@ export function InicioScreen({
   }
 
   // An instant panel's action logs and folds the panel away, as Fralda's buttons do.
-  function logFromPanel(action: QuickAction) {
+  // The confirm burst is only paint: the log is written in this same tap.
+  function logFromPanel(action: QuickAction, orb: string) {
+    flashConfirm(orb);
     setOpenPanel(null);
     onQuickLog(action);
   }
 
   // A timer's panel stays open: what it offers next (stop, switch side) is right there.
-  function timerFromPanel(action: QuickAction) {
+  function timerFromPanel(action: QuickAction, orb: string) {
+    flashConfirm(orb);
     onQuickLog(action);
   }
 
@@ -282,7 +278,7 @@ export function InicioScreen({
   }
 
   function logDiaper(condition: "wet" | "dirty" | "both") {
-    logFromPanel({ type: "diaper", condition });
+    logFromPanel({ type: "diaper", condition }, "diaper");
   }
 
   function toggleMedicinePanel() {
@@ -297,7 +293,7 @@ export function InicioScreen({
   function logMedicineRepeat() {
     if (medicineSubmitting.current) return;
     medicineSubmitting.current = true;
-    logFromPanel({ type: "medicine" });
+    logFromPanel({ type: "medicine" }, "medicine");
   }
 
   function toggleHealthPanel() {
@@ -312,7 +308,7 @@ export function InicioScreen({
   function logHealthRepeat() {
     if (healthSubmitting.current) return;
     healthSubmitting.current = true;
-    logFromPanel({ type: "health" });
+    logFromPanel({ type: "health" }, "health");
   }
 
   const runningSleepId = openSleep(store)?.id ?? null;
@@ -346,7 +342,7 @@ export function InicioScreen({
   function logCustomRepeat(typeId: string) {
     if (customSubmitting.current) return;
     customSubmitting.current = true;
-    logFromPanel({ type: "custom-instant", typeId });
+    logFromPanel({ type: "custom-instant", typeId }, `custom:${typeId}`);
   }
 
   const rowValues = new Map(
@@ -367,7 +363,7 @@ export function InicioScreen({
       glyph: ReactNode;
       value: string;
       // The quick action that ends this row, for a timer that is still running.
-      stop: { action: QuickAction; label: string } | null;
+      stop: { action: QuickAction; label: string; orb: string } | null;
     }[] = [];
     const runningFeedId = openBreast(store)?.id ?? null;
     for (const block of journal.sleepBlocks) {
@@ -404,7 +400,7 @@ export function InicioScreen({
           : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
         stop:
           block.id === runningSleepId
-            ? { action: { type: "stop-sleep" }, label: t(locale, "action.woke") }
+            ? { action: { type: "stop-sleep" }, label: t(locale, "action.woke"), orb: "sleep" }
             : null,
       });
     }
@@ -428,11 +424,12 @@ export function InicioScreen({
         value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
         stop:
           row.id === runningFeedId
-            ? { action: { type: "end-feed" }, label: t(locale, "action.end") }
+            ? { action: { type: "end-feed" }, label: t(locale, "action.end"), orb: "breast" }
             : entry?.kind === "custom" && entry.mode === "timer" && entry.endedAt === null
               ? {
                   action: { type: "stop-custom", typeId: entry.typeId },
                   label: t(locale, "timer.stop"),
+                  orb: `custom:${entry.typeId}`,
                 }
               : null,
       });
@@ -527,36 +524,38 @@ export function InicioScreen({
 
         <section className="sky-quick-wrap">
           <div className="sky-quick" ref={quickRow}>
-            <button
-                  type="button"
+            <LogButton
                   className="sky-q sky-k-sleep"
                   data-testid="sky-orb-sleep"
-                  data-running={asleep ? "" : undefined}
+                  running={asleep}
+                  alive={false}
                   aria-expanded={sleepOpen}
                   aria-controls={sleepPanelId}
                   onClick={() => togglePanel("sleep")}
                 >
                   <span className="sky-q-orb">
                     <ActivityGlyph kind="sleep" size="row" />
+                    <ConfirmPop show={confirmKey === "sleep"} />
                   </span>
                   <span className="sky-q-label">{t(locale, "orb.sleep")}</span>
-                </button>
-                <button
+                </LogButton>
+                <LogButton
                   type="button"
                   className="sky-q sky-k-breast"
                   data-testid="sky-orb-breast"
-                  data-running={state.kind === "feeding" ? "" : undefined}
+                  running={state.kind === "feeding"}
+                  alive={false}
                   aria-expanded={breastOpen}
                   aria-controls={breastPanelId}
                   onClick={() => togglePanel("breast")}
                 >
                   <span className="sky-q-orb">
                     <ActivityGlyph kind="breast" size="row" />
+                    <ConfirmPop show={confirmKey === "breast"} />
                   </span>
                   <span className="sky-q-label">{t(locale, "orb.breast")}</span>
-                </button>
-            <button
-              type="button"
+                </LogButton>
+            <LogButton
               className="sky-q sky-k-diaper"
               data-testid="sky-orb-diaper"
               aria-expanded={diaperOpen}
@@ -566,11 +565,11 @@ export function InicioScreen({
             >
               <span className="sky-q-orb">
                 <ActivityGlyph kind="diaper" size="row" />
+                <ConfirmPop show={confirmKey === "diaper"} />
               </span>
               <span className="sky-q-label">{t(locale, "orb.diaper")}</span>
-            </button>
-            <button
-              type="button"
+            </LogButton>
+            <LogButton
               className="sky-q sky-k-medicine"
               data-testid="sky-orb-medicine"
               aria-expanded={priorMedicine ? medicineOpen : undefined}
@@ -580,11 +579,11 @@ export function InicioScreen({
             >
               <span className="sky-q-orb">
                 <ActivityGlyph kind="medicine" size="row" />
+                <ConfirmPop show={confirmKey === "medicine"} />
               </span>
               <span className="sky-q-label">{t(locale, "orb.medicine")}</span>
-            </button>
-            <button
-              type="button"
+            </LogButton>
+            <LogButton
               className="sky-q sky-k-health"
               data-testid="sky-orb-health"
               aria-expanded={priorHealth ? healthOpen : undefined}
@@ -595,15 +594,16 @@ export function InicioScreen({
             >
               <span className="sky-q-orb">
                 <ActivityGlyph kind="health" size="row" />
+                <ConfirmPop show={confirmKey === "health"} />
               </span>
               <span className="sky-q-label">{t(locale, "orb.health")}</span>
-            </button>
+            </LogButton>
             {store.eventTypes.map((type) => (
-              <button
+              <LogButton
                 key={type.id}
-                type="button"
                 className="sky-q sky-k-custom"
-                data-running={type.timed && runningCustom(type.id) ? "" : undefined}
+                running={Boolean(type.timed && runningCustom(type.id))}
+                alive={false}
                 aria-haspopup={opensForm(type) ? "dialog" : undefined}
                 aria-expanded={opensForm(type) ? undefined : customType?.id === type.id}
                 aria-controls={
@@ -613,12 +613,12 @@ export function InicioScreen({
               >
                 <span className="sky-q-orb">
                   <ActivityGlyph kind="custom" icon={type.icon} size="row" />
+                  <ConfirmPop show={confirmKey === `custom:${type.id}`} />
                 </span>
                 <span className="sky-q-label">{type.name}</span>
-              </button>
+              </LogButton>
             ))}
-            <button
-              type="button"
+            <LogButton
               className="sky-q sky-q-form sky-q-new sky-k-custom"
               aria-haspopup="dialog"
               onClick={() => onOpenLogger({ kind: "new-type" })}
@@ -627,7 +627,7 @@ export function InicioScreen({
                 <Plus aria-hidden="true" size={21} strokeWidth={2} />
               </span>
               <span className="sky-q-label">{t(locale, "sky.newType")}</span>
-            </button>
+            </LogButton>
           </div>
 
           {sleepOpen ? (
@@ -642,14 +642,16 @@ export function InicioScreen({
                   <span className="sky-medicine-ago">{lastSleep.ago}</span>
                 </p>
               ) : null}
-              <button
-                type="button"
+              <LogButton
                 className="sky-btn sky-btn-pri sky-panel-wide"
-                onClick={() => timerFromPanel({ type: asleep ? "stop-sleep" : "start-sleep" })}
+                glyph={asleep ? "stop" : "start"}
+                running={asleep}
+                onClick={() =>
+                  timerFromPanel({ type: asleep ? "stop-sleep" : "start-sleep" }, "sleep")
+                }
               >
-                <StateActionIcon labelKey={asleep ? "action.woke" : "orb.sleep"} />
                 {t(locale, asleep ? "action.woke" : "action.sleep")}
-              </button>
+              </LogButton>
               {asleep ? (
                 <button
                   type="button"
@@ -674,29 +676,30 @@ export function InicioScreen({
                 </p>
               ) : null}
               {customType.timed ? (
-                <button
-                  type="button"
+                <LogButton
                   className="sky-btn sky-btn-pri sky-panel-wide"
+                  glyph={customRunning ? "stop" : "start"}
+                  running={Boolean(customRunning)}
                   onClick={() =>
                     timerFromPanel(
                       customRunning
                         ? { type: "stop-custom", typeId: customType.id }
                         : { type: "start-custom", typeId: customType.id },
+                      `custom:${customType.id}`,
                     )
                   }
                 >
                   {t(locale, customRunning ? "timer.stop" : "timer.start")}
-                </button>
+                </LogButton>
               ) : (
                 <>
-                  <button
-                    type="button"
+                  <LogButton
                     className="sky-btn sky-btn-pri sky-panel-wide"
                     data-testid="sky-custom-confirm"
                     onClick={() => logCustomRepeat(customType.id)}
                   >
                     {t(locale, "action.repeatNamed").replace("{name}", customType.name)}
-                  </button>
+                  </LogButton>
                   <button
                     type="button"
                     className="sky-form-link"
@@ -745,48 +748,50 @@ export function InicioScreen({
                 // left paused (from the edit page) keeps Terminar to end it.
                 <div className={feedSide ? "sky-diaper-acts sky-diaper-acts-2" : "sky-diaper-acts"}>
                   {feedSide ? (
-                    <button
-                      type="button"
+                    <LogButton
                       className="sky-btn sky-btn-pri"
-                      onClick={() => timerFromPanel({ type: "end-feed" })}
+                      glyph="stop"
+                      running
+                      onClick={() => timerFromPanel({ type: "end-feed" }, "breast")}
                     >
                       {t(locale, "timer.stop")} {sideLetter(feedSide, locale)}
-                    </button>
+                    </LogButton>
                   ) : (
-                    <button
-                      type="button"
+                    <LogButton
                       className="sky-btn sky-btn-pri"
-                      onClick={() => timerFromPanel({ type: "start-side", side: resumeSide })}
+                      onClick={() =>
+                        timerFromPanel({ type: "start-side", side: resumeSide }, "breast")
+                      }
                     >
                       {sideLetter(resumeSide, locale)} ▶
-                    </button>
+                    </LogButton>
                   )}
-                  <button
-                    type="button"
+                  <LogButton
                     className="sky-btn"
-                    onClick={() => timerFromPanel({ type: "start-side", side: otherFeedSide })}
+                    onClick={() =>
+                      timerFromPanel({ type: "start-side", side: otherFeedSide }, "breast")
+                    }
                   >
                     {sideLetter(otherFeedSide, locale)} ▶
-                  </button>
+                  </LogButton>
                   {feedSide ? null : (
-                    <button
-                      type="button"
+                    <LogButton
                       className="sky-btn"
-                      onClick={() => timerFromPanel({ type: "end-feed" })}
+                      glyph="stop"
+                      onClick={() => timerFromPanel({ type: "end-feed" }, "breast")}
                     >
                       {t(locale, "action.end")}
-                    </button>
+                    </LogButton>
                   )}
                 </div>
               ) : (
                 <div className="sky-diaper-acts sky-diaper-acts-2">
                   {(["left", "right"] as const).map((side) => (
-                    <button
+                    <LogButton
                       key={side}
-                      type="button"
                       className={side === nextSide ? "sky-btn sky-btn-pri" : "sky-btn"}
                       data-next={side === nextSide ? "" : undefined}
-                      onClick={() => timerFromPanel({ type: "start-side", side })}
+                      onClick={() => timerFromPanel({ type: "start-side", side }, "breast")}
                     >
                       <span className="sky-btn-copy">
                         <span>
@@ -794,7 +799,7 @@ export function InicioScreen({
                         </span>
                         {side === nextSide ? <small>{t(locale, "breast.next")}</small> : null}
                       </span>
-                    </button>
+                    </LogButton>
                   ))}
                 </div>
               )}
@@ -817,14 +822,13 @@ export function InicioScreen({
             >
               <div className="sky-diaper-acts">
                 {(["wet", "dirty", "both"] as const).map((condition) => (
-                  <button
+                  <LogButton
                     key={condition}
-                    type="button"
                     className="sky-btn"
                     onClick={() => logDiaper(condition)}
                   >
                     {t(locale, `diaper.${condition}`)}
-                  </button>
+                  </LogButton>
                 ))}
               </div>
               <button
@@ -851,8 +855,7 @@ export function InicioScreen({
                   {formatAgo(Math.max(0, now - Date.parse(priorMedicine.at)), locale)}
                 </span>
               </p>
-              <button
-                type="button"
+              <LogButton
                 className="sky-btn sky-btn-pri sky-medicine-confirm"
                 data-testid="sky-medicine-confirm"
                 onClick={logMedicineRepeat}
@@ -863,7 +866,7 @@ export function InicioScreen({
                     "{dose}",
                     medicineValueLabel(priorMedicine.amount, priorMedicine.unit, locale),
                   )}
-              </button>
+              </LogButton>
               <button
                 type="button"
                 className="sky-form-link"
@@ -885,14 +888,13 @@ export function InicioScreen({
                   {formatAgo(Math.max(0, now - Date.parse(priorHealth.at)), locale)}
                 </span>
               </p>
-              <button
-                type="button"
+              <LogButton
                 className="sky-btn sky-btn-pri sky-medicine-confirm"
                 data-testid="sky-health-confirm"
                 onClick={logHealthRepeat}
               >
                 {t(locale, "action.repeatNamed").replace("{name}", priorHealth.title.trim())}
-              </button>
+              </LogButton>
               <button
                 type="button"
                 className="sky-form-link"
@@ -916,15 +918,18 @@ export function InicioScreen({
                 {item.value ? <span className="sky-li-val">{item.value}</span> : null}
               </button>
               {item.stop ? (
-                <button
-                  type="button"
+                <LogButton
                   className="sky-li-stop"
                   data-action="stop-timer"
                   aria-label={item.stop.label}
-                  onClick={() => item.stop && onQuickLog(item.stop.action)}
-                >
-                  <span className="sky-ed-stop-mark" aria-hidden="true" />
-                </button>
+                  glyph="stop"
+                  running
+                  onClick={() => {
+                    if (!item.stop) return;
+                    flashConfirm(item.stop.orb);
+                    onQuickLog(item.stop.action);
+                  }}
+                />
               ) : null}
             </div>
           ))}

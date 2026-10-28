@@ -12,6 +12,7 @@ export default defineConfig({
   },
   test: {
     environment: "happy-dom",
+    setupFiles: ["./src/motion/vitest-setup.ts"],
     // Node 25 and later ship their own `localStorage`, which shadows happy-dom's and is undefined
     // without a storage file. The tests want happy-dom's.
     execArgv: ["--no-experimental-webstorage"],

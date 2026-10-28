@@ -751,6 +751,7 @@
 }
 
 .sky-q-orb {
+  position: relative;
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -847,11 +848,6 @@
   border-radius: 9999px;
   color: var(--c);
   background: color-mix(in srgb, var(--c) 24%, transparent);
-  transition: transform 150ms ease;
-}
-
-.sky-li-stop:active {
-  transform: scale(0.94);
 }
 
 /* The visible circle stays 40px so the row does not change; this invisible ring makes the tap
@@ -1381,6 +1377,10 @@
 }
 
 .sky-live > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   height: 44px;
   padding: 0 14px;
   border-radius: 12px;
@@ -1835,7 +1835,7 @@
   gap: 10px;
 }
 
-.sky-qcard > span:last-child {
+.sky-qcard .log-press-visual > span:last-child {
   max-width: 100%;
   overflow: hidden;
   display: -webkit-box;
@@ -3380,8 +3380,108 @@
   .sky .daybook-sheet-out,
   .sky .daybook-fade-in,
   .sky .sky-ea-sleep-open,
-  .sky .sky-q[data-running] .sky-q-orb {
+  .sky .sky-q[data-running] .sky-q-orb,
+  .sky .log-press[data-log-alive] .log-press-visual,
+  .sky .log-confirm {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Log-button springs (see src/motion/springs.ts). Squash is a transform on
+   .log-press-visual; the button's box stays put so a second tap still hits. */
+.log-press {
+  position: relative;
+}
+
+.log-press-visual {
+  display: flex;
+  flex-direction: inherit;
+  align-items: inherit;
+  justify-content: inherit;
+  gap: inherit;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.sky-q.log-press .log-press-visual {
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: auto;
+}
+
+.sky-li-stop.log-press {
+  display: grid;
+}
+
+.sky-li-stop .log-press-visual {
+  display: grid;
+  place-items: center;
+}
+
+.sky-li-stop .log-timer-glyph {
+  /* The stop square covers 8/24 of the viewBox; 36px paints the old 12px mark. */
+  width: 36px;
+  height: 36px;
+}
+
+.sky-qcard.log-press .log-press-visual {
+  /* Fill the card so the icon sits on top and the label at the bottom. */
+  flex: 1 1 auto;
+  align-self: stretch;
+  height: auto;
+  min-height: 0;
+}
+
+.log-timer-glyph {
+  flex-shrink: 0;
+}
+
+.log-confirm {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  color: #fff;
+  background: rgba(36, 28, 72, 0.42);
+  pointer-events: none;
+}
+
+.sky.sky-night .log-confirm {
+  background: rgba(8, 10, 36, 0.5);
+  color: #e8e9ff;
+}
+
+@keyframes log-alive {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18);
+  }
+}
+
+@keyframes log-alive-night {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 228, 255, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(232, 228, 255, 0.1);
+  }
+}
+
+.log-press[data-log-alive] .log-press-visual {
+  animation: log-alive 1.7s ease-in-out infinite;
+}
+
+.sky.sky-night .log-press[data-log-alive] .log-press-visual {
+  animation-name: log-alive-night;
+  animation-duration: 2.5s;
 }

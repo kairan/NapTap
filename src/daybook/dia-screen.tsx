@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { LogButton } from "@/motion/log-button.tsx";
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
@@ -385,9 +386,9 @@ export function DiaScreen({
               {t(locale, "state.since")} {live.since}
             </small>
           </div>
-          <button type="button" onClick={() => onQuickLog(live.action)}>
+          <LogButton glyph="stop" running onClick={() => onQuickLog(live.action)}>
             {live.label}
-          </button>
+          </LogButton>
         </div>
       ))}
 
@@ -588,9 +589,8 @@ export function DiaScreen({
                     ? registerOrbLabel(locale, kind)
                     : registerTitleLabel(locale, kind);
                 return (
-                  <button
+                  <LogButton
                     key={kind}
-                    type="button"
                     className={`sky-qcard sky-k-${kind}`}
                     aria-label={label}
                     data-action={`open-form-${kind}`}
@@ -600,13 +600,12 @@ export function DiaScreen({
                       <ActivityGlyph kind={kind} size="row" />
                     </span>
                     <span>{label}</span>
-                  </button>
+                  </LogButton>
                 );
               })}
               {store.eventTypes.map((type) => (
-                <button
+                <LogButton
                   key={type.id}
-                  type="button"
                   className="sky-qcard sky-k-custom"
                   onClick={() => {
                     onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
@@ -617,10 +616,9 @@ export function DiaScreen({
                     <ActivityGlyph kind="custom" icon={type.icon} size="row" />
                   </span>
                   <span>{type.name}</span>
-                </button>
+                </LogButton>
               ))}
-              <button
-                type="button"
+              <LogButton
                 className="sky-qcard sky-k-custom"
                 onClick={() => {
                   onOpenLogger({ kind: "new-type" });
@@ -631,7 +629,7 @@ export function DiaScreen({
                   <ActivityGlyph kind="custom" icon="star" size="row" />
                 </span>
                 <span>{t(locale, "sky.newType")}</span>
-              </button>
+              </LogButton>
             </div>
           </div>
         </>

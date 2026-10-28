@@ -137,6 +137,11 @@ test("wet diaper quick log adds one wet entry and shows no toast or undo", async
   assert.equal(diaperCount(getStore()), 1);
   assert.equal(getStore().entries.find((e) => e.kind === "diaper")?.condition, "wet");
   assert.doesNotMatch(container.textContent ?? "", /Desfazer|Registado/);
+  const burst = container.querySelector(
+    '[data-testid="sky-orb-diaper"] [data-testid="log-confirm"][data-show]',
+  );
+  assert.ok(burst);
+  assert.equal(burst.getAttribute("aria-hidden"), "true");
   await act(async () => {
     root.unmount();
   });

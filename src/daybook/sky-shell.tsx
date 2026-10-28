@@ -18,6 +18,7 @@ import { SkyTimelineScreen } from "./sky-timeline-screen";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { useDaybook } from "./store.tsx";
 import { parseDayKey } from "./view.ts";
+import { LogMotionRoot } from "@/motion/root.tsx";
 
 // Hoje, Dia and Conta. The week list lives inside Dia.
 type Tab = "inicio" | "dia" | "account";
@@ -180,6 +181,7 @@ export function SkyShell() {
   const dockInset = !logger && tab !== "inicio" && !(tab === "dia" && diaView === "day");
 
   return (
+    <LogMotionRoot night={sky === "night"}>
     <main
       data-app="sky"
       ref={mainRef}
@@ -246,5 +248,6 @@ export function SkyShell() {
 
       <SkyBabyDialog open={babyOpen} onClose={() => setBabyOpen(false)} container={mainRef} />
     </main>
+    </LogMotionRoot>
   );
 }
