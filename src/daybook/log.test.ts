@@ -413,7 +413,6 @@ test("startSide right while the left runs pauses the left and starts the right",
   const leftStart = new Date(2026, 8, 28, 14, 0, 0);
   const switched = new Date(2026, 8, 28, 14, 10, 0);
   const state = startSide(emptyState(), "left", leftStart);
-  const breast = breastEntry(state);
   const next = startSide(state, "right", switched);
   const entry = breastEntry(next);
   assert.equal(entry.runs.length, 2);
@@ -467,7 +466,6 @@ test("saveTimed while a side runs leaves endedAt null", () => {
 
 test("saveTimed while both sides are paused sets endedAt to the latest run end", () => {
   const leftStart = new Date(2026, 8, 28, 14, 0, 0);
-  const leftEnd = new Date(2026, 8, 28, 14, 5, 0);
   const rightStart = new Date(2026, 8, 28, 14, 5, 0);
   const rightEnd = new Date(2026, 8, 28, 14, 12, 0);
   let state = startSide(emptyState(), "left", leftStart);
