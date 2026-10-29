@@ -5,9 +5,12 @@
 #   scripts/merge-pr.sh <pr-number> [--dry-run]
 #
 # Refuses unless: the PR is open, based on main, not a draft, has no merge
-# conflicts, and the CI workflow on its head passed. Cancelled, skipped, and
-# missing checks are not a pass. Then squash-merges and verifies the merge
-# commit landed on origin/main. --dry-run stops before the merge.
+# conflicts, and every check of the CI workflow on its head passed. Cancelled,
+# skipped, and missing checks are not a pass. Checks from other apps (Vercel's
+# deployment status, for one) do not gate the merge: a paused or disconnected
+# deployment must not block work the CI workflow has verified. Then
+# squash-merges and verifies the merge commit landed on origin/main.
+# --dry-run stops before the merge.
 set -euo pipefail
 
 usage() {
@@ -87,15 +90,29 @@ while :; do
   sleep 10
 done
 
-echo "merge-pr: watching CI (gh pr checks $pr --watch --fail-fast)..."
-if ! gh pr checks "$pr" --watch --fail-fast; then
-  die "CI failed or did not finish on PR #$pr. Fix it, push, and rerun. See: gh pr checks $pr"
-fi
+# Only the CI workflow's checks are waited on (gh pr checks --watch would also
+# wait on, and fail for, other apps' checks). Stops at the first failure.
+echo "merge-pr: watching the CI workflow..."
+ci_deadline=$((SECONDS + ${MERGE_PR_CI_TIMEOUT:-1800}))
+while :; do
+  buckets=$(gh pr checks "$pr" --json workflow,bucket --jq '[.[] | select(.workflow == "CI") | .bucket] | join(" ")' 2>/dev/null) || buckets=""
+  case " $buckets " in
+    *" fail "* | *" cancel "*) die "CI failed or was cancelled on PR #$pr. Fix it, push, and rerun. See: gh pr checks $pr" ;;
+  esac
+  # Empty is a failed read, not a pass: keep waiting.
+  case " $buckets " in
+    "  ") ;;
+    *" pending "*) ;;
+    *) break ;;
+  esac
+  [ "$SECONDS" -lt "$ci_deadline" ] || die "CI did not finish on PR #$pr within ${MERGE_PR_CI_TIMEOUT:-1800}s. See: gh pr checks $pr"
+  sleep 10
+done
 
-# gh pr checks exits 0 when nothing is in the fail bucket, so a cancelled or
-# skipped run looks green. Require the CI workflow and a pass on every check.
+# A cancelled or skipped run is not a pass. Require the CI workflow and a pass on
+# every one of its checks; other apps' checks are not looked at.
 rc=0
-verdict=$(gh pr checks "$pr" --json name,workflow,bucket --jq 'if (map(select(.workflow == "CI")) | length) == 0 then "no-ci" elif all(.[]; .bucket == "pass") then "pass" else [.[] | select(.bucket != "pass") | "\(.name) (\(.bucket))"] | join(", ") end' 2>&1) || rc=$?
+verdict=$(gh pr checks "$pr" --json name,workflow,bucket --jq 'map(select(.workflow == "CI")) | if length == 0 then "no-ci" elif all(.bucket == "pass") then "pass" else [.[] | select(.bucket != "pass") | "\(.name) (\(.bucket))"] | join(", ") end' 2>&1) || rc=$?
 if [ "$rc" -ne 0 ]; then
   die "could not read checks on PR #$pr: $verdict"
 fi
