@@ -62,6 +62,74 @@ test("sign in, log, then restore the log on a fresh phone", async ({ browser }) 
   await second.context.close();
 });
 
+test("opening the link, even many times, or a post from another site, does not spend the token", async ({
+  browser,
+}) => {
+  const email = `tia2-${Date.now()}@example.com`;
+  const request = await freshPhone(browser);
+  await request.page.goto("/");
+  await request.page.getByText("Conta", { exact: true }).click();
+  await request.page.getByLabel("Email").fill(email);
+  await request.page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(request.page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
+  await request.context.close();
+
+  const link = lastLinkFor(email);
+  const phone = await freshPhone(browser);
+  // What a mail scanner does: GET the link (and the old-style link), repeatedly.
+  await phone.page.goto(link);
+  await phone.page.goto(link);
+  await phone.page.goto(link.replace("/entrar?", "/api/auth/verify?"));
+  await expect(phone.page).toHaveURL(/\/entrar\?token=/);
+  // A form on another site posts the token: refused.
+  const token = new URL(link).searchParams.get("token") ?? "";
+  const refused = await phone.page.request.post("/api/auth/verify", {
+    form: { token },
+    headers: { "sec-fetch-site": "cross-site" },
+  });
+  expect(refused.status()).toBe(403);
+  // The parent's tap still works.
+  await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(phone.page).toHaveURL(/\/$/);
+  expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toMatchObject({
+    signedIn: true,
+    email,
+  });
+  await phone.context.close();
+});
+
+test("the button locks while the sign-in is in flight, so a second tap cannot drop the session", async ({
+  browser,
+}) => {
+  const email = `tio2-${Date.now()}@example.com`;
+  const first = await freshPhone(browser);
+  await first.page.goto("/");
+  await first.page.getByText("Conta", { exact: true }).click();
+  await first.page.getByLabel("Email").fill(email);
+  await first.page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(first.page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
+  await first.context.close();
+
+  const phone = await freshPhone(browser);
+  await phone.page.route("**/api/auth/verify", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await phone.page.goto(lastLinkFor(email));
+  const button = phone.page.getByRole("button", { name: "Entrar", exact: true });
+  // click() and expect() would wait for the navigation the tap starts; read the page itself while
+  // the (delayed) request is still in flight.
+  await button.click({ noWaitAfter: true });
+  expect(await phone.page.evaluate(() => document.querySelector<HTMLButtonElement>("#entrar-form button")?.disabled)).toBe(
+    true,
+  );
+  await expect(phone.page).toHaveURL(/\/$/);
+  expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toMatchObject({
+    signedIn: true,
+  });
+  await phone.context.close();
+});
+
 test("a link that was already used says so, instead of dropping the parent on Hoje", async ({ browser }) => {
   const email = `tio-${Date.now()}@example.com`;
   const first = await freshPhone(browser);

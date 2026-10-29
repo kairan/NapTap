@@ -30,9 +30,11 @@ async function issueToken(): Promise<string> {
   return "secret-token";
 }
 
-function post(token: string | null): NextRequest {
+// A form POST from /entrar: same-origin by Sec-Fetch-Site, which the page's no-referrer policy
+// does not change (it makes Origin "null").
+function post(token: string | null, headers: Record<string, string> = { "sec-fetch-site": "same-origin" }): NextRequest {
   const body = new URLSearchParams(token === null ? {} : { token });
-  return new NextRequest("http://naptap.test/api/auth/verify", { method: "POST", body });
+  return new NextRequest("http://naptap.test/api/auth/verify", { method: "POST", body, headers });
 }
 
 test("a GET, which is all a mail scanner does, forwards to the page and spends nothing", async () => {
@@ -69,9 +71,62 @@ test("a missing, empty or unknown token fails without a session", async () => {
     assert.equal(new URL(response.headers.get("location") ?? "").search, "?failed=1");
     assert.ok(response.headers.get("set-cookie") === null);
   }
-  const notAForm = new NextRequest("http://naptap.test/api/auth/verify", { method: "POST", body: "nope" });
+  const notAForm = new NextRequest("http://naptap.test/api/auth/verify", {
+    method: "POST",
+    body: "nope",
+    headers: { "sec-fetch-site": "same-origin" },
+  });
   const response = await POST(notAForm);
   assert.equal(new URL(response.headers.get("location") ?? "").search, "?failed=1");
+});
+
+test("a POST from another site is refused and leaves the token usable", async () => {
+  const token = await issueToken();
+  const refused: Record<string, string>[] = [
+    { "sec-fetch-site": "cross-site" },
+    { "sec-fetch-site": "same-site" },
+    { "sec-fetch-site": "none" },
+    // No Sec-Fetch-Site (an old browser): Origin decides, and "null" or another host is no.
+    { origin: "null" },
+    { origin: "http://evil.test", host: "naptap.test" },
+    {},
+  ];
+  for (const headers of refused) {
+    const response = await POST(post(token, headers));
+    assert.equal(response.status, 403, JSON.stringify(headers));
+    assert.ok(response.headers.get("set-cookie") === null);
+  }
+  const ok = await POST(post(token));
+  assert.match(ok.headers.get("set-cookie") ?? "", /naptap_session=session-for-/);
+});
+
+test("without Sec-Fetch-Site, an Origin on this host is accepted", async () => {
+  const token = await issueToken();
+  const response = await POST(post(token, { origin: "http://naptap.test", host: "naptap.test" }));
+  assert.match(response.headers.get("set-cookie") ?? "", /naptap_session=session-for-/);
+});
+
+test("a failure keeps the response out of caches", async () => {
+  const response = await POST(post("never-issued"));
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+});
+
+test("a database error offers the same button again, with the token, instead of a blank 500", async () => {
+  const consume = vi.spyOn(store, "consumeLoginToken").mockRejectedValueOnce(new Error("connection refused"));
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const response = await POST(post("a-token"));
+  assert.equal(response.status, 303);
+  const location = new URL(response.headers.get("location") ?? "");
+  assert.equal(location.pathname, "/entrar");
+  assert.equal(location.searchParams.get("token"), "a-token");
+  assert.equal(location.searchParams.get("error"), "1");
+  assert.ok(response.headers.get("set-cookie") === null);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  // The token is not in the log line.
+  assert.ok(!JSON.stringify(log.mock.calls).includes("a-token"));
+  consume.mockRestore();
+  log.mockRestore();
 });
 
 test("both answer 404 while the cloud flag is off", async () => {
