@@ -275,15 +275,16 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
     await store.ackInbox(account.id, [{ id: "a", status: "applied" }], T0 + 1);
     await store.listInbox(account.id, T0 + ITEM_TTL_MS + 1);
     await store.postInbox(account.id, [item("c")], T0 + ITEM_TTL_MS + 2);
-    // Every table has something in it before the delete.
-    const before = await db.rowCounts();
-    for (const [table, count] of Object.entries(before)) assert.ok(count > 0, `${table} was not seeded`);
+    // Every table that belongs to an account has something in it before the delete. The sign-in
+    // attempts are keyed by network and no account owns them: they go by age, not by deletion.
+    const accountRows = async () =>
+      Object.entries(await db.rowCounts()).filter(([table]) => !["signin_attempts", "signin_gate"].includes(table));
+    for (const [table, count] of await accountRows()) assert.ok(count > 0, `${table} was not seeded`);
 
     await store.deleteAccount(account.id);
 
-    const after = await db.rowCounts();
     assert.deepEqual(
-      Object.entries(after).filter(([, count]) => count !== 0),
+      (await accountRows()).filter(([, count]) => count !== 0),
       [],
     );
   });
