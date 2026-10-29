@@ -45,7 +45,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
-    "happy-dom": "^20.14.5",
+    "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "pg": "^8.23.1",
     "pg-mem": "^3.0.14",
