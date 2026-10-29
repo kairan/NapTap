@@ -14,6 +14,53 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
   ]),
   {
+    // A variable built and never used is how a test ends up not checking what its name says.
+    rules: { "@typescript-eslint/no-unused-vars": "error" },
+  },
+  {
+    // Date.UTC reads the years 0 to 99 as 1900 to 1999, so an instant like 0026-10-24 is filed a
+    // century off and no later check sees it. src/inbox/parse.ts is the exception: it checks the
+    // year first and says so.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "Date",
+          property: "UTC",
+          message:
+            "Date.UTC reads years 0 to 99 as 1900 to 1999. Validate the year first and disable this rule on the line, as src/inbox/parse.ts does.",
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/inbox/parse.ts"],
+    rules: { "no-restricted-properties": "off" },
+  },
+  {
+    // Server code: a log line is where a sign-in link, token or address leaks, and a fetch
+    // with no signal waits on a stalled host until the platform kills the function.
+    files: ["src/**/server/**/*.{ts,tsx}", "src/app/api/**/*.ts"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-console": ["error", { allow: ["warn", "error"] }],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: 'CallExpression[callee.name="fetch"]:not(:has(ObjectExpression > Property[key.name="signal"]))',
+          message:
+            "Give server fetch a signal: fetch(url, { signal: AbortSignal.timeout(ms) }). A stalled host would hold the request until the platform kills it.",
+        },
+      ],
+    },
+  },
+  {
+    // The migrate CLI prints its progress.
+    files: ["src/backup/server/migrate.ts"],
+    rules: { "no-console": "off" },
+  },
+  {
     files: ["**/*.test.{ts,tsx}"],
     rules: {
       // A failing equal(value, null) makes Node print the whole value. For a DOM element

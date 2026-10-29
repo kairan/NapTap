@@ -35,6 +35,7 @@ export const consoleMailer: Mailer = {
       console.warn("[naptap] no email sender is configured, so no sign-in link was sent");
       return false;
     }
+    // eslint-disable-next-line no-console -- development only: the production branch above returns first
     console.log(`[naptap] sign-in link for ${email}: ${link}`);
     const outbox = process.env.NAPTAP_BACKUP_OUTBOX_FILE;
     if (outbox) await appendFile(outbox, `${email} ${link}\n`);
