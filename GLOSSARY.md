@@ -55,6 +55,7 @@ Optional, inside the cloud copy group. An outside assistant proposes entries; th
 | Term | Definition |
 | --- | --- |
 | **Assistant** (Assistente) | An outside program the parent trusts, such as a personal bot that turns a voice note into entries. It holds the **assistant key** and can only queue **proposed entries**. It cannot read the log, the cloud copy or what became of an entry. |
+| **Voice note** (Nota de voz) | A spoken message the parent sends to their assistant, such as “mamou 15 minutos, esquerdo”. Audio and transcript stay with the assistant: NapTap only ever receives the proposed entries (ADR 0003). Where the assistant is unsure, it asks the parent and proposes nothing for that entry. |
 | **Assistant key** (Chave do assistente) | One secret per account, made on Conta while signed in. Shown once, when it is made (it stays on screen if the parent leaves Conta and returns, until “Já guardei a chave”). Afterwards Conta says that a key exists and when it was made, with **Criar nova chave** / **Create a new key** (after a confirm, since the old key stops working) and **Revogar** / **Revoke**. It is not the sign-in session: it cannot sign out, delete the account or touch the cloud copy. |
 | **Proposed entry** | One entry the assistant sends, with the Daybook's own kinds and absolute times (Europe/Lisbon is how the assistant reads spoken times). A custom entry is only added when its event type already exists on the phone. “Queued” is all the assistant is told: the entry is in the log only once the phone adds it, which a linked phone does when the app opens, comes back to the foreground or online, about once a minute while it is open and visible, or when the parent taps **Adicionar** on a batch over ten. |
 | **Batch** | The entries of one message from the assistant. More than ten in one batch wait on Conta (“Adicionar N entradas do assistente?”, **Adicionar** or **Descartar**); ten or fewer are added at once. |
@@ -130,5 +131,6 @@ Use the **Term** column in this file in issues, specs, and UI copy. Do not subst
 - **Daybook** / **Daybook log** — not “database”, “sync”, or “commit” in user-facing text
 - **Save** — not “persist” or “upload”
 - **Entries from the assistant** — not “inbox” in user-facing text; “inbox” is the implementation name (`/api/inbox`)
+- **Voice note** — not “recording” or “audio”: NapTap never holds either
 - **Logger** — not “modal” or “form route”
 - **Locale `pt` / `en`** — not “pt-PT” as a code label unless documenting storage literally
