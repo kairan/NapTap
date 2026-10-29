@@ -145,8 +145,11 @@ vercel_bucket=$(gh pr checks "$pr" --json name,bucket --jq '[.[] | select(.name 
 case "$vercel_bucket" in
   "" | pass) ;;
   *)
+    # The default is this project's production alias. Capture the headers before grepping: with
+    # `curl | grep -q` under pipefail, grep exiting early can SIGPIPE curl and fail a true match.
     vercel_url="${MERGE_PR_VERCEL_URL:-https://naptap.vercel.app}"
-    if curl -sI --max-time 10 "$vercel_url" 2>/dev/null | grep -qi '^x-vercel-error: *DEPLOYMENT_PAUSED'; then
+    vercel_headers=$(curl -sI --max-time 10 "$vercel_url" 2>/dev/null || true)
+    if printf '%s' "$vercel_headers" | grep -qi '^x-vercel-error: *DEPLOYMENT_PAUSED'; then
       echo "merge-pr: Vercel is $vercel_bucket, ignored: the project is paused ($vercel_url answers DEPLOYMENT_PAUSED)."
     else
       die "the Vercel check on PR #$pr is $vercel_bucket, and the project is not paused ($vercel_url does not answer DEPLOYMENT_PAUSED). See: gh pr checks $pr"
