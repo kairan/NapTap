@@ -22,26 +22,35 @@ interface Table {
   indexed: string[][];
 }
 
+const CONSTRAINT = /^(?:CONSTRAINT|PRIMARY KEY|UNIQUE|FOREIGN KEY|CHECK)\b/i;
+
 function parseTables(sql: string): Table[] {
   const tables: Table[] = [];
-  for (const match of sql.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/g)) {
+  for (const match of sql.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/gi)) {
     const table: Table = { name: match[1], columns: [], indexed: [] };
     for (const raw of match[2].split("\n")) {
       const line = raw.replace(/--.*$/, "").trim();
       if (!line) continue;
-      const constraint = line.match(/^(?:PRIMARY KEY|UNIQUE) \(([^)]*)\)/);
+      const constraint = line.match(/^(?:PRIMARY KEY|UNIQUE) \(([^)]*)\)/i);
       if (constraint) {
         table.indexed.push(constraint[1].split(",").map((c) => c.trim()));
         continue;
       }
-      const column = line.match(/^(\w+) [A-Z]/);
-      if (!column) continue;
+      if (CONSTRAINT.test(line)) continue;
+      const column = line.match(/^(\w+)\s+[A-Za-z]/);
+      // A line that is neither a column nor a constraint would hide a column from every check.
+      assert.ok(column, `${table.name}: cannot read this line, teach parseTables about it: ${line}`);
       table.columns.push({ name: column[1], line });
-      if (/PRIMARY KEY|UNIQUE/.test(line)) table.indexed.push([column[1]]);
+      if (/PRIMARY KEY|UNIQUE/i.test(line)) table.indexed.push([column[1]]);
     }
     tables.push(table);
   }
-  for (const match of sql.matchAll(/CREATE (?:UNIQUE )?INDEX \w+ ON (\w+) \(([^)]*)\)/g)) {
+  for (const match of sql.matchAll(/ALTER TABLE (\w+)\s+ADD (?:COLUMN )?(?:IF NOT EXISTS )?(\w+)\s+([^;]*);/gi)) {
+    const table = tables.find((t) => t.name === match[1]);
+    assert.ok(table, `ALTER TABLE ${match[1]}: no CREATE TABLE before it`);
+    table.columns.push({ name: match[2], line: `${match[2]} ${match[3]}` });
+  }
+  for (const match of sql.matchAll(/CREATE (?:UNIQUE )?INDEX \w+ ON (\w+) \(([^)]*)\)/gi)) {
     const table = tables.find((t) => t.name === match[1]);
     table?.indexed.push(match[2].split(",").map((c) => c.trim().split(" ")[0]));
   }
@@ -72,7 +81,7 @@ test("account_id cascades from accounts, so deleting an account leaves no row be
     for (const column of table.columns.filter((c) => c.name === "account_id")) {
       assert.match(
         column.line,
-        /REFERENCES accounts \(id\) ON DELETE CASCADE/,
+        /REFERENCES accounts \(id\) ON DELETE CASCADE/i,
         `${table.name}.account_id must be REFERENCES accounts (id) ON DELETE CASCADE`,
       );
     }
@@ -98,4 +107,25 @@ test("only accounts keeps an email address", () => {
       `${table.name} keeps a plaintext address: store a hash`,
     );
   }
+});
+
+test("the parser reads lowercase types and ALTER TABLE", () => {
+  const [table] = parseTables(
+    [
+      "create table link_requests (",
+      "  email_hash text primary key,",
+      "  email text not null",
+      ");",
+      "ALTER TABLE link_requests ADD COLUMN contact_email TEXT;",
+    ].join("\n"),
+  );
+  assert.deepEqual(
+    table.columns.map((c) => c.name),
+    ["email_hash", "email", "contact_email"],
+  );
+  assert.deepEqual(table.indexed, [["email_hash"]]);
+});
+
+test("the parser refuses a line it cannot read", () => {
+  assert.throws(() => parseTables("CREATE TABLE t (\n  (id TEXT)\n);"), /cannot read this line/);
 });
