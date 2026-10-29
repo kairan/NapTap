@@ -1,24 +1,37 @@
 "use client";
 
 import { CalendarDays, Home, User } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { startOfDay } from "../lib/time.ts";
-import { AccountScreen } from "./account-screen";
-import { SkyBabyDialog } from "./sky-baby-dialog";
-import { DiaScreen } from "./dia-screen";
 import { skyAppearance } from "./appearance.ts";
 import { quickLog, type QuickAction, type QuickLogResult } from "./quick-log.ts";
 import { InicioScreen } from "./inicio-screen";
 import { t } from "./i18n.ts";
-import { SkyEditScreen } from "./sky-edit-screen";
-import { SkyEventTypeScreen } from "./sky-event-type-screen";
-import { SkyNewScreen } from "./sky-new-screen";
 import { SkyDiaSwitch, type DiaView } from "./sky-dia-switch";
-import { SkyTimelineScreen } from "./sky-timeline-screen";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { useDaybook } from "./store.tsx";
 import { parseDayKey } from "./view.ts";
 import { LogMotionRoot } from "@/motion/root.tsx";
+
+// Only Início paints on arrival, so every other screen is its own chunk, fetched once the
+// browser is idle (below) and not evaluated before the first paint.
+const loaders = {
+  account: () => import("./account-screen").then((m) => m.AccountScreen),
+  dia: () => import("./dia-screen").then((m) => m.DiaScreen),
+  edit: () => import("./sky-edit-screen").then((m) => m.SkyEditScreen),
+  eventType: () => import("./sky-event-type-screen").then((m) => m.SkyEventTypeScreen),
+  new: () => import("./sky-new-screen").then((m) => m.SkyNewScreen),
+  timeline: () => import("./sky-timeline-screen").then((m) => m.SkyTimelineScreen),
+  baby: () => import("./sky-baby-dialog").then((m) => m.SkyBabyDialog),
+};
+const AccountScreen = dynamic(loaders.account);
+const DiaScreen = dynamic(loaders.dia);
+const SkyEditScreen = dynamic(loaders.edit);
+const SkyEventTypeScreen = dynamic(loaders.eventType);
+const SkyNewScreen = dynamic(loaders.new);
+const SkyTimelineScreen = dynamic(loaders.timeline);
+const SkyBabyDialog = dynamic(loaders.baby);
 
 // Hoje, Dia and Conta. The week list lives inside Dia.
 type Tab = "inicio" | "dia" | "account";
@@ -56,6 +69,17 @@ export function SkyShell() {
       document.documentElement.lang = "en";
     };
   }, [locale]);
+
+  // A tap on a circle, a row or a tab should never wait for a download.
+  useEffect(() => {
+    const preload = () => Object.values(loaders).forEach((load) => void load());
+    if (typeof requestIdleCallback === "function") {
+      const id = requestIdleCallback(preload, { timeout: 4000 });
+      return () => cancelIdleCallback(id);
+    }
+    const id = setTimeout(preload, 2000);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     return () => {
