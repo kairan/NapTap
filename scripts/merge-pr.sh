@@ -96,8 +96,11 @@ done
 # would wait on, and fail for, every app's checks). Stops at the first CI failure.
 echo "merge-pr: watching the CI workflow and Vercel..."
 ci_deadline=$((SECONDS + ${MERGE_PR_CI_TIMEOUT:-1800}))
+next_note=0
+read_error=""
 while :; do
-  buckets=$(gh pr checks "$pr" --json workflow,bucket --jq '[.[] | select(.workflow == "CI") | .bucket] | join(" ")' 2>/dev/null) || buckets=""
+  read_error=""
+  buckets=$(gh pr checks "$pr" --json workflow,bucket --jq '[.[] | select(.workflow == "CI") | .bucket] | join(" ")' 2>&1) || { read_error="$buckets"; buckets=""; }
   case " $buckets " in
     *" fail "* | *" cancel "*) die "CI failed or was cancelled on PR #$pr. Fix it, push, and rerun. See: gh pr checks $pr" ;;
   esac
@@ -108,7 +111,18 @@ while :; do
     *" pending "*) ;;
     *) [ "$vercel_bucket" = "pending" ] || break ;;
   esac
-  [ "$SECONDS" -lt "$ci_deadline" ] || die "CI did not finish on PR #$pr within ${MERGE_PR_CI_TIMEOUT:-1800}s. See: gh pr checks $pr"
+  if [ "$SECONDS" -ge "$ci_deadline" ]; then
+    case " $buckets " in
+      "  ") die "could not read the checks on PR #$pr within ${MERGE_PR_CI_TIMEOUT:-1800}s${read_error:+: $read_error}. Is gh authenticated? See: gh pr checks $pr" ;;
+      *" pending "*) die "CI did not finish on PR #$pr within ${MERGE_PR_CI_TIMEOUT:-1800}s. See: gh pr checks $pr" ;;
+      *) die "Vercel is still pending on PR #$pr after ${MERGE_PR_CI_TIMEOUT:-1800}s (CI itself passed). See: gh pr checks $pr" ;;
+    esac
+  fi
+  # A line every 30 s, so a silent wait is never mistaken for a hang.
+  if [ "$SECONDS" -ge "$next_note" ]; then
+    echo "merge-pr: still waiting (CI: ${buckets:-unreadable${read_error:+, $read_error}}; Vercel: ${vercel_bucket:-not reported})"
+    next_note=$((SECONDS + 30))
+  fi
   sleep 10
 done
 
