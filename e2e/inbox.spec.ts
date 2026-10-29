@@ -6,6 +6,10 @@ import { readFileSync } from "node:fs";
 // posts two entries; the phone adds them to the log.
 const OUTBOX = ".data/e2e-outbox.txt";
 
+// Sign-in emails are limited per network: this file's phone gets an address of its own, apart
+// from cloud.spec.ts (the dev server reads x-forwarded-for; on Vercel the platform sets it).
+test.use({ extraHTTPHeaders: { "x-forwarded-for": `203.0.113.${1 + Math.floor(Math.random() * 250)}` } });
+
 function lastLinkFor(email: string): string {
   const lines = readFileSync(OUTBOX, "utf8").trim().split("\n");
   const line = lines.reverse().find((entry) => entry.startsWith(`${email} `));

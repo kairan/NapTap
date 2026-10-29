@@ -48,6 +48,32 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
     }
   });
 
+  test("parallel sign-in attempts never get past the per-network or the global cap", async () => {
+    const stores = [db.store(), db.store(), db.store()];
+    const limits = { ipWindowMs: 60_000, ipMax: 3, hourMax: 10, dayMax: 12 };
+    // One network, many at once: exactly ipMax get through.
+    const one = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => stores[i % stores.length].claimSignInAttempt("ip-a", T0, limits)),
+    );
+    assert.equal(one.filter((verdict) => verdict === "ok").length, 3);
+    // Many networks at once: the hourly cap holds for all of them together (3 are spent already).
+    const many = await Promise.all(
+      Array.from({ length: 30 }, (_, i) => stores[i % stores.length].claimSignInAttempt(`ip-${i}`, T0 + 1, limits)),
+    );
+    assert.equal(many.filter((verdict) => verdict === "ok").length, 7);
+    assert.equal((await db.sql.query("SELECT 1 FROM signin_attempts")).rows.length, 10);
+  });
+
+  test("the cleanup drops sign-in attempts older than a day, and keeps the rest", async () => {
+    const store = db.store();
+    const limits = { ipWindowMs: 60_000, ipMax: 3, hourMax: 10, dayMax: 12 };
+    await store.claimSignInAttempt("old", T0, limits);
+    await store.claimSignInAttempt("new", T0 + 24 * HOUR_MS - 1_000, limits);
+    await store.cleanupExpired(T0 + 24 * HOUR_MS);
+    const left = await db.sql.query<{ at: string }>("SELECT at FROM signin_attempts");
+    assert.deepEqual(left.rows.map((row) => Number(row.at)), [T0 + 24 * HOUR_MS - 1_000]);
+  });
+
   test("two uploads from the same base: exactly one wins, however they interleave", async () => {
     const stores = [db.store(), db.store()];
     const account = await stores[0].accountForEmail("a@b.co");
@@ -249,15 +275,16 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
     await store.ackInbox(account.id, [{ id: "a", status: "applied" }], T0 + 1);
     await store.listInbox(account.id, T0 + ITEM_TTL_MS + 1);
     await store.postInbox(account.id, [item("c")], T0 + ITEM_TTL_MS + 2);
-    // Every table has something in it before the delete.
-    const before = await db.rowCounts();
-    for (const [table, count] of Object.entries(before)) assert.ok(count > 0, `${table} was not seeded`);
+    // Every table that belongs to an account has something in it before the delete. The sign-in
+    // attempts are keyed by network and no account owns them: they go by age, not by deletion.
+    const accountRows = async () =>
+      Object.entries(await db.rowCounts()).filter(([table]) => !["signin_attempts", "signin_gate"].includes(table));
+    for (const [table, count] of await accountRows()) assert.ok(count > 0, `${table} was not seeded`);
 
     await store.deleteAccount(account.id);
 
-    const after = await db.rowCounts();
     assert.deepEqual(
-      Object.entries(after).filter(([, count]) => count !== 0),
+      (await accountRows()).filter(([, count]) => count !== 0),
       [],
     );
   });
