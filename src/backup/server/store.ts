@@ -68,6 +68,11 @@ export interface BackupStore extends InboxStore {
    * `signInIpKey` of the caller's network; a refused attempt leaves nothing behind.
    */
   claimSignInAttempt(ipKey: string, now: number, limits: SignInLimits): Promise<SignInVerdict>;
+  /**
+   * Gives back the slot an "ok" attempt took (`ipKey` and `now` as it was claimed), because no
+   * email went out. Frees one slot even if several attempts share the stamp.
+   */
+  releaseSignInAttempt(ipKey: string, now: number): Promise<void>;
   /** Forgets the claim, so the address can ask again at once (the link could not be sent). */
   releaseLinkRequest(email: string): Promise<void>;
   saveLoginToken(accountId: string, tokenHash: string, expiresAt: number): Promise<void>;
@@ -215,6 +220,11 @@ export function createStore(
         if (last !== undefined && now - last < windowMs) return false;
         data.linkRequests[key] = now;
         return true;
+      }),
+    releaseSignInAttempt: (ipKey, now) =>
+      run((data) => {
+        const index = data.signInAttempts.findIndex((attempt) => attempt.ip === ipKey && attempt.at === now);
+        if (index >= 0) data.signInAttempts.splice(index, 1);
       }),
     releaseLinkRequest: (email) =>
       run((data) => {

@@ -34,7 +34,8 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
   }
   const store = getStore();
   const now = Date.now();
-  const verdict = await store.claimSignInAttempt(signInIpKey(await requestIpBucket()), now, SIGN_IN_LIMITS);
+  const ipKey = signInIpKey(await requestIpBucket());
+  const verdict = await store.claimSignInAttempt(ipKey, now, SIGN_IN_LIMITS);
   if (verdict !== "ok") {
     // The per-network refusal is the caller's own doing; the app-wide one is the operator's cue.
     if (verdict === "global") console.warn("[naptap] sign-in email cap reached, so no sign-in link was sent");
@@ -55,8 +56,10 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
       sent = await getMailer().sendSignInLink(address, link);
     } finally {
       if (!sent) {
-        // Best effort: the error that got us here is the one worth reporting.
+        // Best effort: the error that got us here is the one worth reporting. No mail left, so
+        // the slot goes back too: a mailer that is down must not lock parents out of retrying.
         await store.releaseLinkRequest(address).catch(() => undefined);
+        await store.releaseSignInAttempt(ipKey, now).catch(() => undefined);
         if (tokenHash) await store.deleteLoginToken(tokenHash).catch(() => undefined);
       }
     }

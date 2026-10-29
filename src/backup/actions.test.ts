@@ -225,6 +225,30 @@ describe("send limits", () => {
     assert.deepEqual(await requestSignInLink(address(0)), { ok: true });
   });
 
+  test("a link that was never sent gives its slot back, so a broken mailer does not lock the parent out", async () => {
+    canSend = false;
+    for (let n = 0; n < SIGN_IN_LIMITS.ipMax + 1; n += 1) {
+      assert.deepEqual(await requestSignInLink(address(n)), { ok: false, error: "unavailable" });
+    }
+    throwOnSend = true;
+    for (let n = 0; n < SIGN_IN_LIMITS.ipMax + 1; n += 1) {
+      await assert.rejects(requestSignInLink(address(n)), /mailer down/);
+    }
+    throwOnSend = false;
+    canSend = true;
+    assert.deepEqual(await requestSignInLink(address(0)), { ok: true });
+    assert.equal(sent.length, 1);
+  });
+
+  test("a failed send frees only its own slot", async () => {
+    for (let n = 0; n < SIGN_IN_LIMITS.ipMax - 1; n += 1) await requestSignInLink(address(n));
+    canSend = false;
+    assert.deepEqual(await requestSignInLink(address(50)), { ok: false, error: "unavailable" });
+    canSend = true;
+    assert.deepEqual(await requestSignInLink(address(51)), { ok: true });
+    assert.deepEqual(await requestSignInLink(address(52)), refused);
+  });
+
   test("the store keeps a hash of the network, not the address", async () => {
     await requestSignInLink("a@b.co");
     const stored = JSON.stringify(persistence.load());

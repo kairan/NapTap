@@ -377,6 +377,14 @@ export function createPostgresStore(
         await client.query("INSERT INTO signin_attempts (ip_hash, at) VALUES ($1, $2)", [ipKey, now]);
         return "ok";
       }),
+    async releaseSignInAttempt(ipKey, now) {
+      const found = await sql.query<{ id: string }>(
+        "SELECT id FROM signin_attempts WHERE ip_hash = $1 AND at = $2 ORDER BY id LIMIT 1",
+        [ipKey, now],
+      );
+      // A cleanup that took the row in between leaves nothing to give back.
+      if (found.rows[0]) await sql.query("DELETE FROM signin_attempts WHERE id = $1", [found.rows[0].id]);
+    },
     async releaseLinkRequest(email) {
       await sql.query("DELETE FROM link_requests WHERE email_hash = $1", [linkRequestKey(email)]);
     },

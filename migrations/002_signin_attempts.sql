@@ -4,6 +4,8 @@
 -- recorded, so the table never holds more than the daily cap; the daily cleanup drops rows past
 -- a day.
 CREATE TABLE signin_attempts (
+  -- Lets one attempt be given back (no email went out) when several share a stamp.
+  id BIGSERIAL PRIMARY KEY,
   ip_hash TEXT NOT NULL,
   at BIGINT NOT NULL
 );

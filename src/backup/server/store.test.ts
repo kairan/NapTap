@@ -122,6 +122,18 @@ for (const { name, make, reset } of implementations) {
         assert.equal(await store.claimSignInAttempt("c", 24 * HOUR + 1_000, limits), "ok");
       });
 
+      test("a released attempt frees its slot, and only one of two with the same stamp", async () => {
+        const store = make();
+        await store.claimSignInAttempt("ip-a", 1_000, limits);
+        await store.claimSignInAttempt("ip-a", 1_000, limits);
+        assert.equal(await store.claimSignInAttempt("ip-a", 2_000, limits), "ip");
+        await store.releaseSignInAttempt("ip-a", 1_000);
+        assert.equal(await store.claimSignInAttempt("ip-a", 2_000, limits), "ok");
+        assert.equal(await store.claimSignInAttempt("ip-a", 2_001, limits), "ip");
+        // Nothing to release is not an error.
+        await store.releaseSignInAttempt("ip-zzz", 1_000);
+      });
+
       test("a refused attempt does not count against the caps", async () => {
         const store = make();
         await store.claimSignInAttempt("ip-a", 1_000, limits);
