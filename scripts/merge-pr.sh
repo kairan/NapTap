@@ -7,9 +7,10 @@
 # Refuses unless: the PR is open, based on main, not a draft, has no merge
 # conflicts, and every check of the CI workflow on its head passed. Cancelled,
 # skipped, and missing checks are not a pass. Vercel's deployment status must
-# pass too, except while the project is paused (the production site answers
-# DEPLOYMENT_PAUSED; a paused project blocks every deployment, so the status
-# is red on every PR and says nothing about the code). Other apps' checks do
+# pass too, except when Vercel reports "Deployment was blocked" (it refused to
+# build, so the status says nothing about the code) or while the project is
+# paused (the production site answers DEPLOYMENT_PAUSED; a paused project blocks
+# every deployment, so the status is red on every PR). Other apps' checks do
 # not gate the merge. Then squash-merges and verifies the merge commit landed
 # on origin/main. --dry-run stops before the merge.
 # MERGE_PR_VERCEL_URL is the production URL probed for the pause.
@@ -139,20 +140,27 @@ case "$verdict" in
   *) die "CI on PR #$pr did not pass: $verdict. Cancelled and skipped checks are not a pass. See: gh pr checks $pr" ;;
 esac
 
-# Vercel's deployment status: not reported, or passed, is fine. Anything else refuses, unless the
-# project is paused (then it is red on every PR, whatever the code).
-vercel_bucket=$(gh pr checks "$pr" --json name,bucket --jq '[.[] | select(.name == "Vercel") | .bucket] | first // ""' 2>&1) || die "could not read checks on PR #$pr: $vercel_bucket"
+# Vercel's deployment status: not reported, or passed, is fine. "Deployment was blocked" means
+# Vercel refused to build, so the status says nothing about the code: ignored. Anything else
+# refuses, unless the project is paused (then it is red on every PR, whatever the code).
+vercel_check=$(gh pr checks "$pr" --json name,bucket,description --jq '[.[] | select(.name == "Vercel")] | first // {} | "\(.bucket // "")\t\(.description // "")"' 2>&1) || die "could not read checks on PR #$pr: $vercel_check"
+vercel_bucket=${vercel_check%%$'\t'*}
+vercel_description=${vercel_check#*$'\t'}
 case "$vercel_bucket" in
   "" | pass) ;;
   *)
-    # The default is this project's production alias. Capture the headers before grepping: with
-    # `curl | grep -q` under pipefail, grep exiting early can SIGPIPE curl and fail a true match.
-    vercel_url="${MERGE_PR_VERCEL_URL:-https://naptap.vercel.app}"
-    vercel_headers=$(curl -sI --max-time 10 "$vercel_url" 2>/dev/null || true)
-    if printf '%s' "$vercel_headers" | grep -qi '^x-vercel-error: *DEPLOYMENT_PAUSED'; then
-      echo "merge-pr: Vercel is $vercel_bucket, ignored: the project is paused ($vercel_url answers DEPLOYMENT_PAUSED)."
+    if [ "$vercel_description" = "Deployment was blocked" ]; then
+      echo "merge-pr: Vercel is $vercel_bucket, ignored: \"$vercel_description\" says nothing about the code."
     else
-      die "the Vercel check on PR #$pr is $vercel_bucket, and the project is not paused ($vercel_url does not answer DEPLOYMENT_PAUSED). See: gh pr checks $pr"
+      # The default is this project's production alias. Capture the headers before grepping: with
+      # `curl | grep -q` under pipefail, grep exiting early can SIGPIPE curl and fail a true match.
+      vercel_url="${MERGE_PR_VERCEL_URL:-https://naptap.vercel.app}"
+      vercel_headers=$(curl -sI --max-time 10 "$vercel_url" 2>/dev/null || true)
+      if printf '%s' "$vercel_headers" | grep -qi '^x-vercel-error: *DEPLOYMENT_PAUSED'; then
+        echo "merge-pr: Vercel is $vercel_bucket, ignored: the project is paused ($vercel_url answers DEPLOYMENT_PAUSED)."
+      else
+        die "the Vercel check on PR #$pr is $vercel_bucket (${vercel_description:-no description}), and the project is not paused ($vercel_url does not answer DEPLOYMENT_PAUSED). See: gh pr checks $pr"
+      fi
     fi
     ;;
 esac
