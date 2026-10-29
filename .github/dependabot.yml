@@ -1,6 +1,8 @@
 # Weekly dependency updates. Minor and patch bumps are batched so the review queue stays small:
 # npm gets up to three PRs (next, react, everything else), GitHub Actions one. A major bump is
-# never batched; it is its own PR. Every PR carries agent-review (see labels).
+# never batched; it is its own PR. These PRs do not start an agent review on their own: CI and
+# the e2e smoke tests gate them, and agent-review is added by hand where a human wants a second
+# look (a next or react bump, a red one).
 version: 2
 
 updates:
@@ -14,10 +16,6 @@ updates:
     # is usually gone before a PR exists.
     cooldown:
       default-days: 3
-    # Dependabot's token is read-only on pull_request events, so the agent-review-label workflow
-    # cannot label its PRs. Labelling at creation does the job instead.
-    labels:
-      - agent-review
     ignore:
       # This Next.js has breaking changes (AGENTS.md): a major bump needs a human reading
       # node_modules/next/dist/docs first. eslint-config-next is versioned in lockstep.
@@ -58,8 +56,6 @@ updates:
     open-pull-requests-limit: 3
     cooldown:
       default-days: 3
-    labels:
-      - agent-review
     groups:
       github-actions:
         patterns:
