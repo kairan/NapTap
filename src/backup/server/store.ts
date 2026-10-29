@@ -21,6 +21,22 @@ export function linkRequestKey(email: string): string {
   return sha256Hex(email.trim().toLowerCase());
 }
 
+/**
+ * What the per-network sign-in limit is keyed by: the SHA-256 of the network bucket (see
+ * client-ip.ts). The store never holds an address. The hash is unsalted and an IPv4 address is a
+ * small space, so it is only as private as the short time it is kept (a day at most).
+ */
+export function signInIpKey(bucket: string): string {
+  return sha256Hex(`ip:${bucket}`);
+}
+
+export type SignInLimits = { ipWindowMs: number; ipMax: number; hourMax: number; dayMax: number };
+/** Which limit stopped an attempt. The screen says the same for both; the log does not. */
+export type SignInVerdict = "ok" | "ip" | "global";
+
+/** How long a sign-in attempt is kept: the longest window anyone counts over (the daily cap). */
+export const SIGN_IN_ATTEMPTS_KEPT_MS = 24 * HOUR_MS;
+
 /** How long a cooldown row is kept. The cooldown itself (30 s) is far shorter. */
 export const LINK_REQUEST_KEPT_MS = HOUR_MS;
 
@@ -46,6 +62,17 @@ export interface BackupStore extends InboxStore {
    * atomic step: of any number of overlapping calls for one address, exactly one is true.
    */
   claimLinkRequest(email: string, now: number, windowMs: number): Promise<boolean>;
+  /**
+   * Counts one sign-in attempt against the limits, and records it unless one is hit. Of any
+   * number of overlapping calls, no more than the limits allow come back "ok". `ipKey` is
+   * `signInIpKey` of the caller's network; a refused attempt leaves nothing behind.
+   */
+  claimSignInAttempt(ipKey: string, now: number, limits: SignInLimits): Promise<SignInVerdict>;
+  /**
+   * Gives back the slot an "ok" attempt took (`ipKey` and `now` as it was claimed), because no
+   * email went out. Frees one slot even if several attempts share the stamp.
+   */
+  releaseSignInAttempt(ipKey: string, now: number): Promise<void>;
   /** Forgets the claim, so the address can ask again at once (the link could not be sent). */
   releaseLinkRequest(email: string): Promise<void>;
   saveLoginToken(accountId: string, tokenHash: string, expiresAt: number): Promise<void>;
@@ -72,7 +99,7 @@ export interface BackupStore extends InboxStore {
   deleteAccount(accountId: string): Promise<void>;
   /**
    * The global pass. It drops expired login tokens and sessions, old cooldown rows, old rate
-   * stamps and tombstones past 30 days and expiry notices past 30 days, and it tombstones
+   * stamps, sign-in attempts past a day and tombstones past 30 days and expiry notices past 30 days, and it tombstones
    * overdue inbox items (so a late retry cannot revive them) while keeping their expiry notice
    * for the phone to ack. Inbox rows are also swept on access, for the account being used.
    */
@@ -97,6 +124,7 @@ export type StoreData = InboxData & {
   sessions: Record<string, Expiring>;
   backups: Record<string, Backup>;
   linkRequests: Record<string, number>;
+  signInAttempts: { ip: string; at: number }[];
 };
 
 export type Persistence = {
@@ -111,6 +139,7 @@ export function emptyStoreData(): StoreData {
     sessions: {},
     backups: {},
     linkRequests: {},
+    signInAttempts: [],
     ...emptyInboxData(),
   };
 }
@@ -192,9 +221,25 @@ export function createStore(
         data.linkRequests[key] = now;
         return true;
       }),
+    releaseSignInAttempt: (ipKey, now) =>
+      run((data) => {
+        const index = data.signInAttempts.findIndex((attempt) => attempt.ip === ipKey && attempt.at === now);
+        if (index >= 0) data.signInAttempts.splice(index, 1);
+      }),
     releaseLinkRequest: (email) =>
       run((data) => {
         delete data.linkRequests[linkRequestKey(email)];
+      }),
+    claimSignInAttempt: (ipKey, now, limits) =>
+      run((data) => {
+        data.signInAttempts = data.signInAttempts.filter((attempt) => now - attempt.at < SIGN_IN_ATTEMPTS_KEPT_MS);
+        const attempts = data.signInAttempts;
+        const ipCount = attempts.filter((attempt) => attempt.ip === ipKey && now - attempt.at < limits.ipWindowMs);
+        if (ipCount.length >= limits.ipMax) return "ip";
+        if (attempts.filter((attempt) => now - attempt.at < HOUR_MS).length >= limits.hourMax) return "global";
+        if (attempts.length >= limits.dayMax) return "global";
+        attempts.push({ ip: ipKey, at: now });
+        return "ok";
       }),
     deleteLoginToken: (tokenHash) =>
       run((data) => {
@@ -284,6 +329,7 @@ export function createStore(
             linkRequests += 1;
           }
         }
+        data.signInAttempts = data.signInAttempts.filter((attempt) => now - attempt.at < SIGN_IN_ATTEMPTS_KEPT_MS);
         return { tokens, sessions, ...cleanupInboxData(data, now), linkRequests, expiredNotices: 0 };
       }),
   };
