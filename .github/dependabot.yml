@@ -1,0 +1,62 @@
+# Weekly dependency updates. Minor and patch bumps arrive as one PR per ecosystem so the review
+# queue stays small; a major bump is its own PR. Every PR carries agent-review (see labels).
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # Wait a few days after a release before proposing it, so a yanked or compromised version
+    # is usually gone before a PR exists.
+    cooldown:
+      default-days: 3
+    # Dependabot's token is read-only on pull_request events, so the agent-review-label workflow
+    # cannot label its PRs. Labelling at creation does the job instead.
+    labels:
+      - agent-review
+    ignore:
+      # This Next.js has breaking changes (AGENTS.md): a major bump needs a human reading
+      # node_modules/next/dist/docs first. eslint-config-next is versioned in lockstep.
+      - dependency-name: next
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint-config-next
+        update-types: ["version-update:semver-major"]
+    groups:
+      # next and eslint-config-next are pinned to the exact same version; they move together
+      # and alone, so a Next.js bump is never buried in a batch of unrelated updates.
+      next:
+        patterns:
+          - next
+          - eslint-config-next
+      # react and react-dom are pinned exactly and must match.
+      react:
+        patterns:
+          - react
+          - react-dom
+      npm-minor-patch:
+        update-types:
+          - minor
+          - patch
+        exclude-patterns:
+          - next
+          - eslint-config-next
+          - react
+          - react-dom
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 3
+    labels:
+      - agent-review
+    groups:
+      github-actions:
+        patterns:
+          - "*"
