@@ -9,15 +9,20 @@ import { createStore, memoryPersistence, type BackupStore } from "./store.ts";
 let store: BackupStore;
 
 vi.mock("./index.ts", () => ({ getStore: () => store }));
+let sessionFails = false;
 vi.mock("./session.ts", () => ({
   SESSION_COOKIE: "naptap_session",
-  createSession: async (accountId: string) => `session-for-${accountId}`,
+  createSession: async (accountId: string) => {
+    if (sessionFails) throw new Error("session write failed");
+    return `session-for-${accountId}`;
+  },
   sessionCookieOptions: () => ({ httpOnly: true, path: "/" }),
 }));
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   store = createStore(memoryPersistence());
+  sessionFails = false;
 });
 
 afterEach(() => {
@@ -126,6 +131,20 @@ test("a database error offers the same button again, with the token, instead of 
   // The token is not in the log line.
   assert.ok(!JSON.stringify(log.mock.calls).includes("a-token"));
   consume.mockRestore();
+  log.mockRestore();
+});
+
+test("a failure after the token was used asks for a new link, not a retry that cannot work", async () => {
+  const token = await issueToken();
+  sessionFails = true;
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const response = await POST(post(token));
+  const location = new URL(response.headers.get("location") ?? "");
+  assert.equal(location.pathname, "/entrar");
+  assert.equal(location.searchParams.get("failed"), "1");
+  assert.ok(!location.searchParams.has("token"));
+  assert.ok(response.headers.get("set-cookie") === null);
+  assert.ok(!JSON.stringify(log.mock.calls).includes(token));
   log.mockRestore();
 });
 

@@ -22,9 +22,10 @@ export function GET(request: NextRequest) {
 
 // A form on another site must not be able to sign this browser in to the attacker's account
 // (login CSRF: the attacker asks for a link to their own address and posts its token here).
-// Sec-Fetch-Site says so; Origin is no use on its own, because /entrar sends
-// Referrer-Policy: no-referrer and a browser then sends "Origin: null" on its form POST. Only a
-// browser without Sec-Fetch-Site falls back to Origin.
+// Sec-Fetch-Site says so. A browser that does not send it (an old one, or any browser over plain
+// http on a non-localhost host, such as a phone on the LAN against the dev server) falls back to
+// Origin against Host; /entrar sends Referrer-Policy: same-origin, not no-referrer, so that Origin
+// is the real one (under no-referrer a browser sends "Origin: null" on a form POST).
 function fromThisSite(request: Request): boolean {
   const site = request.headers.get("sec-fetch-site");
   return site ? site === "same-origin" : sameOrigin(request);
@@ -47,17 +48,24 @@ export async function POST(request: NextRequest) {
   const form = await request.formData().catch(() => null);
   const token = form?.get("token");
   if (typeof token !== "string" || !token) return back(request, "/entrar", { failed: "1" });
+  let account;
   try {
-    const account = await getStore().consumeLoginToken(hashToken(token), Date.now());
-    // A spent or unknown link goes back to the page that can say so (nothing reads a query on "/").
-    if (!account) return back(request, "/entrar", { failed: "1" });
+    account = await getStore().consumeLoginToken(hashToken(token), Date.now());
+  } catch (error) {
+    // The database (not the link) is the problem and the token was not used up: the page offers
+    // the same button again, instead of a blank 500 or a wrong "link no longer valid".
+    console.error("[naptap] sign-in failed", error instanceof Error ? error.message : error);
+    return back(request, "/entrar", { token, error: "1" });
+  }
+  // A spent or unknown link goes back to the page that can say so (nothing reads a query on "/").
+  if (!account) return back(request, "/entrar", { failed: "1" });
+  try {
     const response = back(request, "/");
     response.cookies.set(SESSION_COOKIE, await createSession(account.id), sessionCookieOptions());
     return response;
   } catch (error) {
-    // The database (not the link) is the problem: the page offers the same button again,
-    // instead of a blank 500 or a wrong "link no longer valid".
-    console.error("[naptap] sign-in failed", error instanceof Error ? error.message : error);
-    return back(request, "/entrar", { token, error: "1" });
+    // The token is spent by now, so "try again" with it would only fail: ask for a new link.
+    console.error("[naptap] sign-in failed after the link was used", error instanceof Error ? error.message : error);
+    return back(request, "/entrar", { failed: "1" });
   }
 }

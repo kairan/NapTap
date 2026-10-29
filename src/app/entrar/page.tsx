@@ -11,9 +11,10 @@ export const metadata: Metadata = {
 
 // Runs as soon as the HTML is parsed, not after hydration (which can take seconds on a slow
 // phone): a second tap while the first POST is outstanding would drop that response's Set-Cookie,
-// and the second request would find the token already spent. It also leaves a restored
-// back/forward-cache copy of this page, whose token is spent by then, for the app.
-const LOCK_SCRIPT = `(function(){var f=document.getElementById("entrar-form");if(!f)return;var b=f.querySelector("button");f.addEventListener("submit",function(){b.disabled=true});addEventListener("pageshow",function(e){if(e.persisted)location.replace("/")})})();`;
+// and the second request would find the token already spent. It unlocks after 15 s, in case the
+// POST was stopped. A back/forward-cache copy of this page restored after a tap has a spent token,
+// so it goes to the app.
+const LOCK_SCRIPT = `(function(){var f=document.getElementById("entrar-form");if(!f)return;var b=f.querySelector("button");var sent=false;f.addEventListener("submit",function(){sent=true;b.disabled=true;setTimeout(function(){b.disabled=false},15000)});addEventListener("pageshow",function(e){if(e.persisted&&sent)location.replace("/")})})();`;
 
 // Where the sign-in email lands. Showing this page uses nothing up: only the button, which
 // mail scanners do not press, spends the token (POST /api/auth/verify). A link that did not work

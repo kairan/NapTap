@@ -79,6 +79,8 @@ test("opening the link, even many times, or a post from another site, does not s
   // What a mail scanner does: GET the link (and the old-style link), repeatedly.
   await phone.page.goto(link);
   await phone.page.goto(link);
+  // The page keeps the token out of the Referer of other sites, but not out of Origin (see ADR 0001).
+  expect((await phone.page.request.get(link)).headers()["referrer-policy"]).toBe("same-origin");
   await phone.page.goto(link.replace("/entrar?", "/api/auth/verify?"));
   await expect(phone.page).toHaveURL(/\/entrar\?token=/);
   // A form on another site posts the token: refused.
