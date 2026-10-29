@@ -1,5 +1,6 @@
-# Weekly dependency updates. Minor and patch bumps arrive as one PR per ecosystem so the review
-# queue stays small; a major bump is its own PR. Every PR carries agent-review (see labels).
+# Weekly dependency updates. Minor and patch bumps are batched so the review queue stays small:
+# npm gets up to three PRs (next, react, everything else), GitHub Actions one. A major bump is
+# never batched; it is its own PR. Every PR carries agent-review (see labels).
 version: 2
 
 updates:
@@ -36,6 +37,9 @@ updates:
         patterns:
           - react
           - react-dom
+        update-types:
+          - minor
+          - patch
       npm-minor-patch:
         update-types:
           - minor
@@ -60,3 +64,6 @@ updates:
       github-actions:
         patterns:
           - "*"
+        update-types:
+          - minor
+          - patch
