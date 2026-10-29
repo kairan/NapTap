@@ -27,7 +27,8 @@ export async function POST(request: NextRequest) {
   const token = form?.get("token");
   const account =
     typeof token === "string" && token ? await getStore().consumeLoginToken(hashToken(token), Date.now()) : null;
-  if (!account) return NextResponse.redirect(new URL("/?signin=failed", request.url), 303);
+  // A spent or unknown link goes back to the page that can say so (nothing reads a query on "/").
+  if (!account) return NextResponse.redirect(new URL("/entrar?failed=1", request.url), 303);
   const response = NextResponse.redirect(new URL("/", request.url), 303);
   response.cookies.set(SESSION_COOKIE, await createSession(account.id), sessionCookieOptions());
   response.headers.set("Cache-Control", "no-store");

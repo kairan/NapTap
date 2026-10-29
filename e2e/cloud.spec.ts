@@ -62,6 +62,20 @@ test("sign in, log, then restore the log on a fresh phone", async ({ browser }) 
   await second.context.close();
 });
 
+test("a link that was already used says so, instead of dropping the parent on Hoje", async ({ browser }) => {
+  const email = `tio-${Date.now()}@example.com`;
+  const first = await freshPhone(browser);
+  await signIn(first.page, email);
+  await first.context.close();
+
+  const second = await freshPhone(browser);
+  await second.page.goto(lastLinkFor(email));
+  await second.page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(second.page).toHaveURL(/\/entrar\?failed=1$/);
+  await expect(second.page.getByRole("alert")).toContainText("A ligação já não é válida");
+  await second.context.close();
+});
+
 test("both phones have a log: the parent chooses, and keeping this phone replaces the copy", async ({
   browser,
 }) => {

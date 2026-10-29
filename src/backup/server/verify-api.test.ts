@@ -58,19 +58,20 @@ test("the POST signs in with a 303 and uses the token up", async () => {
 
   const again = await POST(post(token));
   assert.equal(again.status, 303);
-  assert.equal(new URL(again.headers.get("location") ?? "").search, "?signin=failed");
+  assert.equal(new URL(again.headers.get("location") ?? "").pathname, "/entrar");
+  assert.equal(new URL(again.headers.get("location") ?? "").search, "?failed=1");
   assert.ok(again.headers.get("set-cookie") === null);
 });
 
 test("a missing, empty or unknown token fails without a session", async () => {
   for (const token of [null, "", "never-issued"]) {
     const response = await POST(post(token));
-    assert.equal(new URL(response.headers.get("location") ?? "").search, "?signin=failed");
+    assert.equal(new URL(response.headers.get("location") ?? "").search, "?failed=1");
     assert.ok(response.headers.get("set-cookie") === null);
   }
   const notAForm = new NextRequest("http://naptap.test/api/auth/verify", { method: "POST", body: "nope" });
   const response = await POST(notAForm);
-  assert.equal(new URL(response.headers.get("location") ?? "").search, "?signin=failed");
+  assert.equal(new URL(response.headers.get("location") ?? "").search, "?failed=1");
 });
 
 test("both answer 404 while the cloud flag is off", async () => {
