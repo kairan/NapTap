@@ -46,6 +46,16 @@ test.describe("routes load without errors", () => {
     }
   });
 
+  test("/entrar and the verify route are 404 while the cloud copy is off", async ({ request }) => {
+    expect((await request.get("/entrar?token=x")).status()).toBe(404);
+    expect((await request.get("/api/auth/verify?token=x")).status()).toBe(404);
+    const post = await request.post("/api/auth/verify", {
+      form: { token: "x" },
+      headers: { "sec-fetch-site": "same-origin" },
+    });
+    expect(post.status()).toBe(404);
+  });
+
   test("/legacy is gone", async ({ page, errors }) => {
     const response = await page.goto("/legacy");
     expect(response?.status()).toBe(404);
