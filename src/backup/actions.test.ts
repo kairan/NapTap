@@ -1,11 +1,13 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { deleteAccountAction, requestSignInLink } from "./actions.ts";
-import { hashToken } from "./server/tokens.ts";
-import { createStore, memoryPersistence, type BackupStore } from "./server/store.ts";
+import { SIGN_IN_LIMITS, hashToken } from "./server/tokens.ts";
+import { createStore, memoryPersistence, type BackupStore, type Persistence } from "./server/store.ts";
 
+let persistence: Persistence;
 let store: BackupStore;
+let ipBucket = "203.0.113.7";
 let canSend = true;
 let throwOnSend = false;
 let origin: string | null = "http://naptap.test";
@@ -33,11 +35,14 @@ vi.mock("./server/session.ts", () => ({
     sessionEnded = true;
   },
   publicOrigin: async () => origin,
+  requestIpBucket: async () => ipBucket,
 }));
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
-  store = createStore(memoryPersistence());
+  persistence = memoryPersistence();
+  store = createStore(persistence);
+  ipBucket = "203.0.113.7";
   sent.length = 0;
   canSend = true;
   throwOnSend = false;
@@ -155,4 +160,74 @@ test("deleting without a session deletes nothing and is not an error; the flag m
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
   assert.deepEqual(await deleteAccountAction(), { ok: false });
   assert.ok((await store.getBackup(account.id)) !== null);
+});
+
+describe("send limits", () => {
+  const address = (n: number) => `parent${n}@b.co`;
+
+  // The wire answer of a refused request: the same object whatever the address.
+  const refused = { ok: false, error: "rate-limited" };
+
+  test("one network can ask for only so many links, whatever the addresses; another network is not affected", async () => {
+    for (let n = 0; n < SIGN_IN_LIMITS.ipMax; n += 1) {
+      assert.deepEqual(await requestSignInLink(address(n)), { ok: true });
+    }
+    assert.equal(sent.length, SIGN_IN_LIMITS.ipMax);
+    assert.deepEqual(await requestSignInLink(address(99)), refused);
+    assert.equal(sent.length, SIGN_IN_LIMITS.ipMax);
+    ipBucket = "198.51.100.2";
+    assert.deepEqual(await requestSignInLink(address(99)), { ok: true });
+  });
+
+  test("the refusal is the same for a new address, one that asked a moment ago and one with an account", async () => {
+    await requestSignInLink("known@b.co");
+    await store.accountForEmail("account@b.co");
+    for (let n = 1; n < SIGN_IN_LIMITS.ipMax; n += 1) await requestSignInLink(address(n));
+    const answers = await Promise.all([
+      requestSignInLink("brand-new@b.co"),
+      requestSignInLink("known@b.co"),
+      requestSignInLink("account@b.co"),
+    ]);
+    for (const answer of answers) assert.deepEqual(answer, refused);
+  });
+
+  test("a repeat inside the cooldown still counts against the network, so the limit cannot be read off an address", async () => {
+    for (let n = 0; n < SIGN_IN_LIMITS.ipMax; n += 1) await requestSignInLink("same@b.co");
+    assert.equal(sent.length, 1);
+    assert.deepEqual(await requestSignInLink("other@b.co"), refused);
+    assert.deepEqual(await requestSignInLink("same@b.co"), refused);
+  });
+
+  test("the cap for the whole app stops every network, and says so in the log", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (let n = 0; n < SIGN_IN_LIMITS.hourMax; n += 1) {
+      ipBucket = `192.0.2.${n}`;
+      assert.deepEqual(await requestSignInLink(address(n)), { ok: true });
+    }
+    ipBucket = "192.0.2.250";
+    assert.deepEqual(await requestSignInLink(address(99)), refused);
+    assert.equal(sent.length, SIGN_IN_LIMITS.hourMax);
+    assert.ok(warn.mock.calls.some((args) => String(args[0]).includes("cap")));
+    warn.mockRestore();
+  });
+
+  test("a request that is not valid, or cannot be served, uses none of the budget", async () => {
+    for (let n = 0; n < SIGN_IN_LIMITS.ipMax + 1; n += 1) {
+      assert.deepEqual(await requestSignInLink("nope"), { ok: false, error: "invalid-email" });
+    }
+    origin = null;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (let n = 0; n < SIGN_IN_LIMITS.ipMax + 1; n += 1) {
+      assert.deepEqual(await requestSignInLink(address(n)), { ok: false, error: "unavailable" });
+    }
+    warn.mockRestore();
+    origin = "http://naptap.test";
+    assert.deepEqual(await requestSignInLink(address(0)), { ok: true });
+  });
+
+  test("the store keeps a hash of the network, not the address", async () => {
+    await requestSignInLink("a@b.co");
+    const stored = JSON.stringify(persistence.load());
+    assert.ok(!stored.includes("203.0.113.7"));
+  });
 });

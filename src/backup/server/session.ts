@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
+import { clientIpBucket } from "./client-ip.ts";
 import { getStore } from "./index.ts";
 import type { Account } from "./store.ts";
 import { SESSION_TTL_MS, hashToken, newToken } from "./tokens.ts";
@@ -53,4 +54,10 @@ export async function publicOrigin(): Promise<string | null> {
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost";
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
   return `${protocol}://${host}`;
+}
+
+/** The network of this request, for the sign-in limit (client-ip.ts says which headers it trusts). */
+export async function requestIpBucket(): Promise<string> {
+  const requestHeaders = await headers();
+  return clientIpBucket((name) => requestHeaders.get(name));
 }

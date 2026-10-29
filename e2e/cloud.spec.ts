@@ -26,8 +26,16 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/$/);
 }
 
+// Sign-in emails are limited per network, and every test here would otherwise come from the same
+// one. Each phone claims an address of its own, as it would behind a real proxy (the dev server
+// reads x-forwarded-for; on Vercel the platform sets it).
+const phoneAddress = () => `203.0.113.${1 + Math.floor(Math.random() * 250)}`;
+
 async function freshPhone(browser: Browser) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    extraHTTPHeaders: { "x-forwarded-for": phoneAddress() },
+  });
   return { context, page: await context.newPage() };
 }
 

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll } from "vitest";
@@ -16,7 +16,13 @@ import type { BackupStore } from "./store.ts";
 //
 // In CI neither layer may skip: a layer that cannot start fails the file.
 
-const initSql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../migrations/001_init.sql"), "utf8");
+const migrationsDirectory = join(dirname(fileURLToPath(import.meta.url)), "../../../migrations");
+// Every migration, in name order: the schema `npm run migrate` builds.
+const initSql = readdirSync(migrationsDirectory)
+  .filter((name) => /^\d+.*\.sql$/.test(name))
+  .sort()
+  .map((name) => readFileSync(join(migrationsDirectory, name), "utf8"))
+  .join("\n");
 
 const inCi = () => Boolean(process.env.CI);
 
@@ -57,7 +63,7 @@ export function pgMemStoreFactory(): (() => SqlExecutor) | null {
     createPgMemExecutor();
     return createPgMemExecutor;
   } catch (error) {
-    if (inCi()) throw new Error("pg-mem could not load or apply migrations/001_init.sql", { cause: error });
+    if (inCi()) throw new Error("pg-mem could not load or apply the migrations", { cause: error });
     return null;
   }
 }

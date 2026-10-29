@@ -14,6 +14,7 @@ import type { DaybookEntry } from "../../daybook/types.ts";
 import { placeholders, type SqlClient, type SqlExecutor } from "./sql.ts";
 import {
   LINK_REQUEST_KEPT_MS,
+  SIGN_IN_ATTEMPTS_KEPT_MS,
   linkRequestKey,
   type Account,
   type Backup,
@@ -355,6 +356,27 @@ export function createPostgresStore(
       );
       return claimed.rowCount === 1;
     },
+    claimSignInAttempt: (ipKey, now, limits) =>
+      sql.transaction(async (client) => {
+        // Counting and inserting must be one step, or two requests could both see room for one
+        // more. The gate row is the lock; it is created on first use.
+        await client.query("INSERT INTO signin_gate (id) VALUES (1) ON CONFLICT DO NOTHING");
+        await client.query("SELECT id FROM signin_gate WHERE id = 1 FOR UPDATE");
+        await client.query("DELETE FROM signin_attempts WHERE at <= $1", [now - SIGN_IN_ATTEMPTS_KEPT_MS]);
+        const counted = await client.query<{ network: string; hour: string; day: string }>(
+          `SELECT
+             COALESCE(SUM(CASE WHEN ip_hash = $1 AND at > $2 THEN 1 ELSE 0 END), 0) AS network,
+             COALESCE(SUM(CASE WHEN at > $3 THEN 1 ELSE 0 END), 0) AS hour,
+             COUNT(*) AS day
+           FROM signin_attempts`,
+          [ipKey, now - limits.ipWindowMs, now - HOUR_MS],
+        );
+        const row = counted.rows[0];
+        if (asInt(row.network) >= limits.ipMax) return "ip";
+        if (asInt(row.hour) >= limits.hourMax || asInt(row.day) >= limits.dayMax) return "global";
+        await client.query("INSERT INTO signin_attempts (ip_hash, at) VALUES ($1, $2)", [ipKey, now]);
+        return "ok";
+      }),
     async releaseLinkRequest(email) {
       await sql.query("DELETE FROM link_requests WHERE email_hash = $1", [linkRequestKey(email)]);
     },
@@ -530,6 +552,7 @@ export function createPostgresStore(
       const linkRequests = await count(sql, "DELETE FROM link_requests WHERE requested_at <= $1", [
         now - LINK_REQUEST_KEPT_MS,
       ]);
+      await count(sql, "DELETE FROM signin_attempts WHERE at <= $1", [now - SIGN_IN_ATTEMPTS_KEPT_MS]);
 
       // Overdue items are the one thing that needs the rules (a tombstone, a notice the phone
       // will be handed), so each account that has any is swept in its own short transaction,

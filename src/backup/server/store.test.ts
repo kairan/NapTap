@@ -77,6 +77,63 @@ for (const { name, make, reset } of implementations) {
       assert.equal(await store.claimLinkRequest("a@b.co", 3_000, 30_000), false);
     });
 
+    describe("sign-in send limits", () => {
+      const HOUR = 3_600_000;
+      const limits = { ipWindowMs: 60_000, ipMax: 2, hourMax: 4, dayMax: 6 };
+
+      test("one address of the network is limited, others are not", async () => {
+        const store = make();
+        assert.equal(await store.claimSignInAttempt("ip-a", 1_000, limits), "ok");
+        assert.equal(await store.claimSignInAttempt("ip-a", 2_000, limits), "ok");
+        assert.equal(await store.claimSignInAttempt("ip-a", 3_000, limits), "ip");
+        assert.equal(await store.claimSignInAttempt("ip-b", 3_000, limits), "ok");
+      });
+
+      test("a refused attempt is not recorded, so asking again does not extend the wait", async () => {
+        const store = make();
+        await store.claimSignInAttempt("ip-a", 1_000, limits);
+        await store.claimSignInAttempt("ip-a", 2_000, limits);
+        assert.equal(await store.claimSignInAttempt("ip-a", 30_000, limits), "ip");
+        assert.equal(await store.claimSignInAttempt("ip-a", 59_000, limits), "ip");
+        // The first stamp is a full window old; the refused ones left nothing behind.
+        assert.equal(await store.claimSignInAttempt("ip-a", 61_000, limits), "ok");
+        assert.equal(await store.claimSignInAttempt("ip-a", 61_500, limits), "ip");
+        assert.equal(await store.claimSignInAttempt("ip-a", 121_000, limits), "ok");
+      });
+
+      test("the hourly cap stops every address at once, and lifts after the hour", async () => {
+        const store = make();
+        for (let i = 0; i < 4; i += 1) {
+          assert.equal(await store.claimSignInAttempt(`ip-${i}`, 1_000 + i, limits), "ok");
+        }
+        assert.equal(await store.claimSignInAttempt("ip-new", 5_000, limits), "global");
+        assert.equal(await store.claimSignInAttempt("ip-new", HOUR + 999, limits), "global");
+        assert.equal(await store.claimSignInAttempt("ip-new", HOUR + 1_000, limits), "ok");
+      });
+
+      test("the daily cap holds across hours, and lifts after the day", async () => {
+        const store = make();
+        for (let i = 0; i < 4; i += 1) await store.claimSignInAttempt(`a-${i}`, 1_000, limits);
+        for (let i = 0; i < 2; i += 1) {
+          assert.equal(await store.claimSignInAttempt(`b-${i}`, 2 * HOUR, limits), "ok");
+        }
+        assert.equal(await store.claimSignInAttempt("c", 3 * HOUR, limits), "global");
+        assert.equal(await store.claimSignInAttempt("c", 24 * HOUR + 999, limits), "global");
+        assert.equal(await store.claimSignInAttempt("c", 24 * HOUR + 1_000, limits), "ok");
+      });
+
+      test("a refused attempt does not count against the caps", async () => {
+        const store = make();
+        await store.claimSignInAttempt("ip-a", 1_000, limits);
+        await store.claimSignInAttempt("ip-a", 1_001, limits);
+        for (let i = 0; i < 10; i += 1) await store.claimSignInAttempt("ip-a", 2_000 + i, limits);
+        // Two allowed so far, so two more fit under the hourly cap of 4.
+        assert.equal(await store.claimSignInAttempt("ip-b", 3_000, limits), "ok");
+        assert.equal(await store.claimSignInAttempt("ip-c", 3_001, limits), "ok");
+        assert.equal(await store.claimSignInAttempt("ip-d", 3_002, limits), "global");
+      });
+    });
+
     test("a deleted login token is gone, and the others stay", async () => {
       const store = make();
       const account = await store.accountForEmail("a@b.co");

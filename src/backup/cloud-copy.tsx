@@ -101,6 +101,7 @@ function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
   const [sent, setSent] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
+  const [limited, setLimited] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent) {
@@ -112,12 +113,12 @@ function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
     const result = await requestSignInLink(email.trim())
       .catch(() => null)
       .finally(() => setBusy(false));
-    setSendFailed(result === null || (!result.ok && result.error !== "invalid-email"));
+    setLimited(result !== null && !result.ok && result.error === "rate-limited");
+    setSendFailed(result === null || (!result.ok && result.error !== "invalid-email" && result.error !== "rate-limited"));
     setInvalid(result !== null && !result.ok && result.error === "invalid-email");
-    if (result?.ok) {
-      setSent(email.trim());
-      cloud.refresh();
-    }
+    // A refusal must not sit under the notice of an earlier request that did go out.
+    setSent(result?.ok ? email.trim() : null);
+    if (result?.ok) cloud.refresh();
   }
 
   return (
@@ -141,6 +142,11 @@ function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
       {invalid ? (
         <p className="sky-muted" role="alert">
           {t(locale, "cloud.invalidEmail")}
+        </p>
+      ) : null}
+      {limited ? (
+        <p className="sky-muted" role="alert">
+          {t(locale, "cloud.tooManyRequests")}
         </p>
       ) : null}
       {sendFailed ? (

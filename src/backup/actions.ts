@@ -3,10 +3,12 @@
 import { cloudBackupEnabled } from "./flag.ts";
 import { getStore } from "./server/index.ts";
 import { getMailer } from "./server/mailer.ts";
-import { currentAccount, endSession, publicOrigin } from "./server/session.ts";
+import { currentAccount, endSession, publicOrigin, requestIpBucket } from "./server/session.ts";
+import { signInIpKey } from "./server/store.ts";
 import {
   LINK_REQUEST_WINDOW_MS,
   LOGIN_TOKEN_TTL_MS,
+  SIGN_IN_LIMITS,
   hashToken,
   newToken,
   normalizeEmail,
@@ -14,9 +16,12 @@ import {
 
 export type SignInLinkResult =
   | { ok: true }
-  | { ok: false; error: "disabled" | "invalid-email" | "unavailable" };
+  | { ok: false; error: "disabled" | "invalid-email" | "unavailable" | "rate-limited" };
 
-// The answer is the same whether or not the email has an account, or asked a moment ago.
+// The answer is the same whether or not the email has an account, or asked a moment ago. That
+// includes "rate-limited": it depends on the caller's network and the app's send count, never on
+// the address, so the limit is checked before the address's own cooldown and every valid request
+// counts, whether or not it sends.
 export async function requestSignInLink(email: string): Promise<SignInLinkResult> {
   if (!cloudBackupEnabled()) return { ok: false, error: "disabled" };
   const address = normalizeEmail(email);
@@ -29,6 +34,12 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
   }
   const store = getStore();
   const now = Date.now();
+  const verdict = await store.claimSignInAttempt(signInIpKey(await requestIpBucket()), now, SIGN_IN_LIMITS);
+  if (verdict !== "ok") {
+    // The per-network refusal is the caller's own doing; the app-wide one is the operator's cue.
+    if (verdict === "global") console.warn("[naptap] sign-in email cap reached, so no sign-in link was sent");
+    return { ok: false, error: "rate-limited" };
+  }
   if (await store.claimLinkRequest(address, now, LINK_REQUEST_WINDOW_MS)) {
     // From here to the send, anything that fails (the database, the mailer) must free the claim,
     // or the retry the screen asks for would answer "sent" for a mail that never left.
