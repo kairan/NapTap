@@ -7,6 +7,18 @@ const nextConfig: NextConfig = {
   async redirects() {
     return daybookRedirects;
   },
+  // The sign-in page carries the login token in its URL: keep it out of Referer and caches.
+  async headers() {
+    return [
+      {
+        source: "/entrar",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

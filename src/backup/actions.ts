@@ -39,7 +39,7 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
       const token = newToken();
       tokenHash = hashToken(token);
       await store.saveLoginToken(account.id, tokenHash, now + LOGIN_TOKEN_TTL_MS);
-      const link = `${origin}/api/auth/verify?token=${token}`;
+      const link = `${origin}/entrar?token=${token}`;
       // No sender, no link: say so instead of reporting a link that does not exist.
       sent = await getMailer().sendSignInLink(address, link);
     } finally {

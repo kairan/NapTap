@@ -20,7 +20,9 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
+  // The link opens a page that spends nothing; the button signs in.
   await page.goto(lastLinkFor(email));
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 

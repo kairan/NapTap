@@ -9,7 +9,7 @@ import {
   signInEmailText,
 } from "./mailer.ts";
 
-const link = "http://naptap.test/api/auth/verify?token=secret-token";
+const link = "http://naptap.test/entrar?token=secret-token";
 
 beforeEach(() => {
   vi.stubEnv("RESEND_API_KEY", "");
