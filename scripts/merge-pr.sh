@@ -6,11 +6,13 @@
 #
 # Refuses unless: the PR is open, based on main, not a draft, has no merge
 # conflicts, and every check of the CI workflow on its head passed. Cancelled,
-# skipped, and missing checks are not a pass. Checks from other apps (Vercel's
-# deployment status, for one) do not gate the merge: a paused or disconnected
-# deployment must not block work the CI workflow has verified. Then
-# squash-merges and verifies the merge commit landed on origin/main.
-# --dry-run stops before the merge.
+# skipped, and missing checks are not a pass. Vercel's deployment status must
+# pass too, except while the project is paused (the production site answers
+# DEPLOYMENT_PAUSED; a paused project blocks every deployment, so the status
+# is red on every PR and says nothing about the code). Other apps' checks do
+# not gate the merge. Then squash-merges and verifies the merge commit landed
+# on origin/main. --dry-run stops before the merge.
+# MERGE_PR_VERCEL_URL is the production URL probed for the pause.
 set -euo pipefail
 
 usage() {
@@ -90,20 +92,21 @@ while :; do
   sleep 10
 done
 
-# Only the CI workflow's checks are waited on (gh pr checks --watch would also
-# wait on, and fail for, other apps' checks). Stops at the first failure.
-echo "merge-pr: watching the CI workflow..."
+# Only the CI workflow's checks and Vercel's are waited on (gh pr checks --watch
+# would wait on, and fail for, every app's checks). Stops at the first CI failure.
+echo "merge-pr: watching the CI workflow and Vercel..."
 ci_deadline=$((SECONDS + ${MERGE_PR_CI_TIMEOUT:-1800}))
 while :; do
   buckets=$(gh pr checks "$pr" --json workflow,bucket --jq '[.[] | select(.workflow == "CI") | .bucket] | join(" ")' 2>/dev/null) || buckets=""
   case " $buckets " in
     *" fail "* | *" cancel "*) die "CI failed or was cancelled on PR #$pr. Fix it, push, and rerun. See: gh pr checks $pr" ;;
   esac
-  # Empty is a failed read, not a pass: keep waiting.
+  vercel_bucket=$(gh pr checks "$pr" --json name,bucket --jq '[.[] | select(.name == "Vercel") | .bucket] | first // ""' 2>/dev/null) || vercel_bucket=""
+  # Empty CI is a failed read, not a pass: keep waiting.
   case " $buckets " in
     "  ") ;;
     *" pending "*) ;;
-    *) break ;;
+    *) [ "$vercel_bucket" = "pending" ] || break ;;
   esac
   [ "$SECONDS" -lt "$ci_deadline" ] || die "CI did not finish on PR #$pr within ${MERGE_PR_CI_TIMEOUT:-1800}s. See: gh pr checks $pr"
   sleep 10
@@ -120,6 +123,21 @@ case "$verdict" in
   pass) ;;
   no-ci) die "the CI workflow is not reported on PR #$pr. Do not merge unchecked work. See: gh pr checks $pr" ;;
   *) die "CI on PR #$pr did not pass: $verdict. Cancelled and skipped checks are not a pass. See: gh pr checks $pr" ;;
+esac
+
+# Vercel's deployment status: not reported, or passed, is fine. Anything else refuses, unless the
+# project is paused (then it is red on every PR, whatever the code).
+vercel_bucket=$(gh pr checks "$pr" --json name,bucket --jq '[.[] | select(.name == "Vercel") | .bucket] | first // ""' 2>&1) || die "could not read checks on PR #$pr: $vercel_bucket"
+case "$vercel_bucket" in
+  "" | pass) ;;
+  *)
+    vercel_url="${MERGE_PR_VERCEL_URL:-https://naptap.vercel.app}"
+    if curl -sI --max-time 10 "$vercel_url" 2>/dev/null | grep -qi '^x-vercel-error: *DEPLOYMENT_PAUSED'; then
+      echo "merge-pr: Vercel is $vercel_bucket, ignored: the project is paused ($vercel_url answers DEPLOYMENT_PAUSED)."
+    else
+      die "the Vercel check on PR #$pr is $vercel_bucket, and the project is not paused ($vercel_url does not answer DEPLOYMENT_PAUSED). See: gh pr checks $pr"
+    fi
+    ;;
 esac
 
 # A push during the wait would make the green result stale.
