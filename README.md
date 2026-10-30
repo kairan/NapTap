@@ -35,6 +35,8 @@ Copy `.env.example` to `.env.local` and uncomment what you need. **Keep producti
 
 The legal review of the health data (ADR 0001, Constraints) still gates turning the flags on in production. Everything below can be set up and tested first.
 
+`scripts/go-live-wizard.sh` walks through steps 1–8 below and the go-live (#78): it opens each dashboard, runs the migration, sets the Vercel variables, checks a Preview smoke test and then turns the flag on. Run it from the repo root; it saves values to `.data/go-live.env` (git-ignored), not `.env.local`.
+
 **EU residency has three parts, and all three must be set.** The data is stored by Neon, processed by Vercel Functions, and the sign-in email is sent by Resend.
 
 1. **Neon (where it is stored).** In the Vercel dashboard: Integrations / Marketplace → Neon. Create the project in an **EU region** (Frankfurt, `aws-eu-central-1`, is the usual choice). The Marketplace default region is not something to trust: after creating the project, open the Neon console → project settings and **check the region**. The integration sets `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED`. Give `DATABASE_URL` to the **Production** environment only. Preview deployments get a Neon branch (or no database), never production data.
