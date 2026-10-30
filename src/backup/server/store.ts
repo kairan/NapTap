@@ -24,7 +24,7 @@ export function linkRequestKey(email: string): string {
 /**
  * What the per-network sign-in limit is keyed by: the SHA-256 of the network bucket (see
  * client-ip.ts). The store never holds an address. The hash is unsalted and an IPv4 address is a
- * small space, so it is only as private as the short time it is kept (a day at most).
+ * small space, so it is only as private as the short time it is kept (a day old is removed by the next attempt or the daily cleanup, so up to two days).
  */
 export function signInIpKey(bucket: string): string {
   return sha256Hex(`ip:${bucket}`);
