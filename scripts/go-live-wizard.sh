@@ -420,6 +420,11 @@ step "Project → Deployments → the build for branch $PREVIEW_BRANCH → wait 
 step "Open it and copy the branch URL (…-git-$PREVIEW_BRANCH-….vercel.app) from Domains."
 ask PREVIEW_URL "Paste the preview origin (https://…, no path):"
 if ! valid_origin "$PREVIEW_URL"; then warn "Expected https://host with no path or trailing slash"; exit 1; fi
+if [[ "$PREVIEW_URL" != *"-git-$PREVIEW_BRANCH-"* ]]; then
+  warn "That does not look like the branch alias (…-git-$PREVIEW_BRANCH-….vercel.app)."
+  warn "A per-deployment address keeps pointing at the old build after the redeploy below."
+  must "Use it anyway?"
+fi
 write_env PREVIEW_URL "$PREVIEW_URL"
 say "Now that the branch exists, setting its Preview variables (branch $PREVIEW_BRANCH only):"
 vercel_env RESEND_API_KEY "$RESEND_API_KEY" preview "$PREVIEW_BRANCH" sensitive
@@ -454,9 +459,10 @@ must "Did the email arrive from $EMAIL_DOMAIN?"
 step "Hover the link in the email: its host must be $PREVIEW_URL, not a tracking domain."
 must "Is the link a direct NapTap address (no click-tracking redirect)?"
 note "A fresh log is Portuguese, so the screen uses these words (src/daybook/i18n.ts, cloud.*)."
-step "Open the link, tap Copiar, log one entry, wait about a minute."
+step "Open the link: it lands on a page with one button. Tap Entrar (that spends the link and"
+step "starts the session), then go to Conta, tap Copiar, log one entry and wait about a minute."
 must "Does Conta show 'Copiado às …' and not 'Alterações por copiar'?"
-step "Open $PREVIEW_URL in a private window, sign in again, and tap Restaurar."
+step "Open $PREVIEW_URL in a private window, sign in again (email link → Entrar), and tap Restaurar."
 must "Did the entry come back?"
 step "Back in Conta, tap Apagar a conta, then sign in once more with the same email."
 must "Is there no backup after deleting (a fresh account)?"
@@ -479,6 +485,22 @@ echo
 warn "ADR 0001 keeps a legal review of the note as a condition for turning the feature on."
 must "Has that review happened (or do you knowingly accept going live without it)?"
 
+# rollback_flag: the flag is already set on Production when the checks run, so a failed check or
+# a "no" takes it off again, or the next production build turns the feature on.
+rollback_flag() {
+  warn "NEXT_PUBLIC_CLOUD_BACKUP=1 is already set on Production, and the redeployed build serves the feature."
+  if confirm "Remove the flag from Production and redeploy it now?"; then
+    vercel env rm NEXT_PUBLIC_CLOUD_BACKUP production --yes >/dev/null 2>&1 \
+      && printf '  %s✓ removed%s NEXT_PUBLIC_CLOUD_BACKUP (production)\n' "$GREEN" "$RESET" \
+      || warn "Remove it by hand: Vercel → Settings → Environment Variables"
+    vercel redeploy "$PROD_DEPLOYMENT" \
+      || warn "Redeploy Production by hand: Deployments → ⋯ → Redeploy"
+  else
+    warn "Left on. Remove NEXT_PUBLIC_CLOUD_BACKUP from Production and redeploy before the next build."
+  fi
+  exit 1
+}
+
 # ── 12 ───────────────────────────────────────────────────────────────────
 stage "Go live: turn the flag on in Production"
 warn "After this, any parent can see the sign-in and the cloud copy."
@@ -494,12 +516,17 @@ say "Production checks:"
 code=$(curl -sS -o /dev/null -w '%{http_code}' "$NAPTAP_PUBLIC_URL/privacidade" || true)
 say "/privacidade: HTTP $code (expect 200)"
 cron_status "$NAPTAP_PUBLIC_URL"
-say "cron without secret: HTTP $CRON_CODE (expect 401)"
+no_secret_code="$CRON_CODE"
+say "cron without secret: HTTP $no_secret_code (expect 401)"
 cron_status "$NAPTAP_PUBLIC_URL" with-secret
 say "cron with secret:    HTTP $CRON_CODE $CRON_BODY (expect 200)"
+if [[ "$code" != 200 || "$no_secret_code" != 401 || "$CRON_CODE" != 200 ]]; then
+  warn "A production check failed (is the redeploy Ready yet? is the flag in the new build?)."
+  rollback_flag
+fi
 step "Open $NAPTAP_PUBLIC_URL: Conta now shows the cloud sign-in."
 step "Vercel → project → Settings → Cron Jobs: /api/cron/cleanup is listed (daily 04:17 UTC)."
-must "Do all of these look right?"
+confirm "Do all of these look right?" || rollback_flag
 
 # ── 13 ───────────────────────────────────────────────────────────────────
 stage "Tidy up"
