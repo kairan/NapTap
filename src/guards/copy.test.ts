@@ -66,7 +66,7 @@ test("the privacy note says what the issue asked for: what, where, how long, how
 });
 
 test("the sign-in email links the privacy note on the site that sent it", () => {
-  const text = signInEmailText("https://naptap.example/entrar?token=abc");
+  const text = signInEmailText("https://naptap.example/sign-in?token=abc");
   assert.match(text, /^https:\/\/naptap\.example\/privacidade$/m);
 });
 

@@ -2508,6 +2508,16 @@
   gap: 10px;
 }
 
+/* A confirm opened over a screen that has the tab bar (z-index 20) covers it, scrim and sheet. */
+.sky-sheet-bg.sky-confirm-bg {
+  z-index: 24;
+}
+
+.sky-sheet.sky-confirm-sheet {
+  z-index: 25;
+  bottom: calc(8px + var(--sky-safe));
+}
+
 /* A Guardar that waits for a name: quieter than the live one, never white on a light sky. */
 .sky button.sky-btn-pri:disabled {
   background: rgba(14, 10, 40, 0.6);

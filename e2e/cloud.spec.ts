@@ -24,7 +24,9 @@ async function signIn(page: Page, email: string) {
   // The link opens a page that spends nothing; the button signs in.
   await page.goto(lastLinkFor(email));
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/$/);
+  // Exactly "/" on the same origin: a regex for the path alone passed when the server answered with
+  // its bind address (0.0.0.0), a different origin with no session cookie and no diary.
+  await expect(page).toHaveURL("/");
 }
 
 // Sign-in emails are limited per network, and every test here would otherwise come from the same
@@ -130,13 +132,12 @@ test("opening the link, even many times, or a post from another site, does not s
 
   const link = lastLinkFor(email);
   const phone = await freshPhone(browser);
-  // What a mail scanner does: GET the link (and the old-style link), repeatedly.
+  // What a mail scanner does: GET the link, repeatedly.
   await phone.page.goto(link);
   await phone.page.goto(link);
   // The page keeps the token out of the Referer of other sites, but not out of Origin (see ADR 0001).
   expect((await phone.page.request.get(link)).headers()["referrer-policy"]).toBe("same-origin");
-  await phone.page.goto(link.replace("/entrar?", "/api/auth/verify?"));
-  await expect(phone.page).toHaveURL(/\/entrar\?token=/);
+  await expect(phone.page).toHaveURL(/\/sign-in\?token=/);
   // A form on another site posts the token: refused.
   const token = new URL(link).searchParams.get("token") ?? "";
   const refused = await phone.page.request.post("/api/auth/verify", {
@@ -146,7 +147,7 @@ test("opening the link, even many times, or a post from another site, does not s
   expect(refused.status()).toBe(403);
   // The parent's tap still works.
   await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(phone.page).toHaveURL(/\/$/);
+  await expect(phone.page).toHaveURL("/");
   expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toMatchObject({
     signedIn: true,
     email,
@@ -177,7 +178,7 @@ test("the button locks while the sign-in is in flight, so a second tap cannot dr
   // click() and expect() would wait for the navigation the tap starts; read the page itself while
   // the (delayed) request is still in flight.
   await button.click({ noWaitAfter: true });
-  expect(await phone.page.evaluate(() => document.querySelector<HTMLButtonElement>("#entrar-form button")?.disabled)).toBe(
+  expect(await phone.page.evaluate(() => document.querySelector<HTMLButtonElement>("#sign-in-form button")?.disabled)).toBe(
     true,
   );
   await expect(phone.page).toHaveURL(/\/$/);
@@ -196,7 +197,7 @@ test("a link that was already used says so, instead of dropping the parent on Ho
   const second = await freshPhone(browser);
   await second.page.goto(lastLinkFor(email));
   await second.page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(second.page).toHaveURL(/\/entrar\?failed=1$/);
+  await expect(second.page).toHaveURL(/\/sign-in\?failed=1$/);
   await expect(second.page.getByRole("alert")).toContainText("A ligação já não é válida");
   await second.context.close();
 });
@@ -281,8 +282,15 @@ test("deleting the account signs out and keeps the log on the phone", async ({ b
   const cloud = phone.page.getByTestId("sky-cloud");
   await expect(cloud).toContainText("Copiado às");
 
-  phone.page.on("dialog", (dialog) => void dialog.accept());
+  // The question is a sheet in the app, not the browser's alert; Cancelar leaves the account alone.
   await phone.page.getByRole("button", { name: "Apagar a conta" }).click();
+  const sheet = phone.page.getByRole("alertdialog");
+  await expect(sheet).toContainText("Apagar a conta e a cópia na nuvem?");
+  await sheet.getByRole("button", { name: "Cancelar" }).click();
+  await expect(sheet).toHaveCount(0);
+  expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toMatchObject({ signedIn: true });
+  await phone.page.getByRole("button", { name: "Apagar a conta" }).click();
+  await phone.page.getByRole("alertdialog").getByRole("button", { name: "Apagar a conta" }).click();
   await expect(cloud.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
   const session = await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()));
   expect(session).toEqual({ signedIn: false });

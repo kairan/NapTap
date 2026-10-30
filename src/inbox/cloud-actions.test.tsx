@@ -133,6 +133,11 @@ test("after Delete account, a peek whose answer arrives later writes nothing bac
 
   // The parent deletes the account while the inbox GET is still out.
   await act(async () => button("Apagar a conta").click());
+  // The question is a sheet in the app, answered with its own button.
+  const sheet = document.querySelector('[role="alertdialog"]') as HTMLElement;
+  await act(async () =>
+    [...sheet.querySelectorAll("button")].find((b) => b.textContent === "Apagar a conta")?.click(),
+  );
   await settle();
   open();
   await settle();

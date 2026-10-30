@@ -14,13 +14,13 @@ export const metadata: Metadata = {
 // and the second request would find the token already spent. It unlocks after 15 s, in case the
 // POST was stopped. A back/forward-cache copy of this page restored after a tap has a spent token,
 // so it goes to the app.
-const LOCK_SCRIPT = `(function(){var f=document.getElementById("entrar-form");if(!f)return;var b=f.querySelector("button");var sent=false;f.addEventListener("submit",function(){sent=true;b.disabled=true;setTimeout(function(){b.disabled=false},15000)});addEventListener("pageshow",function(e){if(e.persisted&&sent)location.replace("/")})})();`;
+const LOCK_SCRIPT = `(function(){var f=document.getElementById("sign-in-form");if(!f)return;var b=f.querySelector("button");var sent=false;f.addEventListener("submit",function(){sent=true;b.disabled=true;setTimeout(function(){b.disabled=false},15000)});addEventListener("pageshow",function(e){if(e.persisted&&sent)location.replace("/")})})();`;
 
 // Where the sign-in email lands. Showing this page uses nothing up: only the button, which
 // mail scanners do not press, spends the token (POST /api/auth/verify). A link that did not work
 // comes back here with ?failed=1, to say so, and a database error with the token and ?error=1, to
 // try again. The headers that keep the token out of caches and Referer are in next.config.ts.
-export default async function EntrarPage({
+export default async function SignInPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -33,7 +33,7 @@ export default async function EntrarPage({
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-5 px-6 text-center">
       <h1 className="text-lg font-medium">Entrar no NapTap</h1>
       {value ? (
-        <form id="entrar-form" method="post" action="/api/auth/verify" className="flex flex-col items-center gap-4">
+        <form id="sign-in-form" method="post" action="/api/auth/verify" className="flex flex-col items-center gap-4">
           <p className="text-sm text-muted-foreground" role={error ? "alert" : undefined}>
             {error ? "Não foi possível entrar agora. Tente outra vez." : "Toque para entrar neste telemóvel."}
           </p>
