@@ -46,7 +46,7 @@ export default defineConfig({
       timeout: 180_000,
     },
     {
-      command: `mkdir -p .data && rm -f .data/e2e-* && npx next dev --port ${CLOUD_PORT}`,
+      command: `mkdir -p .data && rm -f .data/e2e-* && npx next dev --hostname 0.0.0.0 --port ${CLOUD_PORT}`,
       url: `http://localhost:${CLOUD_PORT}`,
       reuseExistingServer: false,
       timeout: 180_000,

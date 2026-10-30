@@ -24,7 +24,9 @@ async function signIn(page: Page, email: string) {
   // The link opens a page that spends nothing; the button signs in.
   await page.goto(lastLinkFor(email));
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/$/);
+  // Exactly "/" on the same origin: a regex for the path alone passed when the server answered with
+  // its bind address (0.0.0.0), a different origin with no session cookie and no diary.
+  await expect(page).toHaveURL("/");
 }
 
 // Sign-in emails are limited per network, and every test here would otherwise come from the same
@@ -145,7 +147,7 @@ test("opening the link, even many times, or a post from another site, does not s
   expect(refused.status()).toBe(403);
   // The parent's tap still works.
   await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(phone.page).toHaveURL(/\/$/);
+  await expect(phone.page).toHaveURL("/");
   expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toMatchObject({
     signedIn: true,
     email,
