@@ -218,11 +218,16 @@ must() {
   fi
 }
 
+# db_endpoint URL: the Neon host without credentials, port, query or the -pooler suffix, so the
+# pooled and unpooled URLs of one endpoint compare equal.
+db_endpoint() { sed -E 's#^[^@]*@([^/:?]+).*#\1#; s#-pooler##' <<<"$1"; }
+
 # valid_origin URL: https://host, no path, no trailing slash (what NAPTAP_PUBLIC_URL wants).
 valid_origin() { [[ "$1" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; }
 
 # vercel_env NAME VALUE ENVIRONMENT [BRANCH] [sensitive]: upsert a Vercel env var through the CLI,
-# value on stdin (never in argv). On failure it records what to set by hand and carries on.
+# value on stdin (never in argv). A failure stops the wizard: go-live with a missing variable is
+# worse than stopping, and re-running is safe (--force overwrites).
 vercel_env() {
   local name="$1" value="$2" target="$3" branch="${4:-}" sensitive="${5:-}"
   local args=(env add "$name" --environment "$target" --force --yes)
@@ -232,9 +237,10 @@ vercel_env() {
   if out=$(printf '%s' "$value" | vercel "${args[@]}" 2>&1); then
     printf '  %s✓ set%s Vercel %s\n' "$GREEN" "$RESET" "$label"
   else
-    SKIPPED+=("Vercel env $label (Vercel → Settings → Environment Variables)")
     warn "could not set $label:"
     note "$(printf '%s' "$out" | tail -n 3)"
+    warn "Fix that, then re-run this script."
+    exit 1
   fi
 }
 
@@ -320,6 +326,11 @@ step "Open the branch → Connect → keep 'Connection pooling' ON → copy the 
 ask_secret PREVIEW_DATABASE_URL "Paste the branch's pooled postgres:// URL:"
 if [[ "$PREVIEW_DATABASE_URL" != postgres*://* ]]; then warn "That does not look like a postgres:// URL"; exit 1; fi
 if [[ "$PREVIEW_DATABASE_URL" != *.eu-central-1.* ]]; then warn "Not eu-central-1 (Frankfurt)"; exit 1; fi
+if [[ "$(db_endpoint "$PREVIEW_DATABASE_URL")" == "$(db_endpoint "$DATABASE_URL_UNPOOLED")" ]]; then
+  warn "That is the production endpoint. The smoke test signs in, logs and deletes an account,"
+  warn "and Neon keeps history: copy the connection string of the 'smoke' BRANCH instead."
+  exit 1
+fi
 write_env PREVIEW_DATABASE_URL "$PREVIEW_DATABASE_URL"
 
 # ── 5 ────────────────────────────────────────────────────────────────────
@@ -378,17 +389,13 @@ write_env NAPTAP_PUBLIC_URL "$NAPTAP_PUBLIC_URL"
 echo
 say "Sending to Vercel:"
 note "Production: RESEND_API_KEY, NAPTAP_EMAIL_FROM, CRON_SECRET, NAPTAP_PUBLIC_URL (flag stays off)."
-note "Preview, branch $PREVIEW_BRANCH only: the same, plus NEXT_PUBLIC_CLOUD_BACKUP=1 and the Neon branch DATABASE_URL."
+note "The Preview settings follow in the next stage: Vercel only accepts a branch-scoped variable"
+note "once that branch exists on GitHub."
 must "Send these to Vercel now?"
 vercel_env RESEND_API_KEY "$RESEND_API_KEY" production "" sensitive
 vercel_env NAPTAP_EMAIL_FROM "$NAPTAP_EMAIL_FROM" production
 vercel_env CRON_SECRET "$CRON_SECRET" production "" sensitive
 vercel_env NAPTAP_PUBLIC_URL "$NAPTAP_PUBLIC_URL" production
-vercel_env RESEND_API_KEY "$RESEND_API_KEY" preview "$PREVIEW_BRANCH" sensitive
-vercel_env NAPTAP_EMAIL_FROM "$NAPTAP_EMAIL_FROM" preview "$PREVIEW_BRANCH"
-vercel_env CRON_SECRET "$CRON_SECRET" preview "$PREVIEW_BRANCH" sensitive
-vercel_env NEXT_PUBLIC_CLOUD_BACKUP "1" preview "$PREVIEW_BRANCH"
-vercel_env DATABASE_URL "$PREVIEW_DATABASE_URL" preview "$PREVIEW_BRANCH" sensitive
 
 # ── 9 ────────────────────────────────────────────────────────────────────
 stage "Preview deploy for the smoke test"
@@ -414,6 +421,12 @@ step "Open it and copy the branch URL (…-git-$PREVIEW_BRANCH-….vercel.app) f
 ask PREVIEW_URL "Paste the preview origin (https://…, no path):"
 if ! valid_origin "$PREVIEW_URL"; then warn "Expected https://host with no path or trailing slash"; exit 1; fi
 write_env PREVIEW_URL "$PREVIEW_URL"
+say "Now that the branch exists, setting its Preview variables (branch $PREVIEW_BRANCH only):"
+vercel_env RESEND_API_KEY "$RESEND_API_KEY" preview "$PREVIEW_BRANCH" sensitive
+vercel_env NAPTAP_EMAIL_FROM "$NAPTAP_EMAIL_FROM" preview "$PREVIEW_BRANCH"
+vercel_env CRON_SECRET "$CRON_SECRET" preview "$PREVIEW_BRANCH" sensitive
+vercel_env NEXT_PUBLIC_CLOUD_BACKUP "1" preview "$PREVIEW_BRANCH"
+vercel_env DATABASE_URL "$PREVIEW_DATABASE_URL" preview "$PREVIEW_BRANCH" sensitive
 vercel_env NAPTAP_PUBLIC_URL "$PREVIEW_URL" preview "$PREVIEW_BRANCH"
 say "Rebuilding the preview so it picks up the origin…"
 if ! vercel redeploy "$PREVIEW_URL"; then
@@ -440,9 +453,10 @@ step "Conta → sign in with a real email. The privacy note must be shown and ac
 must "Did the email arrive from $EMAIL_DOMAIN?"
 step "Hover the link in the email: its host must be $PREVIEW_URL, not a tracking domain."
 must "Is the link a direct NapTap address (no click-tracking redirect)?"
-step "Open the link, choose Copy, log one entry, wait about a minute."
-must "Does Conta show 'Copied at …' with no 'changes waiting'?"
-step "Open $PREVIEW_URL in a private window, sign in again, and Restore."
+note "A fresh log is Portuguese, so the screen uses these words (src/daybook/i18n.ts, cloud.*)."
+step "Open the link, tap Copiar, log one entry, wait about a minute."
+must "Does Conta show 'Copiado às …' and not 'Alterações por copiar'?"
+step "Open $PREVIEW_URL in a private window, sign in again, and tap Restaurar."
 must "Did the entry come back?"
 step "Back in Conta, tap Apagar a conta, then sign in once more with the same email."
 must "Is there no backup after deleting (a fresh account)?"
