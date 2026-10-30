@@ -83,6 +83,7 @@ export type MessageKey =
   | "cloud.restoreFailed"
   | "cloud.deleteAccount"
   | "cloud.deleteConfirm"
+  | "cloud.deleteCancel"
   | "cloud.deleteFailed"
   | "assistant.title"
   | "assistant.hint"
@@ -308,7 +309,8 @@ const PT: Record<MessageKey, string> = {
   "cloud.restoreConfirm": "O diário deste telemóvel vai ser substituído pela cópia. Continuar?",
   "cloud.restoreFailed": "Não foi possível. Nada mudou.",
   "cloud.deleteAccount": "Apagar a conta",
-  "cloud.deleteConfirm": "Isto apaga a conta e a cópia na nuvem. O diário deste telemóvel fica. Continuar?",
+  "cloud.deleteConfirm": "Apagar a conta e a cópia na nuvem? O diário deste telemóvel fica.",
+  "cloud.deleteCancel": "Cancelar",
   "cloud.deleteFailed": "Não foi possível apagar a conta. Tente outra vez.",
   "assistant.title": "Assistente",
   "assistant.hint": "Um assistente pode propor entradas por si. Entram no diário quando este telemóvel abre.",
@@ -534,7 +536,8 @@ const EN: Record<MessageKey, string> = {
   "cloud.restoreConfirm": "This phone's log will be replaced by the copy. Continue?",
   "cloud.restoreFailed": "That didn't work. Nothing changed.",
   "cloud.deleteAccount": "Delete account",
-  "cloud.deleteConfirm": "This deletes the account and the cloud copy. The log on this phone stays. Continue?",
+  "cloud.deleteConfirm": "Delete the account and the cloud copy? The log on this phone stays.",
+  "cloud.deleteCancel": "Cancel",
   "cloud.deleteFailed": "Couldn't delete the account. Try again.",
   "assistant.title": "Assistant",
   "assistant.hint": "An assistant can propose entries for you. They go into the log when this phone opens.",

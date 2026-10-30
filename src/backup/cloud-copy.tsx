@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext, useState, type FormEvent, type ReactNode } from "react";
+import { ConfirmSheet } from "../daybook/confirm-sheet.tsx";
 import { t } from "../daybook/i18n.ts";
 import { useDaybook } from "../daybook/store.tsx";
 import { formatClock, formatDayStamp } from "../daybook/time.ts";
@@ -234,8 +235,10 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
     await signOutAction();
     cloud.refresh();
   }
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   function deleteAccount() {
-    if (window.confirm(t(locale, "cloud.deleteConfirm"))) void cloud.deleteAccount();
+    setConfirmingDelete(false);
+    void cloud.deleteAccount();
   }
   return (
     <>
@@ -249,10 +252,20 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
         type="button"
         className="sky-cloud-delete"
         disabled={cloud.working}
-        onClick={deleteAccount}
+        onClick={() => setConfirmingDelete(true)}
       >
         {t(locale, "cloud.deleteAccount")}
       </button>
+      {confirmingDelete ? (
+        <ConfirmSheet
+          name="delete-account"
+          title={t(locale, "cloud.deleteConfirm")}
+          cancel={t(locale, "cloud.deleteCancel")}
+          confirm={t(locale, "cloud.deleteAccount")}
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={deleteAccount}
+        />
+      ) : null}
       {cloud.deleteFailed ? (
         <p className="sky-muted" role="alert">
           {t(locale, "cloud.deleteFailed")}

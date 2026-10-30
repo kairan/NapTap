@@ -1,0 +1,65 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { useModalFocus } from "./use-modal-focus.ts";
+
+/**
+ * A question the parent answers before something that cannot be undone, as a bottom sheet in
+ * the app instead of the browser's own alert. It is drawn at the root of the sky, because a
+ * sheet is positioned against it and a screen that scrolls or animates would move it.
+ *
+ * Focus lands on the first button, so that is the safe answer. Escape and a tap on the dimmed
+ * page answer "no".
+ */
+export function ConfirmSheet({
+  name,
+  title,
+  cancel,
+  confirm,
+  onCancel,
+  onConfirm,
+}: {
+  name: string;
+  title: string;
+  cancel: string;
+  confirm: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const titleId = `sky-confirm-${name}-title`;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, true);
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onCancel();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  return createPortal(
+    <>
+      <div className="sky-sheet-bg sky-confirm-bg" data-modal-scrim aria-hidden="true" onClick={onCancel} />
+      <div
+        ref={dialogRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        data-action={`${name}-confirm`}
+        className="sky-sheet sky-ed-confirm sky-confirm-sheet"
+      >
+        <div className="sky-grab" />
+        <h2 id={titleId}>{title}</h2>
+        <div className="sky-ed-confirm-acts">
+          <button type="button" className="sky-btn sky-btn-pri" data-action={`${name}-cancel`} onClick={onCancel}>
+            {cancel}
+          </button>
+          <button type="button" className="sky-btn" data-action={`${name}-ok`} onClick={onConfirm}>
+            {confirm}
+          </button>
+        </div>
+      </div>
+    </>,
+    document.querySelector(".sky") ?? document.body,
+  );
+}

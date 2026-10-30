@@ -62,7 +62,7 @@ test("a valid email gets a link whose token opens the account", async () => {
   assert.equal(sent.length, 1);
   assert.equal(sent[0].email, "a@b.co");
   const token = new URL(sent[0].link).searchParams.get("token") ?? "";
-  assert.equal(new URL(sent[0].link).pathname, "/entrar");
+  assert.equal(new URL(sent[0].link).pathname, "/sign-in");
   const account = await store.consumeLoginToken(hashToken(token), Date.now());
   assert.equal(account?.email, "a@b.co");
 });
