@@ -38,7 +38,15 @@ async function signInAndMakeKey(page: Page, email: string): Promise<string> {
 
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
+// The server rejects an instant in the future, so the seeds below cannot be moved past
+// midnight; they stay on yesterday's list, and "Hoje" is empty, for a run in the first minutes
+// of the day. The offsets are kept short to make that window small, and the test skips in it.
+const FIRST_MINUTES_OF_THE_DAY = 20;
+const justAfterMidnight = () => Date.now() - new Date().setHours(0, 0, 0, 0) < FIRST_MINUTES_OF_THE_DAY * 60_000;
+const JUST_AFTER_MIDNIGHT_REASON = "the entries it seeds would land on yesterday's list";
+
 test("the assistant posts two entries with its key and the phone adds them", async ({ page, request }) => {
+  test.skip(justAfterMidnight(), JUST_AFTER_MIDNIGHT_REASON);
   const key = await signInAndMakeKey(page, `assistente-${Date.now()}@example.com`);
   const feedId = crypto.randomUUID();
   const diaperId = crypto.randomUUID();
@@ -54,14 +62,14 @@ test("the assistant posts two entries with its key and the phone adds them", asy
           entry: {
             id: feedId,
             kind: "breast",
-            startedAt: minutesAgo(45),
-            endedAt: minutesAgo(30),
-            runs: [{ side: "left", startedAt: minutesAgo(45), endedAt: minutesAgo(30) }],
+            startedAt: minutesAgo(16),
+            endedAt: minutesAgo(1),
+            runs: [{ side: "left", startedAt: minutesAgo(16), endedAt: minutesAgo(1) }],
           },
         },
         {
           id: diaperId,
-          entry: { id: diaperId, kind: "diaper", at: minutesAgo(10), condition: "wet" },
+          entry: { id: diaperId, kind: "diaper", at: minutesAgo(1), condition: "wet" },
         },
       ],
   };
@@ -103,9 +111,10 @@ test("Desfazer removes what the assistant added, and a retry of the same id does
   page,
   request,
 }) => {
+  test.skip(justAfterMidnight(), JUST_AFTER_MIDNIGHT_REASON);
   const key = await signInAndMakeKey(page, `desfazer-${Date.now()}@example.com`);
   const id = crypto.randomUUID();
-  const body = { items: [{ id, entry: { id, kind: "diaper", at: minutesAgo(5), condition: "dirty" } }] };
+  const body = { items: [{ id, entry: { id, kind: "diaper", at: minutesAgo(1), condition: "dirty" } }] };
   const headers = { Authorization: `Bearer ${key}` };
   expect((await request.post("/api/inbox", { headers, data: body })).status()).toBe(200);
 
