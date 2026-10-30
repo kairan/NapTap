@@ -9,11 +9,20 @@ export interface Mailer {
 
 const LOGIN_TOKEN_MINUTES = LOGIN_TOKEN_TTL_MS / 60_000;
 
+// The privacy note sits next to the link, on the same site: whoever opens the link has agreed to it
+// on the sign-in form, and can read it again from the email.
+export function privacyNoteUrl(link: string): string {
+  return new URL("/privacidade", link).toString();
+}
+
 export function signInEmailText(link: string): string {
   return [
     `Abra esta ligação para entrar no NapTap. É válida durante ${LOGIN_TOKEN_MINUTES} minutos.`,
     "",
     link,
+    "",
+    "Ao entrar, aceita a nota de privacidade:",
+    privacyNoteUrl(link),
     "",
     "Se não pediu este email, ignore-o.",
   ].join("\n");

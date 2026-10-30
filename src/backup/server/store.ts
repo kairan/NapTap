@@ -75,11 +75,20 @@ export interface BackupStore extends InboxStore {
   releaseSignInAttempt(ipKey: string, now: number): Promise<void>;
   /** Forgets the claim, so the address can ask again at once (the link could not be sent). */
   releaseLinkRequest(email: string): Promise<void>;
-  saveLoginToken(accountId: string, tokenHash: string, expiresAt: number): Promise<void>;
+  /**
+   * `consentVersion` is the privacy note the parent agreed to when asking for this link. It is
+   * kept with the token and written to the account only when the token is used.
+   */
+  saveLoginToken(accountId: string, tokenHash: string, expiresAt: number, consentVersion?: string): Promise<void>;
   /** Drops a token that was never sent, so it cannot be used for the rest of its 15 minutes. */
   deleteLoginToken(tokenHash: string): Promise<void>;
-  /** Single use: the token is gone after the first call, valid or not. */
+  /**
+   * Single use: the token is gone after the first call, valid or not. A good token that carries
+   * a consent version records it on the account, with `now` as the time.
+   */
   consumeLoginToken(tokenHash: string, now: number): Promise<Account | null>;
+  /** The privacy note version the account agreed to, or null when it never did. */
+  consentVersion(accountId: string): Promise<string | null>;
   createSession(accountId: string, tokenHash: string, expiresAt: number): Promise<void>;
   accountForSession(tokenHash: string, now: number): Promise<Account | null>;
   deleteSession(tokenHash: string): Promise<void>;
@@ -117,10 +126,14 @@ export type CleanupCounts = {
 };
 
 type Expiring = { accountId: string; expiresAt: number };
+type LoginToken = Expiring & { consentVersion?: string };
 
 export type StoreData = InboxData & {
-  accounts: Record<string, { id: string; email: string; createdAt: string }>;
-  tokens: Record<string, Expiring>;
+  accounts: Record<
+    string,
+    { id: string; email: string; createdAt: string; consentVersion?: string; consentedAt?: string }
+  >;
+  tokens: Record<string, LoginToken>;
   sessions: Record<string, Expiring>;
   backups: Record<string, Backup>;
   linkRequests: Record<string, number>;
@@ -245,17 +258,23 @@ export function createStore(
       run((data) => {
         delete data.tokens[tokenHash];
       }),
-    saveLoginToken: (accountId, tokenHash, expiresAt) =>
+    saveLoginToken: (accountId, tokenHash, expiresAt, consentVersion) =>
       run((data) => {
-        data.tokens[tokenHash] = { accountId, expiresAt };
+        data.tokens[tokenHash] = { accountId, expiresAt, ...(consentVersion ? { consentVersion } : {}) };
       }),
     consumeLoginToken: (tokenHash, now) =>
       run((data) => {
         const token = data.tokens[tokenHash];
         delete data.tokens[tokenHash];
         if (!token || token.expiresAt <= now) return null;
+        const account = data.accounts[token.accountId];
+        if (account && token.consentVersion) {
+          account.consentVersion = token.consentVersion;
+          account.consentedAt = new Date(now).toISOString();
+        }
         return accountOf(data, token.accountId);
       }),
+    consentVersion: (accountId) => run((data) => data.accounts[accountId]?.consentVersion ?? null),
     createSession: (accountId, tokenHash, expiresAt) =>
       run((data) => {
         data.sessions[tokenHash] = { accountId, expiresAt };

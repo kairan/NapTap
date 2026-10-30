@@ -59,10 +59,14 @@ function parseTables(sql: string): Table[] {
   return tables;
 }
 
-const tables = readdirSync(DIR)
-  .filter((file) => file.endsWith(".sql"))
-  .sort()
-  .flatMap((file) => parseTables(readFileSync(join(DIR, file), "utf8")));
+// All the files as one script, in order: a later migration alters a table an earlier one created.
+const tables = parseTables(
+  readdirSync(DIR)
+    .filter((file) => file.endsWith(".sql"))
+    .sort()
+    .map((file) => readFileSync(join(DIR, file), "utf8"))
+    .join("\n"),
+);
 
 test("the migrations define tables", () => {
   assert.ok(tables.length > 0);

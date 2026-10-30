@@ -289,6 +289,23 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
     );
   });
 
+  test("a login token is spent and its consent recorded together; two uses of one token record once", async () => {
+    const stores = [db.store(), db.store(), db.store(), db.store()];
+    for (let round = 0; round < 6; round += 1) {
+      const account = await stores[0].accountForEmail(`c${round}@x.pt`);
+      await stores[0].saveLoginToken(account.id, `t${round}`, T0 + 60_000, "v1");
+      const results = await Promise.all(stores.map((store) => store.consumeLoginToken(`t${round}`, T0)));
+      // Exactly one of the overlapping uses gets the account, and the consent is on it.
+      assert.equal(results.filter((result) => result !== null).length, 1);
+      assert.equal(await stores[1].consentVersion(account.id), "v1");
+    }
+    // Expired: spent, and no consent recorded.
+    const late = await stores[0].accountForEmail("late@x.pt");
+    await stores[0].saveLoginToken(late.id, "late", T0 + 1_000, "v1");
+    assert.ok((await stores[0].consumeLoginToken("late", T0 + 1_000)) === null);
+    assert.ok(await stores[0].consentVersion(late.id) === null);
+  });
+
   test("deleteAccount racing an upload and a post leaves no orphan and no error", async () => {
     const stores = [db.store(), db.store(), db.store()];
     for (let round = 0; round < 8; round += 1) {

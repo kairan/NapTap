@@ -4,6 +4,7 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 import { GET, PUT } from "../../app/api/backup/route.ts";
 import { emptyState } from "../../daybook/storage.ts";
 import type { DaybookState } from "../../daybook/types.ts";
+import { CONSENT_VERSION } from "../consent.ts";
 import { hashState, snapshotJson, snapshotOf } from "../snapshot.ts";
 import { createStore, memoryPersistence, type Account, type BackupStore } from "./store.ts";
 
@@ -42,10 +43,17 @@ function upload(next: DaybookState, baseVersion: number) {
   return { baseVersion, hash: hashState(next), body: snapshotJson(snapshotOf(next)) };
 }
 
+// What using a sign-in link that carries the consent does to the account.
+async function agree(who: Account) {
+  await store.saveLoginToken(who.id, "consent-token", Date.now() + 60_000, CONSENT_VERSION);
+  await store.consumeLoginToken("consent-token", Date.now());
+}
+
 beforeEach(async () => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   store = createStore(memoryPersistence());
   account = await store.accountForEmail("a@b.co");
+  await agree(account);
 });
 
 afterEach(() => {
@@ -62,6 +70,17 @@ test("PUT without a session is 401", async () => {
   account = null;
   assert.equal((await PUT(put(upload(state, 0)))).status, 401);
   assert.equal((await GET()).status, 401);
+});
+
+test("PUT from an account that has not agreed to the privacy note stores nothing", async () => {
+  account = await store.accountForEmail("no-consent@b.co");
+  const response = await PUT(put(upload(state, 0)));
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "consent-required" });
+  assert.ok(await store.getBackup(account.id) === null);
+  // The same phone, once the account has agreed (its sign-in link was used with the consent).
+  await agree(account);
+  assert.equal((await PUT(put(upload(state, 0)))).status, 200);
 });
 
 test("PUT from another origin, or with none, is 403", async () => {

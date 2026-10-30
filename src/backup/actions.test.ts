@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { deleteAccountAction, requestSignInLink } from "./actions.ts";
+import { CONSENT_VERSION } from "./consent.ts";
 import { SIGN_IN_LIMITS, hashToken } from "./server/tokens.ts";
 import { createStore, memoryPersistence, type BackupStore, type Persistence } from "./server/store.ts";
 
@@ -57,7 +58,7 @@ afterEach(() => {
 });
 
 test("a valid email gets a link whose token opens the account", async () => {
-  assert.deepEqual(await requestSignInLink("  A@B.co "), { ok: true });
+  assert.deepEqual(await requestSignInLink("  A@B.co ", CONSENT_VERSION), { ok: true });
   assert.equal(sent.length, 1);
   assert.equal(sent[0].email, "a@b.co");
   const token = new URL(sent[0].link).searchParams.get("token") ?? "";
@@ -66,43 +67,85 @@ test("a valid email gets a link whose token opens the account", async () => {
   assert.equal(account?.email, "a@b.co");
 });
 
+describe("consent to the privacy note", () => {
+  const refused = { ok: false, error: "consent-required" };
+
+  test("a version the server does not have is refused before anything is stored or counted", async () => {
+    for (const version of ["", "2020-01-01", "undefined"]) {
+      assert.deepEqual(await requestSignInLink("a@b.co", version), refused);
+    }
+    assert.equal(sent.length, 0);
+    const data = persistence.load();
+    assert.deepEqual(data.accounts, {});
+    assert.deepEqual(data.tokens, {});
+    assert.deepEqual(data.linkRequests, {});
+    assert.deepEqual(data.signInAttempts, []);
+  });
+
+  test("a refusal for consent does not depend on the address", async () => {
+    assert.deepEqual(await requestSignInLink("nope", "old"), refused);
+    assert.deepEqual(await requestSignInLink("a@b.co", "old"), refused);
+  });
+
+  test("the account records the consent when the link is used, not when it is asked for", async () => {
+    await requestSignInLink("a@b.co", CONSENT_VERSION);
+    const asked = Object.values(persistence.load().accounts);
+    assert.equal(asked.length, 1);
+    assert.equal(asked[0].consentVersion, undefined);
+    assert.ok(await store.consentVersion(asked[0].id) === null);
+
+    const token = new URL(sent[0].link).searchParams.get("token") ?? "";
+    const at = Date.now();
+    const account = await store.consumeLoginToken(hashToken(token), at);
+    assert.ok(account);
+    assert.equal(await store.consentVersion(account.id), CONSENT_VERSION);
+    assert.equal(persistence.load().accounts[account.id].consentedAt, new Date(at).toISOString());
+  });
+
+  test("a link that was never used leaves its owner with no consent on record", async () => {
+    await requestSignInLink("someone-else@b.co", CONSENT_VERSION);
+    const [account] = Object.values(persistence.load().accounts);
+    assert.ok(await store.consentVersion(account.id) === null);
+  });
+});
+
 test("an invalid email, or a disabled flag, sends nothing", async () => {
-  assert.deepEqual(await requestSignInLink("nope"), { ok: false, error: "invalid-email" });
+  assert.deepEqual(await requestSignInLink("nope", CONSENT_VERSION), { ok: false, error: "invalid-email" });
   // Text Postgres cannot store is an invalid address, not a 500 on one store.
-  assert.deepEqual(await requestSignInLink("a\u0000b@c.co"), { ok: false, error: "invalid-email" });
-  assert.deepEqual(await requestSignInLink("a\ud800@c.co"), { ok: false, error: "invalid-email" });
+  assert.deepEqual(await requestSignInLink("a\u0000b@c.co", CONSENT_VERSION), { ok: false, error: "invalid-email" });
+  assert.deepEqual(await requestSignInLink("a\ud800@c.co", CONSENT_VERSION), { ok: false, error: "invalid-email" });
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
-  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: false, error: "disabled" });
+  assert.deepEqual(await requestSignInLink("a@b.co", CONSENT_VERSION), { ok: false, error: "disabled" });
   assert.equal(sent.length, 0);
 });
 
 test("a second request within the window answers the same but sends nothing", async () => {
-  await requestSignInLink("a@b.co");
-  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: true });
+  await requestSignInLink("a@b.co", CONSENT_VERSION);
+  assert.deepEqual(await requestSignInLink("a@b.co", CONSENT_VERSION), { ok: true });
   assert.equal(sent.length, 1);
 });
 
 test("with no email sender the answer says so instead of claiming a link was sent", async () => {
   canSend = false;
-  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: false, error: "unavailable" });
+  assert.deepEqual(await requestSignInLink("a@b.co", CONSENT_VERSION), { ok: false, error: "unavailable" });
   assert.equal(sent.length, 0);
 });
 
 test("a failed send frees the address, so the retry the screen asks for sends again", async () => {
   canSend = false;
-  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: false, error: "unavailable" });
+  assert.deepEqual(await requestSignInLink("a@b.co", CONSENT_VERSION), { ok: false, error: "unavailable" });
   assert.equal(sent.length, 0);
   canSend = true;
-  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: true });
+  assert.deepEqual(await requestSignInLink("a@b.co", CONSENT_VERSION), { ok: true });
   assert.equal(sent.length, 1);
   // The window is back in force once a link has really gone out.
-  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: true });
+  assert.deepEqual(await requestSignInLink("a@b.co", CONSENT_VERSION), { ok: true });
   assert.equal(sent.length, 1);
 });
 
 test("the token of a link that was never sent does not work", async () => {
   canSend = false;
-  await requestSignInLink("a@b.co");
+  await requestSignInLink("a@b.co", CONSENT_VERSION);
   assert.ok(lastLink !== "");
   const token = new URL(lastLink).searchParams.get("token") ?? "";
   assert.ok((await store.consumeLoginToken(hashToken(token), Date.now())) === null);
@@ -110,22 +153,22 @@ test("the token of a link that was never sent does not work", async () => {
 
 test("a database failure after the claim frees the address too", async () => {
   const failing = vi.spyOn(store, "saveLoginToken").mockRejectedValueOnce(new Error("database down"));
-  await assert.rejects(requestSignInLink("a@b.co"), /database down/);
+  await assert.rejects(requestSignInLink("a@b.co", CONSENT_VERSION), /database down/);
   failing.mockRestore();
-  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: true });
+  assert.deepEqual(await requestSignInLink("a@b.co", CONSENT_VERSION), { ok: true });
   assert.equal(sent.length, 1);
 });
 
 test("a failure while freeing the address does not hide the error that caused it", async () => {
   vi.spyOn(store, "accountForEmail").mockRejectedValueOnce(new Error("database down"));
   vi.spyOn(store, "releaseLinkRequest").mockRejectedValueOnce(new Error("also down"));
-  await assert.rejects(requestSignInLink("a@b.co"), /database down/);
+  await assert.rejects(requestSignInLink("a@b.co", CONSENT_VERSION), /database down/);
 });
 
 test("in production without NAPTAP_PUBLIC_URL nothing is sent, claimed or stored", async () => {
   origin = null;
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: false, error: "unavailable" });
+  assert.deepEqual(await requestSignInLink("a@b.co", CONSENT_VERSION), { ok: false, error: "unavailable" });
   assert.equal(sent.length, 0);
   assert.ok(warn.mock.calls.some((args) => String(args[0]).includes("NAPTAP_PUBLIC_URL")));
   assert.equal(await store.claimLinkRequest("a@b.co", Date.now(), 30_000), true);
@@ -135,10 +178,10 @@ test("in production without NAPTAP_PUBLIC_URL nothing is sent, claimed or stored
 test("a mailer that throws also frees the address, and the error still reaches the caller", async () => {
   canSend = false;
   throwOnSend = true;
-  await assert.rejects(requestSignInLink("a@b.co"), /mailer down/);
+  await assert.rejects(requestSignInLink("a@b.co", CONSENT_VERSION), /mailer down/);
   throwOnSend = false;
   canSend = true;
-  assert.deepEqual(await requestSignInLink("a@b.co"), { ok: true });
+  assert.deepEqual(await requestSignInLink("a@b.co", CONSENT_VERSION), { ok: true });
   assert.equal(sent.length, 1);
 });
 
@@ -170,42 +213,42 @@ describe("send limits", () => {
 
   test("one network can ask for only so many links, whatever the addresses; another network is not affected", async () => {
     for (let n = 0; n < SIGN_IN_LIMITS.ipMax; n += 1) {
-      assert.deepEqual(await requestSignInLink(address(n)), { ok: true });
+      assert.deepEqual(await requestSignInLink(address(n), CONSENT_VERSION), { ok: true });
     }
     assert.equal(sent.length, SIGN_IN_LIMITS.ipMax);
-    assert.deepEqual(await requestSignInLink(address(99)), refused);
+    assert.deepEqual(await requestSignInLink(address(99), CONSENT_VERSION), refused);
     assert.equal(sent.length, SIGN_IN_LIMITS.ipMax);
     ipBucket = "198.51.100.2";
-    assert.deepEqual(await requestSignInLink(address(99)), { ok: true });
+    assert.deepEqual(await requestSignInLink(address(99), CONSENT_VERSION), { ok: true });
   });
 
   test("the refusal is the same for a new address, one that asked a moment ago and one with an account", async () => {
-    await requestSignInLink("known@b.co");
+    await requestSignInLink("known@b.co", CONSENT_VERSION);
     await store.accountForEmail("account@b.co");
-    for (let n = 1; n < SIGN_IN_LIMITS.ipMax; n += 1) await requestSignInLink(address(n));
+    for (let n = 1; n < SIGN_IN_LIMITS.ipMax; n += 1) await requestSignInLink(address(n), CONSENT_VERSION);
     const answers = await Promise.all([
-      requestSignInLink("brand-new@b.co"),
-      requestSignInLink("known@b.co"),
-      requestSignInLink("account@b.co"),
+      requestSignInLink("brand-new@b.co", CONSENT_VERSION),
+      requestSignInLink("known@b.co", CONSENT_VERSION),
+      requestSignInLink("account@b.co", CONSENT_VERSION),
     ]);
     for (const answer of answers) assert.deepEqual(answer, refused);
   });
 
   test("a repeat inside the cooldown still counts against the network, so the limit cannot be read off an address", async () => {
-    for (let n = 0; n < SIGN_IN_LIMITS.ipMax; n += 1) await requestSignInLink("same@b.co");
+    for (let n = 0; n < SIGN_IN_LIMITS.ipMax; n += 1) await requestSignInLink("same@b.co", CONSENT_VERSION);
     assert.equal(sent.length, 1);
-    assert.deepEqual(await requestSignInLink("other@b.co"), refused);
-    assert.deepEqual(await requestSignInLink("same@b.co"), refused);
+    assert.deepEqual(await requestSignInLink("other@b.co", CONSENT_VERSION), refused);
+    assert.deepEqual(await requestSignInLink("same@b.co", CONSENT_VERSION), refused);
   });
 
   test("the cap for the whole app stops every network, and says so in the log", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     for (let n = 0; n < SIGN_IN_LIMITS.hourMax; n += 1) {
       ipBucket = `192.0.2.${n}`;
-      assert.deepEqual(await requestSignInLink(address(n)), { ok: true });
+      assert.deepEqual(await requestSignInLink(address(n), CONSENT_VERSION), { ok: true });
     }
     ipBucket = "192.0.2.250";
-    assert.deepEqual(await requestSignInLink(address(99)), refused);
+    assert.deepEqual(await requestSignInLink(address(99), CONSENT_VERSION), refused);
     assert.equal(sent.length, SIGN_IN_LIMITS.hourMax);
     assert.ok(warn.mock.calls.some((args) => String(args[0]).includes("cap")));
     warn.mockRestore();
@@ -213,44 +256,44 @@ describe("send limits", () => {
 
   test("a request that is not valid, or cannot be served, uses none of the budget", async () => {
     for (let n = 0; n < SIGN_IN_LIMITS.ipMax + 1; n += 1) {
-      assert.deepEqual(await requestSignInLink("nope"), { ok: false, error: "invalid-email" });
+      assert.deepEqual(await requestSignInLink("nope", CONSENT_VERSION), { ok: false, error: "invalid-email" });
     }
     origin = null;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     for (let n = 0; n < SIGN_IN_LIMITS.ipMax + 1; n += 1) {
-      assert.deepEqual(await requestSignInLink(address(n)), { ok: false, error: "unavailable" });
+      assert.deepEqual(await requestSignInLink(address(n), CONSENT_VERSION), { ok: false, error: "unavailable" });
     }
     warn.mockRestore();
     origin = "http://naptap.test";
-    assert.deepEqual(await requestSignInLink(address(0)), { ok: true });
+    assert.deepEqual(await requestSignInLink(address(0), CONSENT_VERSION), { ok: true });
   });
 
   test("a link that was never sent gives its slot back, so a broken mailer does not lock the parent out", async () => {
     canSend = false;
     for (let n = 0; n < SIGN_IN_LIMITS.ipMax + 1; n += 1) {
-      assert.deepEqual(await requestSignInLink(address(n)), { ok: false, error: "unavailable" });
+      assert.deepEqual(await requestSignInLink(address(n), CONSENT_VERSION), { ok: false, error: "unavailable" });
     }
     throwOnSend = true;
     for (let n = 0; n < SIGN_IN_LIMITS.ipMax + 1; n += 1) {
-      await assert.rejects(requestSignInLink(address(n)), /mailer down/);
+      await assert.rejects(requestSignInLink(address(n), CONSENT_VERSION), /mailer down/);
     }
     throwOnSend = false;
     canSend = true;
-    assert.deepEqual(await requestSignInLink(address(0)), { ok: true });
+    assert.deepEqual(await requestSignInLink(address(0), CONSENT_VERSION), { ok: true });
     assert.equal(sent.length, 1);
   });
 
   test("a failed send frees only its own slot", async () => {
-    for (let n = 0; n < SIGN_IN_LIMITS.ipMax - 1; n += 1) await requestSignInLink(address(n));
+    for (let n = 0; n < SIGN_IN_LIMITS.ipMax - 1; n += 1) await requestSignInLink(address(n), CONSENT_VERSION);
     canSend = false;
-    assert.deepEqual(await requestSignInLink(address(50)), { ok: false, error: "unavailable" });
+    assert.deepEqual(await requestSignInLink(address(50), CONSENT_VERSION), { ok: false, error: "unavailable" });
     canSend = true;
-    assert.deepEqual(await requestSignInLink(address(51)), { ok: true });
-    assert.deepEqual(await requestSignInLink(address(52)), refused);
+    assert.deepEqual(await requestSignInLink(address(51), CONSENT_VERSION), { ok: true });
+    assert.deepEqual(await requestSignInLink(address(52), CONSENT_VERSION), refused);
   });
 
   test("the store keeps a hash of the network, not the address", async () => {
-    await requestSignInLink("a@b.co");
+    await requestSignInLink("a@b.co", CONSENT_VERSION);
     const stored = JSON.stringify(persistence.load());
     assert.ok(!stored.includes("203.0.113.7"));
   });

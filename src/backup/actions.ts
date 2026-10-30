@@ -1,5 +1,6 @@
 "use server";
 
+import { CONSENT_VERSION } from "./consent.ts";
 import { cloudBackupEnabled } from "./flag.ts";
 import { getStore } from "./server/index.ts";
 import { getMailer } from "./server/mailer.ts";
@@ -16,14 +17,20 @@ import {
 
 export type SignInLinkResult =
   | { ok: true }
-  | { ok: false; error: "disabled" | "invalid-email" | "unavailable" | "rate-limited" };
+  | { ok: false; error: "disabled" | "invalid-email" | "unavailable" | "rate-limited" | "consent-required" };
 
 // The answer is the same whether or not the email has an account, or asked a moment ago. That
 // includes "rate-limited": it depends on the caller's network and the app's send count, never on
 // the address, so the limit is checked before the address's own cooldown and every valid request
 // counts, whether or not it sends.
-export async function requestSignInLink(email: string): Promise<SignInLinkResult> {
+//
+// `consentVersion` is the privacy note the form showed and the parent ticked. Anything but the
+// current version is refused before the address is looked at, the budget is spent or anything is
+// stored: no consent, no account. It goes with the link and reaches the account only when the
+// link is used, so someone else typing an address records nothing for its owner.
+export async function requestSignInLink(email: string, consentVersion: string): Promise<SignInLinkResult> {
   if (!cloudBackupEnabled()) return { ok: false, error: "disabled" };
+  if (consentVersion !== CONSENT_VERSION) return { ok: false, error: "consent-required" };
   const address = normalizeEmail(email);
   if (!address) return { ok: false, error: "invalid-email" };
   // Checked first, so a deploy without its public URL burns nobody's cooldown and stores no token.
@@ -50,7 +57,7 @@ export async function requestSignInLink(email: string): Promise<SignInLinkResult
       const account = await store.accountForEmail(address);
       const token = newToken();
       tokenHash = hashToken(token);
-      await store.saveLoginToken(account.id, tokenHash, now + LOGIN_TOKEN_TTL_MS);
+      await store.saveLoginToken(account.id, tokenHash, now + LOGIN_TOKEN_TTL_MS, consentVersion);
       const link = `${origin}/entrar?token=${token}`;
       // No sender, no link: say so instead of reporting a link that does not exist.
       sent = await getMailer().sendSignInLink(address, link);

@@ -112,7 +112,7 @@ Shipped as five stacked PRs, in the order of the rollout in "Consequences". It s
 4. **Account deletion** (`deleteAccountAction` in `src/backup/actions.ts`): a confirmed action on Conta that removes the account and its snapshot (`deleteAccount` in the store), ends the session, unlinks the phone and keeps the phone's log.
 5. **Docs**: `PRODUCT.md`, `docs/prd/daybook-as-built.md` and `GLOSSARY.md`.
 
-Hosting, the database and the email sender are now chosen (see "Open questions" and the 26 October update). Still open before turning the flag on in production: the consent text and legal review for health data. The classic app at `/` has no cloud copy group; it lives on `/sky`. *(Update, 25 October 2026: the classic app and Legacy NapTap were removed and the Sky app now is `/`, so the cloud copy group is on the home page. `/sky` redirects to `/`, and sign-in links return to `/`.)*
+Hosting, the database and the email sender are now chosen (see "Open questions" and the 26 October update). Still open before turning the flag on in production: the legal review of the consent text for health data (the text and the opt-in exist, see the 30 October update). The classic app at `/` has no cloud copy group; it lives on `/sky`. *(Update, 25 October 2026: the classic app and Legacy NapTap were removed and the Sky app now is `/`, so the cloud copy group is on the home page. `/sky` redirects to `/`, and sign-in links return to `/`.)*
 
 *(Update, 26 October 2026 — production hosting.)* Vercel hosts the app. Neon Postgres is the store (`DATABASE_URL`, schema in `migrations/`, `npm run migrate`). Resend sends the sign-in email (`RESEND_API_KEY`, `NAPTAP_EMAIL_FROM`). Auth stays the in-house magic-link layer over that store.
 
@@ -131,6 +131,16 @@ Expiry works in two places, and they are not the same. **Inbox items and tombsto
 - **Expiry notices have a 30-day life** in Postgres (ADR 0002, section 7).
 
 The operator must create the Neon project in an EU region and verify it; the Marketplace integration does not pick the region by itself.
+
+### Consent (issue #79, 30 October 2026)
+
+- **The note** is `/privacidade` (`src/backup/privacy-note.ts`, pt-PT): who is responsible and how to reach them, what is stored (the address, the log with its health notes and medicine doses, assistant items, the session cookie), why (restoring the log; consent is the basis), where (Neon in Frankfurt, Vercel functions in `fra1`, Resend in an EU region), for how long, how to delete, what deletion does not reach (the last bullet of "Implemented"), the rights, and the CNPD. It answers 404 while `NEXT_PUBLIC_CLOUD_BACKUP` is off, like the other cloud pages. Its figures (link and session lifetimes) are the code's constants. A test reads every word for pt-PT, and checks its date against `CONSENT_VERSION`.
+- **The opt-in** is a checkbox on the sign-in form in Conta, unticked, with a link to the note that opens in another tab (the address typed is not lost). Without it nothing is sent: the form says so, and the server answers `consent-required` before it reads the address, spends the send budget or stores anything.
+- **The record** is on the account: `consent_version` and `consented_at` (migration 003). The form sends the version it showed (`CONSENT_VERSION`) and the server refuses any other, so a tab showing an older note cannot agree to the current one. The version rides with the sign-in link (`login_tokens.consent_version`) and reaches the account only when the link is used, in the same statement that spends it. Someone who types another person's address records nothing for them, and an account whose link was never opened has no consent on record. A later link with no consent never takes it back.
+- **No upload without it.** `PUT /api/backup` answers `403 consent-required` for an account with no consent on record, whatever the phone sends. The phone shows its usual "could not copy" line for it; no screen reaches that state, because the form asks first. The explicit "Copiar" step after sign-in stays.
+- **A new version** (`CONSENT_VERSION`) is for a change to what is stored, where or for how long. As built, an account that agreed to an older version keeps uploading and is asked again at its next sign-in; making the server refuse until it agrees to the current one is not built.
+- **Deleting the account** removes the consent with it (the columns are on `accounts`).
+- **Not built:** a data export. The note says copies are sent on request to the address it names; Article 20 is met by hand until the app exports by itself. The note also makes no claim about the Neon history window or Resend's log retention beyond "a short period they set"; ADR 0001 asks for both to be set as short as the plans allow, which is a go-live step (issue #78), as are the EU region on the Resend domain and click tracking off, both of which the note states.
 
 ## Considered options
 
@@ -187,4 +197,4 @@ If NapTap later needs several devices or two parents, a per-record sync would bu
 - **Hosting and database vendor.** **Decided, 26 October 2026:** Vercel with Neon Postgres (`DATABASE_URL`). EU region is a requirement on the Neon project, not something the Vercel integration sets by itself. Supabase and a VPS with SQLite were not chosen.
 - **Auth library.** **As built:** the in-house magic-link and session layer over `BackupStore` (`src/backup/server/`). AuthKit and Supabase Auth were not adopted.
 - **Email sender.** **Decided, 26 October 2026:** Resend (`RESEND_API_KEY`, `NAPTAP_EMAIL_FROM`). The console mailer remains for local development.
-- **Consent text, privacy notice and data retention**, after a legal review of the health-data constraint. Still open, and still a reason to keep the flags off in production until that review exists.
+- **Consent text, privacy notice and data retention.** **Written, 30 October 2026 (issue #79); legal review still open.** The text, the opt-in and the retention it states are built (see "Consent", below). They were written from what the code does, not by a lawyer: the review of the health-data constraint is still the condition for turning the flags on in production.

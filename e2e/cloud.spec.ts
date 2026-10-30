@@ -17,7 +17,8 @@ function lastLinkFor(email: string): string {
 async function signIn(page: Page, email: string) {
   await page.goto("/");
   await page.getByText("Conta", { exact: true }).click();
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
   // The link opens a page that spends nothing; the button signs in.
@@ -38,6 +39,44 @@ async function freshPhone(browser: Browser) {
   });
   return { context, page: await context.newPage() };
 }
+
+test("signing in needs the privacy note accepted: without it nothing is sent, with it the note is one tap away", async ({
+  browser,
+}) => {
+  const email = `sem-${Date.now()}@example.com`;
+  const phone = await freshPhone(browser);
+  await phone.page.goto("/");
+  await phone.page.getByText("Conta", { exact: true }).click();
+  await phone.page.getByLabel("Email", { exact: true }).fill(email);
+  await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(phone.page.getByText("Para entrar, aceite a nota de privacidade.")).toBeVisible();
+  await expect(phone.page.getByText(`Enviámos uma ligação para ${email}`)).toHaveCount(0);
+  const outbox = (() => {
+    try {
+      return readFileSync(OUTBOX, "utf8");
+    } catch {
+      return "";
+    }
+  })();
+  expect(outbox).not.toContain(email);
+
+  // The note opens in another tab, so the address typed here is not lost.
+  const note = phone.page.getByRole("link", { name: "nota de privacidade" });
+  await expect(note).toHaveAttribute("href", "/privacidade");
+  await expect(note).toHaveAttribute("target", "_blank");
+  const page = await phone.context.newPage();
+  await page.goto("/privacidade");
+  await expect(page.getByRole("heading", { name: "Nota de privacidade", level: 1 })).toBeVisible();
+  for (const heading of ["O que é guardado", "Onde fica", "Durante quanto tempo", "Como apagar"]) {
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+  }
+  await expect(page.getByText("kmoraestt@gmail.com").first()).toBeVisible();
+
+  await phone.page.getByRole("checkbox").check();
+  await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(phone.page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
+  await phone.context.close();
+});
 
 test("sign in, log, then restore the log on a fresh phone", async ({ browser }) => {
   const email = `mae-${Date.now()}@example.com`;
@@ -77,7 +116,8 @@ test("opening the link, even many times, or a post from another site, does not s
   const request = await freshPhone(browser);
   await request.page.goto("/");
   await request.page.getByText("Conta", { exact: true }).click();
-  await request.page.getByLabel("Email").fill(email);
+  await request.page.getByLabel("Email", { exact: true }).fill(email);
+  await request.page.getByRole("checkbox").check();
   await request.page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(request.page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
   await request.context.close();
@@ -115,7 +155,8 @@ test("the button locks while the sign-in is in flight, so a second tap cannot dr
   const first = await freshPhone(browser);
   await first.page.goto("/");
   await first.page.getByText("Conta", { exact: true }).click();
-  await first.page.getByLabel("Email").fill(email);
+  await first.page.getByLabel("Email", { exact: true }).fill(email);
+  await first.page.getByRole("checkbox").check();
   await first.page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(first.page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
   await first.context.close();
