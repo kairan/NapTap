@@ -39,6 +39,54 @@ for (const { name, make, reset } of implementations) {
       assert.ok((await store.consumeLoginToken("hash", 1_000)) === null);
     });
 
+    test("an account has no consent until a login token that carries it is used", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      assert.ok(await store.consentVersion(account.id) === null);
+      assert.ok(await store.consentVersion("no-such-account") === null);
+      await store.saveLoginToken(account.id, "with", 5_000, "v1");
+      assert.ok(await store.consentVersion(account.id) === null);
+      assert.deepEqual(await store.consumeLoginToken("with", 1_000), account);
+      assert.equal(await store.consentVersion(account.id), "v1");
+    });
+
+    test("a token with no consent, an expired one, or an unknown one leaves the consent alone", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.saveLoginToken(account.id, "expired", 2_000, "v1");
+      assert.ok((await store.consumeLoginToken("expired", 2_000)) === null);
+      assert.ok((await store.consumeLoginToken("unknown", 1_000)) === null);
+      assert.ok(await store.consentVersion(account.id) === null);
+      await store.saveLoginToken(account.id, "agreed", 5_000, "v1");
+      await store.consumeLoginToken("agreed", 1_000);
+      // A later sign-in without a consent (an old link) does not take the consent back.
+      await store.saveLoginToken(account.id, "plain", 5_000);
+      assert.deepEqual(await store.consumeLoginToken("plain", 1_500), account);
+      assert.equal(await store.consentVersion(account.id), "v1");
+    });
+
+    test("a newer consent replaces the older one", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.saveLoginToken(account.id, "one", 5_000, "v1");
+      await store.consumeLoginToken("one", 1_000);
+      await store.saveLoginToken(account.id, "two", 5_000, "v2");
+      await store.consumeLoginToken("two", 2_000);
+      assert.equal(await store.consentVersion(account.id), "v2");
+    });
+
+    test("deleting the account takes its consent with it", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      await store.saveLoginToken(account.id, "one", 5_000, "v1");
+      await store.consumeLoginToken("one", 1_000);
+      await store.deleteAccount(account.id);
+      assert.ok(await store.consentVersion(account.id) === null);
+      // The same address starts again with nothing agreed.
+      const again = await store.accountForEmail("a@b.co");
+      assert.ok(await store.consentVersion(again.id) === null);
+    });
+
     test("an expired login token is refused and used up", async () => {
       const store = make();
       const account = await store.accountForEmail("a@b.co");

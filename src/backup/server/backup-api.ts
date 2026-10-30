@@ -65,6 +65,9 @@ export async function putBackupRequest(request: Request): Promise<Response> {
   const account = await currentAccount();
   if (!account) return json({}, 401);
   if (!sameOrigin(request)) return json({}, 403);
+  // Nothing is stored for an account that has not agreed to the privacy note, whatever the phone
+  // sends: the screen asks before the link, and this is the check that does not depend on it.
+  if (!(await getStore().consentVersion(account.id))) return json({ error: "consent-required" }, 403);
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
     return json({}, 415);
   }

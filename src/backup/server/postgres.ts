@@ -391,25 +391,38 @@ export function createPostgresStore(
     async deleteLoginToken(tokenHash) {
       await sql.query("DELETE FROM login_tokens WHERE token_hash = $1", [tokenHash]);
     },
-    async saveLoginToken(accountId, tokenHash, expiresAt) {
+    async saveLoginToken(accountId, tokenHash, expiresAt, consentVersion) {
       await sql.query(
-        `INSERT INTO login_tokens (token_hash, account_id, expires_at) VALUES ($1, $2, $3)
-         ON CONFLICT (token_hash) DO UPDATE SET account_id = $2, expires_at = $3`,
-        [tokenHash, accountId, expiresAt],
+        `INSERT INTO login_tokens (token_hash, account_id, expires_at, consent_version) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (token_hash) DO UPDATE SET account_id = $2, expires_at = $3, consent_version = $4`,
+        [tokenHash, accountId, expiresAt, consentVersion ?? null],
       );
     },
     async consumeLoginToken(tokenHash, now) {
-      // The token is deleted whether or not it is still good: a token works once.
+      // The token is deleted whether or not it is still good: a token works once. One statement, so
+      // spending the token and recording its consent happen together or not at all.
       const result = await sql.query<{ id: string; email: string }>(
         `WITH used AS (
-           DELETE FROM login_tokens WHERE token_hash = $1 RETURNING account_id, expires_at
+           DELETE FROM login_tokens WHERE token_hash = $1 RETURNING account_id, expires_at, consent_version
+         ), consented AS (
+           UPDATE accounts SET consent_version = used.consent_version, consented_at = $3::timestamptz
+           FROM used
+           WHERE accounts.id = used.account_id AND used.expires_at > $2 AND used.consent_version IS NOT NULL
+           RETURNING accounts.id
          )
          SELECT a.id, a.email FROM used JOIN accounts a ON a.id = used.account_id
          WHERE used.expires_at > $2`,
-        [tokenHash, now],
+        [tokenHash, now, new Date(now).toISOString()],
       );
       const row = result.rows[0];
       return row ? { id: row.id, email: row.email } : null;
+    },
+    async consentVersion(accountId) {
+      const result = await sql.query<{ consent_version: string | null }>(
+        "SELECT consent_version FROM accounts WHERE id = $1",
+        [accountId],
+      );
+      return result.rows[0]?.consent_version ?? null;
     },
     async createSession(accountId, tokenHash, expiresAt) {
       await sql.query(

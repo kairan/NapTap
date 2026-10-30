@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
+import { CONSENT_VERSION } from "@/backup/consent";
+import { PRIVACY_CONTACT_EMAIL, PRIVACY_NOTE, privacyNoteText } from "@/backup/privacy-note";
 import { signInEmailText } from "@/backup/server/mailer";
 import { t, type MessageKey } from "@/daybook/i18n";
 
@@ -32,6 +34,40 @@ test("the Portuguese screens use pt-PT words", () => {
 
 test("the sign-in email uses pt-PT words", () => {
   assert.doesNotMatch(signInEmailText("https://naptap.example/x"), NOT_PT_PT);
+});
+
+test("the privacy note uses pt-PT words", () => {
+  const text = privacyNoteText();
+  assert.ok(text.length > 10);
+  assert.deepEqual(
+    text.filter((paragraph) => NOT_PT_PT.test(paragraph)),
+    [],
+  );
+});
+
+// A parent agrees to a version. The note shows its date, and the form sends CONSENT_VERSION, so the
+// two have to name the same day: a note edited without a new version would be agreed to unseen.
+test("the privacy note is dated with the consent version", () => {
+  const day = new Date(`${CONSENT_VERSION}T00:00:00Z`).toLocaleDateString("pt-PT", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  assert.equal(PRIVACY_NOTE.version, day);
+});
+
+test("the privacy note says what the issue asked for: what, where, how long, how to delete, who to ask", () => {
+  const text = privacyNoteText().join("\n");
+  for (const required of [/dados de saúde/, /Frankfurt/, /União Europeia/, /até apagar a conta/, /Apagar a conta/, /CNPD/]) {
+    assert.match(text, required);
+  }
+  assert.ok(text.includes(PRIVACY_CONTACT_EMAIL));
+});
+
+test("the sign-in email links the privacy note on the site that sent it", () => {
+  const text = signInEmailText("https://naptap.example/entrar?token=abc");
+  assert.match(text, /^https:\/\/naptap\.example\/privacidade$/m);
 });
 
 test("the word check sees accented words and not their neighbours", () => {

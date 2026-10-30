@@ -3067,6 +3067,27 @@
   gap: 10px;
 }
 
+.sky-cloud-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.sky-cloud-consent input {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.sky-cloud-consent a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .sky-cloud-sides {
   display: flex;
   flex-direction: column;

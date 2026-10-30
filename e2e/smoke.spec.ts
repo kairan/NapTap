@@ -46,7 +46,8 @@ test.describe("routes load without errors", () => {
     }
   });
 
-  test("/entrar and the verify route are 404 while the cloud copy is off", async ({ request }) => {
+  test("/entrar, /privacidade and the verify route are 404 while the cloud copy is off", async ({ request }) => {
+    expect((await request.get("/privacidade")).status()).toBe(404);
     expect((await request.get("/entrar?token=x")).status()).toBe(404);
     expect((await request.get("/api/auth/verify?token=x")).status()).toBe(404);
     const post = await request.post("/api/auth/verify", {

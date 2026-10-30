@@ -20,7 +20,8 @@ function lastLinkFor(email: string): string {
 async function signInAndMakeKey(page: Page, email: string): Promise<string> {
   await page.goto("/");
   await page.getByText("Conta", { exact: true }).click();
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
   // The link opens a page that spends nothing; the button signs in.
