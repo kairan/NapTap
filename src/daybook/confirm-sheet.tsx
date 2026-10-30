@@ -17,6 +17,7 @@ export function ConfirmSheet({
   title,
   cancel,
   confirm,
+  busy = false,
   onCancel,
   onConfirm,
 }: {
@@ -24,19 +25,26 @@ export function ConfirmSheet({
   title: string;
   cancel: string;
   confirm: string;
+  /** Another action is running: the confirm button waits, so a tap is never swallowed. */
+  busy?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   const titleId = `sky-confirm-${name}-title`;
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalFocus(dialogRef, true);
+  // The latest onCancel, so the listener below is added once and not at every render.
+  const cancelRef = useRef(onCancel);
+  useEffect(() => {
+    cancelRef.current = onCancel;
+  });
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onCancel();
+      if (event.key === "Escape") cancelRef.current();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onCancel]);
+  }, []);
   return createPortal(
     <>
       <div className="sky-sheet-bg sky-confirm-bg" data-modal-scrim aria-hidden="true" onClick={onCancel} />
@@ -54,7 +62,7 @@ export function ConfirmSheet({
           <button type="button" className="sky-btn sky-btn-pri" data-action={`${name}-cancel`} onClick={onCancel}>
             {cancel}
           </button>
-          <button type="button" className="sky-btn" data-action={`${name}-ok`} onClick={onConfirm}>
+          <button type="button" className="sky-btn" data-action={`${name}-ok`} disabled={busy} onClick={onConfirm}>
             {confirm}
           </button>
         </div>

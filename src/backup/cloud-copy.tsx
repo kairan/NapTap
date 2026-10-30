@@ -262,6 +262,7 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
           title={t(locale, "cloud.deleteConfirm")}
           cancel={t(locale, "cloud.deleteCancel")}
           confirm={t(locale, "cloud.deleteAccount")}
+          busy={cloud.working}
           onCancel={() => setConfirmingDelete(false)}
           onConfirm={deleteAccount}
         />

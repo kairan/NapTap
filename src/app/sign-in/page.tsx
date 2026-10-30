@@ -20,7 +20,7 @@ const LOCK_SCRIPT = `(function(){var f=document.getElementById("sign-in-form");i
 // mail scanners do not press, spends the token (POST /api/auth/verify). A link that did not work
 // comes back here with ?failed=1, to say so, and a database error with the token and ?error=1, to
 // try again. The headers that keep the token out of caches and Referer are in next.config.ts.
-export default async function EntrarPage({
+export default async function SignInPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;

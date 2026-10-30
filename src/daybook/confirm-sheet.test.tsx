@@ -68,6 +68,16 @@ test("focus starts on the safe answer", () => {
   assert.equal(document.activeElement, button("Cancelar"));
 });
 
+test("the confirm button waits while another action is running", async () => {
+  await act(async () =>
+    root?.render(
+      <ConfirmSheet name="delete-account" title="Apagar?" cancel="Cancelar" confirm="Apagar a conta" busy onCancel={onCancel} onConfirm={onConfirm} />,
+    ),
+  );
+  assert.equal(button("Apagar a conta").disabled, true);
+  assert.equal(button("Cancelar").disabled, false);
+});
+
 test("Cancelar, Escape and the dimmed page answer no; the other button answers yes", async () => {
   await act(async () => button("Cancelar").click());
   assert.equal(onCancel.mock.calls.length, 1);
