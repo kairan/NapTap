@@ -75,6 +75,12 @@ test("signing in needs the privacy note accepted: without it nothing is sent, wi
   await phone.page.getByRole("checkbox").check();
   await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(phone.page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
+
+  // The notice of the attempt that went out does not stay under the refusal of the next one.
+  await phone.page.getByRole("checkbox").uncheck();
+  await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(phone.page.getByText("Para entrar, aceite a nota de privacidade.")).toBeVisible();
+  await expect(phone.page.getByText(`Enviámos uma ligação para ${email}`)).toHaveCount(0);
   await phone.context.close();
 });
 

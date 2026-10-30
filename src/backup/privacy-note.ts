@@ -55,7 +55,7 @@ export const PRIVACY_NOTE: { title: string; version: string; intro: string; sect
       heading: "Durante quanto tempo",
       paragraphs: [
         "O email e a cópia ficam até apagar a conta. Não apagamos contas por inatividade.",
-        `A ligação de entrada vale ${minutes(LOGIN_TOKEN_TTL_MS)} minutos e só funciona uma vez. A sessão neste telemóvel vale ${days(SESSION_TTL_MS)} dias. Os contadores contra abusos guardam uma marca irreversível da rede de onde pediu a ligação durante um dia, no máximo.`,
+        `A ligação de entrada vale ${minutes(LOGIN_TOKEN_TTL_MS)} minutos e só funciona uma vez. A sessão neste telemóvel vale ${days(SESSION_TTL_MS)} dias. Os contadores contra abusos guardam uma marca irreversível da rede de onde pediu a ligação. Apagamo-las ao fim de um dia, numa limpeza que corre uma vez por dia, por isso podem ficar até dois dias.`,
       ],
     },
     {

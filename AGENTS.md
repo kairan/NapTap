@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -40,6 +40,8 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **Untrusted keys.** An id from outside never keys a plain object (`__proto__` sets the prototype): prefix it or use a `Map`.
 - **Refuse, do not repair.** Input the store cannot hold (NUL, lone surrogates, an instant before 1970, more than two decimals) is a 400. No rounding or clamping behind the caller's back.
 - **Real Postgres.** pg-mem has no transactions, row locks or concurrency. A store change gets a case in `postgres-real.test.ts`, run with `npm run test:postgres`.
+- **Clear the last attempt's notices first.** A form clears every notice from the attempt before at the top of its handler, before any early return, so a refusal never sits under an old "sent".
+- **A retention figure is the longest the data can live.** The kept time plus the interval of the job that removes it (a daily cron adds up to a day), not the kept time alone.
 - **Name the element.** `.sky button { font: inherit }` beats a bare class, so a button's font goes on `.sky button.sky-x`.
 
 ### Review fixes become rules

@@ -111,11 +111,17 @@ function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || !email.trim()) return;
+    // Every notice belongs to the attempt before this one: none of them may sit under this
+    // attempt's answer, including the one that returns early below.
+    setSent(null);
+    setInvalid(false);
+    setLimited(false);
+    setSendFailed(false);
+    setConsentStale(false);
     // Nothing is sent, and nothing is stored, until the parent has agreed to the privacy note.
     setConsentMissing(!consent);
     if (!consent) return;
     setBusy(true);
-    setSendFailed(false);
     // A rejection (offline, a server error, a stale action id) must not leave the button off.
     const result = await requestSignInLink(email.trim(), CONSENT_VERSION)
       .catch(() => null)
