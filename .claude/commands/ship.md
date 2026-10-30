@@ -14,7 +14,7 @@ Ship the current changes. Do each step without asking, and stop only where this 
 6. **Wait.** Call `watch_pull_request` and end the turn. Do not poll.
 7. **When woken** by a finished check, a review or a comment:
    - Read the checks, the reviews and the inline comments (`gh pr view <n> --json reviews,comments,statusCheckRollup`, `gh api repos/{owner}/{repo}/pulls/<n>/comments`).
-   - Fix every real issue. Reply on the thread with the commit that fixes it, and say why for any finding you skip. Push, then `watch_pull_request` again.
+   - Fix every real issue. Reply on the thread with the commit that fixes it, and say why for any finding you skip. Ask of each fix what `AGENTS.md` asks under "Review fixes become rules". Push, then `watch_pull_request` again.
    - Treat a failed check as a bug to fix, not to report.
 8. **Done** when all checks pass and no comment is left unaddressed. Call `unwatch_pull_request`, then report the PR URL, what the review found, what you fixed, and anything you left. **Do not merge.** Tell the user to run `scripts/merge-pr.sh <n>`.
 

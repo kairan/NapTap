@@ -26,6 +26,26 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 - CI also runs `npm run e2e` (Playwright smoke tests on the production build: `/` loads without console errors, `/sky` and `/daybook` redirect to it, `/legacy` is a 404; an entry survives a reload). Run it locally when you touch routes, storage or hydration.
 - `npm run check` does not look at UI. For UI changes, run the app, look at it, and attach screenshots to the PR.
 
+## Review rules
+
+Findings that came back in review on the cloud backup and assistant inbox stacks (#61–#75) and that no test or lint rule can see. Check your own diff against each before pushing. What a machine can see lives in `src/guards/`, `eslint.config.mjs` and `npm run check`.
+
+- **Settle in `finally`.** Every `await` in a UI handler sits in a `try/finally` that resets the busy state, and a rejected action or fetch shows the failure message.
+- **Write at write time.** After an `await`, re-read what you change and change that; the copy read before the `await` is stale. Storage another tab writes goes under the same Web Lock (`src/backup/lock.ts`).
+- **Compare what is stored.** Push both sides through the same parser before hashing or comparing (`hashState` runs `parseDaybook`): key order and zero values differ between memory and storage.
+- **Survive the screen.** State that must outlive a screen (a one-time secret, an in-flight call, a "made this session" flag) lives above it, in the cloud or inbox state. Test leaving and coming back mid-call.
+- **Second tap, second tab.** For each action, ask what a second tap does while the first is out, and what a second tab does. Disable the button and test both.
+- **Success after the effect.** Answer ok once the send or the store has happened, and release what the attempt claimed (cooldown, lock) when it fails, so the retry the screen offers works.
+- **Fail closed in production.** A development fallback (JSON store, console mailer, missing secret) throws or answers "unavailable" when `NODE_ENV=production`.
+- **Untrusted keys.** An id from outside never keys a plain object (`__proto__` sets the prototype): prefix it or use a `Map`.
+- **Refuse, do not repair.** Input the store cannot hold (NUL, lone surrogates, an instant before 1970, more than two decimals) is a 400. No rounding or clamping behind the caller's back.
+- **Real Postgres.** pg-mem has no transactions, row locks or concurrency. A store change gets a case in `postgres-real.test.ts`, run with `npm run test:postgres`.
+- **Name the element.** `.sky button { font: inherit }` beats a bare class, so a button's font goes on `.sky button.sky-x`.
+
+### Review fixes become rules
+
+When you fix a review finding, ask whether a test or a lint rule can see it. Put it in `src/guards/` or `eslint.config.mjs` (pin a lint rule with an example in `src/guards/lint-rules.test.ts`); if neither can, add a line to Review rules. Say where it went in the reply on the thread.
+
 ## Cursor Cloud specific instructions
 
 - The environment `start` command runs `npm run dev` on `0.0.0.0:43123` when that port is not already responding. Reuse the running server.

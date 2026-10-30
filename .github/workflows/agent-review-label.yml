@@ -12,7 +12,7 @@ jobs:
   label:
     name: Add agent-review
     # Drafts are labelled when they become ready. Fork PRs get a read-only token, and so do
-    # Dependabot's: .github/dependabot.yml labels those PRs when it opens them.
+    # Dependabot's; those are not reviewed on open (CI gates them), so a human adds the label.
     if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 2

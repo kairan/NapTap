@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import { join, relative } from "node:path";
+import { NextRequest } from "next/server";
+import { afterEach, test, vi } from "vitest";
+
+// With the flags off every route of the cloud copy and the assistant inbox is a 404 (ADR 0001 and
+// 0002), and it answers before it reads a cookie, a body or the store. A new route under
+// src/app/api is picked up here by its path, so one that forgets the check fails this test (#73:
+// the cron route did).
+const API_DIR = join(process.cwd(), "src/app/api");
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
+
+function routeFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return routeFiles(path);
+    return entry.name === "route.ts" ? [path] : [];
+  });
+}
+
+afterEach(() => vi.unstubAllEnvs());
+
+test("there are routes to check", () => {
+  assert.ok(routeFiles(API_DIR).length >= 6);
+});
+
+for (const file of routeFiles(API_DIR)) {
+  const name = relative(API_DIR, file);
+  test(`/api/${name.replace(/\/?route\.ts$/, "")} is a 404 with the flags off`, async () => {
+    vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
+    vi.stubEnv("NEXT_PUBLIC_ASSISTANT_INBOX", "");
+    const route = (await import(/* @vite-ignore */ file)) as Record<string, unknown>;
+    const handlers = METHODS.filter((method) => typeof route[method] === "function");
+    assert.ok(handlers.length > 0, "the route exports no HTTP method");
+    for (const method of handlers) {
+      const init = method === "GET" ? undefined : { method, body: "{}" };
+      const response = await (route[method] as (request: NextRequest) => Promise<Response>)(
+        new NextRequest("http://localhost/api/x", init),
+      );
+      assert.equal(response.status, 404, `${method} did not answer 404`);
+    }
+  });
+}

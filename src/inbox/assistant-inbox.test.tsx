@@ -36,6 +36,10 @@ function respond(body: unknown, status = 200) {
 
 // One clock reading, so "now" is the same instant wherever a fixture says it: a feed's end and
 // its last run's end must be equal, and two readings a millisecond apart are not.
+// The clock is pinned to midday (only Date; timers stay real): fixtures 15 and 30 minutes back
+// would otherwise land on yesterday whenever the suite runs just after midnight.
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date(2026, 9, 29, 12, 0, 0));
 const BASE = Date.now();
 const minutesAgo = (n: number) => new Date(BASE - n * 60_000).toISOString();
 
