@@ -169,3 +169,21 @@ test("the typical band is in clock minutes on a 25-hour day", () => {
     { startMinute: 23 * 60 + 45, endMinute: 1440 },
   );
 });
+
+test("a typical band across the repeated hour of a 25-hour day still draws", () => {
+  const hour = 60 * 60 * 1000;
+  const hint = {
+    kind: "hint" as const,
+    elapsedMs: 0,
+    bandMinMs: 0,
+    bandMaxMs: hour / 2,
+    place: "inside" as const,
+  };
+  // Woke at 01:55 the first time the clocks read it (2026-10-25 in Europe/Lisbon); the band ends
+  // 30 minutes later, at 01:25 the second time. Later never reads earlier, so it is not dropped.
+  const woke = d(2026, 9, 25, 1, 55).getTime();
+  const band = wakeBandMinutes(woke, hint, d(2026, 9, 25).getTime());
+  assert.ok(band);
+  assert.ok(band.endMinute >= band.startMinute);
+  assert.equal(band.startMinute, 115);
+});

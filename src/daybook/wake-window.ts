@@ -114,7 +114,9 @@ export function wakeBandMinutes(
   hint: Extract<WakeWindowHint, { kind: "hint" }>,
   dayStartMs: number,
 ): { startMinute: number; endMinute: number } | null {
-  // Wall-clock minutes, already held to 0..1440, so a DST day is not an hour out.
+  // Wall-clock minutes, held to 0..1440 and never going back, so a DST day is not an hour out and
+  // the end is not before the start. A band wholly inside the repeated hour's second pass is a
+  // point on the track and draws nothing.
   const day = new Date(dayStartMs);
   const startMinute = minuteOfDay(awakeSinceMs + hint.bandMinMs, day);
   const endMinute = minuteOfDay(awakeSinceMs + hint.bandMaxMs, day);

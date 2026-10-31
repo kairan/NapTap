@@ -6,7 +6,7 @@ import { dayKey, isSameDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
 import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
-import { dayJournal, instantAtMinute } from "./journal-layout.ts";
+import { dayJournal } from "./journal-layout.ts";
 import { t } from "./i18n.ts";
 import type { JournalEventRow } from "./journal-layout.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
@@ -231,9 +231,9 @@ export function DiaScreen({
   // The block draws as little as its height allows; this name always carries all of it.
   function sleepAriaName(block: (typeof journal.sleepBlocks)[number]): string {
     const label = sleepBlockLabel(block);
-    const start = instantAtMinute(day, block.startMinute);
-    const end = instantAtMinute(day, block.endMinute);
-    const spanMs = end.getTime() - start.getTime();
+    const start = new Date(block.startMs);
+    const end = new Date(block.endMs);
+    const spanMs = block.endMs - block.startMs;
     const span = spanMs > 0 ? `, ${formatSummaryDuration(spanMs)}` : "";
     if (block.open) {
       return `${label}, ${formatClock(start)}, ${t(locale, "timer.inProgress")}${span}`;
@@ -416,9 +416,7 @@ export function DiaScreen({
           ) : null}
 
           {journal.awakeGaps.map((gap, index) => {
-            const gapMs =
-              instantAtMinute(day, gap.endMinute).getTime() -
-              instantAtMinute(day, gap.startMinute).getTime();
+            const gapMs = gap.endMs - gap.startMs;
             const top = y(gap.startMinute) + 4;
             const height = Math.max(18, y(gap.endMinute) - top - 4);
             const classes = ["sky-wake"];
@@ -446,9 +444,9 @@ export function DiaScreen({
           {journal.sleepBlocks.map((block) => {
             const top = y(block.startMinute);
             const height = Math.max(16, y(block.endMinute) - top);
-            const start = instantAtMinute(day, block.startMinute);
-            const end = instantAtMinute(day, block.endMinute);
-            const spanMs = end.getTime() - start.getTime();
+            const start = new Date(block.startMs);
+            const end = new Date(block.endMs);
+            const spanMs = block.endMs - block.startMs;
             const short = height < 40;
             // Name and duration take a line each; the times need a third, so they only show
             // where the block has the room. They stay in the accessible name either way.
@@ -496,7 +494,7 @@ export function DiaScreen({
           })}
 
           {placedEvents.map(({ row, pin, top, up, down }) => {
-            const at = instantAtMinute(day, row.minute);
+            const at = new Date(row.atMs);
             const icon: EventIcon =
               row.kind === "custom"
                 ? (store.eventTypes.find((type) => type.id === row.typeId)?.icon ?? "star")

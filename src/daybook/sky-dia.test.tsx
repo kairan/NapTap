@@ -722,3 +722,23 @@ test("on the 25-hour day a sleep is drawn and named at its clock time", async ()
     root.unmount();
   });
 });
+
+test("a sleep inside the repeated hour is named with its real length", async () => {
+  // 160 to 190 minutes after midnight on 2026-10-25: 01:40 to 02:10 in Europe/Lisbon, where the
+  // clocks go back at 02:00 and 01:00 to 01:59 comes twice. Thirty minutes either way.
+  const midnight = new Date(2026, 9, 25).getTime();
+  const start = new Date(midnight + 160 * 60_000);
+  const end = new Date(midnight + 190 * 60_000);
+  const at = new Date(2026, 9, 25, 23, 55).getTime();
+  const { container, root } = await renderSky(
+    { ...emptyState(), entries: [sleepEntry("nap", start, end)] },
+    at,
+  );
+  const clock = (date: Date) =>
+    `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  const label = container.querySelector('.sky-sleep[data-entry-id="nap"]')?.getAttribute("aria-label");
+  assert.match(label ?? "", new RegExp(`${clock(start)} – ${clock(end)}, 30min$`));
+  await act(async () => {
+    root.unmount();
+  });
+});
