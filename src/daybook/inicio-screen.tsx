@@ -8,7 +8,7 @@ import { LogButton } from "@/motion/log-button.tsx";
 import { startOfDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
-import { dayJournal, sleepShareMs } from "./journal-layout.ts";
+import { dayJournal, instantAtMinute, sleepShareMs } from "./journal-layout.ts";
 import type { JournalEventKind } from "./journal-layout.ts";
 import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
 import { fill, sideLetter, t } from "./i18n.ts";
@@ -381,7 +381,7 @@ export function InicioScreen({
         when: timeSpan(
           carriedOver && entry
             ? new Date(entry.startedAt)
-            : new Date(today.getTime() + block.startMinute * 60_000),
+            : instantAtMinute(today, block.startMinute),
           entry,
           locale,
         ),
@@ -411,7 +411,7 @@ export function InicioScreen({
       items.push({
         id: row.id,
         minute: row.minute,
-        when: timeSpan(new Date(today.getTime() + row.minute * 60_000), entry, locale),
+        when: timeSpan(instantAtMinute(today, row.minute), entry, locale),
         title,
         kind,
         glyph:

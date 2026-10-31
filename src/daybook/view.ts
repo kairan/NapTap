@@ -1,5 +1,6 @@
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
 import { sideLetter, t } from "./i18n.ts";
+import { dayEndMs, minuteOfDay } from "./journal-layout.ts";
 import { sideTotals, sleepActiveMs } from "./log.ts";
 import {
   ageParts,
@@ -130,7 +131,7 @@ function customTimerMark(
   eventTypes: EventType[],
 ): StripMark | null {
   const dayStart = startOfDay(day).getTime();
-  const dayEnd = dayStart + 86_400_000;
+  const dayEnd = dayEndMs(day);
   const rawStart = Date.parse(entry.startedAt);
   const rawEnd = entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
   if (rawEnd <= dayStart || rawStart >= dayEnd) return null;
@@ -141,12 +142,13 @@ function customTimerMark(
     entry.endedAt === null &&
     now.getTime() >= dayStart &&
     now.getTime() < dayEnd;
+  const minute = minuteOfDay(startMs, day);
   return {
     kind: "custom",
     typeId: entry.typeId,
     icon: eventTypes.find((type) => type.id === entry.typeId)?.icon ?? "star",
-    minute: (startMs - dayStart) / 60_000,
-    endMinute: (endMs - dayStart) / 60_000,
+    minute,
+    endMinute: Math.max(minute, minuteOfDay(endMs, day)),
     ...(open ? { open: true } : {}),
   };
 }
@@ -216,19 +218,15 @@ function sleepBarsForDay(
   day: Date,
   now: Date,
 ): StripBar[] {
-  const dayStart = startOfDay(day);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayEnd.getDate() + 1);
+  const dayStart = startOfDay(day).getTime();
+  const dayEnd = dayEndMs(day);
   const rawStart = Date.parse(entry.startedAt);
-  const startMs = Math.max(rawStart, dayStart.getTime());
-  const endMs = Math.min(entryEndMs(entry, now), dayEnd.getTime());
+  const startMs = Math.max(rawStart, dayStart);
+  const endMs = Math.min(entryEndMs(entry, now), dayEnd);
   if (endMs <= startMs) return [];
-  const startMinute = (startMs - dayStart.getTime()) / 60_000;
-  const endMinute = (endMs - dayStart.getTime()) / 60_000;
-  const open =
-    entry.endedAt === null &&
-    now.getTime() >= dayStart.getTime() &&
-    now.getTime() < dayEnd.getTime();
+  const startMinute = minuteOfDay(startMs, day);
+  const endMinute = Math.max(startMinute, minuteOfDay(endMs, day));
+  const open = entry.endedAt === null && now.getTime() >= dayStart && now.getTime() < dayEnd;
   const icon =
     open || (startMs === rawStart && endMinute - startMinute >= STRIP_ICON_MINUTES);
   return [{ kind: "sleep", startMinute, endMinute, open, icon }];
@@ -244,9 +242,6 @@ function buildStripDay(
   const day = parseDayKey(key);
   const bars: StripBar[] = [];
   const marks: StripMark[] = [];
-  const dayStart = startOfDay(day);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayEnd.getDate() + 1);
   for (const entry of entries) {
     if (entry.kind === "sleep") {
       bars.push(...sleepBarsForDay(entry, day, now));
@@ -259,13 +254,12 @@ function buildStripDay(
     }
     const start = entryStart(entry);
     if (!isSameDay(start, day)) continue;
-    const minute = (start.getTime() - dayStart.getTime()) / 60_000;
+    const minute = minuteOfDay(start.getTime(), day);
     if (entry.kind === "breast") {
-      const endMs = Math.min(entryEndMs(entry, now), dayEnd.getTime());
       marks.push({
         kind: "breast",
         minute,
-        endMinute: Math.max(minute, (endMs - dayStart.getTime()) / 60_000),
+        endMinute: Math.max(minute, minuteOfDay(entryEndMs(entry, now), day)),
       });
       continue;
     }

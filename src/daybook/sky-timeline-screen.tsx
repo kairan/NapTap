@@ -2,7 +2,8 @@
 
 import { CalendarDays } from "lucide-react";
 import { useRef, type ReactNode } from "react";
-import { dayKey, startOfDay } from "../lib/time.ts";
+import { dayKey } from "../lib/time.ts";
+import { minuteOfDay } from "./journal-layout.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { DayStrip } from "./day-strip";
 import { t } from "./i18n.ts";
@@ -52,7 +53,7 @@ export function SkyTimelineScreen({
     locale,
     store.eventTypes,
   );
-  const nowMinute = (nowDate.getTime() - startOfDay(nowDate).getTime()) / 60_000;
+  const nowMinute = minuteOfDay(nowDate.getTime(), nowDate);
   const dateInput = useRef<HTMLInputElement>(null);
   const shownDay = pinnedDay ?? todayKey;
 

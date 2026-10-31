@@ -46,7 +46,7 @@ function sleepEntry(
   };
 }
 
-async function renderSky(initial: DaybookState): Promise<{
+async function renderSky(initial: DaybookState, at = nowMs): Promise<{
   container: HTMLDivElement;
   root: Root;
   getStore: () => DaybookState;
@@ -59,6 +59,7 @@ async function renderSky(initial: DaybookState): Promise<{
     root.render(
       <ReactiveSky
         initial={initial}
+        at={at}
         onStore={(read) => {
           getStore = read;
         }}
@@ -77,9 +78,11 @@ async function renderSky(initial: DaybookState): Promise<{
 
 function ReactiveSky({
   initial,
+  at = nowMs,
   onStore,
 }: {
   initial: DaybookState;
+  at?: number;
   onStore?: (read: () => DaybookState) => void;
 }) {
   const storeRef = useRef(initial);
@@ -88,7 +91,7 @@ function ReactiveSky({
     onStore?.(() => storeRef.current);
   }, [onStore]);
   const api: DaybookApi = {
-    now: nowMs,
+    now: at,
     ready: true,
     recovered: false,
     saveError: false,
@@ -680,6 +683,41 @@ test("a sleep block draws what its height allows and always names all of it", as
   assert.equal(name.whiteSpace, "nowrap");
   const duration = getComputedStyle(short.querySelector(".sky-sleep-dur") as Element);
   assert.equal(duration.whiteSpace, "nowrap");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a timer or sleep begun seconds ago is in the journal at once, not at the next minute", async () => {
+  const at = new Date(2026, 8, 28, 15, 0, 30).getTime();
+  const entries: DaybookEntry[] = [
+    {
+      id: "bath-open",
+      kind: "custom",
+      mode: "timer",
+      typeId: "bath",
+      startedAt: new Date(2026, 8, 28, 15, 0, 10).toISOString(),
+      endedAt: null,
+      note: "",
+    },
+    sleepEntry("sleep-open", new Date(2026, 8, 28, 15, 0, 20), null),
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries }, at);
+  assert.ok(container.querySelector('.sky-ev.is-open[data-entry-id="bath-open"]'));
+  assert.ok(container.querySelector('.sky-sleep.is-open[data-entry-id="sleep-open"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("on the 25-hour day a sleep is drawn and named at its clock time", async () => {
+  const at = new Date(2026, 9, 25, 23, 55).getTime();
+  const entries: DaybookEntry[] = [
+    sleepEntry("nap", new Date(2026, 9, 25, 22, 0), new Date(2026, 9, 25, 23, 0)),
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries }, at);
+  const label = container.querySelector('.sky-sleep[data-entry-id="nap"]')?.getAttribute("aria-label");
+  assert.match(label ?? "", /22:00 – 23:00/);
   await act(async () => {
     root.unmount();
   });

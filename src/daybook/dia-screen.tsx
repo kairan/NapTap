@@ -2,11 +2,11 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { LogButton } from "@/motion/log-button.tsx";
-import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
+import { dayKey, isSameDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
 import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
-import { dayJournal } from "./journal-layout.ts";
+import { dayJournal, instantAtMinute } from "./journal-layout.ts";
 import { t } from "./i18n.ts";
 import type { JournalEventRow } from "./journal-layout.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
@@ -141,10 +141,13 @@ export function DiaScreen({
   const locale = store.locale;
   const nowDate = new Date(now);
   // The journal only changes when the log, the day or the minute does, not on every tick.
+  // It is read at the moment of the change, not the minute's start, so a sleep or timer begun
+  // seconds ago is already in the list instead of waiting for the next minute.
   const activeKey = dayKey(day);
   const minute = Math.floor(now / 60_000);
   const journal = useMemo(
-    () => dayJournal(store.entries, parseDayKey(activeKey), new Date(minute * 60_000)),
+    () => dayJournal(store.entries, parseDayKey(activeKey), new Date(now)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` is read when the log, the day or the minute changes
     [store.entries, activeKey, minute],
   );
   const state = nowState(store.entries, nowDate);
@@ -215,7 +218,6 @@ export function DiaScreen({
   const weekday = locale === "pt" ? PT_WEEKDAY : EN_WEEKDAY;
   const maxWeekSleep = Math.max(...journal.week.map((item) => item.sleepMs), 0);
   const initial = babyInitial(store.baby.name);
-  const dayStart = startOfDay(day);
   const trackHeight = y(1440);
   const heading = journalTitle(day, nowDate, locale);
   const trimmedName = store.baby.name.trim();
@@ -229,13 +231,13 @@ export function DiaScreen({
   // The block draws as little as its height allows; this name always carries all of it.
   function sleepAriaName(block: (typeof journal.sleepBlocks)[number]): string {
     const label = sleepBlockLabel(block);
-    const start = new Date(dayStart.getTime() + block.startMinute * 60_000);
-    const spanMs = (block.endMinute - block.startMinute) * 60_000;
+    const start = instantAtMinute(day, block.startMinute);
+    const end = instantAtMinute(day, block.endMinute);
+    const spanMs = end.getTime() - start.getTime();
     const span = spanMs > 0 ? `, ${formatSummaryDuration(spanMs)}` : "";
     if (block.open) {
       return `${label}, ${formatClock(start)}, ${t(locale, "timer.inProgress")}${span}`;
     }
-    const end = new Date(dayStart.getTime() + block.endMinute * 60_000);
     return `${label}, ${formatClock(start)} – ${formatClock(end)}${span}`;
   }
 
@@ -414,7 +416,9 @@ export function DiaScreen({
           ) : null}
 
           {journal.awakeGaps.map((gap, index) => {
-            const gapMs = (gap.endMinute - gap.startMinute) * 60_000;
+            const gapMs =
+              instantAtMinute(day, gap.endMinute).getTime() -
+              instantAtMinute(day, gap.startMinute).getTime();
             const top = y(gap.startMinute) + 4;
             const height = Math.max(18, y(gap.endMinute) - top - 4);
             const classes = ["sky-wake"];
@@ -442,9 +446,9 @@ export function DiaScreen({
           {journal.sleepBlocks.map((block) => {
             const top = y(block.startMinute);
             const height = Math.max(16, y(block.endMinute) - top);
-            const start = new Date(dayStart.getTime() + block.startMinute * 60_000);
-            const end = new Date(dayStart.getTime() + block.endMinute * 60_000);
-            const spanMs = (block.endMinute - block.startMinute) * 60_000;
+            const start = instantAtMinute(day, block.startMinute);
+            const end = instantAtMinute(day, block.endMinute);
+            const spanMs = end.getTime() - start.getTime();
             const short = height < 40;
             // Name and duration take a line each; the times need a third, so they only show
             // where the block has the room. They stay in the accessible name either way.
@@ -492,7 +496,7 @@ export function DiaScreen({
           })}
 
           {placedEvents.map(({ row, pin, top, up, down }) => {
-            const at = new Date(dayStart.getTime() + row.minute * 60_000);
+            const at = instantAtMinute(day, row.minute);
             const icon: EventIcon =
               row.kind === "custom"
                 ? (store.eventTypes.find((type) => type.id === row.typeId)?.icon ?? "star")

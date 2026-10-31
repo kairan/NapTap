@@ -53,6 +53,41 @@ export type DayJournal = {
 
 const MIN_AWAKE_GAP_MINUTES = 40;
 
+/** The end of the local day: the next local midnight, which is 23 or 25 hours on a DST day. */
+export function dayEndMs(day: Date): number {
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+}
+
+/**
+ * Where an instant sits on the day's 0..1440 track, read off the wall clock (fractional minutes),
+ * never as the ms since midnight: on a DST day those differ by an hour after the change. An
+ * instant before the day is 0 and one at or after the next midnight is 1440, so nothing leaves
+ * the track. The hour the clocks repeat in October reads 60..120 twice; the second pass is not
+ * told from the first, so a span across it can come out shorter than it lasted (callers keep an
+ * end from falling before its start). A skipped hour in March has no minutes at all.
+ */
+export function minuteOfDay(ms: number, day: Date): number {
+  if (ms <= startOfDay(day).getTime()) return 0;
+  if (ms >= dayEndMs(day)) return 1440;
+  const at = new Date(ms);
+  return (
+    at.getHours() * 60 + at.getMinutes() + at.getSeconds() / 60 + at.getMilliseconds() / 60_000
+  );
+}
+
+/** The instant a track minute stands for on the day, the inverse of `minuteOfDay`. */
+export function instantAtMinute(day: Date, minute: number): Date {
+  return new Date(
+    day.getFullYear(),
+    day.getMonth(),
+    day.getDate(),
+    0,
+    0,
+    0,
+    Math.round(minute * 60_000),
+  );
+}
+
 export function sleepLabelFromStartedAt(startedAt: string): JournalSleepLabel {
   const hour = new Date(startedAt).getHours();
   if (hour >= 7 && hour <= 18) return "soneca";
@@ -75,20 +110,17 @@ function clipSleepBlock(
   day: Date,
   now: Date,
 ): { block: JournalSleepBlock; durationMs: number } | null {
-  const dayStart = startOfDay(day);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayEnd.getDate() + 1);
+  const dayStartMs = startOfDay(day).getTime();
+  const dayEnd = dayEndMs(day);
   const rawStart = Date.parse(entry.startedAt);
-  const startMs = Math.max(rawStart, dayStart.getTime());
-  const endMs = Math.min(entryEndMs(entry, now), dayEnd.getTime());
+  const startMs = Math.max(rawStart, dayStartMs);
+  const endMs = Math.min(entryEndMs(entry, now), dayEnd);
   // A sleep started this very tick is already running, though it has no length yet.
-  if (startMs >= dayEnd.getTime()) return null;
+  if (startMs >= dayEnd) return null;
   if (endMs < startMs || (endMs === startMs && entry.endedAt !== null)) return null;
-  const dayStartMs = dayStart.getTime();
   const open =
-    entry.endedAt === null &&
-    now.getTime() >= dayStartMs &&
-    now.getTime() < dayEnd.getTime();
+    entry.endedAt === null && now.getTime() >= dayStartMs && now.getTime() < dayEnd;
+  const startMinute = minuteOfDay(startMs, day);
   // The pause has no place on the bar, so the day gets its share of it.
   const wholeMs = entryEndMs(entry, now) - rawStart;
   const pausedMs =
@@ -97,8 +129,8 @@ function clipSleepBlock(
     block: {
       id: entry.id,
       label: sleepLabelFromStartedAt(entry.startedAt),
-      startMinute: (startMs - dayStartMs) / 60_000,
-      endMinute: (endMs - dayStartMs) / 60_000,
+      startMinute,
+      endMinute: Math.max(startMinute, minuteOfDay(endMs, day)),
       open,
     },
     durationMs: endMs - startMs - pausedMs,
@@ -178,7 +210,7 @@ function buildAwakeGaps(
   const sorted = [...blocks].sort((a, b) => a.startMinute - b.startMinute);
   if (!isSameDay(day, now)) return gapsBetween(sorted);
 
-  const nowMinute = (now.getTime() - startOfDay(day).getTime()) / 60_000;
+  const nowMinute = minuteOfDay(now.getTime(), day);
   const started = sorted.filter((block) => block.startMinute <= nowMinute);
   const gaps = gapsBetween(started);
 
@@ -202,15 +234,10 @@ function breastRow(
   day: Date,
   now: Date,
 ): JournalEventRow | null {
-  const dayStart = startOfDay(day);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayEnd.getDate() + 1);
   const start = new Date(entry.startedAt);
   if (!isSameDay(start, day)) return null;
-  const dayStartMs = dayStart.getTime();
-  const minute = (start.getTime() - dayStartMs) / 60_000;
-  const endMs = Math.min(entryEndMs(entry, now), dayEnd.getTime());
-  const endMinute = Math.max(minute, (endMs - dayStartMs) / 60_000);
+  const minute = minuteOfDay(start.getTime(), day);
+  const endMinute = Math.max(minute, minuteOfDay(entryEndMs(entry, now), day));
   const open =
     entry.endedAt === null && isSameDay(now, day);
   return {
@@ -228,8 +255,7 @@ function customTimerRow(
   now: Date,
 ): JournalEventRow | null {
   const dayStartMs = startOfDay(day).getTime();
-  // Same fixed 24h window as customTimerMark, not the next local midnight.
-  const dayEnd = dayStartMs + 86_400_000;
+  const dayEnd = dayEndMs(day);
   const rawStart = Date.parse(entry.startedAt);
   const rawEnd = entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
   if (rawEnd <= dayStartMs || rawStart >= dayEnd) return null;
@@ -239,12 +265,13 @@ function customTimerRow(
   if (endMs < startMs || (endMs === startMs && entry.endedAt !== null)) return null;
   const open =
     entry.endedAt === null && now.getTime() >= dayStartMs && now.getTime() < dayEnd;
+  const minute = minuteOfDay(startMs, day);
   return {
     id: entry.id,
     kind: "custom",
     typeId: entry.typeId,
-    minute: (startMs - dayStartMs) / 60_000,
-    endMinute: (endMs - dayStartMs) / 60_000,
+    minute,
+    endMinute: Math.max(minute, minuteOfDay(endMs, day)),
     ...(open ? { open: true } : {}),
   };
 }
@@ -256,8 +283,6 @@ function buildEventRows(
 ): JournalEventRow[] {
   const rows: { row: JournalEventRow; order: number }[] = [];
   let order = 0;
-  const dayStart = startOfDay(day);
-  const dayStartMs = dayStart.getTime();
 
   for (const entry of entries) {
     if (entry.kind === "sleep") continue;
@@ -281,7 +306,7 @@ function buildEventRows(
       order += 1;
       continue;
     }
-    const minute = (at.getTime() - dayStartMs) / 60_000;
+    const minute = minuteOfDay(at.getTime(), day);
     if (entry.kind === "custom") {
       rows.push({
         row: {
@@ -396,10 +421,7 @@ export function dayJournal(
   const eventRows = buildEventRows(entries, day, now);
   const totals = buildTotals(entries, day, now, sleepBlocks);
   const week = buildWeek(entries, day, now);
-  const dayStartMs = startOfDay(day).getTime();
-  const nowMarker = isSameDay(day, now)
-    ? { minute: (now.getTime() - dayStartMs) / 60_000 }
-    : null;
+  const nowMarker = isSameDay(day, now) ? { minute: minuteOfDay(now.getTime(), day) } : null;
 
   return {
     sleepBlocks,

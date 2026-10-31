@@ -1,4 +1,5 @@
 import { startOfDay } from "../lib/time.ts";
+import { minuteOfDay } from "./journal-layout.ts";
 import { nowState } from "./now-state.ts";
 import type { DaybookEntry } from "./types.ts";
 
@@ -113,8 +114,9 @@ export function wakeBandMinutes(
   hint: Extract<WakeWindowHint, { kind: "hint" }>,
   dayStartMs: number,
 ): { startMinute: number; endMinute: number } | null {
-  const toMinute = (ms: number) => (ms - dayStartMs) / 60_000;
-  const startMinute = Math.max(0, toMinute(awakeSinceMs + hint.bandMinMs));
-  const endMinute = Math.min(1440, toMinute(awakeSinceMs + hint.bandMaxMs));
+  // Wall-clock minutes, already held to 0..1440, so a DST day is not an hour out.
+  const day = new Date(dayStartMs);
+  const startMinute = minuteOfDay(awakeSinceMs + hint.bandMinMs, day);
+  const endMinute = minuteOfDay(awakeSinceMs + hint.bandMaxMs, day);
   return endMinute > startMinute ? { startMinute, endMinute } : null;
 }

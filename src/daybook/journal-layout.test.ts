@@ -487,3 +487,90 @@ test("a timed custom entry started this very second is already a running row, an
   assert.equal(rows.find((row) => row.id === "bath-open")?.open, true);
   assert.equal(rows.find((row) => row.id === "bath-empty"), undefined);
 });
+
+// Clock minutes, not elapsed ones, on the days the clocks change (25 hours on 2026-10-25 and 23 on
+// 2026-03-29 in Europe/Lisbon; in a zone without DST these are ordinary days and still hold).
+function timer(id: string, start: Date, end: Date | null): DaybookEntry {
+  return {
+    id,
+    kind: "custom",
+    mode: "timer",
+    typeId: "bath",
+    startedAt: start.toISOString(),
+    endedAt: end ? end.toISOString() : null,
+    note: "",
+  };
+}
+
+test("on the 25-hour day a late timed entry stays on that day, and the next day does not hold it", () => {
+  const now = d(2026, 9, 27, 12);
+  const entries = [timer("bath", d(2026, 9, 25, 23, 30), d(2026, 9, 25, 23, 50))];
+  const on25 = dayJournal(entries, d(2026, 9, 25), now).eventRows.find((r) => r.id === "bath");
+  assert.ok(on25);
+  assert.equal(on25.minute, 23 * 60 + 30);
+  assert.equal(on25.endMinute, 23 * 60 + 50);
+  assert.equal(
+    dayJournal(entries, d(2026, 9, 26), now).eventRows.some((r) => r.id === "bath"),
+    false,
+  );
+});
+
+test("on the 25-hour day clock minutes stay on the 0 to 1440 track", () => {
+  const now = d(2026, 9, 27, 12);
+  const journal = dayJournal(
+    [
+      { id: "nappy", kind: "diaper", at: d(2026, 9, 25, 23, 40).toISOString(), condition: "wet", note: "" },
+      sleep("nap", d(2026, 9, 25, 22), d(2026, 9, 25, 23, 30)),
+      sleep("night", d(2026, 9, 25, 23, 45), d(2026, 9, 26, 6)),
+    ],
+    d(2026, 9, 25),
+    now,
+  );
+  assert.equal(journal.eventRows.find((r) => r.id === "nappy")?.minute, 23 * 60 + 40);
+  const nap = journal.sleepBlocks.find((b) => b.id === "nap");
+  assert.equal(nap?.startMinute, 22 * 60);
+  assert.equal(nap?.endMinute, 23 * 60 + 30);
+  assert.equal(journal.sleepBlocks.find((b) => b.id === "night")?.endMinute, 1440);
+  for (const block of journal.sleepBlocks) {
+    assert.ok(block.startMinute >= 0 && block.endMinute <= 1440);
+  }
+});
+
+test("the clocks going back repeat an hour: a span across it never ends before it starts", () => {
+  const journal = dayJournal(
+    [sleep("night", d(2026, 9, 25, 1, 30), d(2026, 9, 25, 2, 30))],
+    d(2026, 9, 25),
+    d(2026, 9, 27, 12),
+  );
+  const [block] = journal.sleepBlocks;
+  assert.ok(block);
+  assert.ok(block.endMinute >= block.startMinute);
+  assert.ok(block.endMinute <= 1440);
+});
+
+test("on the 23-hour day a timer that runs past midnight is on the next day only after midnight", () => {
+  const now = d(2026, 2, 31, 12);
+  const entries = [timer("bath", d(2026, 2, 29, 23, 50), d(2026, 2, 30, 0, 10))];
+  const on29 = dayJournal(entries, d(2026, 2, 29), now).eventRows.find((r) => r.id === "bath");
+  assert.ok(on29);
+  assert.equal(on29.minute, 23 * 60 + 50);
+  assert.equal(on29.endMinute, 1440);
+  const on30 = dayJournal(entries, d(2026, 2, 30), now).eventRows.find((r) => r.id === "bath");
+  assert.ok(on30);
+  assert.equal(on30.minute, 0);
+  assert.equal(on30.endMinute, 10);
+
+  // Starting at 00:10 on the 30th, it is not on the 29th (the fixed 24h window reached 00:00 + 24h).
+  const later = [timer("late", d(2026, 2, 30, 0, 10), d(2026, 2, 30, 0, 30))];
+  assert.equal(
+    dayJournal(later, d(2026, 2, 29), now).eventRows.some((r) => r.id === "late"),
+    false,
+  );
+});
+
+test("the now marker reads the wall clock on a DST day", () => {
+  assert.equal(
+    dayJournal([], d(2026, 9, 25), d(2026, 9, 25, 23, 40)).now?.minute,
+    23 * 60 + 40,
+  );
+});
