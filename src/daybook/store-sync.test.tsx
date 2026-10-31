@@ -142,3 +142,19 @@ test("a tab shown again from the back-forward cache, or made visible, follows th
   });
   assert.deepEqual(ids(api.store), ["a", "b", "c"]);
 });
+
+test("readNow follows the real clock between two ticks of the shown clock", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2026, 9, 20, 12, 0, 0));
+    await mount();
+    const shown = api.now;
+    vi.setSystemTime(shown + 700);
+    // A save is stamped with this, not with the shown second, so two taps within one tick differ.
+    assert.equal(api.now, shown);
+    assert.ok(api.readNow);
+    assert.equal(api.readNow(), shown + 700);
+  } finally {
+    vi.useRealTimers();
+  }
+});

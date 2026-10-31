@@ -96,6 +96,9 @@ function ReactiveSky({
   }, [onStore]);
   const api: DaybookApi = {
     now: at,
+    // The shown clock stands still in a test. With a fake clock the real one moves with it, as
+    // in the app, where the shown clock is only the last second's tick.
+    readNow: () => (vi.isFakeTimers() ? Date.now() : at),
     ready: true,
     recovered: false,
     saveError: false,
@@ -1149,7 +1152,7 @@ test("a double tap on Dormir agora leaves the sleep running, and a tap after the
   });
 });
 
-test("a double tap on a side leaves the feed running, and switching side right after is allowed", async () => {
+test("a double tap on a side leaves the feed running, and Parar goes through after the window", async () => {
   const wait = fakeClock();
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
@@ -1159,15 +1162,56 @@ test("a double tap on a side leaves the feed running, and switching side right a
   await click(byText(container, "Parar E"));
   const feed = getStore().entries[0];
   assert.ok(feed && feed.kind === "breast" && feed.endedAt === null);
-  // Starting the other side is not an undo, so it goes through at once.
-  await click(byText(container, "D ▶"));
-  assert.equal(getStore().entries.length, 1);
-  const switched = getStore().entries[0];
-  assert.ok(switched && switched.kind === "breast" && switched.runs.length === 2);
   wait(700);
-  await click(byText(container, "Parar D"));
+  await click(byText(container, "Parar E"));
   const ended = getStore().entries[0];
   assert.ok(ended && ended.kind === "breast" && ended.endedAt !== null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a double tap on the other side's button switches once, and a tap after the window switches again", async () => {
+  const wait = fakeClock();
+  const { container, root, getStore } = await renderSky(emptyState());
+  await openInicio(container);
+  await click(container.querySelector('[data-testid="sky-orb-breast"]'));
+  await click(container.querySelector('[data-testid="sky-breast-panel"] [data-next]'));
+  // Past the window, so that the first tap is only the start of the feed.
+  wait(700);
+  await click(byText(container, "D ▶"));
+  const runsAfter = () => {
+    const [entry] = getStore().entries;
+    assert.ok(entry && entry.kind === "breast");
+    return entry.runs;
+  };
+  assert.equal(runsAfter().length, 2);
+  // The second tap lands on the same spot, which now reads E ▶: it would switch back.
+  wait(120);
+  await click(byText(container, "E ▶"));
+  assert.equal(runsAfter().length, 2);
+  assert.ok(runsAfter()[1]?.endedAt === null);
+  // A switch after the window is deliberate.
+  wait(700);
+  await click(byText(container, "E ▶"));
+  assert.equal(runsAfter().length, 3);
+  assert.ok(runsAfter().every((run) => run.endedAt === null || run.endedAt !== run.startedAt));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a stop the guard lets through is stamped after the start, though the shown clock has not ticked", async () => {
+  const wait = fakeClock();
+  const { container, root, getStore } = await renderSky(emptyState());
+  await openInicio(container);
+  await click(container.querySelector('[data-testid="sky-orb-sleep"]'));
+  await click(byText(container, "Dormir agora"));
+  wait(700);
+  await click(byText(container, "Acordou"));
+  const [sleep] = getStore().entries;
+  assert.ok(sleep && sleep.kind === "sleep" && sleep.endedAt !== null);
+  assert.ok(Date.parse(sleep.endedAt) - Date.parse(sleep.startedAt) >= 700);
   await act(async () => {
     root.unmount();
   });

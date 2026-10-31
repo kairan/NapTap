@@ -75,6 +75,7 @@ function ReactiveSky({
   }, [onStore]);
   const api: DaybookApi = {
     now: nowMs,
+    readNow: () => (vi.isFakeTimers() ? Date.now() : nowMs),
     ready: true,
     recovered: false,
     saveError,
@@ -148,6 +149,9 @@ test("wet diaper quick log adds one wet entry and shows no toast or undo", async
 });
 
 test("breast E then D keeps one session with left ended and right open", async () => {
+  // A switch inside the tap window is a double tap bouncing back, so the second tap comes later.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(nowMs);
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
   await act(async () => {
@@ -169,6 +173,7 @@ test("breast E then D keeps one session with left ended and right open", async (
     (button.textContent ?? "").includes("D ▶"),
   );
   assert.ok(switchRight);
+  vi.setSystemTime(nowMs + 5000);
   await act(async () => {
     (switchRight as HTMLElement).click();
   });

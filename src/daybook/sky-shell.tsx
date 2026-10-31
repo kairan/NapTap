@@ -50,6 +50,7 @@ export function SkyShell() {
     store,
     now,
     commit,
+    readNow,
   } = useDaybook();
   const locale = store.locale;
   const [tab, setTab] = useState<Tab>("inicio");
@@ -94,7 +95,8 @@ export function SkyShell() {
   }
 
   function runQuickLog(action: QuickAction) {
-    const nowDate = new Date(now);
+    // The real clock, not the shown second: see `readNow`.
+    const nowDate = new Date(readNow ? readNow() : now);
     const opened: { kind: QuickLogResult["openLogger"] } = { kind: null };
     commit((state) => {
       const result = quickLog(state, action, nowDate);

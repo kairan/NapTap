@@ -29,7 +29,14 @@ export type { DaybookMemory };
 export { SERVER_SNAPSHOT, commitMemory as commitTransition };
 
 export type DaybookApi = {
+  /** The clock as of the last one-second tick: what the screens show. */
   now: number;
+  /**
+   * The clock itself. A tap that starts or stops a timer is stamped with this, not with `now`,
+   * which stands still for up to a second: two taps in one tick would otherwise store the same
+   * instant, a start and a stop with no time between them. A provider without it has no tick.
+   */
+  readNow?: () => number;
   ready: boolean;
   recovered: boolean;
   saveError: boolean;
@@ -168,6 +175,7 @@ export function DaybookProvider({ children }: { children: ReactNode }) {
   const value = useMemo<DaybookApi>(
     () => ({
       now,
+      readNow: () => Date.now(),
       ready: snapshot.ready,
       recovered: snapshot.recovered,
       saveError: snapshot.saveError,

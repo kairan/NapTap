@@ -179,32 +179,34 @@ function useSideScroll(itemCount: number) {
   return ref;
 }
 
-// A timer control flips in place (Dormir agora becomes Acordou), so a quick double tap would
-// start and at once stop, or stop and at once start again. A tap that undoes the previous tap
-// on the same timer within this window is ignored. Starting a second side is not an undo.
+// A timer control flips in place (Dormir agora becomes Acordou, D ▶ becomes E ▶), so a quick
+// double tap lands on the flipped button and undoes the first tap: a sleep that starts and stops,
+// or a feed that switches side and back. A tap on a circle that differs from the previous one on
+// that circle, inside this window, is that bounce and is ignored. The same tap twice goes through:
+// the log already ignores starting what is running.
 const TIMER_TAP_WINDOW_MS = 600;
 
-function isStopAction(action: QuickAction): boolean {
-  return action.type === "stop-sleep" || action.type === "stop-custom" || action.type === "end-feed";
+function timerTapKey(action: QuickAction): string {
+  return action.type === "start-side" ? `start-side-${action.side}` : action.type;
 }
 
 function useTimerTapGuard() {
-  const last = useRef<{ orb: string; stop: boolean; at: number } | null>(null);
+  const last = useRef<{ orb: string; key: string; at: number } | null>(null);
   // True when the tap should go through; it also records the tap for the next call.
   return (action: QuickAction, orb: string): boolean => {
     const at = Date.now();
-    const stop = isStopAction(action);
+    const key = timerTapKey(action);
     const previous = last.current;
     if (
       previous &&
       previous.orb === orb &&
-      previous.stop !== stop &&
+      previous.key !== key &&
       at - previous.at >= 0 &&
       at - previous.at < TIMER_TAP_WINDOW_MS
     ) {
       return false;
     }
-    last.current = { orb, stop, at };
+    last.current = { orb, key, at };
     return true;
   };
 }
