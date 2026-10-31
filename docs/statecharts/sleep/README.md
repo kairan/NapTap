@@ -79,6 +79,6 @@ rm -rf /tmp/sleep-out
   --out /tmp/sleep-out
 ```
 
-Without mise, set `TLA2TOOLS` to a TLC 1.7.4 `tla2tools.jar` and `JAVA` to a Java 11+ binary. TLC 1.8.0 output does not parse.
+Without mise, set `TLA2TOOLS` to the **absolute** path of a TLC 1.7.4 `tla2tools.jar` (for example `TLA2TOOLS="$PWD/tla2tools.jar"`) and `JAVA` to a Java 11+ binary. The skill starts Java in a temporary folder, so a relative jar path is not found (`ClassNotFoundException: tla2sany.xml.XMLExporter`, exit 2). TLC 1.8.0 output does not parse.
 
 Exit 1 means a rule broke, which is the result above. Pass a new empty `--out` directory. `chart.svg` next to `chart.mmd` was rendered with pele 1.9.0.
