@@ -15,13 +15,15 @@ A statechart of the sleep log as the Sky daybook actually writes it. The words o
 | Sono guardado | At least one finished sleep, and nothing is open |
 | Horário por guardar | The edit sheet has a new start or a new end that is not written yet |
 | Alterações por guardar | Voltar on that sheet asked whether to keep the edit |
-| Sónos sobrepostos | Two sleeps cover the same time. This is the broken state |
+| Sonos sobrepostos | Two sleeps cover the same time. This is the broken state |
 
 Touching intervals are not an overlap: one may end at the instant the next starts. That is the same test as `decideTimer` in `src/inbox/apply.ts`.
 
 ## The broken rule
 
-`NoOverlappingSleeps` fails. The other rules hold: the log stays well typed, at most one sleep is open, Acordou does nothing unless one is open, an end is never before its start, and a pause is kept only when the sleep has length. TLC found no deadlock. `NoStopWithoutStart` is not a tautology: with the `OpenIndex # 0` guard taken off `Acordou`, TLC breaks it.
+`NoOverlappingSleeps` fails. The other rules TLC checks hold: the log stays well typed, at most one sleep is open, Acordou does nothing unless one is open, an end is never before its start, and a pause is kept only when the sleep has length. TLC found no deadlock. `NoStopWithoutStart` is not a tautology: with the `OpenIndex # 0` guard taken off `Acordou`, TLC breaks it.
+
+`PauseFitsInTheSleep` checks only half of that rule. It catches **Retomar** storing a pause with no gap: TLC breaks it if **Retomar** always sets a pause. It does not test the clamp in **Guardar**. The model never moves a start later or an end earlier, so no action shortens a sleep, and TLC stays green with that clamp removed.
 
 TLC reached 484 states and 1508 steps. The chart draws 10 states and 36 arrows. 232 steps stay inside one box and are not drawn. The view hides 763 more.
 
@@ -36,7 +38,7 @@ The shortest break is eight taps, and the same steps fail against `src/daybook/l
 
 Two more ways into the same box:
 
-- **Retomar.** `resumeSleep` only checks that the chosen sleep is stopped and that none is open. Reopening an earlier sleep extends it to now, so it covers a later one. On the chart, **Retomar** from **Sono guardado** and from **Horário por guardar** both reach **Sónos sobrepostos**. The clock in the model stops at 08:00, so the clearest case is outside those two hours and was replayed on the real functions: sleep A 00:00–08:00, sleep B 08:00–20:00, **Retomar** A at 20:00. A is open from 00:00 to now (the gap is stored as `pausedMs`) and covers B.
+- **Retomar.** `resumeSleep` only checks that the chosen sleep is stopped and that none is open. Reopening an earlier sleep extends it to now, so it covers a later one. On the chart, **Retomar** from **Sono guardado** and from **Horário por guardar** both reach **Sonos sobrepostos**. The clock in the model stops at 08:00, so the clearest case is outside those two hours and was replayed on the real functions: sleep A 00:00–08:00, sleep B 08:00–20:00, **Retomar** A at 20:00. A is open from 00:00 to now (the gap is stored as `pausedMs`) and covers B.
 - **A later end.** Moving the end of a finished sleep forward is in the model (`MudaFim`) but its arrow is hidden, so the chart does not draw "atrasas o fim". **Guardar** from **Horário por guardar** writes that edit too. Replayed: 00:00–08:00 and 08:00–12:00, then save the first end as 12:00. They overlap. `saveTimed` accepts the times and does not look at the neighbour.
 
 The assistant inbox refuses a second open sleep and an overlap of the same kind. The parent's edit sheet and **Retomar** do not use that check.
@@ -58,12 +60,22 @@ The remove confirm (ask, keep, delete), moving the end on its own, opening a sav
 
 ## Run it again
 
-The spec is `Sleep.tla`, the config is `Sleep.cfg`, the labels are `view.mjs`. From a checkout with the [statechart](https://github.com/backnotprop/pstack) skill installed, and `mise` on `PATH` (the first run installs Temurin 25 and TLC):
+The spec is `Sleep.tla`, the config is `Sleep.cfg`, the labels are `view.mjs`.
+
+**Check the model.** Get `tla2tools.jar` from the [TLA+ releases](https://github.com/tlaplus/tlaplus/releases) (it needs a Java 11+ runtime), then, from this directory:
+
+```sh
+java -cp tla2tools.jar tlc2.TLC -continue Sleep.tla
+```
+
+Expect `1509 states generated, 484 distinct states found` and `Invariant NoOverlappingSleeps is violated` many times: that is the result above, not a fault. With `-continue` TLC keeps exploring after a violation and exits 0, so read the output, not the exit code. Without `-continue` it stops at the first violation, prints the shortest trace, and exits 12.
+
+**Redraw the chart.** `scripts/statechart` is not in this repo. It is part of the [statechart](https://github.com/backnotprop/pstack) skill, so run it from a pstack checkout with `mise` on `PATH` (the first run installs Temurin 25 and TLC), pointing at this repo's files by absolute path (`<repo>` is the path to this checkout):
 
 ```sh
 rm -rf /tmp/sleep-out
-scripts/statechart docs/statecharts/sleep/Sleep.tla \
-  --view docs/statecharts/sleep/view.mjs \
+scripts/statechart <repo>/docs/statecharts/sleep/Sleep.tla \
+  --view <repo>/docs/statecharts/sleep/view.mjs \
   --out /tmp/sleep-out
 ```
 

@@ -18,10 +18,9 @@
 EXTENDS Integers, Sequences, FiniteSets
 
 Times == {0, 8}
-NextHour(h) == CASE h = 0 -> 8 [] OTHER -> 8
 
 VARIABLES
-  hour,        \* 0 | 8 | 20
+  hour,        \* 0 | 8
   sleeps,      \* sequence of at most two [start, end, pause]; end = -1 while open
   place,       \* home | panel | fresh | edit | discard | delete
   focus,       \* 0, or the index of the sleep on the form
@@ -83,6 +82,10 @@ EndNotBeforeStart ==
 
 \* saveTimed clamps pausedMs to the span, and the pause wheels stop at that span.
 \* Here a pause is only "kept" or not; it is kept only when the sleep has length.
+\* What this checks: Retomar keeps a pause only when there was a gap (TLC breaks it if
+\* Retomar always sets pause). What it does not: the model never moves a start later or an
+\* end earlier, so no action shortens a sleep and the clamp in Guardar never runs. TLC stays
+\* green with that clamp removed.
 PauseFitsInTheSleep ==
   \A i \in 1..Len(sleeps) : sleeps[i].pause = 0 \/ Span(sleeps[i]) > 0
 
@@ -111,7 +114,7 @@ clearDraft ==
 PassaOTempo ==
   /\ hour < 8
   /\ place \in {"home", "panel"}
-  /\ hour' = NextHour(hour)
+  /\ hour' = 8
   /\ UNCHANGED <<sleeps, place, focus, dirty, draftStart, draftEnd, feed, orphanStop>>
 
 AbrePainel ==

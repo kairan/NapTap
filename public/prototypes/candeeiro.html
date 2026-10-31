@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Candeeiro</title><style>.mcap{display:none!important}@media (max-width:560px){.stat .v{font-size:20px!important}.stats{align-items:flex-end}}@media (min-width:561px){.vset{top:4px!important}#stats{top:var(--vset-h,44px)!important}}</style><style>@media (max-width:560px){body > header{display:none}}</style><script>window.FIG_A = () => innerWidth <= 560 ? 1.1 : .75;</script><script>window.LBL_U = () => { if (innerWidth > 560) return 0; const s = document.getElementById("fig"); return s && s.clientWidth && s.viewBox.baseVal.width ? s.viewBox.baseVal.width / s.clientWidth : 0; };</script></head><body>
 <script>
 /* ============================================================
@@ -651,10 +651,10 @@ function mountKeypad(spec){
    1. 5V comes in the USB-C socket on the back.
    2. A short pair of wires runs along the floor to the power board (polyfuse, buck inductor, two caps).
    3. 5V continues to the microcontroller board (chip + crystal).
-   4. The microcontroller drives a class-D amplifier. A mute MOSFET on the amp's enable line opens when the sound is paused.
+   4. The microcontroller drives a class-D amplifier. A mute MOSFET on the amp's enable line opens when the sound is muted.
    5. The amp's outputs run along the floor and up to the speaker terminals. The voice coil sits in the magnet and moves the cone.
    6. A post on the power board holds an LED ring under the fabric dome: warm LEDs for a nap, cooler ones for the night.
-   7. Three tact switches behind the front keys (Dormir, Pausa, Mama) close into the microcontroller.
+   7. Three tact switches behind the front keys (Dormir, Silenciar, Mama) close into the microcontroller.
    Nothing floats: the boards screw to the floor bosses, the post stands on the power board, the speaker screws to the front wall,
    the wires stay on the floor until they reach a port.
 
@@ -663,8 +663,9 @@ function mountKeypad(spec){
    Control: MCU PCB, MCU, crystal, three tact switches, mute MOSFET.
    Sound: class-D PCB, amp chip, speaker basket, magnet, voice coil, cone, two terminals.
    Light: LED post, LED ring, two warm LEDs, two cool LEDs.
-   The buttons follow the NapTap sleep chart: Acordado (off), A dormir (soneca or noite), Sono com pausa (light stays, speaker mute),
-   A mamar, and A mamar enquanto dorme. One lamp, one sleep — a second sleep is refused.
+   The buttons follow the NapTap sleep chart: Acordado (off), A dormir (soneca or noite), A mamar, and A mamar enquanto dorme.
+   One lamp, one sleep — a second sleep is refused. Silenciar / Ligar som is a sound mute on an open sleep (light stays, speaker off).
+   It is not the chart's Sono com pausa: in the app that box is reached only by Acordou, then Retomar on the stopped sleep.
    x = depth (front at LX1), y = width, z = up. About 1 unit per centimetre, drawn a little large so the keys read. */
 
 const BH = 4, BW = 108, BD = 116;
@@ -674,7 +675,7 @@ const LCX = (LX0 + LX1) / 2, LCY = (LY0 + LY1) / 2;
 const DOME_R = 15, DOME_H = 18, DOME_TOP = LZ1 + 4 + DOME_H;
 const KEYS = [
   { act: 'dormir', y: 36 },
-  { act: 'pausa', y: 48 },
+  { act: 'mudo', y: 48 },
   { act: 'mama', y: 60 },
 ];
 const KEY_Z = 18;
@@ -726,7 +727,7 @@ function lampShell(st, m) {
     const bezel = on(PX(LX1 + 0.2), ellUV(GRILLE[0], GRILLE[1], 12, 9.5, 22));
     svg += shape(bezel, METAL, 1);
     svg += fill(pd(on(PX(LX1 + 0.35), ellUV(GRILLE[0], GRILLE[1], 10.2, 7.8, 22))), RECESS);
-    const pulse = st.sleep && !st.paused ? 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(st.buzz || 0)) : 0;
+    const pulse = st.sleep && !st.muted ? 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(st.buzz || 0)) : 0;
     if (pulse > 0.02) {
       svg += fill(pd(on(PX(LX1 + 0.4), ellUV(GRILLE[0], GRILLE[1], 8.4, 6.2, 18))), st.kind === 'soneca' ? '#ffb24a' : '#9eb4ff', `opacity="${pulse.toFixed(3)}"`);
     }
@@ -757,13 +758,13 @@ function lampShell(st, m) {
 
 function lampKeyCol(st, actName) {
   if (actName === 'dormir') return !st.sleep ? CREAMK : st.kind === 'soneca' ? WARMB : COOLB;
-  if (actName === 'pausa') return st.paused ? TEALB : CREAMK;
+  if (actName === 'mudo') return st.muted ? TEALB : CREAMK;
   return st.feed ? PINKB : CREAMK;
 }
 
 function lampKnobs(st) {
   return KEYS.map((key) => {
-    const sunk = (key.act === 'dormir' && st.sleep) || (key.act === 'pausa' && st.paused) || (key.act === 'mama' && st.feed);
+    const sunk = (key.act === 'dormir' && st.sleep) || (key.act === 'mudo' && st.muted) || (key.act === 'mama' && st.feed);
     const x1 = LX1 + (sunk ? 2.1 : 3.5);
     return {
       at: [LX1 + 1.6, key.y, KEY_Z],
@@ -846,7 +847,7 @@ function lampWire(pts, col, w) {
 let lampLabels = '';
 function lampMech(st, kk) {
   const parts = [];
-  const live = st.sleep && !st.paused;
+  const live = st.sleep && !st.muted;
   const warmOn = st.sleep && st.kind === 'soneca';
   const coolOn = st.sleep && st.kind !== 'soneca';
   const sig = live ? '#ff8a3d' : '#8a5a3a';
@@ -867,7 +868,7 @@ function lampMech(st, kk) {
   // Class-D board under the keys, amp chip, mute MOSFET on the enable pin.
   lampBox(parts, 26, 30, 8.2, 46, 44, 11.4, FERRITE, 0.5);
   lampBox(parts, 30, 33, 11.4, 38, 40, 13.6, matOf('#d8d4cc'), 0.4);
-  lampBox(parts, 40, 34, 11.4, 44, 38.5, 14.2, st.paused ? matOf('#e24b4b') : matOf('#43a35a'), 0.35);
+  lampBox(parts, 40, 34, 11.4, 44, 38.5, 14.2, st.muted ? matOf('#e24b4b') : matOf('#43a35a'), 0.35);
   // Speaker basket, magnet and voice coil behind the grille; the cone is what the coil moves.
   const coneX = 54.2 + (st.cone || 0);
   parts.push({ at: [49, GRILLE[0], GRILLE[1]], box: [[46, GRILLE[0] - 8, GRILLE[1] - 8], [53, GRILLE[0] + 8, GRILLE[1] + 8]], svg: cylX(46, 52.5, GRILLE[0], GRILLE[1], 7.2, METAL, toneI, 0.6, 18) });
@@ -893,7 +894,7 @@ function lampMech(st, kk) {
   parts.push(lampWire([[26, 58, 15.5], [24, 58, 12], [24, 58, 9.2], [30, 50, 9.2]], v5, 0.7));
   parts.push(lampWire([[40, 58, 9.4], [42, 56, 9.4]], v5, 0.55));
   parts.push(lampWire([[48, 46, 10], [44, 42, 10], [40, 38, 10]], sig, 0.55));
-  const muteCol = st.paused ? '#88847c' : '#43a35a';
+  const muteCol = st.muted ? '#88847c' : '#43a35a';
   // Enable line: from the MCU chip's front edge to the mute MOSFET, not from the mama lamp beside it.
   parts.push(lampWire([[46, 48.4, 12.4], [46, 41, 12.6], [44, 37, 13]], muteCol, 0.45));
   parts.push(lampWire([[32, 36, 10], [32, 30, 9.2], [32, GRILLE[0] - 5, 9.2], [52, GRILLE[0] - 5, 9.2], [52.6, GRILLE[0] - 5, 17]], sig, 0.55));
@@ -903,7 +904,7 @@ function lampMech(st, kk) {
     { at: [33, 58, 12], text: 'PLACA 5V', on: st.sleep },
     { at: [49, 53, 12.4], text: 'MCU', on: st.sleep || st.feed },
     { at: [34, 36, 12.6], text: 'AMPLIFICADOR', on: live },
-    { at: [42, 36, 13.4], text: 'MUTE', on: st.paused },
+    { at: [42, 36, 13.4], text: 'MUDO', on: st.muted },
     { at: [coneX, GRILLE[0], GRILLE[1] + 6], text: 'CONE', on: live },
     { at: [36, 60, 45], text: 'LEDS', on: st.sleep },
     { at: [56, 48, 18], text: 'TECLAS', on: false },
@@ -916,9 +917,9 @@ function lampSurfaceLabels(st) {
   const front = facing([1, 0, 0]);
   const items = [{ at: [LCX, LCY, DOME_TOP - 2], text: 'CUPULA', on: st.sleep }];
   if (front) {
-    items.push({ at: [LX1 + 2, GRILLE[0], GRILLE[1] + 8], text: 'COLUNA', on: st.sleep && !st.paused });
+    items.push({ at: [LX1 + 2, GRILLE[0], GRILLE[1] + 8], text: 'COLUNA', on: st.sleep && !st.muted });
     items.push({ at: [LX1 + 3, 36, KEY_Z + 4], text: 'DORMIR', on: st.sleep });
-    items.push({ at: [LX1 + 3, 48, KEY_Z + 4], text: 'PAUSA', on: st.paused });
+    items.push({ at: [LX1 + 3, 48, KEY_Z + 4], text: 'MUDO', on: st.muted });
     items.push({ at: [LX1 + 3, 60, KEY_Z + 4], text: 'MAMA', on: st.feed });
   }
   return items;
@@ -963,11 +964,11 @@ function lampRun(ui) {
     const st = ui.st;
     const goal = lampGoal(st);
     st.glow += (goal - st.glow) * Math.min(1, dt * 3.2);
-    if (st.sleep && !st.paused) {
+    if (st.sleep && !st.muted) {
       st.buzz += dt * (st.kind === 'soneca' ? 7 : 3.5);
       st.cone = Math.sin(st.buzz) * (st.kind === 'soneca' ? 1.5 : 0.85);
     } else st.cone += (0 - st.cone) * Math.min(1, dt * 8);
-    const moving = Math.abs(st.glow - goal) > 0.02 || Math.abs(st.cone) > 0.05 || (st.sleep && !st.paused);
+    const moving = Math.abs(st.glow - goal) > 0.02 || Math.abs(st.cone) > 0.05 || (st.sleep && !st.muted);
     if (!moving) lampLoop = false;
     return moving;
   });
@@ -975,7 +976,7 @@ function lampRun(ui) {
 
 function lampStop(st, ui) {
   st.sleep = false;
-  st.paused = false;
+  st.muted = false;
   ui.flash('Acordou');
   lampRun(ui);
 }
@@ -984,7 +985,7 @@ function lampStart(st, ui, kind) {
   if (st.sleep && st.kind === kind) return ui.flash(kind === 'soneca' ? 'Já está na soneca' : 'Já está na noite');
   if (st.sleep) return ui.flash('Um candeeiro, um sono');
   st.sleep = true;
-  st.paused = false;
+  st.muted = false;
   st.kind = kind;
   ui.flash(kind === 'soneca' ? 'Soneca' : 'Noite');
   lampRun(ui);
@@ -995,10 +996,10 @@ function lampSleepKey(st, ui) {
   else lampStart(st, ui, 'noite');
 }
 
-function lampPause(st, ui) {
-  if (!st.sleep) return ui.flash('Não há sono para pausar');
-  st.paused = !st.paused;
-  ui.flash(st.paused ? 'Som em pausa' : 'O som voltou');
+function lampMute(st, ui) {
+  if (!st.sleep) return ui.flash('Não há sono para silenciar');
+  st.muted = !st.muted;
+  ui.flash(st.muted ? 'Som desligado' : 'O som voltou');
   lampRun(ui);
 }
 
@@ -1010,9 +1011,9 @@ function lampFeed(st, ui) {
 }
 
 function lampReadout(st) {
-  if (st.sleep && st.feed && st.paused) return 'A mamar enquanto dorme · som em pausa';
+  if (st.sleep && st.feed && st.muted) return 'A mamar enquanto dorme · sem som';
   if (st.sleep && st.feed) return 'A mamar enquanto dorme';
-  if (st.sleep && st.paused) return 'Sono com pausa';
+  if (st.sleep && st.muted) return 'A dormir · sem som';
   if (st.sleep) return st.kind === 'soneca' ? 'A dormir · soneca' : 'A dormir · noite';
   if (st.feed) return 'A mamar';
   return 'Acordado';
@@ -1022,22 +1023,22 @@ const ui = mountFigure({
   fig: '01',
   turn: 'full',
   title: 'Candeeiro',
-  idea: 'Um candeeiro, um sono. A cúpula é a soneca ou a noite, a coluna é o ruído branco, e a pausa cala o som sem apagar a luz.',
+  idea: 'Um candeeiro, um sono. A cúpula é a soneca ou a noite, a coluna é o ruído branco, e o botão Silenciar cala o som sem apagar a luz.',
   size: [BW, BD, DOME_TOP + 4],
   center: [LCX, LCY],
   palette: 'blush',
-  state: { sleep: false, kind: 'noite', paused: false, feed: false, glow: 0, buzz: 0, cone: 0 },
+  state: { sleep: false, kind: 'noite', muted: false, feed: false, glow: 0, buzz: 0, cone: 0 },
   scene: lampScene,
   readout: lampReadout,
   stats: (st) => [
-    // A feed outranks the sleep box here: the pink key is not the only lasting cue. Som still says mudo under a pause.
-    { label: 'Estado', value: st.feed ? (st.sleep ? 'A mamar enquanto dorme' : 'A mamar') : st.sleep ? (st.paused ? 'Pausa' : 'A dormir') : 'Acordado', small: st.feed && st.sleep },
+    // A feed outranks the sleep box here: the pink key is not the only lasting cue. Som says mudo while the sound is muted; Estado stays A dormir.
+    { label: 'Estado', value: st.feed ? (st.sleep ? 'A mamar enquanto dorme' : 'A mamar') : st.sleep ? 'A dormir' : 'Acordado', small: st.feed && st.sleep },
     { label: 'Luz', value: st.sleep ? (st.kind === 'soneca' ? 'soneca' : 'noite') : 'apagada' },
-    { label: 'Som', value: st.sleep && !st.paused ? 'ruído' : 'mudo', small: true },
+    { label: 'Som', value: st.sleep && !st.muted ? 'ruído' : 'mudo', small: true },
   ],
   buttons: [
     { label: 'Dormir agora', onClick: (st, ui) => lampSleepKey(st, ui) },
-    { label: 'Pausa', onClick: (st, ui) => lampPause(st, ui) },
+    { label: 'Silenciar', onClick: (st, ui) => lampMute(st, ui) },
     { label: 'Mama', onClick: (st, ui) => lampFeed(st, ui) },
     { label: 'Luz', choices: (st) => [
       { label: 'Soneca', disabled: st.sleep && st.kind === 'soneca', why: 'Já está na soneca', onClick: (st2, ui2) => lampStart(st2, ui2, 'soneca') },
@@ -1046,14 +1047,14 @@ const ui = mountFigure({
   ],
   acts: {
     dormir: (st, _el, ui) => lampSleepKey(st, ui),
-    pausa: (st, _el, ui) => lampPause(st, ui),
+    mudo: (st, _el, ui) => lampMute(st, ui),
     mama: (st, _el, ui) => lampFeed(st, ui),
   },
   params: (st, q) => {
     const mode = q.get('mode');
     if (mode === 'nap' || mode === 'soneca') { st.sleep = true; st.kind = 'soneca'; st.glow = 1; }
     if (mode === 'night' || mode === 'noite') { st.sleep = true; st.kind = 'noite'; st.glow = 0.42; }
-    if (mode === 'pause' || mode === 'pausa') { st.sleep = true; st.kind = 'noite'; st.paused = true; st.glow = 0.42; }
+    if (mode === 'mute' || mode === 'mudo' || mode === 'pause' || mode === 'pausa') { st.sleep = true; st.kind = 'noite'; st.muted = true; st.glow = 0.42; }
     if (mode === 'feed') { st.sleep = true; st.kind = 'noite'; st.feed = true; st.glow = 0.42; }
     if (mode === 'mama') st.feed = true;
     if (q.get('feed') === '1') st.feed = true;
@@ -1065,13 +1066,13 @@ const ui = mountFigure({
 function lampSync() {
   const els = [...document.querySelectorAll('#btns > .stepwrap > button.act')];
   const sleepBtn = els[0];
-  const pauseBtn = els[1];
+  const muteBtn = els[1];
   if (sleepBtn && !sleepBtn.querySelector('.car')) sleepBtn.textContent = ui.st.sleep ? 'Acordou' : 'Dormir agora';
-  if (pauseBtn && !pauseBtn.querySelector('.car')) pauseBtn.textContent = ui.st.paused ? 'Retomar' : 'Pausa';
+  if (muteBtn && !muteBtn.querySelector('.car')) muteBtn.textContent = ui.st.muted ? 'Ligar som' : 'Silenciar';
 }
 const lampRender = ui.render;
 ui.render = () => { lampRender(); lampSync(); };
-if (ui.st.sleep && !ui.st.paused && !ui.st.still) lampRun(ui);
+if (ui.st.sleep && !ui.st.muted && !ui.st.still) lampRun(ui);
 
 xrMount(() => ui, () => '');
 </script><style>@media (max-width:560px),(pointer:coarse){#art{filter:none!important}.ctl:has(#wb){display:none!important}}</style><style>@media (max-width:560px){html body .kpad{width:100%;box-sizing:border-box;justify-content:space-between;gap:10px;margin:10px 0 0;padding:0;border:0;background:none;box-shadow:none}

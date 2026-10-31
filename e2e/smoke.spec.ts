@@ -56,6 +56,20 @@ test.describe("routes load without errors", () => {
     expect(post.status()).toBe(404);
   });
 
+  test("/prototipos/sono shows the lamp prototype in a frame", async ({ page }) => {
+    // Page and console errors from the frame reach the page-level listeners above, so
+    // the auto fixture covers the prototype's own script too.
+    await page.goto("/prototipos/sono");
+    const frame = page.frameLocator('iframe[src="/prototypes/candeeiro.html"]');
+    await expect(frame.getByRole("button", { name: "Dormir agora", exact: true })).toBeVisible();
+    await expect(frame.getByRole("button", { name: "Silenciar", exact: true })).toBeVisible();
+    const loaded = page.frames().find((candidate) => candidate.url().endsWith("/prototypes/candeeiro.html"));
+    expect(loaded, "the frame loaded the prototype").toBeDefined();
+    await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", /noindex/);
+    // The prototype is also served on its own, so it carries its own noindex.
+    await expect(frame.locator("meta[name=robots]")).toHaveAttribute("content", /noindex/);
+  });
+
   test("/legacy is gone", async ({ page, errors }) => {
     const response = await page.goto("/legacy");
     expect(response?.status()).toBe(404);

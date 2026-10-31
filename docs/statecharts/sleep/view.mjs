@@ -1,12 +1,14 @@
 // Words the parent sees on NapTap (pt-PT). One label per situation that matters.
 
 function sleepsOf(raw) {
+  if (Array.isArray(raw)) return raw;
   if (!raw || typeof raw !== "object") return [];
+  // A TLA+ sequence can also arrive as an object keyed from "1".
   return Object.keys(raw)
     .map(Number)
     .filter((n) => Number.isInteger(n) && n >= 1)
     .sort((a, b) => a - b)
-    .map((key) => raw[key] ?? raw[String(key)]);
+    .map((key) => raw[key]);
 }
 
 function effEnd(sleep, hour) {
@@ -55,7 +57,7 @@ export function group(v) {
 // The running form, the home row and the panel share a label too. The delete
 // confirm sits on top of that screen, so it does not get a box of its own.
 export function state(v) {
-  if (overlaps(v)) return "Sónos sobrepostos";
+  if (overlaps(v)) return "Sonos sobrepostos";
   if (v.place === "discard") return "Alterações por guardar";
   if (v.dirty !== "no") return "Horário por guardar";
   const open = openSleep(v);
@@ -75,10 +77,7 @@ const LABELS = {
   Iniciar: "tocas em Dormir agora",
   Acordou: "tocas em Acordou",
   Retomar: "tocas em Retomar",
-  AbreFicha: "abres a ficha",
-  MaisDetalhes: "abres a ficha",
   MudaInicio: "adiantas o início",
-  MudaFim: "atrasas o fim",
   Guardar: "tocas em Guardar",
   Descartar: "tocas em Descartar",
   ComecaAMamar: "começas a mamar",
@@ -99,7 +98,8 @@ export function step(action, from, to) {
   }
   if ((action === "Voltar" || action === "FechaPainel") && here === state(to)) return null;
   if (action === "Voltar") {
-    if (from.place === "discard" || from.place === "delete") return "fechas a pergunta";
+    // Closing the remove confirm keeps the same box, so it is dropped above and never gets here.
+    if (from.place === "discard") return "fechas a pergunta";
     if (from.dirty !== "no") return "tocas em Voltar";
     return "fechas";
   }
