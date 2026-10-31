@@ -55,7 +55,16 @@ function CloudBody({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
     case "loading":
       return <p className="sky-muted">{t(locale, "cloud.hint")}</p>;
     case "unreachable":
-      return <p className="sky-muted">{t(locale, "cloud.unreachable")}</p>;
+      return (
+        <>
+          <p className="sky-muted">{t(locale, "cloud.unreachable")}</p>
+          <button type="button" className="sky-btn" onClick={cloud.refresh}>
+            {t(locale, "cloud.retry")}
+          </button>
+          {/* Signed in, but the cloud copy could not be read: the parent can still leave. */}
+          {cloud.accountId ? <Account cloud={cloud} locale={locale} /> : null}
+        </>
+      );
     case "signed-out":
       return <SignInForm cloud={cloud} locale={locale} />;
     case "ask-copy":
@@ -230,10 +239,23 @@ function AskCopy({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
 }
 
 function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   async function signOut() {
+    if (signingOut) return;
+    // The notice belongs to the attempt before this one, even if this one stops at the confirm.
+    setSignOutFailed(false);
     if (cloud.waiting && !window.confirm(t(locale, "cloud.signOutWaiting"))) return;
-    await signOutAction();
-    cloud.refresh();
+    setSigningOut(true);
+    try {
+      await signOutAction();
+      cloud.refresh();
+    } catch {
+      // Offline, a server error, or a stale action id after a deploy.
+      setSignOutFailed(true);
+    } finally {
+      setSigningOut(false);
+    }
   }
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   function deleteAccount() {
@@ -244,10 +266,15 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
     <>
       <div className="sky-cloud-account">
         <span>{t(locale, "cloud.signedInAs").replace("{email}", cloud.email ?? "")}</span>
-        <button type="button" className="sky-btn" onClick={signOut}>
+        <button type="button" className="sky-btn" disabled={signingOut} onClick={signOut}>
           {t(locale, "cloud.signOut")}
         </button>
       </div>
+      {signOutFailed ? (
+        <p className="sky-muted" role="alert">
+          {t(locale, "cloud.signOutFailed")}
+        </p>
+      ) : null}
       <button
         type="button"
         className="sky-cloud-delete"

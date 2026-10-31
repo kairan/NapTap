@@ -90,6 +90,10 @@ export function useCloudCopy(): CloudCopy {
   const recordText = useSyncExternalStore(subscribeBackupRecord, backupRecordSnapshot, () => null);
   const record = useMemo(() => recordFromSnapshot(recordText), [recordText]);
   const [plan, setPlan] = useState<LinkPlan | null>(null);
+  // Asking the cloud copy what to do after sign-in did not work; the parent can try again.
+  const [planFailed, setPlanFailed] = useState(false);
+  // Bumped to run the plan again after a failure.
+  const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [restoreFailed, setRestoreFailed] = useState(false);
   const [working, setWorking] = useState(false);
@@ -98,36 +102,69 @@ export function useCloudCopy(): CloudCopy {
   const signedIn = session !== "loading" && session !== "unreachable" && session.signedIn;
   const accountId = signedIn ? session.accountId : null;
 
-  const refresh = useCallback(() => {
+  const refreshSession = useCallback(() => {
     if (!enabled) return;
     void fetchSession().then((next) => setSession(next ?? "unreachable"));
   }, [enabled]);
 
+  // Also asks the cloud copy again what to do, when that was what failed.
+  const refresh = useCallback(() => {
+    refreshSession();
+    setAttempt((n) => n + 1);
+  }, [refreshSession]);
+
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    refreshSession();
+  }, [refreshSession]);
+
+  // Whatever failed on the way in (the session, or the first look at the cloud copy) is tried
+  // again when the parent comes back to the app or the network returns, not only on a tap.
+  const retryable = enabled && (session === "unreachable" || planFailed);
+  useEffect(() => {
+    if (!retryable) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", refresh);
+    };
+  }, [retryable, refresh]);
 
   // Signing in links the phone only after the parent's answer, except where nothing is at
-  // stake. Another account's record is discarded, never reused.
+  // stake. Another account's record is discarded, never reused. Under the backup lock, like
+  // every other write of the record.
   useEffect(() => {
     if (!accountId) return;
-    const saved = loadBackupRecord();
-    if (saved?.accountId === accountId) return;
-    if (saved) clearBackupRecord();
     let cancelled = false;
-    void backupApi.get().then((server) => {
+    void withWebLock(LOCK_NAME, async () => {
+      if (cancelled) return;
+      const saved = loadBackupRecord();
+      if (saved?.accountId === accountId) return;
+      if (saved) clearBackupRecord();
+      const server = await backupApi.get(accountId);
       if (cancelled) return;
       const next = planLink(loadSavedState(), server);
-      if (next?.kind === "link-empty") saveBackupRecord(newRecord(accountId, loadSavedState()));
-      if (next?.kind === "link-same") {
+      if (!next) {
+        // Nothing to plan from: say so, with a way to try again. If the session is gone, the
+        // look at who is signed in takes over (it does not run this plan again by itself).
+        setPlanFailed(true);
+        if (server.kind === "unauthorized") refreshSession();
+        return;
+      }
+      if (next.kind === "link-empty") saveBackupRecord(newRecord(accountId, loadSavedState()));
+      if (next.kind === "link-same") {
         saveBackupRecord(newRecord(accountId, loadSavedState(), next.version, new Date().toISOString()));
       }
+      setPlanFailed(false);
       setPlan(next);
     });
     return () => {
       cancelled = true;
     };
-  }, [accountId]);
+  }, [accountId, attempt, refreshSession]);
 
   const linked = accountId !== null && record !== null && record.accountId === accountId;
   const choosing = plan?.kind === "choose" || plan?.kind === "offer-restore";
@@ -151,6 +188,7 @@ export function useCloudCopy(): CloudCopy {
         );
         setFailed(outcome.kind === "failed");
         if (outcome.kind === "signed-out") refresh();
+        // "superseded": another tab wrote the record while the request was out; its write stands.
         if (outcome.kind === "choice") setPlan({ kind: "choose", server: outcome.server });
       }),
     );
@@ -183,18 +221,34 @@ export function useCloudCopy(): CloudCopy {
     if (waiting) scheduler.current?.changed();
   }, [waiting, hash]);
 
+  // Every write of the record goes under the backup lock, the lock an upload holds from the read
+  // of the record to its answer: a PUT that comes back 409 from another tab cannot then write
+  // its older copy of the record over what is written here. When both locks are needed the
+  // backup lock is taken first, then the inbox lock.
   const copy = useCallback(() => {
     if (!accountId) return;
-    saveBackupRecord(newRecord(accountId, null));
-    setPlan(null);
+    void withWebLock(LOCK_NAME, async () => {
+      // Another tab may have answered already: do not link a second time.
+      if (loadBackupRecord()?.accountId !== accountId) {
+        saveBackupRecord(newRecord(accountId, null));
+      }
+      setPlan(null);
+    });
   }, [accountId]);
 
   const startEmpty = useCallback(() => {
     if (!accountId) return;
-    const cleared = clearLog(loadSavedState());
-    if (!commit(() => cleared)) return;
-    saveBackupRecord(newRecord(accountId, cleared));
-    setPlan(null);
+    void withWebLock(LOCK_NAME, async () => {
+      // Another tab may have answered already (Copy): clearing the log now would throw it away.
+      if (loadBackupRecord()?.accountId === accountId) {
+        setPlan(null);
+        return;
+      }
+      const cleared = clearLog(loadSavedState());
+      if (!commit(() => cleared)) return;
+      saveBackupRecord(newRecord(accountId, cleared));
+      setPlan(null);
+    });
   }, [accountId, commit]);
 
   // Restore and keep each read the backup, then write; two at once would stamp a
@@ -214,56 +268,60 @@ export function useCloudCopy(): CloudCopy {
 
   const restore = useCallback(
     () =>
-      exclusive(async () => {
-        if (!accountId) return;
-        const server = await backupApi.get();
-        if (server.kind !== "ok") {
-          setRestoreFailed(true);
-          return;
-        }
-        // The offer was made to an empty phone. If the parent logged something since,
-        // restoring would throw it away unasked: it becomes the choice screen.
-        if (plan?.kind === "offer-restore" && phoneHasLog(loadSavedState())) {
-          setPlan({ kind: "choose", server: server.summary });
-          return;
-        }
-        // Under the inbox lock, so a pull in another tab is not in the middle of adding rows (its
-        // Save would land after this one and put the old log back).
-        let restoredOk = false;
-        await withWebLock(INBOX_LOCK_NAME, async () => {
-          const restored = restoreInto(loadSavedState(), server.body);
-          if (!restored || !commit(() => restored)) return;
-          saveBackupRecord(
-            newRecord(accountId, restored, server.version, new Date().toISOString()),
-          );
-          // The rows the assistant inbox applied are gone with the old log, and the server
-          // still holds them: forget them here so the next pull applies them again.
-          const inbox = loadInboxRecord();
-          if (inbox?.accountId === accountId) saveInboxRecord(forgetApplied(inbox));
-          restoredOk = true;
-        });
-        if (!restoredOk) {
-          setRestoreFailed(true);
-          return;
-        }
-        setPlan(null);
-      }),
+      exclusive(() =>
+        withWebLock(LOCK_NAME, async () => {
+          if (!accountId) return;
+          const server = await backupApi.get(accountId);
+          if (server.kind !== "ok") {
+            setRestoreFailed(true);
+            return;
+          }
+          // The offer was made to an empty phone. If the parent logged something since,
+          // restoring would throw it away unasked: it becomes the choice screen.
+          if (plan?.kind === "offer-restore" && phoneHasLog(loadSavedState())) {
+            setPlan({ kind: "choose", server: server.summary });
+            return;
+          }
+          // Under the inbox lock, so a pull in another tab is not in the middle of adding rows
+          // (its Save would land after this one and put the old log back).
+          let restoredOk = false;
+          await withWebLock(INBOX_LOCK_NAME, async () => {
+            const restored = restoreInto(loadSavedState(), server.body);
+            if (!restored || !commit(() => restored)) return;
+            saveBackupRecord(
+              newRecord(accountId, restored, server.version, new Date().toISOString()),
+            );
+            // The rows the assistant inbox applied are gone with the old log, and the server
+            // still holds them: forget them here so the next pull applies them again.
+            const inbox = loadInboxRecord();
+            if (inbox?.accountId === accountId) saveInboxRecord(forgetApplied(inbox));
+            restoredOk = true;
+          });
+          if (!restoredOk) {
+            setRestoreFailed(true);
+            return;
+          }
+          setPlan(null);
+        }),
+      ),
     [accountId, commit, exclusive, plan],
   );
 
   const keepPhone = useCallback(
     () =>
-      exclusive(async () => {
-        if (!accountId) return;
-        const server = await backupApi.get();
-        if (server.kind !== "ok" && server.kind !== "none") {
-          setRestoreFailed(true);
-          return;
-        }
-        // The next upload starts from the backup's current version, so it replaces it.
-        saveBackupRecord(newRecord(accountId, null, server.kind === "ok" ? server.version : 0));
-        setPlan(null);
-      }),
+      exclusive(() =>
+        withWebLock(LOCK_NAME, async () => {
+          if (!accountId) return;
+          const server = await backupApi.get(accountId);
+          if (server.kind !== "ok" && server.kind !== "none") {
+            setRestoreFailed(true);
+            return;
+          }
+          // The next upload starts from the backup's current version, so it replaces it.
+          saveBackupRecord(newRecord(accountId, null, server.kind === "ok" ? server.version : 0));
+          setPlan(null);
+        }),
+      ),
     [accountId, exclusive],
   );
 
@@ -271,6 +329,7 @@ export function useCloudCopy(): CloudCopy {
   const deleteAccount = useCallback(
     () =>
       exclusive(async () => {
+        // The notice of the attempt before this one goes now.
         setDeleteFailed(false);
         // A rejection (offline, a server error, a stale action id) fails the same way.
         const result = await deleteAccountAction().catch(() => ({ ok: false }));
@@ -278,13 +337,18 @@ export function useCloudCopy(): CloudCopy {
           setDeleteFailed(true);
           return;
         }
+        // At once, not behind the lock: a peek whose answer arrives in the gap must not write.
         emitAccountEnded();
-        clearBackupRecord();
-        clearInboxRecord();
+        // The server action does not touch the record, so only the clearing waits for an upload
+        // that is in flight (its late answer is dropped: the record is gone).
+        await withWebLock(LOCK_NAME, async () => {
+          clearBackupRecord();
+          clearInboxRecord();
+        });
         setPlan(null);
-        refresh();
+        refreshSession();
       }),
-    [exclusive, refresh],
+    [exclusive, refreshSession],
   );
 
   // Another tab of this phone deleted the account or unlinked the phone: look again at who
@@ -306,6 +370,7 @@ export function useCloudCopy(): CloudCopy {
   // The offer is for an empty phone: once the parent logs something, it is a choice.
   else if (plan?.kind === "offer-restore") phase = phoneHasLog(store) ? "choose" : "offer-restore";
   else if (linked) phase = "linked";
+  else if (planFailed) phase = "unreachable";
   else if (plan?.kind === "ask-copy") phase = "ask-copy";
   else phase = "loading";
 

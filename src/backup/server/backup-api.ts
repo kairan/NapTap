@@ -1,5 +1,6 @@
 import "server-only";
 import { parseDaybook } from "../../daybook/storage.ts";
+import { ACCOUNT_HEADER } from "../client.ts";
 import { cloudBackupEnabled } from "../flag.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "../snapshot.ts";
 import { getStore } from "./index.ts";
@@ -36,7 +37,14 @@ export function sameOrigin(request: Request): boolean {
   }
 }
 
-type PutBody = { baseVersion: number; hash: string; body: string };
+// Which account the phone believes it is linked to. The session cookie can change under a
+// tab (another tab signs out and into a different account), so every request says whom it is
+// for, and the server refuses when that is not the session's account.
+function wrongAccount(): Response {
+  return json({ error: "wrong-account" }, 401);
+}
+
+type PutBody = { accountId: string; baseVersion: number; hash: string; body: string };
 
 function parsePutBody(text: string): PutBody | null {
   let value: unknown;
@@ -46,17 +54,20 @@ function parsePutBody(text: string): PutBody | null {
     return null;
   }
   if (typeof value !== "object" || value === null) return null;
-  const { baseVersion, hash, body } = value as Record<string, unknown>;
+  const { accountId, baseVersion, hash, body } = value as Record<string, unknown>;
+  if (typeof accountId !== "string" || accountId === "") return null;
   if (typeof baseVersion !== "number" || !Number.isSafeInteger(baseVersion) || baseVersion < 0) {
     return null;
   }
   if (typeof hash !== "string" || !/^[0-9a-f]{64}$/.test(hash)) return null;
   if (typeof body !== "string") return null;
-  return { baseVersion, hash, body };
+  return { accountId, baseVersion, hash, body };
 }
 
 /**
- * PUT /api/backup  { baseVersion, hash, body }
+ * PUT /api/backup  { accountId, baseVersion, hash, body }
+ * `accountId` is the account the phone is linked to: 401 `wrong-account` when the session is
+ * another one, with nothing stored.
  * `baseVersion` is the version the phone last uploaded or restored; 0 when the account
  * has no backup yet. `body` is the snapshot text (snapshotJson) and `hash` is its hashState.
  */
@@ -77,6 +88,7 @@ export async function putBackupRequest(request: Request): Promise<Response> {
   if (text.length > MAX_BODY_CHARS) return json({}, 413);
   const put = parsePutBody(text);
   if (!put) return json({}, 400);
+  if (put.accountId !== account.id) return wrongAccount();
 
   let state;
   try {
@@ -98,11 +110,20 @@ export async function putBackupRequest(request: Request): Promise<Response> {
   return conflict(result.version, result.backup);
 }
 
-/** GET /api/backup: the current snapshot, or 404 when the account has none yet. */
-export async function getBackupRequest(): Promise<Response> {
+/**
+ * GET /api/backup: the current snapshot, or 404 when the account has none yet. The phone sends
+ * the account it is linked to in `x-naptap-account`; when it is there, it must be the session's
+ * (401 `wrong-account`, no snapshot) and not empty (400).
+ */
+export async function getBackupRequest(request?: Request): Promise<Response> {
   if (!cloudBackupEnabled()) return new Response(null, { status: 404 });
   const account = await currentAccount();
   if (!account) return json({}, 401);
+  const expected = request?.headers.get(ACCOUNT_HEADER) ?? null;
+  if (expected !== null) {
+    if (expected === "") return json({}, 400);
+    if (expected !== account.id) return wrongAccount();
+  }
   const backup = await getStore().getBackup(account.id);
   if (!backup) return json({}, 404);
   return json({

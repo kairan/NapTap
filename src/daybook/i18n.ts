@@ -67,6 +67,8 @@ export type MessageKey =
   | "cloud.startEmptyConfirm"
   | "cloud.signOut"
   | "cloud.signOutWaiting"
+  | "cloud.signOutFailed"
+  | "cloud.retry"
   | "cloud.offerRestore"
   | "cloud.restore"
   | "cloud.choose"
@@ -297,6 +299,8 @@ const PT: Record<MessageKey, string> = {
   "cloud.startEmptyConfirm": "Isto remove o diário deste telemóvel. Continuar?",
   "cloud.signOut": "Sair",
   "cloud.signOutWaiting": "Há alterações que ainda não foram copiadas. Sair mesmo assim?",
+  "cloud.signOutFailed": "Não foi possível sair. Tente outra vez.",
+  "cloud.retry": "Tentar outra vez",
   "cloud.offerRestore": "Esta conta já tem uma cópia: {summary}. Restaurar neste telemóvel?",
   "cloud.restore": "Restaurar",
   "cloud.choose": "Este telemóvel e a cópia na nuvem têm diários diferentes. Qual quer manter?",
@@ -527,6 +531,8 @@ const EN: Record<MessageKey, string> = {
   "cloud.startEmptyConfirm": "This removes the log from this phone. Continue?",
   "cloud.signOut": "Sign out",
   "cloud.signOutWaiting": "Some changes aren't copied yet. Sign out anyway?",
+  "cloud.signOutFailed": "Couldn't sign out. Try again.",
+  "cloud.retry": "Try again",
   "cloud.offerRestore": "This account already has a copy: {summary}. Restore it on this phone?",
   "cloud.restore": "Restore",
   "cloud.choose": "This phone and the cloud copy have different logs. Which do you want to keep?",

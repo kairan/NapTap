@@ -30,6 +30,11 @@ export async function fetchSession(): Promise<Session | null> {
   }
 }
 
+/** Names the account the phone is linked to on a GET; a PUT carries it in its body. */
+export const ACCOUNT_HEADER = "x-naptap-account";
+
+// `401 { error: "wrong-account" }` and a plain 401 both mean "the session is not this account":
+// the caller treats the phone as signed out of it and looks at who is signed in.
 export const backupApi: BackupApi = {
   async put(request): Promise<PutResult> {
     try {
@@ -57,9 +62,12 @@ export const backupApi: BackupApi = {
     }
   },
 
-  async get(): Promise<GetResult> {
+  async get(accountId): Promise<GetResult> {
     try {
-      const response = await fetch("/api/backup", { cache: "no-store" });
+      const response = await fetch("/api/backup", {
+        cache: "no-store",
+        headers: { [ACCOUNT_HEADER]: accountId },
+      });
       if (response.status === 401) return { kind: "unauthorized" };
       if (response.status === 404) return { kind: "none" };
       const body: unknown = await response.json().catch(() => null);
