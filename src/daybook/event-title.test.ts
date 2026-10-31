@@ -52,3 +52,31 @@ test("the delete question names the entry and its time in both locales", () => {
   assert.equal(removeEntryQuestion(dose, "pt", []), "Remover a dose de Vitamina D das 08:05?");
   assert.equal(removeEntryQuestion(dose, "en", []), "Remove the 08:05 Vitamina D dose?");
 });
+
+test("a name is shown as typed, whatever replacement patterns it holds", () => {
+  const medicine: MedicineEntry = {
+    id: "m",
+    kind: "medicine",
+    at: at(9, 5),
+    name: "Dói$'$&$$ $1",
+    amount: 2,
+    unit: "ml",
+    note: "",
+  };
+  assert.equal(
+    removeEntryQuestion(medicine, "pt", []),
+    "Remover a dose de Dói$'$&$$ $1 das 09:05?",
+  );
+  const health = { id: "h", kind: "health" as const, at: at(9, 5), title: "a$&b", note: "" };
+  assert.match(removeEntryQuestion(health, "pt", []), /a\$&b/);
+  const custom = {
+    id: "c",
+    kind: "custom" as const,
+    mode: "instant" as const,
+    typeId: "t",
+    at: at(9, 5),
+    note: "",
+  };
+  const types = [{ id: "t", name: "Banho$'", icon: "star" as const, timed: false }];
+  assert.match(removeEntryQuestion(custom, "pt", types), /Banho\$'/);
+});

@@ -31,18 +31,18 @@ function removeWhat(
   if (entry.kind === "medicine") {
     const name = entry.name.trim();
     return name
-      ? t(locale, "delete.what.medicineNamed").replace("{name}", name)
+      ? t(locale, "delete.what.medicineNamed").replace("{name}", () => name)
       : t(locale, "delete.what.medicine");
   }
   if (entry.kind === "health") {
     const title = entry.title.trim();
     return title
-      ? t(locale, "delete.what.healthNamed").replace("{name}", title)
+      ? t(locale, "delete.what.healthNamed").replace("{name}", () => title)
       : t(locale, "delete.what.health");
   }
   const name =
     eventTypes.find((type) => type.id === entry.typeId)?.name ?? t(locale, "eventType.add");
-  return t(locale, "delete.what.custom").replace("{name}", name);
+  return t(locale, "delete.what.custom").replace("{name}", () => name);
 }
 
 // One sentence, so each locale can place the clock where it reads naturally.
@@ -52,7 +52,7 @@ export function removeEntryQuestion(
   eventTypes: readonly EventType[],
 ): string {
   return t(locale, "delete.named")
-    .replace("{what}", removeWhat(entry, locale, eventTypes))
+    .replace("{what}", () => removeWhat(entry, locale, eventTypes))
     .replace("{time}", formatClock(entryInstant(entry)));
 }
 

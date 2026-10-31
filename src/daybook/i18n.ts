@@ -165,6 +165,9 @@ export type MessageKey =
   | "form.medicineAmount"
   | "form.healthTitle"
   | "form.diaper"
+  | "form.timeFuture"
+  | "form.endBeforeStart"
+  | "form.breastStart"
   | "discard.title"
   | "discard.discard"
   | "discard.save"
@@ -392,6 +395,9 @@ const PT: Record<MessageKey, string> = {
   "form.medicineAmount": "Indica a dose.",
   "form.healthTitle": "Indica um título.",
   "form.diaper": "Escolhe Molhada, Suja ou Ambas.",
+  "form.timeFuture": "A hora não pode ser no futuro.",
+  "form.endBeforeStart": "O fim tem de ser depois do início.",
+  "form.breastStart": "O início não pode ser depois do fim do primeiro lado.",
   "discard.title": "Alterações por guardar",
   "discard.discard": "Descartar",
   "discard.save": "Guardar",
@@ -619,6 +625,9 @@ const EN: Record<MessageKey, string> = {
   "form.medicineAmount": "Enter a dose.",
   "form.healthTitle": "Enter a title.",
   "form.diaper": "Choose Wet, Dirty, or Both.",
+  "form.timeFuture": "The time can't be in the future.",
+  "form.endBeforeStart": "The end must be after the start.",
+  "form.breastStart": "The start can't be after the end of the first side.",
   "discard.title": "Unsaved changes",
   "discard.discard": "Discard",
   "discard.save": "Save",

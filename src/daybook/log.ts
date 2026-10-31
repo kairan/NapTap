@@ -381,6 +381,15 @@ export function stopBreast(
   };
 }
 
+/**
+ * Whether a feed can start at `startedAt`: not in the future, and no later than the end of
+ * the first side, which the start is. A run that ends before it starts is dropped on load.
+ */
+export function canStartBreastAt(entry: BreastEntry, startedAt: string, now: Date): boolean {
+  const firstEnd = entry.runs[0]?.endedAt ?? null;
+  return isValidStart(startedAt, now, firstEnd);
+}
+
 export function saveTimed(
   state: DaybookState,
   id: string,
@@ -404,7 +413,7 @@ export function saveTimed(
         else delete saved.pausedMs;
         return saved;
       }
-      const nextStart = isValidStart(input.startedAt, now, entry.endedAt)
+      const nextStart = canStartBreastAt(entry, input.startedAt, now)
         ? input.startedAt
         : entry.startedAt;
       const runs =

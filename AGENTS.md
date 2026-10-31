@@ -44,6 +44,8 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **A retention figure is the longest the data can live.** The kept time plus the interval of the job that removes it (a daily cron adds up to a day), not the kept time alone.
 - **A checked rule can fail.** A TLA+ invariant that names a guard must break when that guard is removed: run TLC once without it. A variable that every action leaves `UNCHANGED` proves nothing.
 - **Name the element.** `.sky button { font: inherit }` beats a bare class, so a button's font goes on `.sky button.sky-x`.
+- **Placeholders take a function.** `.replace("{name}", () => text)`: a parent-typed `$'` or `$&` is a replacement pattern otherwise.
+- **Saved means stored as typed.** A form over a domain function that repairs (ignores a bad end, moves a future time to now) checks first and shows a message instead of closing.
 
 ### Review fixes become rules
 

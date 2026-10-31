@@ -854,3 +854,41 @@ test("openSleep and openBreast pick the latest start when a log holds several op
   assert.equal(openSleep(state)?.id, "s-new");
   assert.equal(openBreast(state)?.id, "b-new");
 });
+
+test("saveTimed refuses a feed start after the end of its first side", () => {
+  const at = (hour: number, minute: number) => new Date(2026, 8, 28, hour, minute, 0).toISOString();
+  const feed: BreastEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: at(10, 20),
+    runs: [
+      { side: "left", startedAt: at(10, 0), endedAt: at(10, 5) },
+      { side: "right", startedAt: at(10, 10), endedAt: at(10, 20) },
+    ],
+    note: "",
+  };
+  const state = { ...emptyState(), entries: [feed] };
+  const late = saveTimed(state, "b1", { note: "n", startedAt: at(10, 15) }, now);
+  const kept = late.entries[0] as BreastEntry;
+  assert.equal(kept.startedAt, at(10, 0));
+  assert.deepEqual(kept.runs, feed.runs);
+  assert.equal(kept.note, "n");
+  const earlier = saveTimed(state, "b1", { note: "", startedAt: at(10, 3) }, now);
+  const moved = earlier.entries[0] as BreastEntry;
+  assert.equal(moved.startedAt, at(10, 3));
+  assert.equal(moved.runs[0].startedAt, at(10, 3));
+  // A paused feed (first side finished, second not started) has the same limit.
+  const paused: BreastEntry = {
+    ...feed,
+    endedAt: null,
+    runs: [{ side: "left", startedAt: at(10, 0), endedAt: at(10, 5) }],
+  };
+  const pausedSaved = saveTimed(
+    { ...emptyState(), entries: [paused] },
+    "b1",
+    { note: "", startedAt: at(10, 15) },
+    now,
+  );
+  assert.equal((pausedSaved.entries[0] as BreastEntry).startedAt, at(10, 0));
+});

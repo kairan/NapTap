@@ -1017,3 +1017,142 @@ test("the side picks of a running mamada dock above Voltar and Guardar", async (
     root.unmount();
   });
 });
+
+function alertText(container: ParentNode): string {
+  return container.querySelector('[role="alert"]')?.textContent ?? "";
+}
+
+test("a dose with more than two decimals is refused, not rounded", async () => {
+  const medicine: DaybookEntry = {
+    id: "m1",
+    kind: "medicine",
+    at: at(12),
+    name: "Vitamina D",
+    amount: 2,
+    unit: "drops",
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([medicine]);
+  for (const bad of ["0,004", "0,555", "0.001", "0", "0,00", "1,"]) {
+    await type(container.querySelector("#medicine-amount"), bad);
+    await click(button(container, "Guardar"));
+    assert.match(alertText(container), /Indica a dose/, bad);
+    {
+      const stored = getStore().entries[0];
+      assert.equal(stored.kind === "medicine" && stored.amount, 2);
+    }
+  }
+  await type(container.querySelector("#medicine-amount"), "0,55");
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "medicine" && stored.amount, 0.55);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a sleep end before its start is refused with a message, and the page stays open", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await openDrum(container, "sleep-end-time");
+  await pickOnWheel(container, "sleep-end-hour", 9);
+  await click(button(container, "Guardar"));
+  assert.match(alertText(container), /O fim tem de ser depois do início/);
+  {
+    const stored = getStore().entries[0];
+    assert.equal(stored.kind === "sleep" && stored.endedAt, at(11));
+  }
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a sleep start or end in the future is refused with a message", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await openDrum(container, "sleep-end-time");
+  await pickOnWheel(container, "sleep-end-hour", 16);
+  await click(button(container, "Guardar"));
+  assert.match(alertText(container), /A hora não pode ser no futuro/);
+  {
+    const stored = getStore().entries[0];
+    assert.equal(stored.kind === "sleep" && stored.endedAt, at(11));
+  }
+  await pickOnWheel(container, "sleep-end-hour", 11);
+  assert.equal(alertText(container), "");
+  await openDrum(container, "sleep-start-time");
+  await pickOnWheel(container, "sleep-start-hour", 16);
+  await click(button(container, "Guardar"));
+  assert.match(alertText(container), /A hora não pode ser no futuro|O fim tem de ser/);
+  {
+    const stored = getStore().entries[0];
+    assert.equal(stored.kind === "sleep" && stored.startedAt, at(10));
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("an instant entry moved into the future is refused, not set to now", async () => {
+  const diaper: DaybookEntry = { id: "d1", kind: "diaper", at: at(12), condition: "wet", note: "" };
+  const { container, root, getStore } = await openEntry([diaper]);
+  await openDrum(container, "diaper-at-time");
+  await pickOnWheel(container, "diaper-at-hour", 16);
+  await click(button(container, "Guardar"));
+  assert.match(alertText(container), /A hora não pode ser no futuro/);
+  {
+    const stored = getStore().entries[0];
+    assert.equal(stored.kind === "diaper" && stored.at, at(12));
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a custom timer end before its start is refused", async () => {
+  const custom: DaybookEntry = {
+    id: "c1",
+    kind: "custom",
+    mode: "timer",
+    typeId: "t1",
+    startedAt: at(10),
+    endedAt: at(11),
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([custom], {
+    eventTypes: [{ id: "t1", name: "Banho", icon: "star", timed: true }],
+  });
+  await openDrum(container, "custom-timer-end-time");
+  await pickOnWheel(container, "custom-timer-end-hour", 9);
+  await click(button(container, "Guardar"));
+  assert.match(alertText(container), /O fim tem de ser depois do início/);
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "custom" && stored.mode === "timer" && stored.endedAt, at(11));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a feed start after its first side ended is refused with a message", async () => {
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: at(10, 20),
+    runs: [
+      { side: "left", startedAt: at(10, 0), endedAt: at(10, 5) },
+      { side: "right", startedAt: at(10, 10), endedAt: at(10, 20) },
+    ],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([feed]);
+  await openDrum(container, "breast-start-time");
+  await pickOnWheel(container, "breast-start-minute", 15);
+  await click(button(container, "Guardar"));
+  assert.match(alertText(container), /não pode ser depois do fim do primeiro lado/);
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "breast" && stored.startedAt, at(10, 0));
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
