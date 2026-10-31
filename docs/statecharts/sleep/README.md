@@ -21,7 +21,7 @@ Touching intervals are not an overlap: one may end at the instant the next start
 
 ## The broken rule
 
-`NoOverlappingSleeps` fails. The other rules hold: the log stays well typed, at most one sleep is open, Acordou does nothing unless one is open, an end is never before its start, and a pause is kept only when the sleep has length. TLC found no deadlock.
+`NoOverlappingSleeps` fails. The other rules hold: the log stays well typed, at most one sleep is open, Acordou does nothing unless one is open, an end is never before its start, and a pause is kept only when the sleep has length. TLC found no deadlock. `NoStopWithoutStart` is not a tautology: with the `OpenIndex # 0` guard taken off `Acordou`, TLC breaks it.
 
 TLC reached 484 states and 1508 steps. The chart draws 10 states and 36 arrows. 232 steps stay inside one box and are not drawn. The view hides 763 more.
 

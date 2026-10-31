@@ -894,7 +894,8 @@ function lampMech(st, kk) {
   parts.push(lampWire([[40, 58, 9.4], [42, 56, 9.4]], v5, 0.55));
   parts.push(lampWire([[48, 46, 10], [44, 42, 10], [40, 38, 10]], sig, 0.55));
   const muteCol = st.paused ? '#88847c' : '#43a35a';
-  parts.push(lampWire([[50, 46, 12.4], [48, 40, 12.6], [44, 36.2, 12.8]], muteCol, 0.45));
+  // Enable line: from the MCU chip's front edge to the mute MOSFET, not from the mama lamp beside it.
+  parts.push(lampWire([[46, 48.4, 12.4], [46, 41, 12.6], [44, 37, 13]], muteCol, 0.45));
   parts.push(lampWire([[32, 36, 10], [32, 30, 9.2], [32, GRILLE[0] - 5, 9.2], [52, GRILLE[0] - 5, 9.2], [52.6, GRILLE[0] - 5, 17]], sig, 0.55));
   parts.push(lampWire([[46, 62, 11.6], [40, 62, 12], [37.2, 60.6, 14], [36.4, 60, 43]], warmOn || coolOn ? (warmOn ? '#ffb24a' : '#9eb4ff') : '#8a8478', 0.45));
   lampLabels = kk <= 0.6 ? '' : xrCallouts([
@@ -1029,7 +1030,8 @@ const ui = mountFigure({
   scene: lampScene,
   readout: lampReadout,
   stats: (st) => [
-    { label: 'Estado', value: st.sleep ? (st.paused ? 'Pausa' : 'A dormir') : 'Acordado' },
+    // A feed outranks the sleep box here: the pink key is not the only lasting cue. Som still says mudo under a pause.
+    { label: 'Estado', value: st.feed ? (st.sleep ? 'A mamar enquanto dorme' : 'A mamar') : st.sleep ? (st.paused ? 'Pausa' : 'A dormir') : 'Acordado', small: st.feed && st.sleep },
     { label: 'Luz', value: st.sleep ? (st.kind === 'soneca' ? 'soneca' : 'noite') : 'apagada' },
     { label: 'Som', value: st.sleep && !st.paused ? 'ruído' : 'mudo', small: true },
   ],

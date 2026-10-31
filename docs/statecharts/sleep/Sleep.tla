@@ -150,13 +150,16 @@ Iniciar ==
 
 \* "Acordou" on the panel, on the running row, and Parar on the running form.
 \* Stopping remounts the form, so an unsaved edit of that sleep is dropped.
+\* orphanStop records a press with nothing open, so NoStopWithoutStart breaks if the guard goes.
+\* The IF keeps the update defined in that case (stopSleep on no open sleep writes nothing).
 Acordou ==
   /\ OpenIndex # 0
   /\ \/ place \in {"home", "panel"}
      \/ (place = "edit" /\ focus = OpenIndex)
-  /\ sleeps' = [sleeps EXCEPT ![OpenIndex].end = hour]
+  /\ sleeps' = IF OpenIndex = 0 THEN sleeps ELSE [sleeps EXCEPT ![OpenIndex].end = hour]
+  /\ orphanStop' = (OpenIndex = 0)
   /\ clearDraft
-  /\ UNCHANGED <<hour, place, focus, feed, orphanStop>>
+  /\ UNCHANGED <<hour, place, focus, feed>>
 
 \* Retomar on a finished sleep, and only when none is open. The gap becomes the pause.
 \* An unsaved edit is dropped, because the form remounts when endedAt changes.
