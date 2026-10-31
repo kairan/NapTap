@@ -8,6 +8,7 @@ import { removeEntryQuestion } from "./event-title.ts";
 import { sideLetter, t, type MessageKey } from "./i18n.ts";
 import {
   activeSide,
+  canStartBreastAt,
   continueSide,
   createCustomEntry,
   createInstant,
@@ -56,13 +57,32 @@ type InstantCustom = Extract<CustomEntry, { mode: "instant" }>;
 type InstantEntry = Extract<DaybookEntry, { kind: "medicine" | "diaper" | "health" }>;
 export type InstantKind = InstantEntry["kind"];
 
-/** The dose as typed ("0,5" or "0.5"): above 0, up to 10 000, two decimals. Null if it is not one. */
+/** The dose as typed ("0,5" or "0.5"): above 0, up to 10 000, at most two decimals. Null if it is not one. */
 function parseAmount(raw: string): number | null {
   const trimmed = raw.trim().replace(",", ".");
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
   const value = Number(trimmed);
   if (!Number.isFinite(value) || value <= 0 || value > 10_000) return null;
-  return Math.round(value * 100) / 100;
+  return value;
+}
+
+/**
+ * Why an interval cannot be saved as typed, or null. The log repairs a time it cannot hold
+ * (a start or end in the future, an end before the start) by keeping the old one, so the
+ * form says no instead of closing as if it had saved. An unchanged time is never refused.
+ */
+function intervalProblem(
+  entry: { startedAt: string; endedAt: string | null },
+  startedAt: string,
+  endedAt: string | undefined,
+  now: number,
+): MessageKey | null {
+  if (startedAt !== entry.startedAt && Date.parse(startedAt) > now) return "form.timeFuture";
+  if (endedAt !== undefined) {
+    if (endedAt !== entry.endedAt && Date.parse(endedAt) > now) return "form.timeFuture";
+    if (Date.parse(endedAt) < Date.parse(startedAt)) return "form.endBeforeStart";
+  }
+  return null;
 }
 
 const DIAPER_CHOICES: readonly DiaperCondition[] = ["wet", "dirty", "both"];
@@ -256,6 +276,11 @@ function SleepEdit({
   const pauseMs = Math.min(pauseEdit ?? storedPauseMs, spanMs);
 
   function save(): boolean {
+    const refused = intervalProblem(entry, form.startedAt, form.endedAt, now);
+    if (refused) {
+      setSaveProblem(t(locale, refused));
+      return false;
+    }
     const saved = commit((state) =>
       saveTimed(
         state,
@@ -394,6 +419,16 @@ function BreastEdit({
 
   function save(): boolean {
     const startedAt = keepStoredInstant(startedAtLocal, entry.startedAt);
+    if (startedAt !== entry.startedAt) {
+      if (Date.parse(startedAt) > now) {
+        setSaveProblem(t(locale, "form.timeFuture"));
+        return false;
+      }
+      if (!canStartBreastAt(entry, startedAt, nowDate)) {
+        setSaveProblem(t(locale, "form.breastStart"));
+        return false;
+      }
+    }
     const saved = commit((state) =>
       saveTimed(
         state,
@@ -538,6 +573,11 @@ function CustomTimerEdit({
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
 
   function save(): boolean {
+    const refused = intervalProblem(entry, form.startedAt, form.endedAt, now);
+    if (refused) {
+      setSaveProblem(t(locale, refused));
+      return false;
+    }
     const saved = commit((state) =>
       saveCustomTimer(
         state,
@@ -650,11 +690,17 @@ export function CustomInstantForm({
   function save(): boolean {
     const nowDate = new Date(now);
     let saved: boolean;
+    const at = entry
+      ? keepStoredInstant(atLocal, entry.at)
+      : (atDate ?? nowDate).toISOString();
+    // The log would set a time in the future to now, so the form says no instead.
+    if (at !== entry?.at && Date.parse(at) > now) {
+      setSaveProblem(t(locale, "form.timeFuture"));
+      return false;
+    }
     if (entry) {
-      const at = keepStoredInstant(atLocal, entry.at);
       saved = commit((state) => updateCustomEntry(state, entry.id, { at, note }, nowDate));
     } else {
-      const at = (atDate ?? nowDate).toISOString();
       saved = commit((state) => createCustomEntry(state, { typeId, at, note }, nowDate));
     }
     if (!saved) {
@@ -768,6 +814,11 @@ export function InstantForm({
     const at = entry
       ? keepStoredInstant(atLocal, entry.at)
       : (fromDatetimeLocal(atLocal) ?? nowDate).toISOString();
+    // The log would set a time in the future to now, so the form says no instead.
+    if (at !== entry?.at && Date.parse(at) > now) {
+      setProblem("form.timeFuture");
+      return false;
+    }
     const nameTrim = name.trim();
     const titleTrim = title.trim();
     const noteTrim = note.trim();

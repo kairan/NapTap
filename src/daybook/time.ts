@@ -191,12 +191,17 @@ export function ageParts(
   if (!birth) return null;
   const end = startOfDay(today);
   if (birth > end) return null;
+  // A birth day the month does not have (the 31st in April) falls on the month's last day.
+  const dayIn = (year: number, month: number) =>
+    Math.min(birth.getDate(), new Date(year, month + 1, 0).getDate());
   let months =
     (end.getFullYear() - birth.getFullYear()) * 12 +
     (end.getMonth() - birth.getMonth());
-  if (end.getDate() < birth.getDate()) months -= 1;
-  const monthAnchor = new Date(end.getFullYear(), end.getMonth(), birth.getDate());
-  if (monthAnchor > end) monthAnchor.setMonth(monthAnchor.getMonth() - 1);
+  if (end.getDate() < dayIn(end.getFullYear(), end.getMonth())) months -= 1;
+  const anchorMonth = birth.getMonth() + months;
+  const anchorYear = birth.getFullYear() + Math.floor(anchorMonth / 12);
+  const anchorIndex = ((anchorMonth % 12) + 12) % 12;
+  const monthAnchor = new Date(anchorYear, anchorIndex, dayIn(anchorYear, anchorIndex));
   const days = Math.round((end.getTime() - monthAnchor.getTime()) / 86_400_000);
   return { months, days };
 }

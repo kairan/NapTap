@@ -295,6 +295,61 @@ test("Ver o dia todo still opens Dia on today", async () => {
   });
 });
 
+test("a repeat label shows a name that holds replacement patterns", async () => {
+  const at = new Date(2026, 8, 28, 8, 0, 0).toISOString();
+  const medicine: DaybookEntry = {
+    id: "med-1",
+    kind: "medicine",
+    name: "Vitamina $'",
+    amount: 2,
+    unit: "ml",
+    at,
+    note: "",
+  };
+  const health: DaybookEntry = {
+    id: "h-1",
+    kind: "health",
+    title: "Febre$&",
+    at,
+    note: "",
+  };
+  const custom: DaybookEntry = {
+    id: "c-1",
+    kind: "custom",
+    mode: "instant",
+    typeId: "banho",
+    at,
+    note: "",
+  };
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    entries: [medicine, health, custom],
+    eventTypes: [{ id: "banho", name: "Banho$'", icon: "star", timed: false }],
+  });
+  await openInicio(container);
+  await click(container.querySelector('[data-testid="sky-orb-medicine"]'));
+  assert.equal(
+    container.querySelector('[data-testid="sky-medicine-confirm"]')?.textContent,
+    "Registar de novo · Vitamina $', 2 ml",
+  );
+  await click(container.querySelector('[data-testid="sky-orb-health"]'));
+  assert.equal(
+    container.querySelector('[data-testid="sky-health-confirm"]')?.textContent,
+    "Registar de novo · Febre$&",
+  );
+  const customOrb = [...container.querySelectorAll("button")].find(
+    (button) => button.querySelector(".sky-q-label")?.textContent === "Banho$'",
+  );
+  await click(customOrb ?? null);
+  assert.equal(
+    container.querySelector('[data-testid="sky-custom-confirm"]')?.textContent,
+    "Registar de novo · Banho$'",
+  );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("medicine and diaper confirm panels close each other", async () => {
   const prior: DaybookEntry = {
     id: "med-1",

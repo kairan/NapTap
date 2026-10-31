@@ -55,6 +55,16 @@ function instantAt(at: string, now: Date): string {
   return at;
 }
 
+/**
+ * The time an edited instant is saved with. A time the form left as stored stays exactly as
+ * stored, even when it is ahead of this clock (the assistant inbox allows a few minutes of
+ * skew, and another device's clock may run ahead): saving a note is not a request to move it.
+ * A time the parent changed is held to the same rule as a new one.
+ */
+function editedInstantAt(stored: string, at: string, now: Date): string {
+  return at === stored ? stored : instantAt(at, now);
+}
+
 export type InstantDraft =
   | {
       kind: "medicine";
@@ -381,6 +391,15 @@ export function stopBreast(
   };
 }
 
+/**
+ * Whether a feed can start at `startedAt`: not in the future, and no later than the end of
+ * the first side, which the start is. A run that ends before it starts is dropped on load.
+ */
+export function canStartBreastAt(entry: BreastEntry, startedAt: string, now: Date): boolean {
+  const firstEnd = entry.runs[0]?.endedAt ?? null;
+  return isValidStart(startedAt, now, firstEnd);
+}
+
 export function saveTimed(
   state: DaybookState,
   id: string,
@@ -404,7 +423,7 @@ export function saveTimed(
         else delete saved.pausedMs;
         return saved;
       }
-      const nextStart = isValidStart(input.startedAt, now, entry.endedAt)
+      const nextStart = canStartBreastAt(entry, input.startedAt, now)
         ? input.startedAt
         : entry.startedAt;
       const runs =
@@ -502,7 +521,7 @@ export function updateInstant(
         entry.id === id && entry.kind === "medicine"
           ? {
               ...entry,
-              at: instantAt(draft.at, now),
+              at: editedInstantAt(entry.at, draft.at, now),
               name: trimName(draft.name),
               amount: roundAmount(draft.amount),
               unit: draft.unit,
@@ -521,7 +540,7 @@ export function updateInstant(
         entry.id === id && entry.kind === "diaper"
           ? {
               ...entry,
-              at: instantAt(draft.at, now),
+              at: editedInstantAt(entry.at, draft.at, now),
               condition,
               note: trimNote(draft.note),
             }
@@ -536,7 +555,7 @@ export function updateInstant(
       entry.id === id && entry.kind === "health"
         ? {
             ...entry,
-            at: instantAt(draft.at, now),
+            at: editedInstantAt(entry.at, draft.at, now),
             title: trimName(draft.title),
             note: trimNote(draft.note),
           }
@@ -726,7 +745,7 @@ export function updateCustomEntry(
       entry.id === id && entry.kind === "custom" && entry.mode === "instant"
         ? {
             ...entry,
-            at: instantAt(draft.at, now),
+            at: editedInstantAt(entry.at, draft.at, now),
             note: trimNote(draft.note),
           }
         : entry,

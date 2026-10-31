@@ -125,3 +125,34 @@ test("formatColumnDuration keeps a day's total to about four characters", () => 
   assert.equal(formatColumnDuration((7 * 60 + 31) * min + 59_000), "7h31");
   assert.equal(formatColumnDuration(-5), "0m");
 });
+
+test("ageParts never goes negative when the birth day is past the end of a month", () => {
+  assert.deepEqual(ageParts("2026-01-31", new Date(2026, 2, 1, 12)), { months: 1, days: 1 });
+  assert.deepEqual(ageParts("2026-01-31", new Date(2026, 1, 28, 12)), { months: 1, days: 0 });
+  assert.deepEqual(ageParts("2026-01-31", new Date(2026, 2, 31, 12)), { months: 2, days: 0 });
+  assert.deepEqual(ageParts("2026-01-30", new Date(2026, 2, 1, 12)), { months: 1, days: 1 });
+  assert.deepEqual(ageParts("2026-01-29", new Date(2026, 2, 1, 12)), { months: 1, days: 1 });
+  assert.deepEqual(ageParts("2026-03-31", new Date(2026, 4, 1, 12)), { months: 1, days: 1 });
+  assert.deepEqual(ageParts("2026-08-31", new Date(2026, 9, 1, 12)), { months: 1, days: 1 });
+});
+
+test("ageParts counts a leap February", () => {
+  assert.deepEqual(ageParts("2028-01-31", new Date(2028, 1, 29, 12)), { months: 1, days: 0 });
+  assert.deepEqual(ageParts("2028-01-31", new Date(2028, 2, 1, 12)), { months: 1, days: 1 });
+  assert.deepEqual(ageParts("2028-01-30", new Date(2028, 1, 29, 12)), { months: 1, days: 0 });
+  assert.deepEqual(ageParts("2028-01-29", new Date(2028, 1, 29, 12)), { months: 1, days: 0 });
+  assert.deepEqual(ageParts("2028-02-29", new Date(2029, 1, 28, 12)), { months: 12, days: 0 });
+  assert.deepEqual(ageParts("2028-02-29", new Date(2029, 2, 1, 12)), { months: 12, days: 1 });
+});
+
+test("ageParts days are never negative for any birth day and any date", () => {
+  for (const birth of ["2026-01-29", "2026-01-30", "2026-01-31", "2028-01-31", "2026-05-31"]) {
+    for (let offset = 0; offset < 400; offset += 1) {
+      const day = new Date(2026, 4, 31 + offset, 12);
+      const parts = ageParts(birth, day);
+      if (parts === null) continue;
+      assert.ok(parts.days >= 0 && parts.days <= 31, `${birth} on ${day.toDateString()}`);
+      assert.ok(parts.months >= 0);
+    }
+  }
+});
