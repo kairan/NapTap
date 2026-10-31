@@ -87,6 +87,25 @@ export function resetDaybookMemoryForTests() {
   memory = null;
 }
 
+// The log as another tab of this phone last saved it, applied to the memory of this one. Events
+// are not enough: a tab restored from the back-forward cache or frozen in the background misses
+// the storage events, and its next save would overwrite what the other tab added. A missing or
+// damaged save is not followed, so a log that is only in memory is never replaced by an empty one.
+function memoryWithStoredLog(): DaybookMemory {
+  const current = readMemory();
+  try {
+    if (window.localStorage.getItem(DAYBOOK_KEY) === null) return current;
+  } catch {
+    return current;
+  }
+  return adoptSavedState(current, loadDaybook()) ?? current;
+}
+
+function followStoredLog() {
+  const next = memoryWithStoredLog();
+  if (next !== readMemory()) publish(next);
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -123,11 +142,22 @@ export function DaybookProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     function onStorage(event: StorageEvent) {
       if (event.key !== DAYBOOK_KEY || event.newValue === null) return;
-      const next = adoptSavedState(readMemory(), loadDaybook());
-      if (next) publish(next);
+      followStoredLog();
+    }
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) followStoredLog();
+    }
+    function onVisibility() {
+      if (document.visibilityState === "visible") followStoredLog();
     }
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener("pageshow", onPageShow);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", onPageShow);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -143,9 +173,11 @@ export function DaybookProvider({ children }: { children: ReactNode }) {
       saveError: snapshot.saveError,
       store: snapshot.store,
       commit(recipe, options) {
-        const current = readMemory();
+        // Start from what is saved now, not from this tab's copy, which may be stale.
+        const current = memoryWithStoredLog();
         const { memory: next, ok } = commitMemory(current, recipe, saveDaybook, options);
-        if (next.store !== current.store || next.saveError !== current.saveError) {
+        const shown = readMemory();
+        if (next.store !== shown.store || next.saveError !== shown.saveError) {
           publish(next);
         }
         return ok;

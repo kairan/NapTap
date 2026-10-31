@@ -179,6 +179,36 @@ function useSideScroll(itemCount: number) {
   return ref;
 }
 
+// A timer control flips in place (Dormir agora becomes Acordou), so a quick double tap would
+// start and at once stop, or stop and at once start again. A tap that undoes the previous tap
+// on the same timer within this window is ignored. Starting a second side is not an undo.
+const TIMER_TAP_WINDOW_MS = 600;
+
+function isStopAction(action: QuickAction): boolean {
+  return action.type === "stop-sleep" || action.type === "stop-custom" || action.type === "end-feed";
+}
+
+function useTimerTapGuard() {
+  const last = useRef<{ orb: string; stop: boolean; at: number } | null>(null);
+  // True when the tap should go through; it also records the tap for the next call.
+  return (action: QuickAction, orb: string): boolean => {
+    const at = Date.now();
+    const stop = isStopAction(action);
+    const previous = last.current;
+    if (
+      previous &&
+      previous.orb === orb &&
+      previous.stop !== stop &&
+      at - previous.at >= 0 &&
+      at - previous.at < TIMER_TAP_WINDOW_MS
+    ) {
+      return false;
+    }
+    last.current = { orb, stop, at };
+    return true;
+  };
+}
+
 function LiveDuration({ ms }: { ms: number }) {
   const parts = formatLiveDuration(ms).split(/(\d+)/);
   return (
@@ -239,6 +269,7 @@ export function InicioScreen({
   const medicineSubmitting = useRef(false);
   const healthSubmitting = useRef(false);
   const [confirmKey, flashConfirm] = useConfirmFlash();
+  const allowTimerTap = useTimerTapGuard();
   const quickRow = useSideScroll(store.eventTypes.length);
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
   const priorHealth = latestHealthAtOrBefore(store, nowDate);
@@ -268,6 +299,7 @@ export function InicioScreen({
 
   // A timer's panel stays open: what it offers next (stop, switch side) is right there.
   function timerFromPanel(action: QuickAction, orb: string) {
+    if (!allowTimerTap(action, orb)) return;
     flashConfirm(orb);
     onQuickLog(action);
   }

@@ -14,7 +14,7 @@ Object.assign(globalThis, {
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { t } from "@/daybook/i18n.ts";
@@ -30,6 +30,18 @@ style.textContent =
 document.head.appendChild(style);
 
 const nowMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
+
+// Only Date is faked: a timer button ignores a tap that undoes the one before it inside a short
+// window, so a test moves the clock past that window (or stays inside it) on purpose.
+function fakeClock(): (ms: number) => void {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(nowMs);
+  return (ms) => vi.setSystemTime(Date.now() + ms);
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function sleepEntry(
   id: string,
@@ -877,6 +889,7 @@ test("there is no state card, and Sono and Mamada lead the circles", async () =>
 
 test("the Sono orb opens a panel that starts a sleep, and then wakes the baby", async () => {
   window.localStorage.clear();
+  const wait = fakeClock();
   const { container, root, getStore } = await renderSky(emptyState());
   await openInicio(container);
   const sleepOrb = () => container.querySelector('[data-testid="sky-orb-sleep"]');
@@ -891,6 +904,7 @@ test("the Sono orb opens a panel that starts a sleep, and then wakes the baby", 
   // A timer's panel stays open and now offers Acordou.
   assert.ok(sleepPanel());
   assert.ok(sleepOrb()?.hasAttribute("data-running"));
+  wait(700);
   await click(byText(container, "Acordou"));
   const slept = getStore().entries[0];
   assert.ok(slept && slept.kind === "sleep" && slept.endedAt !== null);
@@ -902,6 +916,7 @@ test("the Sono orb opens a panel that starts a sleep, and then wakes the baby", 
 });
 
 test("the Mamada orb opens a panel that starts the suggested side and then ends the feed", async () => {
+  const wait = fakeClock();
   const { container, root, getStore } = await renderSky({
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
@@ -953,6 +968,7 @@ test("the Mamada orb opens a panel that starts the suggested side and then ends 
   );
   assert.deepEqual(labels, ["Parar D", "E ▶"]);
   // Parar ends the feed and the panel stays, back on the two sides.
+  wait(700);
   await click(byText(container, "Parar D"));
   const feed = getStore().entries.find((entry) => entry.id === open.id);
   assert.ok(feed && feed.kind === "breast");
@@ -1103,5 +1119,118 @@ test("Mais detalhes in the Mamada panel, and in the Sono panel during a sleep, o
   window.localStorage.clear();
   await act(async () => {
     fourth.root.unmount();
+  });
+});
+
+test("a double tap on Dormir agora leaves the sleep running, and a tap after the window stops it", async () => {
+  const wait = fakeClock();
+  const { container, root, getStore } = await renderSky(emptyState());
+  await openInicio(container);
+  await click(container.querySelector('[data-testid="sky-orb-sleep"]'));
+  const button = byText(container, "Dormir agora");
+  assert.ok(button);
+  await click(button);
+  // The second tap lands on the same spot, which now reads Acordou.
+  wait(120);
+  await click(byText(container, "Acordou"));
+  const [sleep] = getStore().entries;
+  assert.equal(getStore().entries.length, 1);
+  assert.ok(sleep && sleep.kind === "sleep" && sleep.endedAt === null);
+  wait(700);
+  await click(byText(container, "Acordou"));
+  const stopped = getStore().entries[0];
+  assert.ok(stopped && stopped.kind === "sleep" && stopped.endedAt !== null);
+  // A double tap on Acordou does not start a new sleep either.
+  wait(120);
+  await click(byText(container, "Dormir agora"));
+  assert.equal(getStore().entries.length, 1);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a double tap on a side leaves the feed running, and switching side right after is allowed", async () => {
+  const wait = fakeClock();
+  const { container, root, getStore } = await renderSky(emptyState());
+  await openInicio(container);
+  await click(container.querySelector('[data-testid="sky-orb-breast"]'));
+  await click(container.querySelector('[data-testid="sky-breast-panel"] [data-next]'));
+  wait(120);
+  await click(byText(container, "Parar E"));
+  const feed = getStore().entries[0];
+  assert.ok(feed && feed.kind === "breast" && feed.endedAt === null);
+  // Starting the other side is not an undo, so it goes through at once.
+  await click(byText(container, "D ▶"));
+  assert.equal(getStore().entries.length, 1);
+  const switched = getStore().entries[0];
+  assert.ok(switched && switched.kind === "breast" && switched.runs.length === 2);
+  wait(700);
+  await click(byText(container, "Parar D"));
+  const ended = getStore().entries[0];
+  assert.ok(ended && ended.kind === "breast" && ended.endedAt !== null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a double tap on a custom timer's Iniciar leaves it running", async () => {
+  const wait = fakeClock();
+  const { container, root, getStore } = await renderSky({
+    ...emptyState(),
+    eventTypes: [{ id: "tummy", name: "Barriga", icon: "star", timed: true }],
+  });
+  await openInicio(container);
+  await click(byText(container, "Barriga"));
+  await click(byText(container, "Iniciar"));
+  wait(120);
+  await click(byText(container, "Parar"));
+  const [entry] = getStore().entries;
+  assert.ok(entry && entry.kind === "custom" && entry.mode === "timer" && entry.endedAt === null);
+  wait(700);
+  await click(byText(container, "Parar"));
+  const stopped = getStore().entries[0];
+  assert.ok(stopped && stopped.kind === "custom" && stopped.mode === "timer" && stopped.endedAt !== null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a name with replacement patterns is repeated as typed on the Registar de novo buttons", async () => {
+  const name = "Tosse $& $' $$ $`";
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    eventTypes: [{ id: "cough", name, icon: "star", timed: false }],
+    entries: [
+      {
+        id: "cough-1",
+        kind: "custom",
+        mode: "instant",
+        typeId: "cough",
+        at: new Date(2026, 8, 28, 9, 0, 0).toISOString(),
+        note: "",
+      } as DaybookEntry,
+      {
+        id: "health-1",
+        kind: "health",
+        title: "Febre $& $' $$",
+        at: new Date(2026, 8, 28, 9, 30, 0).toISOString(),
+        note: "",
+      } as DaybookEntry,
+    ],
+  });
+  await openInicio(container);
+  await click(byText(container, name));
+  const repeat = container.querySelector('[data-testid="sky-custom-confirm"]');
+  assert.equal(
+    repeat?.textContent?.trim(),
+    t("pt", "action.repeatNamed").replace("{name}", () => name),
+  );
+  await click(container.querySelector('[data-testid="sky-orb-health"]'));
+  assert.equal(
+    container.querySelector('[data-testid="sky-health-confirm"]')?.textContent?.trim(),
+    t("pt", "action.repeatNamed").replace("{name}", () => "Febre $& $' $$"),
+  );
+  await act(async () => {
+    root.unmount();
   });
 });
