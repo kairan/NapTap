@@ -1,0 +1,86 @@
+---
+title: "Sono no NapTap"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Acordado
+    lg1: A dormir
+    lg2: Pausa
+    lg3: Mama
+    lg4: Ficha
+    lg5: Partido
+    lg6: Breaks NoOverlappingSleeps
+    lg7: Path to the NoOverlappingSleeps bug
+  }
+  class lg0 yellow
+  class lg1 purple
+  class lg2 teal
+  class lg3 pink
+  class lg4 tan
+  class lg5 orange
+  class lg6 breaks
+  class lg7 bugPath
+  s0: Acordado
+  s1: Painel do sono
+  s2: A mamar
+  s3: A dormir
+  s4: A mamar enquanto dorme
+  s5: Sono guardado
+  s6: Horário por guardar
+  s7: Alterações por guardar
+  s8: Sono com pausa
+  s9: Sonos sobrepostos
+  [*] --> s0
+  s0 --> s1: abres o sono
+  s0 --> s2: começas a mamar
+  s1 --> s0: fechas
+  s1 --> s3: tocas em Dormir agora
+  s2 --> s0: terminas a mama
+  s2 --> s1: terminas a mama
+  s2 --> s4: tocas em Dormir agora
+  s3 --> s5: tocas em Acordou
+  s3 --> s3: passa o tempo or tocas em Mais detalhes
+  s3 --> s1: tocas em Acordou
+  s3 --> s4: começas a mamar
+  s4 --> s3: terminas a mama
+  s4 --> s2: tocas em Acordou
+  s3 --> s6: adiantas o início
+  s5 --> s3: tocas em Retomar
+  s1 --> s5: fechas
+  s6 --> s3: tocas em Guardar or tocas em Retomar
+  s6 --> s5: tocas em Acordou or tocas em Guardar
+  s6 --> s7: tocas em Voltar
+  s5 --> s1: abres o sono
+  s5 --> s6: adiantas o início
+  s7 --> s6: fechas a pergunta
+  s7 --> s3: tocas em Guardar or tocas em Descartar
+  s2 --> s5: terminas a mama
+  s7 --> s5: tocas em Guardar or tocas em Descartar
+  s5 --> s8: tocas em Retomar
+  s6 --> s9: tocas em Guardar or tocas em Retomar
+  s6 --> s8: tocas em Retomar
+  s8 --> s5: tocas em Acordou
+  s7 --> s9: tocas em Guardar
+  s8 --> s4: começas a mamar
+  s5 --> s9: tocas em Retomar
+  s8 --> s1: tocas em Acordou
+  s4 --> s8: terminas a mama
+  s8 --> s6: adiantas o início
+  s7 --> s8: tocas em Descartar
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 yellow
+  class s0 bugPath
+  class s1 yellow
+  class s1 bugPath
+  class s2 pink
+  class s3 purple
+  class s3 bugPath
+  class s4 pink
+  class s5 yellow
+  class s6 tan
+  class s6 bugPath
+  class s7 tan
+  class s8 teal
+  class s9 orange
+  class s9 breaks
+  class s9 bugPath
