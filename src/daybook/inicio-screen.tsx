@@ -698,7 +698,7 @@ export function InicioScreen({
                     data-testid="sky-custom-confirm"
                     onClick={() => logCustomRepeat(customType.id)}
                   >
-                    {t(locale, "action.repeatNamed").replace("{name}", customType.name)}
+                    {t(locale, "action.repeatNamed").replace("{name}", () => customType.name)}
                   </LogButton>
                   <button
                     type="button"
@@ -861,9 +861,8 @@ export function InicioScreen({
                 onClick={logMedicineRepeat}
               >
                 {t(locale, "action.medicineAgain")
-                  .replace("{name}", priorMedicine.name.trim())
-                  .replace(
-                    "{dose}",
+                  .replace("{name}", () => priorMedicine.name.trim())
+                  .replace("{dose}", () =>
                     medicineValueLabel(priorMedicine.amount, priorMedicine.unit, locale),
                   )}
               </LogButton>
@@ -893,7 +892,10 @@ export function InicioScreen({
                 data-testid="sky-health-confirm"
                 onClick={logHealthRepeat}
               >
-                {t(locale, "action.repeatNamed").replace("{name}", priorHealth.title.trim())}
+                {t(locale, "action.repeatNamed").replace(
+                  "{name}",
+                  () => priorHealth.title.trim(),
+                )}
               </LogButton>
               <button
                 type="button"
