@@ -2,7 +2,7 @@
 
 import { useContext, useState, type FormEvent, type ReactNode } from "react";
 import { ConfirmSheet } from "../daybook/confirm-sheet.tsx";
-import { t } from "../daybook/i18n.ts";
+import { fill, t } from "../daybook/i18n.ts";
 import { useDaybook } from "../daybook/store.tsx";
 import { formatClock, formatDayStamp } from "../daybook/time.ts";
 import type { Locale } from "../daybook/types.ts";
@@ -104,7 +104,7 @@ function statusLine(cloud: CloudCopy, locale: Locale): string {
   if (cloud.failed) return t(locale, "cloud.failed");
   if (cloud.waiting) return t(locale, "cloud.waiting");
   if (!cloud.uploadedAt) return t(locale, "cloud.nothingYet");
-  return t(locale, "cloud.copiedAt").replace("{time}", formatClock(new Date(cloud.uploadedAt)));
+  return fill(t(locale, "cloud.copiedAt"), { time: formatClock(new Date(cloud.uploadedAt)) });
 }
 
 function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
@@ -214,7 +214,7 @@ function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
       ) : null}
       {sent ? (
         <p className="sky-muted" role="status">
-          {t(locale, "cloud.linkSent").replace("{email}", sent)}
+          {fill(t(locale, "cloud.linkSent"), { email: sent })}
         </p>
       ) : null}
     </form>
@@ -227,7 +227,7 @@ function AskCopy({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
   }
   return (
     <div className="sky-cloud-form">
-      <p>{t(locale, "cloud.askCopy").replace("{email}", cloud.email ?? "")}</p>
+      <p>{fill(t(locale, "cloud.askCopy"), { email: cloud.email ?? "" })}</p>
       <button type="button" className="sky-btn sky-btn-pri" onClick={cloud.copy}>
         {t(locale, "cloud.copy")}
       </button>
@@ -265,7 +265,7 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
   return (
     <>
       <div className="sky-cloud-account">
-        <span>{t(locale, "cloud.signedInAs").replace("{email}", cloud.email ?? "")}</span>
+        <span>{fill(t(locale, "cloud.signedInAs"), { email: cloud.email ?? "" })}</span>
         <button type="button" className="sky-btn" disabled={signingOut} onClick={signOut}>
           {t(locale, "cloud.signOut")}
         </button>
@@ -305,20 +305,22 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
 
 function describeSide(summary: SnapshotSummary | null, locale: Locale): string {
   if (!summary || summary.entryCount === 0) return t(locale, "cloud.noEntries");
-  const count = t(locale, summary.entryCount === 1 ? "cloud.entries.one" : "cloud.entries.other")
-    .replace("{n}", String(summary.entryCount));
+  const count = fill(t(locale, summary.entryCount === 1 ? "cloud.entries.one" : "cloud.entries.other"), {
+    n: String(summary.entryCount),
+  });
   if (!summary.latestEntryAt) return count;
   const at = new Date(summary.latestEntryAt);
-  return t(locale, "cloud.sideSummary")
-    .replace("{count}", count)
-    .replace("{when}", `${formatDayStamp(at, locale)} ${formatClock(at)}`);
+  return fill(t(locale, "cloud.sideSummary"), {
+    count,
+    when: `${formatDayStamp(at, locale)} ${formatClock(at)}`,
+  });
 }
 
 function OfferRestore({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
   return (
     <div className="sky-cloud-form">
       <p>
-        {t(locale, "cloud.offerRestore").replace("{summary}", describeSide(cloud.server, locale))}
+        {fill(t(locale, "cloud.offerRestore"), { summary: describeSide(cloud.server, locale) })}
       </p>
       <button
         type="button"

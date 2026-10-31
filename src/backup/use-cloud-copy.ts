@@ -107,11 +107,16 @@ export function useCloudCopy(): CloudCopy {
     void fetchSession().then((next) => setSession(next ?? "unreachable"));
   }, [enabled]);
 
-  // Also asks the cloud copy again what to do, when that was what failed.
+  // Also asks the cloud copy again what to do, when that was what failed. The plan runs again
+  // only once the session is read, with the same render: it must not run for the account that
+  // was signed in before (and discard the record the account that is signed in now has written).
   const refresh = useCallback(() => {
-    refreshSession();
-    setAttempt((n) => n + 1);
-  }, [refreshSession]);
+    if (!enabled) return;
+    void fetchSession().then((next) => {
+      setSession(next ?? "unreachable");
+      setAttempt((n) => n + 1);
+    });
+  }, [enabled]);
 
   useEffect(() => {
     refreshSession();
@@ -159,6 +164,7 @@ export function useCloudCopy(): CloudCopy {
         saveBackupRecord(newRecord(accountId, loadSavedState(), next.version, new Date().toISOString()));
       }
       setPlanFailed(false);
+      askedAgainst.current = backupRecordSnapshot();
       setPlan(next);
     });
     return () => {
@@ -169,6 +175,10 @@ export function useCloudCopy(): CloudCopy {
   const linked = accountId !== null && record !== null && record.accountId === accountId;
   const choosing = plan?.kind === "choose" || plan?.kind === "offer-restore";
   const scheduler = useRef<ReturnType<typeof createUploadScheduler> | null>(null);
+  // The record as stored (null: none) when the screen put its question. Copy, Start empty,
+  // Restore and Keep each answer that question, so each is good only while the stored record
+  // is still the one the question was asked against.
+  const askedAgainst = useRef<string | null>(null);
 
   // While the parent has a choice to make, nothing is uploaded.
   useEffect(() => {
@@ -189,7 +199,10 @@ export function useCloudCopy(): CloudCopy {
         setFailed(outcome.kind === "failed");
         if (outcome.kind === "signed-out") refresh();
         // "superseded": another tab wrote the record while the request was out; its write stands.
-        if (outcome.kind === "choice") setPlan({ kind: "choose", server: outcome.server });
+        if (outcome.kind === "choice") {
+          askedAgainst.current = backupRecordSnapshot();
+          setPlan({ kind: "choose", server: outcome.server });
+        }
       }),
     );
     scheduler.current = upload;
@@ -225,31 +238,41 @@ export function useCloudCopy(): CloudCopy {
   // of the record to its answer: a PUT that comes back 409 from another tab cannot then write
   // its older copy of the record over what is written here. When both locks are needed the
   // backup lock is taken first, then the inbox lock.
+  //
+  // The tap was made on a screen that may be older than the stored record: another tab can have
+  // answered the same question (linked, restored, kept) or signed into another account since.
+  // Read at write time, under the lock: when the record is no longer the one the question was
+  // asked against, nothing is written, the screen follows what is stored, and the parent sees
+  // where things stand. True when the answer may go ahead.
+  const stillAsked = useCallback((): boolean => {
+    if (backupRecordSnapshot() === askedAgainst.current) return true;
+    setPlan(null);
+    // Linked here by the other tab: the linked screen is the answer. Otherwise (another
+    // account, or unlinked) who is signed in and what to ask are worked out again.
+    if (loadBackupRecord()?.accountId !== accountId) refresh();
+    return false;
+  }, [accountId, refresh]);
+
   const copy = useCallback(() => {
     if (!accountId) return;
     void withWebLock(LOCK_NAME, async () => {
-      // Another tab may have answered already: do not link a second time.
-      if (loadBackupRecord()?.accountId !== accountId) {
-        saveBackupRecord(newRecord(accountId, null));
-      }
+      if (!stillAsked()) return;
+      saveBackupRecord(newRecord(accountId, null));
       setPlan(null);
     });
-  }, [accountId]);
+  }, [accountId, stillAsked]);
 
   const startEmpty = useCallback(() => {
     if (!accountId) return;
     void withWebLock(LOCK_NAME, async () => {
-      // Another tab may have answered already (Copy): clearing the log now would throw it away.
-      if (loadBackupRecord()?.accountId === accountId) {
-        setPlan(null);
-        return;
-      }
+      // Clearing the log is not undone: only if nobody has answered since the question.
+      if (!stillAsked()) return;
       const cleared = clearLog(loadSavedState());
       if (!commit(() => cleared)) return;
       saveBackupRecord(newRecord(accountId, cleared));
       setPlan(null);
     });
-  }, [accountId, commit]);
+  }, [accountId, commit, stillAsked]);
 
   // Restore and keep each read the backup, then write; two at once would stamp a
   // snapshot the other one has already replaced. One at a time.
@@ -276,6 +299,7 @@ export function useCloudCopy(): CloudCopy {
             setRestoreFailed(true);
             return;
           }
+          if (!stillAsked()) return;
           // The offer was made to an empty phone. If the parent logged something since,
           // restoring would throw it away unasked: it becomes the choice screen.
           if (plan?.kind === "offer-restore" && phoneHasLog(loadSavedState())) {
@@ -304,7 +328,7 @@ export function useCloudCopy(): CloudCopy {
           setPlan(null);
         }),
       ),
-    [accountId, commit, exclusive, plan],
+    [accountId, commit, exclusive, plan, stillAsked],
   );
 
   const keepPhone = useCallback(
@@ -317,12 +341,13 @@ export function useCloudCopy(): CloudCopy {
             setRestoreFailed(true);
             return;
           }
+          if (!stillAsked()) return;
           // The next upload starts from the backup's current version, so it replaces it.
           saveBackupRecord(newRecord(accountId, null, server.kind === "ok" ? server.version : 0));
           setPlan(null);
         }),
       ),
-    [accountId, exclusive],
+    [accountId, exclusive, stillAsked],
   );
 
   // Through `exclusive`, so it cannot run while a restore or keep is writing the record.
@@ -341,12 +366,14 @@ export function useCloudCopy(): CloudCopy {
         emitAccountEnded();
         // The server action does not touch the record, so only the clearing waits for an upload
         // that is in flight (its late answer is dropped: the record is gone).
-        await withWebLock(LOCK_NAME, async () => {
-          clearBackupRecord();
-          clearInboxRecord();
-        });
+        await withWebLock(LOCK_NAME, async () => clearBackupRecord());
         setPlan(null);
         refreshSession();
+        // The inbox record goes last, under the inbox lock and with the backup lock released
+        // (backup first, then inbox, never held together here). A peek in another tab holds that
+        // lock across its GET and writes the record when the answer arrives, because nothing
+        // tells it the account is gone: waiting for it, the clear comes after that write.
+        await withWebLock(INBOX_LOCK_NAME, async () => clearInboxRecord());
       }),
     [exclusive, refreshSession],
   );

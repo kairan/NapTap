@@ -144,3 +144,31 @@ test("after Delete account, a peek whose answer arrives later writes nothing bac
   assert.ok(localStorage.getItem(INBOX_KEY) === null);
   assert.ok(loadInboxRecord() === null);
 });
+
+test("after Delete account, a peek in another tab that writes its record later cannot bring it back", async () => {
+  localStorage.setItem(
+    DAYBOOK_KEY,
+    JSON.stringify({ ...emptyState(), version: 1, entries: [{ id: "hand", kind: "diaper", at: "2026-10-20T08:00:00.000Z", condition: "wet", note: "" }] }),
+  );
+  await mount();
+  // The other tab's peek holds the inbox lock across its GET; this tab never hears of it.
+  let release: () => void = () => undefined;
+  const holding = withLock(INBOX_LOCK_NAME, async () => {
+    await new Promise<void>((resolve) => (release = resolve));
+    localStorage.setItem(
+      INBOX_KEY,
+      JSON.stringify({ v: 1, accountId: "acc", unacked: [], outcomes: [], held: [], confirmed: [], waiting: 0, lastPullAt: null }),
+    );
+  });
+
+  await act(async () => button("Apagar a conta").click());
+  const sheet = document.querySelector('[role="alertdialog"]') as HTMLElement;
+  await act(async () =>
+    [...sheet.querySelectorAll("button")].find((b) => b.textContent === "Apagar a conta")?.click(),
+  );
+  await settle();
+  release();
+  await holding;
+  await settle();
+  assert.ok(localStorage.getItem(INBOX_KEY) === null);
+});

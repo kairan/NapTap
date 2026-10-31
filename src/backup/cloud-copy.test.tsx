@@ -41,6 +41,9 @@ let container: HTMLDivElement;
 let backupStatus: number;
 let sessionCalls: number;
 let backupGets: number;
+let sessionAccount: string;
+let sessionEmail: string;
+let putConflicts: boolean;
 
 const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -56,14 +59,23 @@ beforeEach(() => {
   backupStatus = 200;
   sessionCalls = 0;
   backupGets = 0;
+  sessionAccount = "acc";
+  sessionEmail = "a@b.co";
+  putConflicts = false;
   actions.signOutAction.mockReset().mockResolvedValue(undefined);
   actions.deleteAccountAction.mockReset().mockResolvedValue({ ok: true });
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: string) => {
+    vi.fn(async (input: string, init?: RequestInit) => {
       if (input === "/api/session") {
         sessionCalls += 1;
-        return respond({ signedIn: true, accountId: "acc", email: "a@b.co" });
+        return respond({ signedIn: true, accountId: sessionAccount, email: sessionEmail });
+      }
+      if (input === "/api/backup" && init?.method === "PUT" && putConflicts) {
+        return respond(
+          { version: 3, hash: hashState(cloudLog), summary: summarizeSnapshot(snapshotOf(cloudLog)) },
+          409,
+        );
       }
       if (input === "/api/backup") {
         backupGets += 1;
@@ -121,8 +133,10 @@ function holdBackupLock(writeWhenReleased?: string) {
   return { release, holding };
 }
 
-// What an upload in another tab writes when its PUT comes back 409 after the lock was taken.
-const staleRecord = JSON.stringify({ v: 1, ...newRecord("acc", null, 1) });
+// What another tab writes when it answers first: linked to this account, or to another one it
+// just signed into.
+const linkedHere = JSON.stringify({ v: 1, ...newRecord("acc", phoneLog, 1) });
+const linkedElsewhere = JSON.stringify({ v: 1, ...newRecord("other-acc", phoneLog, 7) });
 
 test("sign-in, and the cloud copy cannot be read: not 'loading' forever, and the parent can try again", async () => {
   backupStatus = 500;
@@ -163,7 +177,7 @@ test("sign-in, and the cloud copy answers 401: the session is looked at again, w
 
 test("Restore writes the record under the backup lock, after an upload that was in flight", async () => {
   await mount();
-  const other = holdBackupLock(staleRecord);
+  const other = holdBackupLock();
   await act(async () => button("Restaurar").click());
   await settle();
   assert.deepEqual(loadDaybook().state.entries, []);
@@ -172,7 +186,6 @@ test("Restore writes the record under the backup lock, after an upload that was 
   other.release();
   await other.holding;
   await settle();
-  // The other tab's late write went first; the restore is the last word.
   assert.equal(loadBackupRecord()?.version, 3);
   assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["cloud"]);
 });
@@ -181,7 +194,7 @@ test("Keep this phone's log writes the record under the backup lock", async () =
   saveLog(phoneLog);
   await mount();
   assert.ok(button("Manter o diário deste telemóvel"));
-  const other = holdBackupLock(staleRecord);
+  const other = holdBackupLock();
   await act(async () => button("Manter o diário deste telemóvel").click());
   await settle();
   assert.ok(localStorage.getItem(BACKUP_KEY) === null);
@@ -214,7 +227,7 @@ test("Start empty after another tab already linked the phone keeps the log", asy
   await act(async () => button("Começar vazio").click());
   await settle();
   // Another tab answers Copy while this tab's tap waits for the lock.
-  localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: 1, ...newRecord("acc", phoneLog, 1) }));
+  localStorage.setItem(BACKUP_KEY, linkedHere);
   other.release();
   await other.holding;
   await settle();
@@ -247,4 +260,126 @@ test("a second tap on Sair while the first is out sends one sign-out", async () 
   await act(async () => finish());
   await settle();
   assert.equal(button("Sair")?.disabled ?? false, false);
+});
+
+test("Start empty after another tab signed into another account keeps the log and looks at who is signed in", async () => {
+  backupStatus = 404;
+  saveLog(phoneLog);
+  await mount();
+  const other = holdBackupLock();
+  await act(async () => button("Começar vazio").click());
+  await settle();
+  // The other tab signed into another account: the cookie is that account's now.
+  sessionAccount = "other-acc";
+  localStorage.setItem(BACKUP_KEY, linkedElsewhere);
+  const calls = sessionCalls;
+  other.release();
+  await other.holding;
+  await settle();
+  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["phone"]);
+  assert.equal(localStorage.getItem(BACKUP_KEY), linkedElsewhere);
+  assert.ok(sessionCalls > calls, "who is signed in was asked again");
+});
+
+test("Copy after another tab signed into another account does not replace its record", async () => {
+  backupStatus = 404;
+  saveLog(phoneLog);
+  await mount();
+  const other = holdBackupLock();
+  await act(async () => button("Copiar").click());
+  await settle();
+  // The other tab signed into another account: the cookie is that account's now.
+  sessionAccount = "other-acc";
+  localStorage.setItem(BACKUP_KEY, linkedElsewhere);
+  other.release();
+  await other.holding;
+  await settle();
+  assert.equal(localStorage.getItem(BACKUP_KEY), linkedElsewhere);
+});
+
+test("Restore after another tab linked the phone writes nothing", async () => {
+  await mount();
+  assert.ok(button("Restaurar"));
+  const other = holdBackupLock();
+  await act(async () => button("Restaurar").click());
+  await settle();
+  localStorage.setItem(BACKUP_KEY, linkedHere);
+  other.release();
+  await other.holding;
+  await settle();
+  assert.deepEqual(loadDaybook().state.entries, []);
+  assert.equal(localStorage.getItem(BACKUP_KEY), linkedHere);
+  assert.equal(button("Restaurar")?.disabled ?? false, false);
+  assert.ok(!container.textContent?.includes("Não foi possível. Nada mudou"));
+});
+
+test("Keep after another tab linked the phone leaves its record alone, and the choice goes", async () => {
+  saveLog(phoneLog);
+  await mount();
+  const other = holdBackupLock();
+  await act(async () => button("Manter o diário deste telemóvel").click());
+  await settle();
+  localStorage.setItem(BACKUP_KEY, linkedHere);
+  other.release();
+  await other.holding;
+  await settle();
+  assert.equal(localStorage.getItem(BACKUP_KEY), linkedHere);
+  assert.ok(button("Manter o diário deste telemóvel") === undefined, "the choice screen is gone");
+});
+
+test("Restore on the choice screen after another tab kept its log does not replace the phone's log", async () => {
+  saveLog(phoneLog);
+  await mount();
+  const other = holdBackupLock();
+  await act(async () => button("Restaurar a cópia").click());
+  await settle();
+  localStorage.setItem(BACKUP_KEY, linkedHere);
+  other.release();
+  await other.holding;
+  await settle();
+  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["phone"]);
+  assert.equal(localStorage.getItem(BACKUP_KEY), linkedHere);
+});
+
+test("an email with $ in it is shown as typed, on the question and on the account line", async () => {
+  sessionEmail = "a$&b$'@c.co";
+  backupStatus = 404;
+  saveLog(phoneLog);
+  await mount();
+  assert.ok(container.textContent?.includes("a$&b$'@c.co"));
+  await act(async () => button("Copiar").click());
+  await settle();
+  assert.ok(container.textContent?.includes("a$&b$'@c.co"));
+  assert.ok(!container.textContent?.includes("{email}"));
+});
+
+test("a choice that came from a refused upload: Restore works, and does not once another tab changed the record", async () => {
+  putConflicts = true;
+  saveLog(phoneLog);
+  localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: 1, ...newRecord("acc", null, 1) }));
+  await mount();
+  assert.ok(button("Restaurar a cópia"), "the refused upload put the choice up");
+
+  // Another tab kept its log meanwhile (it wrote the record): this tab's Restore stands down.
+  const other = holdBackupLock();
+  await act(async () => button("Restaurar a cópia").click());
+  await settle();
+  const kept = JSON.stringify({ v: 1, ...newRecord("acc", phoneLog, 3) });
+  localStorage.setItem(BACKUP_KEY, kept);
+  other.release();
+  await other.holding;
+  await settle();
+  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["phone"]);
+  assert.equal(localStorage.getItem(BACKUP_KEY), kept);
+});
+
+test("a choice that came from a refused upload: Restore replaces the log when nothing changed", async () => {
+  putConflicts = true;
+  saveLog(phoneLog);
+  localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: 1, ...newRecord("acc", null, 1) }));
+  await mount();
+  await act(async () => button("Restaurar a cópia").click());
+  await settle();
+  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["cloud"]);
+  assert.equal(loadBackupRecord()?.version, 3);
 });
