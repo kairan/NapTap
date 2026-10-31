@@ -14,6 +14,7 @@ import type { DaybookEntry } from "../../daybook/types.ts";
 import { placeholders, type SqlClient, type SqlExecutor } from "./sql.ts";
 import {
   LINK_REQUEST_KEPT_MS,
+  UNCONFIRMED_ACCOUNT_KEPT_MS,
   SIGN_IN_ATTEMPTS_KEPT_MS,
   linkRequestKey,
   type Account,
@@ -574,6 +575,27 @@ export function createPostgresStore(
         now - LINK_REQUEST_KEPT_MS,
       ]);
       await count(sql, "DELETE FROM signin_attempts WHERE at <= $1", [now - SIGN_IN_ATTEMPTS_KEPT_MS]);
+      // Addresses that someone typed and whose owner never opened the link (no consent on record,
+      // nothing hanging off the account). After the token and session deletes above, so ones that
+      // just ran out no longer hold the account up. The cooldown row (keyed by a hash, no foreign
+      // key) stays: it throttles the next stranger. One statement, so an account that gains a
+      // consent, token or session while it runs is kept or deleted whole; the age keeps an
+      // account whose token is not saved yet. NOT IN, not NOT EXISTS: pg-mem cannot run a
+      // correlated subquery in a DELETE, and every account_id column is NOT NULL, so they agree.
+      const accounts = await count(
+        sql,
+        `DELETE FROM accounts
+         WHERE consent_version IS NULL
+           AND created_at <= $1::timestamptz
+           AND id NOT IN (SELECT account_id FROM login_tokens)
+           AND id NOT IN (SELECT account_id FROM sessions)
+           AND id NOT IN (SELECT account_id FROM backups)
+           AND id NOT IN (SELECT account_id FROM inbox_keys)
+           AND id NOT IN (SELECT account_id FROM inbox_items)
+           AND id NOT IN (SELECT account_id FROM inbox_tombstones)
+           AND id NOT IN (SELECT account_id FROM inbox_expired)`,
+        [new Date(now - UNCONFIRMED_ACCOUNT_KEPT_MS).toISOString()],
+      );
 
       // Overdue items are the one thing that needs the rules (a tombstone, a notice the phone
       // will be handed), so each account that has any is swept in its own short transaction,
@@ -615,7 +637,7 @@ export function createPostgresStore(
         console.error(`[naptap] cleanup: ${failures} account(s) could not be swept; ${inboxItems} items expired`);
         throw failure;
       }
-      return { tokens, sessions, inboxItems, tombstones, linkRequests, expiredNotices };
+      return { tokens, sessions, inboxItems, tombstones, linkRequests, expiredNotices, accounts };
     },
   };
 }

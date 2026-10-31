@@ -54,6 +54,8 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **Every answer has an exit.** A screen waiting on a call has an error state with a retry for each non-OK answer, never a spinner it cannot leave.
 - **Answer the question that was asked.** A tap that answers a question (Copy, Start empty, Restore, Keep) re-reads, under the lock and at write time, what the question was about, and stands down when another tab changed it (linked, kept, signed into another account): nothing is written or cleared, and the screen follows what is stored.
 - **A clear waits for the writers that can undo it.** Removing a record takes the lock of every tab that writes it back after a slow call (the inbox peek holds `naptap.daybook.inbox` across its GET), one lock at a time, backup before inbox.
+- **A new session ends the old one.** Setting the session cookie deletes the session it replaces.
+- **Unproven rows expire.** A row made at request time for an address nobody has proven is removed by the cleanup.
 
 ### Review fixes become rules
 

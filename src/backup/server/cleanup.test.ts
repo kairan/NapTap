@@ -61,6 +61,7 @@ test("a matching bearer runs cleanup and returns counts", async () => {
     tombstones: 0,
     linkRequests: 0,
     expiredNotices: 0,
+    accounts: 0,
   });
   assert.ok((await store.consumeLoginToken("t", 0)) === null);
   assert.ok((await store.accountForSession("s", 0)) === null);

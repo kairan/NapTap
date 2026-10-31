@@ -11,7 +11,8 @@ function sameSecret(given: string | null, secret: string): boolean {
 
 /**
  * GET /api/cron/cleanup: the global expiry pass (login tokens, sessions, cooldown rows, inbox
- * items, tombstones, expiry notices). Vercel Cron hits this daily. Inbox rows are also swept on
+ * items, tombstones, expiry notices, and accounts whose sign-in link was never opened: no
+ * consent, no account). Vercel Cron hits this daily. Inbox rows are also swept on
  * access for the account being used; tokens and sessions are only removed here (an expired one
  * is refused when presented).
  *
