@@ -70,13 +70,15 @@ java -cp tla2tools.jar tlc2.TLC -continue Sleep.tla
 
 Expect `1509 states generated, 484 distinct states found` and `Invariant NoOverlappingSleeps is violated` many times: that is the result above, not a fault. With `-continue` TLC keeps exploring after a violation and exits 0, so read the output, not the exit code. Without `-continue` it stops at the first violation, prints the shortest trace, and exits 12.
 
-**Redraw the chart.** `scripts/statechart` is not in this repo. It is part of the [statechart](https://github.com/backnotprop/pstack) skill, so run it from a pstack checkout with `mise` on `PATH` (the first run installs Temurin 25 and TLC), pointing at this repo's files by absolute path (`<repo>` is the path to this checkout):
+**Redraw the chart.** The [statechart](https://github.com/backnotprop/pstack) skill is vendored in `.agents/skills/statechart` (Claude Code also finds it through `.claude/skills/statechart`, or call it with `/statechart`). It needs `mise` on `PATH`: the first run installs Temurin 25 and TLC 1.7.4. From the repository root:
 
 ```sh
 rm -rf /tmp/sleep-out
-scripts/statechart <repo>/docs/statecharts/sleep/Sleep.tla \
-  --view <repo>/docs/statecharts/sleep/view.mjs \
+.agents/skills/statechart/scripts/statechart docs/statecharts/sleep/Sleep.tla \
+  --view docs/statecharts/sleep/view.mjs \
   --out /tmp/sleep-out
 ```
+
+Without mise, set `TLA2TOOLS` to a TLC 1.7.4 `tla2tools.jar` and `JAVA` to a Java 11+ binary. TLC 1.8.0 output does not parse.
 
 Exit 1 means a rule broke, which is the result above. Pass a new empty `--out` directory. `chart.svg` next to `chart.mmd` was rendered with pele 1.9.0.

@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent skills vendored from upstream (see skills-lock.json); they keep their own style.
+    // .agents/skills holds them; .claude/skills only links there for Claude Code.
+    ".agents/skills/**",
+    ".claude/skills/**",
   ]),
   {
     // A variable built and never used is how a test ends up not checking what its name says.
