@@ -11,7 +11,7 @@ import { babyInitial } from "./baby-initial.ts";
 import { dayJournal, sleepShareMs } from "./journal-layout.ts";
 import type { JournalEventKind } from "./journal-layout.ts";
 import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
-import { sideLetter, t } from "./i18n.ts";
+import { fill, sideLetter, t } from "./i18n.ts";
 import { activeSide, openBreast, openSleep, sideTotals, sleepActiveMs } from "./log.ts";
 import { nowState, type NowState } from "./now-state.ts";
 import { nextBreastSide } from "./next-side.ts";
@@ -698,7 +698,7 @@ export function InicioScreen({
                     data-testid="sky-custom-confirm"
                     onClick={() => logCustomRepeat(customType.id)}
                   >
-                    {t(locale, "action.repeatNamed").replace("{name}", () => customType.name)}
+                    {fill(t(locale, "action.repeatNamed"), { name: customType.name })}
                   </LogButton>
                   <button
                     type="button"
@@ -860,11 +860,10 @@ export function InicioScreen({
                 data-testid="sky-medicine-confirm"
                 onClick={logMedicineRepeat}
               >
-                {t(locale, "action.medicineAgain")
-                  .replace("{name}", () => priorMedicine.name.trim())
-                  .replace("{dose}", () =>
-                    medicineValueLabel(priorMedicine.amount, priorMedicine.unit, locale),
-                  )}
+                {fill(t(locale, "action.medicineAgain"), {
+                  name: priorMedicine.name.trim(),
+                  dose: medicineValueLabel(priorMedicine.amount, priorMedicine.unit, locale),
+                })}
               </LogButton>
               <button
                 type="button"
@@ -892,10 +891,7 @@ export function InicioScreen({
                 data-testid="sky-health-confirm"
                 onClick={logHealthRepeat}
               >
-                {t(locale, "action.repeatNamed").replace(
-                  "{name}",
-                  () => priorHealth.title.trim(),
-                )}
+                {fill(t(locale, "action.repeatNamed"), { name: priorHealth.title.trim() })}
               </LogButton>
               <button
                 type="button"

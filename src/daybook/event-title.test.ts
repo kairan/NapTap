@@ -80,3 +80,38 @@ test("a name is shown as typed, whatever replacement patterns it holds", () => {
   const types = [{ id: "t", name: "Banho$'", icon: "star" as const, timed: false }];
   assert.match(removeEntryQuestion(custom, "pt", types), /Banho\$'/);
 });
+
+test("a name that looks like a placeholder is shown as typed, in both locales", () => {
+  const dose = (name: string): MedicineEntry => ({
+    id: "m",
+    kind: "medicine",
+    at: at(9, 5),
+    name,
+    amount: 2,
+    unit: "ml",
+    note: "",
+  });
+  assert.equal(
+    removeEntryQuestion(dose("vitamina {time}"), "pt", []),
+    "Remover a dose de vitamina {time} das 09:05?",
+  );
+  assert.equal(
+    removeEntryQuestion(dose("vitamina {time}"), "en", []),
+    "Remove the 09:05 vitamina {time} dose?",
+  );
+  assert.equal(
+    removeEntryQuestion(dose("{what}"), "pt", []),
+    "Remover a dose de {what} das 09:05?",
+  );
+  assert.equal(
+    removeEntryQuestion(dose("{what}"), "en", []),
+    "Remove the 09:05 {what} dose?",
+  );
+  assert.equal(
+    removeEntryQuestion(dose("{__proto__}{constructor}"), "en", []),
+    "Remove the 09:05 {__proto__}{constructor} dose?",
+  );
+  const health = { id: "h", kind: "health" as const, at: at(9, 5), title: "{time}", note: "" };
+  assert.equal(removeEntryQuestion(health, "pt", []), "Remover {time} das 09:05?");
+  assert.equal(removeEntryQuestion(health, "en", []), "Remove the 09:05 {time}?");
+});

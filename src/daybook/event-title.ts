@@ -1,5 +1,5 @@
 import { sleepLabelFromStartedAt, type JournalEventKind } from "./journal-layout.ts";
-import { sideLetter, t } from "./i18n.ts";
+import { fill, sideLetter, t } from "./i18n.ts";
 import { formatClock } from "./time.ts";
 import type { DaybookEntry, EventType, Locale } from "./types.ts";
 
@@ -31,18 +31,18 @@ function removeWhat(
   if (entry.kind === "medicine") {
     const name = entry.name.trim();
     return name
-      ? t(locale, "delete.what.medicineNamed").replace("{name}", () => name)
+      ? fill(t(locale, "delete.what.medicineNamed"), { name })
       : t(locale, "delete.what.medicine");
   }
   if (entry.kind === "health") {
     const title = entry.title.trim();
     return title
-      ? t(locale, "delete.what.healthNamed").replace("{name}", () => title)
+      ? fill(t(locale, "delete.what.healthNamed"), { name: title })
       : t(locale, "delete.what.health");
   }
   const name =
     eventTypes.find((type) => type.id === entry.typeId)?.name ?? t(locale, "eventType.add");
-  return t(locale, "delete.what.custom").replace("{name}", () => name);
+  return fill(t(locale, "delete.what.custom"), { name });
 }
 
 // One sentence, so each locale can place the clock where it reads naturally.
@@ -51,9 +51,10 @@ export function removeEntryQuestion(
   locale: Locale,
   eventTypes: readonly EventType[],
 ): string {
-  return t(locale, "delete.named")
-    .replace("{what}", () => removeWhat(entry, locale, eventTypes))
-    .replace("{time}", formatClock(entryInstant(entry)));
+  return fill(t(locale, "delete.named"), {
+    what: removeWhat(entry, locale, eventTypes),
+    time: formatClock(entryInstant(entry)),
+  });
 }
 
 // The name a journal row, and its accessible label, uses for an event. Breast names the

@@ -17,6 +17,7 @@ import {
   resumeCustomTimer,
   resumeSleep,
   saveBaby,
+  saveCustomTimer,
   startCustomTimer,
   stopCustomTimer,
   saveTimed,
@@ -891,4 +892,75 @@ test("saveTimed refuses a feed start after the end of its first side", () => {
     now,
   );
   assert.equal((pausedSaved.entries[0] as BreastEntry).startedAt, at(10, 0));
+});
+
+test("updateInstant and updateCustomEntry keep an unchanged time that is ahead of the clock", () => {
+  // The assistant inbox may store an instant a few minutes ahead, and another device's clock
+  // may run ahead. Saving a note over it must not move it to now.
+  const ahead = new Date(now.getTime() + 60 * 60_000).toISOString();
+  const state = {
+    ...emptyState(),
+    eventTypes: [{ id: "t1", name: "Banho", icon: "star" as const, timed: false }],
+    entries: [
+      { id: "d", kind: "diaper" as const, at: ahead, condition: "wet" as const, note: "" },
+      { id: "m", kind: "medicine" as const, at: ahead, name: "Vit", amount: 1, unit: "ml" as const, note: "" },
+      { id: "h", kind: "health" as const, at: ahead, title: "Tosse", note: "" },
+      { id: "c", kind: "custom" as const, mode: "instant" as const, typeId: "t1", at: ahead, note: "" },
+    ],
+  };
+  let next = updateInstant(state, "d", { kind: "diaper", condition: "wet", at: ahead, note: "n" }, now);
+  next = updateInstant(next, "m", { kind: "medicine", name: "Vit", amount: 1, unit: "ml", at: ahead, note: "n" }, now);
+  next = updateInstant(next, "h", { kind: "health", title: "Tosse", at: ahead, note: "n" }, now);
+  next = updateCustomEntry(next, "c", { at: ahead, note: "n" }, now);
+  for (const entry of next.entries) {
+    assert.equal("at" in entry && entry.at, ahead, entry.id);
+    assert.equal(entry.note, "n", entry.id);
+  }
+  // A different time in the future is still set to now.
+  const later = new Date(now.getTime() + 2 * 60 * 60_000).toISOString();
+  const moved = updateInstant(state, "d", { kind: "diaper", condition: "wet", at: later, note: "" }, now);
+  assert.equal((moved.entries[0] as { at: string }).at, now.toISOString());
+});
+
+test("saveTimed and saveCustomTimer keep an unchanged start or end that is ahead of the clock", () => {
+  const ahead = new Date(now.getTime() + 60 * 60_000).toISOString();
+  const aheadEnd = new Date(now.getTime() + 90 * 60_000).toISOString();
+  const sleep: SleepEntry = { id: "s", kind: "sleep", startedAt: ahead, endedAt: aheadEnd, note: "" };
+  const timer = {
+    id: "c",
+    kind: "custom" as const,
+    mode: "timer" as const,
+    typeId: "t1",
+    startedAt: ahead,
+    endedAt: aheadEnd,
+    note: "",
+  };
+  const state = {
+    ...emptyState(),
+    eventTypes: [{ id: "t1", name: "Banho", icon: "star" as const, timed: true }],
+    entries: [sleep, timer],
+  };
+  const saved = saveTimed(state, "s", { note: "n", startedAt: ahead, endedAt: aheadEnd }, now);
+  const savedSleep = saved.entries[0] as SleepEntry;
+  assert.equal(savedSleep.startedAt, ahead);
+  assert.equal(savedSleep.endedAt, aheadEnd);
+  assert.equal(savedSleep.note, "n");
+  const savedTimer = saveCustomTimer(state, "c", { note: "n", startedAt: ahead, endedAt: aheadEnd }, now)
+    .entries[1] as typeof timer;
+  assert.equal(savedTimer.startedAt, ahead);
+  assert.equal(savedTimer.endedAt, aheadEnd);
+  assert.equal(savedTimer.note, "n");
+  const feed: BreastEntry = {
+    id: "b",
+    kind: "breast",
+    startedAt: ahead,
+    endedAt: aheadEnd,
+    runs: [{ side: "left", startedAt: ahead, endedAt: aheadEnd }],
+    note: "",
+  };
+  const savedFeed = saveTimed({ ...emptyState(), entries: [feed] }, "b", { note: "n", startedAt: ahead }, now)
+    .entries[0] as BreastEntry;
+  assert.equal(savedFeed.startedAt, ahead);
+  assert.deepEqual(savedFeed.runs, feed.runs);
+  assert.equal(savedFeed.note, "n");
 });

@@ -55,6 +55,16 @@ function instantAt(at: string, now: Date): string {
   return at;
 }
 
+/**
+ * The time an edited instant is saved with. A time the form left as stored stays exactly as
+ * stored, even when it is ahead of this clock (the assistant inbox allows a few minutes of
+ * skew, and another device's clock may run ahead): saving a note is not a request to move it.
+ * A time the parent changed is held to the same rule as a new one.
+ */
+function editedInstantAt(stored: string, at: string, now: Date): string {
+  return at === stored ? stored : instantAt(at, now);
+}
+
 export type InstantDraft =
   | {
       kind: "medicine";
@@ -511,7 +521,7 @@ export function updateInstant(
         entry.id === id && entry.kind === "medicine"
           ? {
               ...entry,
-              at: instantAt(draft.at, now),
+              at: editedInstantAt(entry.at, draft.at, now),
               name: trimName(draft.name),
               amount: roundAmount(draft.amount),
               unit: draft.unit,
@@ -530,7 +540,7 @@ export function updateInstant(
         entry.id === id && entry.kind === "diaper"
           ? {
               ...entry,
-              at: instantAt(draft.at, now),
+              at: editedInstantAt(entry.at, draft.at, now),
               condition,
               note: trimNote(draft.note),
             }
@@ -545,7 +555,7 @@ export function updateInstant(
       entry.id === id && entry.kind === "health"
         ? {
             ...entry,
-            at: instantAt(draft.at, now),
+            at: editedInstantAt(entry.at, draft.at, now),
             title: trimName(draft.title),
             note: trimNote(draft.note),
           }
@@ -735,7 +745,7 @@ export function updateCustomEntry(
       entry.id === id && entry.kind === "custom" && entry.mode === "instant"
         ? {
             ...entry,
-            at: instantAt(draft.at, now),
+            at: editedInstantAt(entry.at, draft.at, now),
             note: trimNote(draft.note),
           }
         : entry,

@@ -697,6 +697,18 @@ export function t(locale: Locale, key: MessageKey): string {
   return MESSAGES[locale][key];
 }
 
+const PLACEHOLDER = /\{(\w+)\}/g;
+
+/**
+ * Puts values into a message's `{name}` placeholders in one pass over the template. Text a
+ * parent typed is never searched for placeholders (a medicine named "vitamina {time}" stays as
+ * typed), and never read as a replacement pattern (`$&`). A placeholder with no value stays.
+ */
+export function fill(template: string, values: Readonly<Record<string, string>>): string {
+  const byName = new Map(Object.entries(values));
+  return template.replace(PLACEHOLDER, (placeholder, name: string) => byName.get(name) ?? placeholder);
+}
+
 export function sideLetter(side: Side, locale: Locale): string {
   if (locale === "pt") return side === "left" ? "E" : "D";
   return side === "left" ? "L" : "R";
