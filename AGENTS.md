@@ -43,6 +43,7 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **Clear the last attempt's notices first.** A form clears every notice from the attempt before at the top of its handler, before any early return, so a refusal never sits under an old "sent".
 - **A retention figure is the longest the data can live.** The kept time plus the interval of the job that removes it (a daily cron adds up to a day), not the kept time alone.
 - **A checked rule can fail.** A TLA+ invariant that names a guard must break when that guard is removed: run TLC once without it. A variable that every action leaves `UNCHANGED` proves nothing.
+- **Vendored skills stay as upstream ships them.** Do not edit `.agents/skills/`: `npx skills update` overwrites it and the review of the source no longer holds. Work around an upstream bug in our docs and report it upstream.
 - **Name the element.** `.sky button { font: inherit }` beats a bare class, so a button's font goes on `.sky button.sky-x`.
 
 ### Review fixes become rules
