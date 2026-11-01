@@ -83,6 +83,7 @@ export type MessageKey =
   | "cloud.keepPhoneConfirm"
   | "cloud.restoreConfirm"
   | "cloud.restoreFailed"
+  | "cloud.restored"
   | "cloud.deleteAccount"
   | "cloud.deleteConfirm"
   | "cloud.deleteCancel"
@@ -315,6 +316,7 @@ const PT: Record<MessageKey, string> = {
   "cloud.keepPhoneConfirm": "A cópia na nuvem vai ser substituída pelo diário deste telemóvel. Continuar?",
   "cloud.restoreConfirm": "O diário deste telemóvel vai ser substituído pela cópia. Continuar?",
   "cloud.restoreFailed": "Não foi possível. Nada mudou.",
+  "cloud.restored": "Diário restaurado da cópia na nuvem.",
   "cloud.deleteAccount": "Apagar a conta",
   "cloud.deleteConfirm": "Apagar a conta e a cópia na nuvem? O diário deste telemóvel fica.",
   "cloud.deleteCancel": "Cancelar",
@@ -547,6 +549,7 @@ const EN: Record<MessageKey, string> = {
   "cloud.keepPhoneConfirm": "The cloud copy will be replaced by this phone's log. Continue?",
   "cloud.restoreConfirm": "This phone's log will be replaced by the copy. Continue?",
   "cloud.restoreFailed": "That didn't work. Nothing changed.",
+  "cloud.restored": "Log restored from the cloud copy.",
   "cloud.deleteAccount": "Delete account",
   "cloud.deleteConfirm": "Delete the account and the cloud copy? The log on this phone stays.",
   "cloud.deleteCancel": "Cancel",

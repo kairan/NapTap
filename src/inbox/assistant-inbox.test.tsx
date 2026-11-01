@@ -25,6 +25,13 @@ vi.mock("./actions.ts", () => ({
 }));
 
 let assistantKey: { createdAt: string } | null;
+// While set, a PUT /api/backup is held until it resolves: the copy has not answered yet.
+let putGate: Promise<void> | null;
+let releasePut: () => void = () => undefined;
+function holdPuts() {
+  putGate = new Promise<void>((resolve) => (releasePut = resolve));
+  return () => releasePut();
+}
 let calls: Calls;
 let pending: Record<string, unknown>[];
 let root: Root | null;
@@ -60,6 +67,7 @@ beforeEach(() => {
   keyActions.create.mockClear();
   keyActions.revoke.mockClear();
   calls = { acks: [], puts: 0 };
+  putGate = null;
   pending = [];
   let version = 0;
   vi.stubGlobal(
@@ -70,6 +78,7 @@ beforeEach(() => {
       }
       if (input === "/api/backup" && init?.method === "PUT") {
         calls.puts += 1;
+        if (putGate) await putGate;
         version += 1;
         return respond({ version });
       }
@@ -91,6 +100,8 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  // A held upload holds the backup lock: let it go, or the next test waits on it.
+  releasePut();
   await act(async () => root?.unmount());
   container.remove();
   vi.unstubAllEnvs();
@@ -135,17 +146,20 @@ test("a linked phone applies what the assistant queued, then acks it once the co
     }),
     item("s1", { kind: "sleep", startedAt: minutesAgo(60), endedAt: null }),
   ];
+  const answer = holdPuts();
   await mount();
+  await settle();
 
   assert.deepEqual(entriesNow().map((entry) => entry.id).sort(), ["b1", "s1"]);
-  // The rows are in the log, but the copy does not hold them yet: nothing is acked.
-  assert.equal(calls.puts, 0);
+  // The rows are in the log and the upload went out at once, but the copy has not answered:
+  // nothing is acked.
+  assert.equal(calls.puts, 1);
   assert.deepEqual(calls.acks, []);
   assert.equal(loadInboxRecord()?.unacked.length, 2);
 
-  // The app comes back to the foreground: the upload runs, is answered 200, and the acks go.
-  await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
-  for (let i = 0; i < 8; i += 1) await act(async () => void (await Promise.resolve()));
+  // The upload is answered 200, and the acks go.
+  answer();
+  await settle();
   assert.equal(calls.puts, 1);
   assert.deepEqual(calls.acks.flat(), [
     { id: "b1", status: "applied" },
@@ -208,6 +222,8 @@ const settle = async () => {
 
 test("the toast names what landed, and Desfazer removes it and acks it as discarded", async () => {
   pending = [item("s1", { kind: "sleep", startedAt: minutesAgo(60), endedAt: null })];
+  // The copy has not answered yet, so the row is not acked as applied before the tap.
+  holdPuts();
   await mount();
   const toast = container.ownerDocument.querySelector('[data-testid="assistant-toast"]');
   assert.ok(toast, "a toast follows a pull that applied something");
@@ -220,6 +236,28 @@ test("the toast names what landed, and Desfazer removes it and acks it as discar
   assert.deepEqual(entriesNow(), []);
   assert.deepEqual(calls.acks.flat(), [{ id: "s1", status: "discarded" }]);
   assert.ok(container.ownerDocument.querySelector('[data-testid="assistant-toast"]') === null);
+  assert.match(text(), /Desfeita/);
+});
+
+test("Desfazer after the copy already holds the row still removes it for good", async () => {
+  pending = [item("s1", { kind: "sleep", startedAt: minutesAgo(60), endedAt: null })];
+  await mount();
+  await settle();
+  // Uploads go at once, so the copy can hold the row, and the server forget it, before the tap.
+  assert.deepEqual(calls.acks.flat(), [{ id: "s1", status: "applied" }]);
+  const puts = calls.puts;
+
+  const toast = container.ownerDocument.querySelector('[data-testid="assistant-toast"]');
+  const undo = [...(toast?.querySelectorAll("button") ?? [])].find((b) => b.textContent === "Desfazer") as HTMLButtonElement;
+  await act(async () => undo.click());
+  await settle();
+  // Uploads start on the next turn of the event loop.
+  await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))));
+  await settle();
+  assert.deepEqual(entriesNow(), []);
+  // The removal is uploaded too, and the item cannot come back: the server holds a tombstone.
+  assert.ok(calls.puts > puts);
+  assert.deepEqual(pending, []);
   assert.match(text(), /Desfeita/);
 });
 

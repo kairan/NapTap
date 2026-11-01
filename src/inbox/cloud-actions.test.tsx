@@ -101,15 +101,11 @@ const button = (name: string) =>
   [...container.querySelectorAll("button")].find((b) => b.textContent?.trim() === name) as HTMLButtonElement;
 
 test("Restore waits for a pull that holds the inbox lock, so the pull cannot put the old log back", async () => {
-  // An empty phone, and the account has a copy: Restaurar is offered.
-  await mount();
-  assert.ok(button("Restaurar"));
-
+  // A pull in another tab holds the inbox lock when this empty phone signs in.
   let release: () => void = () => undefined;
   const holding = withLock(INBOX_LOCK_NAME, () => new Promise<void>((resolve) => (release = resolve)));
-  await act(async () => button("Restaurar").click());
-  await settle();
-  // Still waiting for the lock: the log has not been replaced yet.
+  await mount();
+  // The copy is restored by itself, but only once the lock is free: not yet.
   assert.deepEqual(loadDaybook().state.entries, []);
 
   release();
