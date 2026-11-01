@@ -313,11 +313,66 @@ for (const { name, make, reset } of implementations) {
         tombstones: 0,
         linkRequests: 0,
         expiredNotices: 0,
+        accounts: 0,
       });
       assert.ok((await store.consumeLoginToken("t", 1_000)) === null);
       assert.ok((await store.accountForSession("s", 1_000)) === null);
       assert.deepEqual(await store.consumeLoginToken("t2", 1_000), account);
       assert.deepEqual(await store.accountForSession("s2", 1_000), account);
+    });
+
+    test("the cleanup removes an address whose link was never opened, and nothing that is in use", async () => {
+      const store = make();
+      const now = Date.now();
+      const later = now + 2 * 60 * 60_000;
+      const live = later + 60_000;
+      // Someone typed this address; the link expired unopened.
+      const stranger = await store.accountForEmail("stranger@x.co");
+      await store.saveLoginToken(stranger.id, "stranger-token", now + 1_000, "v1");
+      // The link is still good: the owner may be about to open it.
+      const waiting = await store.accountForEmail("waiting@x.co");
+      await store.saveLoginToken(waiting.id, "waiting-token", live, "v1");
+      // Opened the link once: consent on record, no session left. Kept until the parent deletes it.
+      const consented = await store.accountForEmail("consented@x.co");
+      await store.saveLoginToken(consented.id, "consented-token", live, "v1");
+      await store.consumeLoginToken("consented-token", now);
+      // Accounts from before consent was recorded: kept while they hold a session, a copy or an inbox.
+      const session = await store.accountForEmail("session@x.co");
+      await store.createSession(session.id, "session-hash", live);
+      const backup = await store.accountForEmail("backup@x.co");
+      await store.putBackup(backup.id, 0, "h", "{}", now);
+      const posting = await store.accountForEmail("posting@x.co");
+      await store.postInbox(posting.id, [{ id: "a", entry: { id: "a", kind: "diaper", at: "2026-10-24T13:30:00.000Z", condition: "wet", note: "" } }], now);
+
+      // Just made: the grace keeps it, so the request that made it can still save its token.
+      assert.equal((await store.cleanupExpired(now)).accounts, 0);
+      assert.equal((await store.accountForEmail("stranger@x.co")).id, stranger.id);
+
+      const counts = await store.cleanupExpired(later);
+      assert.equal(counts.accounts, 1);
+      for (const [email, kept] of [
+        ["waiting@x.co", waiting],
+        ["consented@x.co", consented],
+        ["session@x.co", session],
+        ["backup@x.co", backup],
+        ["posting@x.co", posting],
+      ] as const) {
+        assert.equal((await store.accountForEmail(email)).id, kept.id, email);
+      }
+      assert.deepEqual(await store.consumeLoginToken("waiting-token", later), waiting);
+      assert.equal((await store.accountForEmail("stranger@x.co")).id === stranger.id, false);
+    });
+
+    test("an address whose link was never opened is gone, and so is its (expired) token", async () => {
+      const store = make();
+      const later = Date.now() + 2 * 60 * 60_000;
+      const stranger = await store.accountForEmail("stranger@x.co");
+      await store.saveLoginToken(stranger.id, "t", later - 1_000, "v1");
+      const counts = await store.cleanupExpired(later);
+      assert.equal(counts.tokens, 1);
+      assert.equal(counts.accounts, 1);
+      assert.ok((await store.consumeLoginToken("t", later - 2_000)) === null);
+      assert.deepEqual(await store.putBackup(stranger.id, 0, "h", "{}", later), { ok: false, noAccount: true });
     });
 
     test.skipIf(name === "postgres (pg-mem)")("an old cooldown row does not outlive the cleanup, a fresh one stays", async () => {

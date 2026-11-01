@@ -336,6 +336,50 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
     assert.equal((await db.sql.query("SELECT 1 FROM link_requests")).rows.length, 1);
   });
 
+  test("the cleanup removes an address whose link was never opened, and keeps every account that holds anything", async () => {
+    const store = db.store();
+    const later = Date.now() + 2 * HOUR_MS;
+    const live = later + 60_000;
+    const stranger = await store.accountForEmail("stranger@x.pt");
+    await store.saveLoginToken(stranger.id, "stranger-token", later - 1, "v1");
+    await store.claimLinkRequest("stranger@x.pt", later, 30_000);
+    // Each of these would be an orphan without the one row that holds it up.
+    const kept: string[] = [];
+    const keep = async (email: string, hold: (id: string) => Promise<unknown>) => {
+      const account = await store.accountForEmail(email);
+      await hold(account.id);
+      kept.push(email);
+    };
+    await keep("token@x.pt", (id) => store.saveLoginToken(id, "token", live));
+    await keep("session@x.pt", (id) => store.createSession(id, "session", live));
+    await keep("backup@x.pt", (id) => store.putBackup(id, 0, "h", "{}", later));
+    await keep("key@x.pt", (id) => store.createInboxKey(id, "key", later));
+    await keep("item@x.pt", (id) => store.postInbox(id, [item("a")], later));
+    await keep("notice@x.pt", async (id) => {
+      await store.postInbox(id, [item("b")], later - ITEM_TTL_MS - 1);
+      await store.listInbox(id, later);
+    });
+    await keep("consented@x.pt", async (id) => {
+      await store.saveLoginToken(id, "consented", live, "v1");
+      await store.consumeLoginToken("consented", later);
+    });
+    await store.accountForEmail("fresh@x.pt");
+
+    // Just made accounts are inside the grace; the stranger's is not, an hour on.
+    assert.equal((await store.cleanupExpired(Date.now())).accounts, 0);
+    const counts = await store.cleanupExpired(later);
+    assert.equal(counts.accounts, 2); // the stranger and "fresh", which had no token when the hour passed
+
+    const emails = (await db.sql.query<{ email: string }>("SELECT email FROM accounts ORDER BY email")).rows.map(
+      (row) => row.email,
+    );
+    assert.deepEqual(emails, kept.sort());
+    // The cooldown row is not touched: the next stranger is still throttled.
+    assert.equal((await db.sql.query("SELECT 1 FROM link_requests")).rows.length, 1);
+    // Nothing of the stranger's is left behind.
+    assert.equal((await db.sql.query("SELECT 1 FROM login_tokens WHERE token_hash = 'stranger-token'")).rows.length, 0);
+  });
+
   test("two migrate runs at once apply a file once, and a file may hold ';' in a string and a function body", async () => {
     const directory = mkdtempSync(join(tmpdir(), "naptap-migrations-"));
     try {

@@ -140,6 +140,51 @@ test("a failure after the token was used asks for a new link, not a retry that c
   log.mockRestore();
 });
 
+test("signing in ends the session of the cookie it replaces, even one of another account", async () => {
+  const other = await store.accountForEmail("other@b.co");
+  await store.createSession(other.id, hashToken("old-cookie"), Date.now() + 60_000);
+  const token = await issueToken();
+  const response = await POST(post(token, { "sec-fetch-site": "same-origin", cookie: "naptap_session=old-cookie" }));
+  assert.match(response.headers.get("set-cookie") ?? "", /naptap_session=session-for-/);
+  // The old bearer token no longer opens anything.
+  assert.ok((await store.accountForSession(hashToken("old-cookie"), Date.now())) === null);
+});
+
+test("a sign-in that fails keeps the session it did not replace", async () => {
+  const other = await store.accountForEmail("other@b.co");
+  await store.createSession(other.id, hashToken("old-cookie"), Date.now() + 60_000);
+  const cookie = { "sec-fetch-site": "same-origin", cookie: "naptap_session=old-cookie" };
+  await POST(post("never-issued", cookie));
+  const token = await issueToken();
+  sessionFails = true;
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await POST(post(token, cookie));
+  log.mockRestore();
+  assert.deepEqual(await store.accountForSession(hashToken("old-cookie"), Date.now()), other);
+});
+
+test("a session that cannot be ended is logged and does not block the sign-in", async () => {
+  const token = await issueToken();
+  const end = vi.spyOn(store, "deleteSession").mockRejectedValueOnce(new Error("connection reset"));
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const response = await POST(post(token, { "sec-fetch-site": "same-origin", cookie: "naptap_session=old-cookie" }));
+  assert.equal(where(response).pathname, "/");
+  assert.match(response.headers.get("set-cookie") ?? "", /naptap_session=session-for-/);
+  assert.equal(log.mock.calls.length, 1);
+  assert.match(String(log.mock.calls[0][0]), /previous session/);
+  assert.ok(!JSON.stringify(log.mock.calls).includes("old-cookie"));
+  end.mockRestore();
+  log.mockRestore();
+});
+
+test("a sign-in with no cookie ends no session", async () => {
+  const end = vi.spyOn(store, "deleteSession");
+  const token = await issueToken();
+  await POST(post(token));
+  assert.equal(end.mock.calls.length, 0);
+  end.mockRestore();
+});
+
 test("the POST answers 404 while the cloud flag is off", async () => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
   assert.equal((await POST(post("x"))).status, 404);

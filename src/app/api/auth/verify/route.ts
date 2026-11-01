@@ -34,6 +34,19 @@ function back(path: string, params: Record<string, string> = {}): NextResponse {
   });
 }
 
+// The cookie this sign-in replaces is a bearer token for up to 30 days, possibly for another
+// account (signing in to a second address on a shared phone): it ends here, after the new session
+// exists, so a sign-in that fails keeps the one the browser had. A failure to end it is logged
+// and does not block the sign-in the parent just completed.
+async function endReplacedSession(cookie: string | undefined): Promise<void> {
+  if (!cookie) return;
+  try {
+    await getStore().deleteSession(hashToken(cookie));
+  } catch (error) {
+    console.error("[naptap] could not end the previous session", error instanceof Error ? error.message : error);
+  }
+}
+
 // The token is used up here, a session cookie is set, and the parent lands back in the app.
 // 303 turns the browser's follow-up into a GET.
 export async function POST(request: NextRequest) {
@@ -56,6 +69,7 @@ export async function POST(request: NextRequest) {
   try {
     const response = back("/");
     response.cookies.set(SESSION_COOKIE, await createSession(account.id), sessionCookieOptions());
+    await endReplacedSession(request.cookies.get(SESSION_COOKIE)?.value);
     return response;
   } catch (error) {
     // The token is spent by now, so "try again" with it would only fail: ask for a new link.

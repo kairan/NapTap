@@ -27,7 +27,9 @@ export type SignInLinkResult =
 // `consentVersion` is the privacy note the form showed and the parent ticked. Anything but the
 // current version is refused before the address is looked at, the budget is spent or anything is
 // stored: no consent, no account. It goes with the link and reaches the account only when the
-// link is used, so someone else typing an address records nothing for its owner.
+// link is used, so someone else typing an address records nothing for its owner. The account row
+// made below for an address that never opens its link has no consent, and the daily cleanup
+// removes it (cleanupExpired), so a stranger's typing does not keep the address for good.
 export async function requestSignInLink(email: string, consentVersion: string): Promise<SignInLinkResult> {
   if (!cloudBackupEnabled()) return { ok: false, error: "disabled" };
   if (consentVersion !== CONSENT_VERSION) return { ok: false, error: "consent-required" };

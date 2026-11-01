@@ -40,6 +40,18 @@ export const SIGN_IN_ATTEMPTS_KEPT_MS = 24 * HOUR_MS;
 /** How long a cooldown row is kept. The cooldown itself (30 s) is far shorter. */
 export const LINK_REQUEST_KEPT_MS = HOUR_MS;
 
+/**
+ * How old an account that was never confirmed must be before the cleanup may remove it. A sign-in
+ * link is asked for by anyone who types an address, and the account is made at that moment, so
+ * the owner of the address may never have seen it. The wait covers the moment between making the
+ * account and saving its token. The longest an address lives is this plus the interval of the job
+ * that removes it: an hour plus a day (the daily cron) when every run succeeds. A run that fails
+ * before it reaches this delete leaves the account for the next day's, and a link requested within
+ * its 15 minutes before a run holds the account to the following run. The ADR and the README say
+ * the same; src/guards/retention.test.ts pins the figure.
+ */
+export const UNCONFIRMED_ACCOUNT_KEPT_MS = HOUR_MS;
+
 export type Backup = {
   version: number;
   bodyHash: string;
@@ -111,6 +123,9 @@ export interface BackupStore extends InboxStore {
    * stamps, sign-in attempts past a day and tombstones past 30 days and expiry notices past 30 days, and it tombstones
    * overdue inbox items (so a late retry cannot revive them) while keeping their expiry notice
    * for the phone to ack. Inbox rows are also swept on access, for the account being used.
+   * It also removes an account that was never confirmed (no consent on record, so its link was
+   * never opened) once it is an hour old and holds no live link, session, copy or inbox row:
+   * "no consent, no account" (an address someone else typed is not kept for good).
    */
   cleanupExpired(now: number): Promise<CleanupCounts>;
 }
@@ -123,6 +138,8 @@ export type CleanupCounts = {
   linkRequests: number;
   /** Expiry notices dropped for being older than the tombstone TTL (Postgres only). */
   expiredNotices: number;
+  /** Accounts removed because their sign-in link was never opened. */
+  accounts: number;
 };
 
 type Expiring = { accountId: string; expiresAt: number };
@@ -349,7 +366,28 @@ export function createStore(
           }
         }
         data.signInAttempts = data.signInAttempts.filter((attempt) => now - attempt.at < SIGN_IN_ATTEMPTS_KEPT_MS);
-        return { tokens, sessions, ...cleanupInboxData(data, now), linkRequests, expiredNotices: 0 };
+        const inbox = cleanupInboxData(data, now);
+        // After the sweeps above, so a token or session that just ran out no longer holds one up.
+        // The cooldown row stays: it is keyed by a hash and throttles the next stranger.
+        let accounts = 0;
+        const inUse = (id: string) =>
+          Object.values(data.tokens).some((row) => row.accountId === id) ||
+          Object.values(data.sessions).some((row) => row.accountId === id) ||
+          id in data.backups ||
+          id in data.inboxKeys ||
+          (data.inboxItems[id]?.length ?? 0) > 0 ||
+          Object.keys(data.inboxTombstones[id] ?? {}).length > 0 ||
+          (data.inboxExpired[id]?.length ?? 0) > 0;
+        for (const account of Object.values(data.accounts)) {
+          if (account.consentVersion) continue;
+          // An account with no readable age is as old as can be.
+          const made = Date.parse(account.createdAt);
+          if (now - made < UNCONFIRMED_ACCOUNT_KEPT_MS) continue;
+          if (inUse(account.id)) continue;
+          delete data.accounts[account.id];
+          accounts += 1;
+        }
+        return { tokens, sessions, ...inbox, linkRequests, expiredNotices: 0, accounts };
       }),
   };
 }
