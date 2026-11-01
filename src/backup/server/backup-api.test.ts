@@ -40,7 +40,18 @@ function put(
 }
 
 function upload(next: DaybookState, baseVersion: number) {
-  return { baseVersion, hash: hashState(next), body: snapshotJson(snapshotOf(next)) };
+  return {
+    accountId: account?.id ?? "nobody",
+    baseVersion,
+    hash: hashState(next),
+    body: snapshotJson(snapshotOf(next)),
+  };
+}
+
+function get(accountId: string): Request {
+  return new Request("http://naptap.test/api/backup", {
+    headers: { "x-naptap-account": accountId },
+  });
 }
 
 // What using a sign-in link that carries the consent does to the account.
@@ -96,6 +107,38 @@ test("PUT that is not JSON is 415", async () => {
 test("PUT that is too large is 413", async () => {
   const big = { ...upload(state, 0), body: "x".repeat(4 * 1024 * 1024 + 1) };
   assert.equal((await PUT(put(big))).status, 413);
+});
+
+test("PUT for another account than the session's stores nothing and is 401 wrong-account", async () => {
+  const other = await store.accountForEmail("other@b.co");
+  await agree(other);
+  // The phone is linked to the other account, but this tab's cookie is now `account`.
+  const response = await PUT(put({ ...upload(state, 0), accountId: other.id }));
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "wrong-account" });
+  assert.ok((await store.getBackup(account!.id)) === null);
+  assert.ok((await store.getBackup(other.id)) === null);
+});
+
+test("PUT without an accountId, or with one that is not a non-empty string, is 400", async () => {
+  const without: Record<string, unknown> = { ...upload(state, 0) };
+  delete without.accountId;
+  assert.equal((await PUT(put(without))).status, 400);
+  for (const bad of [null, 7, "", {}, ["x"]]) {
+    assert.equal((await PUT(put({ ...upload(state, 0), accountId: bad }))).status, 400);
+  }
+  assert.ok((await store.getBackup(account!.id)) === null);
+});
+
+test("GET for another account than the session's is 401 wrong-account, and sends no body", async () => {
+  await PUT(put(upload(state, 0)));
+  const mismatch = await GET(get("someone-else"));
+  assert.equal(mismatch.status, 401);
+  const text = JSON.stringify(await mismatch.json());
+  assert.equal(text.includes("hash"), false);
+  assert.equal(text.includes("wrong-account"), true);
+  assert.equal((await GET(get(account!.id))).status, 200);
+  assert.equal((await GET(get(""))).status, 400);
 });
 
 test("PUT with a bad shape, a bad body or a wrong hash is 400", async () => {

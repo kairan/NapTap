@@ -15,9 +15,19 @@ export type GetResult =
   | { kind: "unauthorized" }
   | { kind: "failed" };
 
+/**
+ * Every call names the account the phone is linked to. The session cookie can change under a
+ * tab (another tab signs out and into another account), and the server answers "unauthorized"
+ * when the cookie is not that account, so a log never lands in somebody else's cloud copy.
+ */
 export type BackupApi = {
-  put(request: { baseVersion: number; hash: string; body: string }): Promise<PutResult>;
-  get(): Promise<GetResult>;
+  put(request: {
+    accountId: string;
+    baseVersion: number;
+    hash: string;
+    body: string;
+  }): Promise<PutResult>;
+  get(accountId: string): Promise<GetResult>;
 };
 
 export type UploadDeps = {
@@ -38,6 +48,9 @@ export type UploadOutcome =
   // The backup moved for a reason other than this phone: the parent chooses.
   | { kind: "choice"; server: SnapshotSummary | null }
   | { kind: "signed-out" }
+  // The record changed while the request was out (another tab restored, kept or unlinked): the
+  // answer is dropped and the next trigger starts from what is stored now.
+  | { kind: "superseded" }
   | { kind: "failed" };
 
 export function loadSavedState(): DaybookState {
@@ -50,12 +63,13 @@ export function loadSavedState(): DaybookState {
  * log waiting for the next trigger.
  */
 export async function runUpload(rawDeps: UploadDeps, accountId: string): Promise<UploadOutcome> {
-  const deps = keepUnlinked(rawDeps, accountId);
-  let record = deps.loadRecord();
-  if (!record || record.accountId !== accountId) return { kind: "not-linked" };
+  const start = rawDeps.loadRecord();
+  if (!start || start.accountId !== accountId) return { kind: "not-linked" };
+  const deps = writeOnlyIfUnchanged(rawDeps, accountId, start);
+  let record = start;
 
   if (record.pending) {
-    const settled = await settlePending(deps, record, record.pending);
+    const settled = await settlePending(deps, accountId, record, record.pending);
     if (settled.kind !== "settled") return settled;
     record = settled.record;
   }
@@ -67,25 +81,32 @@ export async function runUpload(rawDeps: UploadDeps, accountId: string): Promise
     return { kind: "nothing-waiting" };
   }
 
-  deps.saveRecord({ ...record, pending: { hash, baseVersion: record.version } });
+  if (!deps.saveRecord({ ...record, pending: { hash, baseVersion: record.version } })) {
+    return { kind: "superseded" };
+  }
   const result = await deps.api.put({
+    accountId,
     baseVersion: record.version,
     hash,
     body: snapshotJson(snapshotOf(state)),
   });
   switch (result.kind) {
     case "ok":
-      deps.saveRecord({
-        ...record,
-        version: result.version,
-        uploadedHash: hash,
-        pending: null,
-        uploadedAt: deps.now().toISOString(),
-      });
+      if (
+        !deps.saveRecord({
+          ...record,
+          version: result.version,
+          uploadedHash: hash,
+          pending: null,
+          uploadedAt: deps.now().toISOString(),
+        })
+      ) {
+        return { kind: "superseded" };
+      }
       deps.synced?.(state);
       return { kind: "uploaded", version: result.version };
     case "conflict":
-      deps.saveRecord({ ...record, pending: null });
+      if (!deps.saveRecord({ ...record, pending: null })) return { kind: "superseded" };
       return { kind: "choice", server: result.summary };
     case "unauthorized":
       deps.saveRecord({ ...record, pending: null });
@@ -96,26 +117,37 @@ export async function runUpload(rawDeps: UploadDeps, accountId: string): Promise
   }
 }
 
-// An answer can arrive after the parent signed out of this account or deleted it. The
-// record is then gone, and a late answer must not bring it back.
-function keepUnlinked(deps: UploadDeps, accountId: string): UploadDeps {
+// The record is written from a copy read before an await, so the write re-reads what is stored
+// and goes through only if it is still what this attempt last read or wrote. An answer can
+// arrive after the parent signed out of this account, deleted it, or restored or kept in
+// another tab: the record is then gone or newer, and a late answer must not bring it back or
+// overwrite it. `saveRecord` says whether it wrote.
+type GuardedDeps = Omit<UploadDeps, "saveRecord"> & { saveRecord(record: BackupRecord): boolean };
+
+function writeOnlyIfUnchanged(deps: UploadDeps, accountId: string, start: BackupRecord): GuardedDeps {
+  let expected = JSON.stringify(start);
   return {
     ...deps,
     saveRecord(record) {
-      if (deps.loadRecord()?.accountId === accountId) deps.saveRecord(record);
+      const stored = deps.loadRecord();
+      if (stored?.accountId !== accountId || JSON.stringify(stored) !== expected) return false;
+      deps.saveRecord(record);
+      expected = JSON.stringify(record);
+      return true;
     },
   };
 }
 
 type Settled = { kind: "settled"; record: BackupRecord };
-type Stopped = Extract<UploadOutcome, { kind: "choice" | "signed-out" | "failed" }>;
+type Stopped = Extract<UploadOutcome, { kind: "choice" | "signed-out" | "superseded" | "failed" }>;
 
 async function settlePending(
-  deps: UploadDeps,
+  deps: GuardedDeps,
+  accountId: string,
   record: BackupRecord,
   pending: NonNullable<BackupRecord["pending"]>,
 ): Promise<Settled | Stopped> {
-  const server = await deps.api.get();
+  const server = await deps.api.get(accountId);
   if (server.kind === "unauthorized") return { kind: "signed-out" };
   if (server.kind === "failed") return { kind: "failed" };
   if (server.kind === "none") {
@@ -131,15 +163,15 @@ async function settlePending(
       pending: null,
       uploadedAt: deps.now().toISOString(),
     };
-    deps.saveRecord(adopted);
+    if (!deps.saveRecord(adopted)) return { kind: "superseded" };
     return { kind: "settled", record: adopted };
   }
   if (server.version === pending.baseVersion) return clear(deps, record);
   return { kind: "choice", server: server.summary };
 }
 
-function clear(deps: UploadDeps, record: BackupRecord): Settled {
+function clear(deps: GuardedDeps, record: BackupRecord): Settled | Stopped {
   const cleared = { ...record, pending: null };
-  deps.saveRecord(cleared);
+  if (!deps.saveRecord(cleared)) return { kind: "superseded" };
   return { kind: "settled", record: cleared };
 }

@@ -50,6 +50,10 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **Stamp a tap with the clock, not the tick.** `now` from `useDaybook()` stands still for up to a second; a start and a stop stamped with it in one tick store the same instant. A tap that writes a time uses `readNow()`.
 - **Start from the stored log.** A tab out of the back/forward cache or frozen misses `storage` events, so `commit` re-reads storage before it applies a change.
 - **Saved means stored as typed.** A form over a domain function that repairs (ignores a bad end, moves a future time to now) checks first and shows a message instead of closing. A value the parent left alone is saved exactly as stored, even one the form would refuse if typed (a time ahead of this clock).
+- **Name the account.** A request that acts on an account says which one, and the server refuses when the session is another.
+- **Every answer has an exit.** A screen waiting on a call has an error state with a retry for each non-OK answer, never a spinner it cannot leave.
+- **Answer the question that was asked.** A tap that answers a question (Copy, Start empty, Restore, Keep) re-reads, under the lock and at write time, what the question was about, and stands down when another tab changed it (linked, kept, signed into another account): nothing is written or cleared, and the screen follows what is stored.
+- **A clear waits for the writers that can undo it.** Removing a record takes the lock of every tab that writes it back after a slow call (the inbox peek holds `naptap.daybook.inbox` across its GET), one lock at a time, backup before inbox.
 
 ### Review fixes become rules
 

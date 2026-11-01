@@ -19,7 +19,8 @@ const logOf = (...ids: string[]): DaybookState => ({ ...emptyState(), entries: i
 type Fake = {
   state: DaybookState;
   record: BackupRecord | null;
-  puts: { baseVersion: number; hash: string; body: string }[];
+  puts: { accountId: string; baseVersion: number; hash: string; body: string }[];
+  getIds: string[];
   gets: number;
   put: PutResult | (() => PutResult);
   get: GetResult;
@@ -35,7 +36,8 @@ function run(accountId = "acc") {
       fake.puts.push(request);
       return typeof fake.put === "function" ? fake.put() : fake.put;
     },
-    async get() {
+    async get(id) {
+      fake.getIds.push(id);
       fake.gets += 1;
       return fake.get;
     },
@@ -70,6 +72,7 @@ beforeEach(() => {
     state: logOf("a"),
     record: newRecord("acc", null),
     puts: [],
+    getIds: [],
     gets: 0,
     put: { kind: "ok", version: 1 },
     get: { kind: "none" },
@@ -240,4 +243,70 @@ test("nothing is announced for an upload that did not land, or a phone that is n
   fake.record = null;
   await run();
   assert.deepEqual(synced, []);
+});
+
+test("the upload and the read before it say which account the phone is linked to", async () => {
+  fake.record = { ...newRecord("acc", null, 0), pending: { hash: "x", baseVersion: 0 } };
+  fake.get = { kind: "none" };
+  await run();
+  assert.deepEqual(fake.getIds, ["acc"]);
+  assert.equal(fake.puts[0].accountId, "acc");
+});
+
+test("a server that says the session is another account stops the upload as signed out", async () => {
+  // The client maps `401 wrong-account` to unauthorized: the tab refreshes who is signed in.
+  fake.put = { kind: "unauthorized" };
+  assert.deepEqual(await run(), { kind: "signed-out" });
+  assert.ok(fake.record?.pending === null);
+  assert.ok(fake.record?.uploadedHash === null);
+});
+
+test("a record another tab wrote during the request is not overwritten by a 409", async () => {
+  // Restore in another tab linked the phone at version 7 while this PUT was out.
+  const restored = newRecord("acc", logOf("cloud"), 7, "2026-10-22T14:00:00.000Z");
+  fake.put = () => {
+    fake.record = restored;
+    return { kind: "conflict", version: 7, hash: "h", summary: { entryCount: 1, latestEntryAt: null } };
+  };
+  const outcome = await run();
+  assert.equal(outcome.kind, "superseded");
+  assert.deepEqual(fake.record, restored);
+});
+
+test("a record another tab wrote during the request is not overwritten by a 200 either", async () => {
+  const kept = newRecord("acc", null, 9);
+  fake.put = () => {
+    fake.record = kept;
+    return { kind: "ok", version: 1 };
+  };
+  assert.equal((await run()).kind, "superseded");
+  assert.deepEqual(fake.record, kept);
+  assert.deepEqual(synced, []);
+});
+
+test("a record another tab wrote while settling a lost answer is not overwritten", async () => {
+  fake.record = { ...newRecord("acc", null, 2), pending: { hash: hashState(fake.state), baseVersion: 2 } };
+  const kept = newRecord("acc", null, 5);
+  const server = serverHas(logOf("older"), 2);
+  const api: BackupApi = {
+    async put() {
+      return { kind: "ok", version: 3 };
+    },
+    async get() {
+      fake.record = kept;
+      return server;
+    },
+  };
+  const outcome = await runUpload(
+    {
+      api,
+      loadState: () => fake.state,
+      loadRecord: () => fake.record,
+      saveRecord: (record) => void (fake.record = record),
+      now: () => new Date("2026-10-22T14:32:00.000Z"),
+    },
+    "acc",
+  );
+  assert.equal(outcome.kind, "superseded");
+  assert.deepEqual(fake.record, kept);
 });
