@@ -60,3 +60,9 @@ test("the null comparison rule for tests still applies", async () => {
   const code = 'import assert from "node:assert/strict";\nassert.equal(1, null);';
   assert.equal((await messages("src/lib/example.test.ts", code)).length, 1);
 });
+
+test("rounding an amount to two decimals is refused in the daybook: refuse it instead (#81)", async () => {
+  const code = "export const round = (v: number) => Math.round(v * 100) / 100;";
+  assert.equal((await messages("src/daybook/example.ts", code)).length, 1);
+  assert.deepEqual(await messages("src/lib/example.ts", code), []);
+});

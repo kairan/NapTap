@@ -1,3 +1,4 @@
+import { isStorableAmount } from "./amount.ts";
 import { isBirthDate } from "../lib/time.ts";
 import type {
   BabyProfile,
@@ -205,13 +206,13 @@ function parseSideRun(value: unknown): SideRun | null {
 function parseMedicine(value: Record<string, unknown>): MedicineEntry | null {
   if (!isId(value.id) || !isIso(value.at) || !isDoseUnit(value.unit)) return null;
   if (typeof value.name !== "string" || !value.name.trim()) return null;
-  if (!isPositiveAmount(value.amount)) return null;
+  if (!isStorableAmount(value.amount)) return null;
   return {
     id: value.id,
     kind: "medicine",
     at: value.at,
     name: value.name.trim().slice(0, 80),
-    amount: roundAmount(value.amount),
+    amount: value.amount,
     unit: value.unit,
     note: noteOf(value.note),
   };
@@ -309,14 +310,6 @@ function isDoseUnit(value: unknown): value is DoseUnit {
 
 function isDiaperCondition(value: unknown): value is DiaperCondition {
   return value === "wet" || value === "dirty" || value === "both";
-}
-
-function isPositiveAmount(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 10_000;
-}
-
-function roundAmount(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 function noteOf(value: unknown): string {

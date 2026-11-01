@@ -306,9 +306,12 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-weight: 600;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+button.sky-av {
+  font-weight: 600;
 }
 
 .sky-scroll {
@@ -519,9 +522,12 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 14px;
   border: 1.5px solid transparent;
   background: rgba(255, 255, 255, 0.16);
+}
+
+button.sky-btn {
+  font-size: 14px;
 }
 
 /* .sky button { font: inherit } would otherwise flatten both actions to weight 400. */
@@ -588,10 +594,13 @@
   min-height: 44px;
   margin-top: 4px;
   padding: 0 2px;
-  font-size: var(--sky-fs-meta);
-  font-weight: 600;
   opacity: 1;
   background: none;
+}
+
+button.sky-form-link {
+  font-size: var(--sky-fs-meta);
+  font-weight: 600;
 }
 
 .sky-quick {
@@ -659,11 +668,14 @@
   scroll-snap-align: start;
   min-width: 52px;
   min-height: 44px;
-  font-size: var(--sky-fs-chip);
-  line-height: 1.15;
   text-align: center;
   opacity: 0.92;
   background: none;
+}
+
+button.sky-q {
+  font-size: var(--sky-fs-chip);
+  line-height: 1.15;
 }
 
 .sky:not(.sky-night) .sky-q {
@@ -833,8 +845,6 @@
   margin: -8px 0;
   padding: 8px 0;
   background: none;
-  font: inherit;
-  color: inherit;
   text-align: left;
 }
 
@@ -846,8 +856,11 @@
   width: 40px;
   height: 40px;
   border-radius: 9999px;
-  color: var(--c);
   background: color-mix(in srgb, var(--c) 24%, transparent);
+}
+
+button.sky-li-stop {
+  color: var(--c);
 }
 
 /* The visible circle stays 40px so the row does not change; this invisible ring makes the tap
@@ -903,10 +916,13 @@
   padding: 11px 0 9px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   background: none;
-  font-size: 16px;
-  color: #fff;
   opacity: 1;
   text-align: left;
+}
+
+button.sky-more {
+  font-size: 16px;
+  color: #fff;
 }
 
 .sky-nav {
@@ -1003,9 +1019,12 @@
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid transparent;
+  text-align: left;
+}
+
+button.sky-theme-opt {
   font-size: 13px;
   font-weight: 600;
-  text-align: left;
 }
 
 /* The language choice sits on the bare sky, which is bright low on dawn and dusk. */
@@ -1152,6 +1171,13 @@
   font-size: 14px;
 }
 
+button.sky-b-av {
+  color: #fff;
+  font-family: var(--font-sky-serif), Georgia, serif;
+  font-weight: 600;
+  font-size: 14px;
+}
+
 .sky-b-head h1 {
   min-width: 0;
   margin: 0;
@@ -1207,6 +1233,9 @@
   padding: 7px 0 8px;
   text-align: center;
   background: rgba(6, 14, 36, 0.78);
+}
+
+button.sky-b-day {
   color: #fff;
 }
 
@@ -1485,9 +1514,12 @@
   padding: 5px 8px;
   border-radius: 12px;
   text-align: left;
-  color: var(--c);
   background: var(--bg);
   border: 1px solid var(--bd);
+}
+
+button.sky-sleep {
+  color: var(--c);
 }
 
 /* A block is as tall as the sleep is long, so a nap under an hour is under 44px. The journal sets
@@ -1658,12 +1690,15 @@
   gap: 5px;
   padding: 0 6px;
   border-radius: 10px;
-  font-size: var(--sky-fs-meta);
   text-align: left;
   background: rgba(6, 16, 40, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #fff;
   white-space: nowrap;
+}
+
+button.sky-ev {
+  font-size: var(--sky-fs-meta);
+  color: #fff;
 }
 
 /* The block is 28px tall to read; the tap area is 44px. An invisible ::before reaches
@@ -1772,8 +1807,11 @@
   display: grid;
   place-items: center;
   background: #fff;
-  color: #2b1f4d;
   box-shadow: 0 14px 28px -10px rgba(10, 8, 30, 0.55);
+}
+
+button.sky-fab {
+  color: #2b1f4d;
 }
 
 .sky.sky-night .sky-fab {
@@ -1870,6 +1908,9 @@
   justify-content: space-between;
   text-align: left;
   background: var(--bg);
+}
+
+button.sky-qcard {
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -2131,6 +2172,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+button.sky-ed-chip {
+  font-variant-numeric: tabular-nums;
+}
+
 .sky.sky-night .sky-ed-chip {
   background: rgba(255, 255, 255, 0.07);
 }
@@ -2173,8 +2218,6 @@
 .sky-ed-time {
   position: relative;
   border: 0;
-  color: inherit;
-  font: inherit;
   cursor: pointer;
   transition: background-color 160ms ease;
 }
@@ -2749,6 +2792,9 @@
   height: 44px;
   flex-shrink: 0;
   background: none;
+}
+
+button.sky-view-btn {
   color: #fff;
 }
 
@@ -2884,14 +2930,17 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: #fff;
-  font-size: var(--sky-fs-chip);
-  font-weight: 600;
-  line-height: 1.1;
   text-align: center;
   background: rgba(28, 18, 52, 0.4);
   border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent);
   transition: opacity 0.2s, background-color 0.2s;
+}
+
+button.sky-wk-chip {
+  color: #fff;
+  font-size: var(--sky-fs-chip);
+  font-weight: 600;
+  line-height: 1.1;
 }
 
 .sky-wk-chip > span {

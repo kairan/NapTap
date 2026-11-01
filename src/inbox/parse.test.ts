@@ -210,6 +210,11 @@ describe("medicine, diaper, health", () => {
     rejected(medicine({ amount: 0.001 }));
     // Two decimals is the most a dose keeps, and it is not rounded behind the assistant's back.
     assert.match(rejected(medicine({ amount: 1.005 })), /decimals/);
+    // No float tolerance: these would show as 1e-9 or 1.000000005, not as a two-decimal dose.
+    assert.match(rejected(medicine({ amount: 1e-9 })), /decimals/);
+    assert.match(rejected(medicine({ amount: 1.000000005 })), /decimals/);
+    const kept = parseProposedEntry(medicine({ amount: 0.29 }), NOW);
+    assert.ok(kept.ok && kept.entry.kind === "medicine" && kept.entry.amount === 0.29);
     assert.ok(parseProposedEntry(medicine({ amount: 0.1 }), NOW).ok);
     assert.ok(parseProposedEntry(medicine({ amount: 1.01 }), NOW).ok);
     assert.ok(parseProposedEntry(medicine({ amount: 2.5 }), NOW).ok);

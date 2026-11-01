@@ -1,3 +1,4 @@
+import { isStorableAmount } from "./amount.ts";
 import { isBirthDate, startOfDay } from "../lib/time.ts";
 import type {
   BabyProfile,
@@ -39,14 +40,6 @@ function trimNote(note: string): string {
 
 function trimName(value: string): string {
   return value.trim().slice(0, 80);
-}
-
-function roundAmount(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-function isPositiveAmount(value: number): boolean {
-  return Number.isFinite(value) && value > 0 && value <= 10_000;
 }
 
 function instantAt(at: string, now: Date): string {
@@ -456,7 +449,7 @@ export function createInstant(
 ): DaybookState {
   if (draft.kind === "medicine") {
     if (!trimName(draft.name)) return state;
-    if (!isPositiveAmount(draft.amount)) return state;
+    if (!isStorableAmount(draft.amount)) return state;
     return {
       ...state,
       entries: [
@@ -466,7 +459,7 @@ export function createInstant(
           kind: "medicine",
           at: instantAt(draft.at, now),
           name: trimName(draft.name),
-          amount: roundAmount(draft.amount),
+          amount: draft.amount,
           unit: draft.unit,
           note: trimNote(draft.note),
         },
@@ -514,7 +507,7 @@ export function updateInstant(
   const current = state.entries.find((entry) => entry.id === id);
   if (!current || current.kind !== draft.kind) return state;
   if (draft.kind === "medicine") {
-    if (!trimName(draft.name) || !isPositiveAmount(draft.amount)) return state;
+    if (!trimName(draft.name) || !isStorableAmount(draft.amount)) return state;
     return {
       ...state,
       entries: state.entries.map((entry) =>
@@ -523,7 +516,7 @@ export function updateInstant(
               ...entry,
               at: editedInstantAt(entry.at, draft.at, now),
               name: trimName(draft.name),
-              amount: roundAmount(draft.amount),
+              amount: draft.amount,
               unit: draft.unit,
               note: trimNote(draft.note),
             }
