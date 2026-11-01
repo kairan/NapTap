@@ -420,3 +420,27 @@ test("sky theme round-trips, and a missing or unknown theme loads as auto", () =
   assert.equal(parseDaybook({ version: 1, entries: [] })?.skyTheme, "auto");
   assert.equal(parseDaybook({ version: 1, skyTheme: "neon", entries: [] })?.skyTheme, "auto");
 });
+
+test("parseDaybook keeps a medicine amount of two decimals as stored and drops one with more", () => {
+  const med = (id: string, amount: number) => ({
+    id,
+    kind: "medicine",
+    at: "2026-03-01T09:00:00.000Z",
+    name: "Vit",
+    amount,
+    unit: "ml",
+    note: "",
+  });
+  const state = parseDaybook({
+    locale: "pt",
+    entries: [med("a", 0.29), med("b", 1.1), med("c", 1.005), med("d", 0.001)],
+  });
+  assert.ok(state);
+  assert.deepEqual(
+    state.entries.map((entry) => [entry.id, entry.kind === "medicine" ? entry.amount : null]),
+    [
+      ["a", 0.29],
+      ["b", 1.1],
+    ],
+  );
+});

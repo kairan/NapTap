@@ -964,3 +964,28 @@ test("saveTimed and saveCustomTimer keep an unchanged start or end that is ahead
   assert.deepEqual(savedFeed.runs, feed.runs);
   assert.equal(savedFeed.note, "n");
 });
+
+test("a medicine amount with two decimals is stored exactly as given", () => {
+  for (const amount of [0.29, 1.1, 0.07, 2.5, 10_000]) {
+    const next = createInstant(
+      emptyState(),
+      { kind: "medicine", name: "Vit", amount, unit: "ml", at: "2026-03-01T09:00:00.000Z", note: "" },
+      new Date("2026-03-01T10:00:00Z"),
+    );
+    const entry = next.entries[0];
+    assert.ok(entry?.kind === "medicine");
+    assert.equal(entry.amount, amount);
+  }
+});
+
+test("a medicine amount with three decimals is refused, not rounded", () => {
+  const state = emptyState();
+  for (const amount of [1.005, 0.001, 2.499]) {
+    const next = createInstant(
+      state,
+      { kind: "medicine", name: "Vit", amount, unit: "ml", at: "2026-03-01T09:00:00.000Z", note: "" },
+      new Date("2026-03-01T10:00:00Z"),
+    );
+    assert.equal(next, state);
+  }
+});
