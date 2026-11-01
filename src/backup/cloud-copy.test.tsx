@@ -236,6 +236,38 @@ test("a copy the phone cannot read is not restored: the offer stays, and says it
   assert.equal(loadBackupRecord()?.version, 3);
 });
 
+test("a saved log gone missing does not let sign-in replace the log this tab shows", async () => {
+  saveLog(phoneLog);
+  const other = holdBackupLock();
+  await mount();
+  // The saved log disappears; this tab still shows (and commit still starts from) its log.
+  localStorage.removeItem(DAYBOOK_KEY);
+  other.release();
+  await other.holding;
+  await settle();
+  assert.ok(!localStorage.getItem(DAYBOOK_KEY)?.includes('"cloud"'), "the cloud copy was not saved over it");
+  assert.ok(localStorage.getItem(BACKUP_KEY) === null, "not linked before the answer");
+  assert.ok(button("Restaurar a cópia"), "the parent chooses");
+  assert.ok(!container.textContent?.includes("Diário restaurado"));
+});
+
+test("after an unreadable copy, a log made on the offer becomes the choice, and one confirmed tap restores", async () => {
+  backupBody = "{not json";
+  await mount();
+  assert.ok(button("Restaurar"));
+  // The parent logs in another tab; this one follows it, and the offer becomes the choice.
+  saveLog(phoneLog);
+  await act(async () => void window.dispatchEvent(new StorageEvent("storage", { key: DAYBOOK_KEY, newValue: localStorage.getItem(DAYBOOK_KEY) })));
+  await settle();
+  assert.ok(button("Restaurar a cópia"));
+
+  backupBody = null;
+  await act(async () => button("Restaurar a cópia").click());
+  await settle();
+  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["cloud"]);
+  assert.equal(loadBackupRecord()?.version, 3);
+});
+
 test("Keep this phone's log writes the record under the backup lock", async () => {
   saveLog(phoneLog);
   await mount();

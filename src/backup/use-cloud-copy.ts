@@ -143,8 +143,10 @@ export function useCloudCopy(): CloudCopy {
 
   // Puts the cloud copy on the phone. Called under the backup lock; takes the inbox lock, so a
   // pull in another tab is not in the middle of adding rows (its Save would land after this one
-  // and put the old log back). With `onlyIfEmpty`, the phone is read again at write time and a
-  // log the parent made since is never replaced unasked.
+  // and put the old log back). With `onlyIfEmpty`, a log is never replaced unasked. That check
+  // and the restore both run inside the commit recipe, on the log `commit` itself starts from:
+  // when the saved log is missing or damaged, `commit` keeps the log this tab shows, and an
+  // empty `loadSavedState()` must not let a restore throw that log away.
   const applyRestore = useCallback(
     async (
       account: string,
@@ -153,13 +155,16 @@ export function useCloudCopy(): CloudCopy {
     ): Promise<"restored" | "phone-has-log" | "failed"> => {
       let outcome: "restored" | "phone-has-log" | "failed" = "failed";
       await withWebLock(INBOX_LOCK_NAME, async () => {
-        const current = loadSavedState();
-        if (onlyIfEmpty && phoneHasLog(current)) {
-          outcome = "phone-has-log";
-          return;
-        }
-        const restored = restoreInto(current, server.body);
-        if (!restored || !commit(() => restored)) return;
+        let restored: ReturnType<typeof restoreInto> = null;
+        const saved = commit((current) => {
+          if (onlyIfEmpty && phoneHasLog(current)) {
+            outcome = "phone-has-log";
+            return current;
+          }
+          restored = restoreInto(current, server.body);
+          return restored ?? current;
+        });
+        if (!saved || !restored) return;
         saveBackupRecord(newRecord(account, restored, server.version, new Date().toISOString()));
         // The rows the assistant inbox applied are gone with the old log, and the server
         // still holds them: forget them here so the next pull applies them again.
@@ -325,8 +330,9 @@ export function useCloudCopy(): CloudCopy {
     void withWebLock(LOCK_NAME, async () => {
       // Clearing the log is not undone: only if nobody has answered since the question.
       if (!stillAsked()) return;
-      const cleared = clearLog(loadSavedState());
-      if (!commit(() => cleared)) return;
+      let cleared = loadSavedState();
+      const saved = commit((current) => (cleared = clearLog(current)));
+      if (!saved) return;
       saveBackupRecord(newRecord(accountId, cleared));
       setPlan(null);
     });
@@ -347,6 +353,9 @@ export function useCloudCopy(): CloudCopy {
     }
   }, []);
 
+  // The screen the parent tapped on: the offer is shown only while this tab's log is empty
+  // (see `phase`). Once it shows the choice, Restaurar a cópia was confirmed and restores.
+  const offered = plan?.kind === "offer-restore" && !phoneHasLog(store);
   const restore = useCallback(
     () =>
       exclusive(() =>
@@ -360,7 +369,7 @@ export function useCloudCopy(): CloudCopy {
           if (!stillAsked()) return;
           // The offer was made to an empty phone. If the parent logged something since,
           // restoring would throw it away unasked: it becomes the choice screen.
-          const outcome = await applyRestore(accountId, server, plan?.kind === "offer-restore");
+          const outcome = await applyRestore(accountId, server, offered);
           if (outcome === "phone-has-log") {
             setPlan({ kind: "choose", server: server.summary });
             return;
@@ -372,7 +381,7 @@ export function useCloudCopy(): CloudCopy {
           setPlan(null);
         }),
       ),
-    [accountId, applyRestore, exclusive, plan, stillAsked],
+    [accountId, applyRestore, exclusive, offered, stillAsked],
   );
 
   const keepPhone = useCallback(
