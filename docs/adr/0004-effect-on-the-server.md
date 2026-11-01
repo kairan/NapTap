@@ -28,7 +28,7 @@ Most of the rules in `AGENTS.md` under "Review rules" are about the client: lock
 - **Success after the effect**: answer ok only once the store has written, and release what the attempt claimed when it fails.
 - **Name the account**: a request says which account it acts on, and the server refuses when the session is another.
 
-Today these are kept by review and by tests that enumerate status codes. Nothing in the types says that a store call can end in `noAccount`, or that a route has handled it.
+Today these are kept by review and by tests that enumerate status codes. The store's own results are already a closed union (`PutResult` in `store.ts` includes `{ ok: false; noAccount: true }`), but the route returns `Promise<Response>`, so nothing in the types forces each outcome, or each early return, to have a status.
 
 ### Constraints
 
@@ -50,9 +50,11 @@ Today these are kept by review and by tests that enumerate status codes. Nothing
 
 The trial moves `putBackupRequest` to Effect and nothing else.
 
+- **Its own module first.** `backup-api.ts` is not only the backup route: `src/app/api/auth/verify/route.ts` imports `sameOrigin` from it, and `inbox-api.ts` imports `json` and `sameOrigin`. An `effect` import there would put the runtime on the sign-in and inbox routes too, outside the figures section 3 reads. So a first commit, with no change in behaviour, moves `json` and `sameOrigin` to their own module (`src/backup/server/http.ts`) and points both importers at it. After that only `src/app/api/backup/route.ts` imports `backup-api.ts`, and the guard (section 1) keeps it so.
+
 - **Same contract.** Status codes, bodies and headers are unchanged. The existing `backup-api.test.ts` cases must pass without edits; a test that has to change is a sign the contract moved.
 - **Typed outcomes.** Each early return of `putBackupRequest` becomes a tagged error (`FlagOff`, `NoSession`, `CrossOrigin`, `ConsentRequired`, `UnsupportedMedia`, `TooLarge`, `BadRequest`, `WrongAccount`, `NoAccount`, `Conflict`). The list is that route's; a later route takes its tags from its own code and tests, not from this one (GET has no Origin, consent or content-type check). One function at the edge of the route maps every tag to its `Response`, and the compiler fails when a tag has no mapping. That is the point of the trial: "every answer has an exit" checked by `tsc`, not by review.
-- **The store stays as it is.** The route calls the existing `getStore()` and `currentAccount()` through `Effect.promise`, which treats a throw or a rejection as a defect, not as an error in the typed channel. A store method is wrapped, not rewritten. Not `Effect.tryPromise`: in 4.1.1 its one-argument form puts every throw in the error channel as `Cause.UnknownError`, so the ten tags would no longer be the whole union, and mapping `UnknownError` to a `Response` to make it so would catch the production throw from `getStore()` and answer it instead of failing. The edge runs the program with `Effect.runPromise`, which rejects on a defect, so a store throw still escapes the route as a 500, as today. A test pins that: with the JSON store in production mode, the route rejects.
+- **The store stays as it is.** The route calls the existing `getStore()` and `currentAccount()` through `Effect.promise`, which treats a throw or a rejection as a defect, not as an error in the typed channel. A store method is wrapped, not rewritten. Not `Effect.tryPromise`: in 4.1.1 its one-argument form puts every throw in the error channel as `Cause.UnknownError`, so the ten tags would no longer be the whole union, and mapping `UnknownError` to a `Response` to make it so would catch the production throw from `getStore()` and answer it instead of failing. The edge runs the program with `Effect.runPromise`, which rejects on a defect, so a store throw still escapes the route as a 500, as today. A test pins that, and it has to reach the throw: `backup-api.test.ts` mocks `getStore` and `currentAccount`, so a test that only sets production mode never calls the real `getStore()`, and one with no session answers 401 first. The test signs in (the `currentAccount` mock returns an account) and makes the `getStore` mock throw a given `Error`, then asserts that the route rejects with **that same error**. A rejection from anything else, such as `cookies()` outside a request, does not pass it, and neither does a program that maps the throw to a `Response`.
 - **Parsing stays as it is.** `parsePutBody` and `parseDaybook` are called as they are. Replacing them with `Schema` is a separate question (see Open questions), because `parseDaybook` repairs on load by design and the inbox parsers refuse, and a schema library has to do both without blurring which is which.
 - **Fail closed stays as it is.** The JSON store's production throw in `index.ts` and the mailer's `false` (answered as `unavailable`) are not moved into Effect layers during the trial.
 
@@ -62,7 +64,7 @@ The trial PR goes up with these figures, and the follow-up decision reads them:
 
 - The diff of `backup-api.ts`, side by side with today's version.
 - Whether any status a test enumerates went unmapped before the compiler caught it, or the compiler caught something the tests did not.
-- Server bundle size for the `/api/backup` route and cold-start time on the host, before and after.
+- Server bundle size and cold-start time on the host, before and after, for `/api/backup`, and for `/api/auth/verify` and `/api/inbox` to show they did not change (they should not load `effect` at all).
 - `npm run check`, `npm run e2e` and `npm run test:postgres` green.
 
 If the follow-up says yes, the next step is the inbox POST, which has the most outcomes (404 when the flag is off, 400, 401, 409, 413, 415, 429 with `Retry-After`). The tag union for any route is taken from its code and its tests (`inbox-api.test.ts`), not from this list. If it says no, the trial is reverted and `effect` is removed from `package.json`.
