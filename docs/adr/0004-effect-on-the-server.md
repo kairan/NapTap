@@ -1,0 +1,104 @@
+---
+status: proposed
+date: 2026-11-01
+---
+
+# Effect on the server only, starting with one route, and never in the browser
+
+[Effect](https://effect.website) is a TypeScript library in which a function returns an `Effect<Success, Error, Requirements>` value instead of a Promise, so the compiler tracks which failures can happen and which services a piece of code needs. Version 4 (4.1.1 on npm at the time of writing, released as "one ecosystem, zero dependencies") ships typed errors, retries, timeouts, scoped resources, `Schema` for parsing, an HTTP layer, SQL clients and test layers in a single `effect` package. This ADR decides whether NapTap uses it, and where.
+
+**Decision in one paragraph.** NapTap may use Effect in **server code only**: `src/backup/server`, `src/inbox/server` and the Route Handlers under `src/app/api` that call them. It is **never imported from code that runs in the browser** (the Daybook, the cloud copy client, the inbox client), and a guard enforces that. Adoption starts with **one trial route**, `PUT /api/backup`, which is moved to Effect behind the same HTTP contract and the same tests. A second route moves only after a follow-up decision that looks at the trial's diff, its tests and its cold start. The stores (`store.ts`, `postgres.ts`, `inbox-store.ts`) and their Postgres transactions are not rewritten in this step. If the trial is not judged worth it, it is reverted and this ADR is marked rejected.
+
+## Context
+
+### What the server code looks like today
+
+- Each route is a plain `async` function that returns a `Response` (`putBackupRequest`, `getBackupRequest` in `src/backup/server/backup-api.ts`, and the inbox handlers in `src/inbox/server/inbox-api.ts`). A route is a long series of early returns: flag off is 404, no session is 401, cross-origin is 403, no consent is 403, wrong content type is 415, too large is 413, unparseable is 400, wrong account is 401, then the store call and its own outcomes (`ok`, `noAccount`, a conflict that becomes 409).
+- Input is checked by hand-written parsers (`parsePutBody`, the inbox item parser, `parseDaybook`). The review rules ask them to **refuse, not repair**: NUL, lone surrogates, an instant before 1970 or more than two decimals is a 400, never rounded or clamped.
+- Development fallbacks (the JSON file store, the console mailer) **fail closed in production** by throwing in `src/backup/server/index.ts` and `mailer.ts` when `NODE_ENV=production`.
+- About 1 800 lines of non-test server code, most of it in `postgres.ts` (643) and `store.ts` (393). Tests run against pg-mem, a JSON store and real Postgres (`npm run test:postgres`).
+
+### What the review rules keep catching
+
+Most of the rules in `AGENTS.md` under "Review rules" are about the client: locks, stale reads after an `await`, double taps, a second tab, a screen left mid-call. A smaller group is about the server, and it is the group that typed errors would help with:
+
+- **Every answer has an exit**: each non-OK outcome has to reach the screen as something it can show and retry.
+- **Fail closed in production**: a fallback must throw or answer "unavailable".
+- **Refuse, do not repair**: input the store cannot hold is a 400.
+- **Success after the effect**: answer ok only once the store has written, and release what the attempt claimed when it fails.
+- **Name the account**: a request says which account it acts on, and the server refuses when the session is another.
+
+Today these are kept by review and by tests that enumerate status codes. Nothing in the types says that a store call can end in `noAccount`, or that a route has handled it.
+
+### Constraints
+
+- **The browser bundle.** The Daybook is a client-heavy page that loads on bad connections, and every byte it ships is paid at 3am. The client code is also where the locking and tab rules live, and it is written and reviewed in plain `async` and `try/finally`.
+- **Next.js 16 Route Handlers** export plain `GET`/`PUT` functions that take a `Request` and return a `Response` (see `node_modules/next/dist/docs/`). Whatever we use has to end in that shape at the edge of each route.
+- **Real Postgres.** Store changes need a case in `postgres-real.test.ts`. A change of library in the store layer would touch transactions and row locks, which pg-mem cannot check.
+- **One maintainer, and agents.** Code is written and reviewed by one person and by coding agents. A second programming style in the same repository costs review time on every PR that crosses it.
+
+## Decision
+
+### 1. Server only, enforced
+
+- `effect` is added as a dependency and imported only from `src/backup/server/**`, `src/inbox/server/**` and `src/app/api/**`.
+- A guard in `src/guards/` (or a `no-restricted-imports` rule in `eslint.config.mjs`, pinned in `src/guards/lint-rules.test.ts`) fails `npm run check` when any other file imports `effect` or `effect/*`. Server files already import `server-only`, which keeps them out of client bundles; the guard keeps Effect from reaching shared modules such as `src/daybook/storage.ts` or `src/backup/snapshot.ts`, which both sides use.
+- The browser keeps plain `async`/`await`, `try/finally` and the Web Lock in `src/backup/lock.ts`. The review rules for the client do not change.
+
+### 2. The trial: `PUT /api/backup`
+
+The trial moves `putBackupRequest` to Effect and nothing else.
+
+- **Same contract.** Status codes, bodies and headers are unchanged. The existing `backup-api.test.ts` cases must pass without edits; a test that has to change is a sign the contract moved.
+- **Typed outcomes.** Each early return becomes a tagged error (`FlagOff`, `NoSession`, `CrossOrigin`, `ConsentRequired`, `UnsupportedMedia`, `TooLarge`, `BadRequest`, `WrongAccount`, `NoAccount`, `Conflict`). One function at the edge of the route maps every tag to its `Response`, and the compiler fails when a tag has no mapping. That is the point of the trial: "every answer has an exit" checked by `tsc`, not by review.
+- **The store stays as it is.** The route calls the existing `getStore()` and `currentAccount()` through `Effect.tryPromise`. A store method is wrapped, not rewritten.
+- **Parsing stays as it is.** `parsePutBody` and `parseDaybook` are called as they are. Replacing them with `Schema` is a separate question (see Open questions), because `parseDaybook` repairs on load by design and the inbox parsers refuse, and a schema library has to do both without blurring which is which.
+- **Fail closed stays as it is.** The production throws in `index.ts` and `mailer.ts` are not moved into Effect layers during the trial.
+
+### 3. How the trial is judged
+
+The trial PR goes up with these figures, and the follow-up decision reads them:
+
+- The diff of `backup-api.ts`, side by side with today's version.
+- Whether any status a test enumerates went unmapped before the compiler caught it, or the compiler caught something the tests did not.
+- Server bundle size for the `/api/backup` route and cold-start time on the host, before and after.
+- `npm run check`, `npm run e2e` and `npm run test:postgres` green.
+
+If the follow-up says yes, the next step is the inbox POST, which has the most outcomes (400, 401, 409, 413, 429 with `Retry-After`). If it says no, the trial is reverted and `effect` is removed from `package.json`.
+
+## Considered options
+
+### A. Adopt Effect across the codebase, client included
+
+One style everywhere, and the client's async work (upload scheduler, restore, inbox peek) would get typed errors, interruption and retries. **Rejected.** It adds the Effect runtime to the Daybook's bundle, rewrites code whose correctness rests on the Web Lock, `try/finally` and the review rules for stale reads and second tabs, and would need the TLA+ specs and those rules checked again against new code. The client's hard problems are about tabs and time, which Effect does not solve.
+
+### B. Server only, all at once
+
+Move every route and the stores in one stack. **Rejected for now.** The stores carry the Postgres transactions and row locks, which only `postgres-real.test.ts` can check, and the benefit of typed errors is mostly at the route edge. Doing it all at once also skips the question this ADR leaves open: whether the style pays for itself here at all.
+
+### C. Use only `Schema` for input parsing
+
+Keep plain `async` routes, and replace the hand-written parsers with `effect/Schema`. A smaller step with a clear payoff: declared shapes, decoding errors with a path. **Not chosen as the first step**, because the parsers are where "refuse, do not repair" is enforced character by character (NUL, lone surrogates, two decimals), and moving them is a riskier change than the route edge. It stays open (see Open questions).
+
+### D. A lighter typed-error library (`neverthrow`, a local `Result` type)
+
+Gets "every outcome is handled" without a runtime or a new style. **Not chosen for the trial**, because it brings none of the rest (retries, timeouts, scoped resources, test layers), and the trial should answer whether the rest is useful. If the trial shows that only typed outcomes matter, a local `Result` type is the fallback and needs no dependency.
+
+### E. Do nothing
+
+The server is small, the tests enumerate every status, and the review rules work. **A real option**, and the trial's revert path leads back to it at the cost of one PR.
+
+## Consequences
+
+- **One dependency, one place.** `effect` is a single package with no dependencies of its own, used only on the server. The guard keeps it from spreading by accident.
+- **Two styles on the server during the trial.** One route in Effect, the rest in plain `async`. That is the cost of trying before deciding, and it lasts until the follow-up.
+- **Agents and reviewers need to read Effect.** The trial PR should be readable by someone who knows TypeScript and not Effect; if it is not, that is a finding for the follow-up.
+- **Upgrades.** Effect's minor releases break APIs (4.1 changed crypto, child processes, persistence and SQL). The trial uses none of those, but a wider adoption would mean reading each release's breaking changes, as for Next.
+- **No change for parents.** No route, status, body, storage key or UI changes. A parent who never signs in runs no server code at all.
+
+## Open questions
+
+- **`Schema` for the parsers.** Whether `effect/Schema` can express "refuse, do not repair" (NUL, lone surrogates, an instant before 1970, more than two decimals) as strictly as the hand-written parsers, and whether `parseDaybook`'s repair-on-load belongs in a schema at all.
+- **The stores.** Whether `postgres.ts` would gain from Effect's SQL client and scoped transactions, and how that would be checked against real Postgres.
+- **Fail closed as layers.** Whether the production checks in `index.ts` and `mailer.ts` read better as Effect layers that cannot be built without their secrets.
+- **Host cold start.** Whether the runtime's import cost matters on the chosen serverless host; the trial measures it.
