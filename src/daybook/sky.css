@@ -668,7 +668,6 @@ button.sky-form-link {
   scroll-snap-align: start;
   min-width: 52px;
   min-height: 44px;
-  line-height: 1.15;
   text-align: center;
   opacity: 0.92;
   background: none;
@@ -676,6 +675,7 @@ button.sky-form-link {
 
 button.sky-q {
   font-size: var(--sky-fs-chip);
+  line-height: 1.15;
 }
 
 .sky:not(.sky-night) .sky-q {
@@ -846,11 +846,6 @@ button.sky-q {
   padding: 8px 0;
   background: none;
   text-align: left;
-}
-
-button.sky-li-open {
-  font: inherit;
-  color: inherit;
 }
 
 .sky-li-stop {
@@ -2227,11 +2222,6 @@ button.sky-ed-chip {
   transition: background-color 160ms ease;
 }
 
-button.sky-ed-time {
-  color: inherit;
-  font: inherit;
-}
-
 .sky-ed-time::before {
   content: "";
   position: absolute;
@@ -2940,7 +2930,6 @@ button.sky-view-btn {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  line-height: 1.1;
   text-align: center;
   background: rgba(28, 18, 52, 0.4);
   border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent);
@@ -2951,6 +2940,7 @@ button.sky-wk-chip {
   color: #fff;
   font-size: var(--sky-fs-chip);
   font-weight: 600;
+  line-height: 1.1;
 }
 
 .sky-wk-chip > span {

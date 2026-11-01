@@ -433,7 +433,7 @@ test("parseDaybook keeps a medicine amount of two decimals as stored and drops o
   });
   const state = parseDaybook({
     locale: "pt",
-    entries: [med("a", 0.29), med("b", 1.1), med("c", 1.005), med("d", 0.001)],
+    entries: [med("a", 0.29), med("b", 1.1), med("c", 1.005), med("d", 0.001), med("e", 1e-9), med("f", 1.000000005)],
   });
   assert.ok(state);
   assert.deepEqual(

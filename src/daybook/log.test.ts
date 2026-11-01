@@ -980,7 +980,7 @@ test("a medicine amount with two decimals is stored exactly as given", () => {
 
 test("a medicine amount with three decimals is refused, not rounded", () => {
   const state = emptyState();
-  for (const amount of [1.005, 0.001, 2.499]) {
+  for (const amount of [1.005, 0.001, 2.499, 1e-9, 1.000000005]) {
     const next = createInstant(
       state,
       { kind: "medicine", name: "Vit", amount, unit: "ml", at: "2026-03-01T09:00:00.000Z", note: "" },

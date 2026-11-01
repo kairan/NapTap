@@ -7,6 +7,7 @@ import type {
   Side,
   SideRun,
 } from "../daybook/types.ts";
+import { hasAtMostTwoDecimals } from "../daybook/amount.ts";
 import { allTextStorable } from "../lib/storable-text.ts";
 import { CLOCK_SKEW_MS, MAX_ITEMS_PER_POST, MAX_TEXT_CHARS } from "./limits.ts";
 import type { ProposedItem } from "./types.ts";
@@ -195,10 +196,7 @@ function parseMedicine(value: Record<string, unknown>, id: string, nowMs: number
     return fail("amount must be above 0 and at most 10000");
   }
   // Not rewritten: more than two decimals is refused, as a note over 3000 characters is.
-  const cents = amount * 100;
-  if (Math.abs(cents - Math.round(cents)) > 1e-6) return fail("amount has more than two decimals");
-  const rounded = Math.round(cents) / 100;
-  if (rounded <= 0) return fail("amount must be above 0 and at most 10000");
+  if (!hasAtMostTwoDecimals(amount)) return fail("amount has more than two decimals");
   const note = noteField(value.note);
   if (!note.ok) return note;
   return {
@@ -208,7 +206,7 @@ function parseMedicine(value: Record<string, unknown>, id: string, nowMs: number
       kind: "medicine",
       at: at.iso,
       name: name.text,
-      amount: rounded,
+      amount,
       unit: value.unit as DoseUnit,
       note: note.note,
     },

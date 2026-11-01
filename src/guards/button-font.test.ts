@@ -5,8 +5,10 @@ import { test } from "vitest";
 
 // `.sky button { font: inherit; color: inherit; letter-spacing: inherit }` has specificity
 // (0,1,1). A rule that styles a button through a bare class (`.sky-x`, (0,1,0)) loses to it for
-// font, colour and letter-spacing, so the button silently gets the inherited look (#81). The fix
-// is to name the element (`.sky button.sky-x`, `button.sky-x`).
+// font (and line-height, which the shorthand sets), colour and letter-spacing, so the button
+// silently gets the inherited look (#81). The fix is to name the element (`button.sky-x`).
+// `button.sky-x { font: inherit }` repeats `.sky button` at the same specificity and, coming
+// later, resets the font longhands another class on the same button set (#116), so it is refused.
 //
 // Limits, kept pragmatic: classes come from the opening tag of each `<button` in src/**/*.tsx
 // (string literals, template literals and string literals of local identifiers used in className;
@@ -19,7 +21,7 @@ import { test } from "vitest";
 
 type Spec = [number, number, number];
 const BUTTON_RULE: Spec = [0, 1, 1];
-const WATCHED = /^(font($|-)|color$|letter-spacing$)/;
+const WATCHED = /^(font($|-)|line-height$|color$|letter-spacing$)/;
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -205,6 +207,9 @@ export function losingRules(css: string, buttonClasses: Set<string>): string[] {
   }
   const problems: string[] = [];
   for (const { selector, declarations, named, classes } of rules) {
+    if (named && classes.length > 0 && /^inherit$/i.test(declarations.get("font") ?? "")) {
+      problems.push(`${selector} { font: inherit }`);
+    }
     if (named || classes.length === 0 || compare(specificity(selector), BUTTON_RULE) >= 0) continue;
     for (const [property, value] of declarations) {
       if (!WATCHED.test(property) || /!important/.test(value)) continue;
@@ -227,14 +232,16 @@ test("the checker flags a bare-class font rule and accepts one that names the bu
   assert.deepEqual(losingRules("@media (hover: hover) { .sky-k-a, .sky-y { letter-spacing: 1px } }", classes), [
     ".sky-k-a { letter-spacing }",
   ]);
-  assert.deepEqual(losingRules(".sky button.sky-x { font: inherit } button.sky-x { color: red }", classes), []);
+  assert.deepEqual(losingRules(".sky button.sky-x { font: 600 1rem/1 serif } button.sky-x { color: red }", classes), []);
+  assert.deepEqual(losingRules(".sky-x { line-height: 1.1 }", classes), [".sky-x { line-height }"]);
+  assert.deepEqual(losingRules("button.sky-x { font: inherit }", classes), ["button.sky-x { font: inherit }"]);
   assert.deepEqual(losingRules(".sky .sky-x, .sky-x:hover { font-size: 1px } .sky-x { margin: 0 }", classes), []);
   assert.deepEqual(losingRules("/* .sky-x { color: red } */ .sky-y { color: red }", classes), []);
   assert.deepEqual(specificity(".sky :is(a, .b.c):not(.d)"), [0, 4, 0]);
   assert.deepEqual(buttonClassTokens('<button type="button" className={`sky-a ${x ? "sky-b" : ""} sky-k-${k}`}>'), new Set(["sky-a", "sky-b", "sky-k-"]));
 });
 
-test("no class on a <button> sets font, colour or letter-spacing below .sky button", () => {
+test("no class on a <button> sets font, line-height, colour or letter-spacing below .sky button", () => {
   const classes = new Set<string>();
   for (const file of walk(join(process.cwd(), "src"))) {
     buttonClassTokens(readFileSync(file, "utf8")).forEach((c) => classes.add(c));
