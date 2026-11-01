@@ -86,7 +86,7 @@ test("signing in needs the privacy note accepted: without it nothing is sent, wi
   await phone.context.close();
 });
 
-test("sign in, log, then restore the log on a fresh phone", async ({ browser }) => {
+test("sign in, log, then a fresh phone gets the log by itself", async ({ browser }) => {
   const email = `mae-${Date.now()}@example.com`;
 
   const first = await freshPhone(browser);
@@ -96,9 +96,8 @@ test("sign in, log, then restore the log on a fresh phone", async ({ browser }) 
   await first.page.getByRole("button", { name: "Molhada", exact: true }).click();
   await expect(first.page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);
 
-  // Coming back to the foreground uploads at once, instead of waiting 10 seconds.
+  // The change is uploaded at once, without a foreground or a tap.
   await first.page.getByText("Conta", { exact: true }).click();
-  await first.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(first.page.getByTestId("sky-cloud")).toContainText("Copiado às");
   const session = await first.context.cookies();
   await first.context.close();
@@ -109,9 +108,10 @@ test("sign in, log, then restore the log on a fresh phone", async ({ browser }) 
   await second.context.addCookies(session);
   await second.page.goto("/");
   await second.page.getByText("Conta", { exact: true }).click();
-  await expect(second.page.getByTestId("sky-cloud")).toContainText("já tem uma cópia");
-  await second.page.getByRole("button", { name: "Restaurar", exact: true }).click();
+  // An empty phone gets the copy by itself: no question to answer.
+  await expect(second.page.getByTestId("sky-cloud")).toContainText("Diário restaurado da cópia na nuvem.");
   await expect(second.page.getByTestId("sky-cloud")).toContainText("Copiado às");
+  await expect(second.page.getByRole("button", { name: "Restaurar", exact: true })).toHaveCount(0);
   await second.page.getByText("Hoje", { exact: true }).click();
   await expect(second.page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);
   await second.context.close();
@@ -235,38 +235,6 @@ test("both phones have a log: the parent chooses, and keeping this phone replace
   second.page.on("dialog", (dialog) => void dialog.accept());
   await second.page.getByRole("button", { name: "Manter o diário deste telemóvel" }).click();
   await expect(cloud).toContainText("Copiado às");
-  await second.context.close();
-});
-
-test("a restore offered to an empty phone becomes a choice once the parent logs something", async ({
-  browser,
-}) => {
-  const email = `tia-${Date.now()}@example.com`;
-
-  const first = await freshPhone(browser);
-  await signIn(first.page, email);
-  await first.page.getByText("Hoje", { exact: true }).click();
-  await first.page.getByRole("button", { name: "Fralda", exact: true }).click();
-  await first.page.getByRole("button", { name: "Molhada", exact: true }).click();
-  await first.page.getByText("Conta", { exact: true }).click();
-  await first.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(first.page.getByTestId("sky-cloud")).toContainText("Copiado às");
-  const session = await first.context.cookies();
-  await first.context.close();
-
-  const second = await freshPhone(browser);
-  await second.context.addCookies(session);
-  await second.page.goto("/");
-  await second.page.getByText("Conta", { exact: true }).click();
-  const cloud = second.page.getByTestId("sky-cloud");
-  await expect(cloud).toContainText("Restaurar neste telemóvel?");
-
-  await second.page.getByText("Hoje", { exact: true }).click();
-  await second.page.getByRole("button", { name: "Fralda", exact: true }).click();
-  await second.page.getByRole("button", { name: "Suja", exact: true }).click();
-  await second.page.getByText("Conta", { exact: true }).click();
-  await expect(cloud).toContainText("diários diferentes");
-  await expect(cloud.getByRole("button", { name: "Restaurar a cópia" })).toBeVisible();
   await second.context.close();
 });
 

@@ -92,6 +92,7 @@ function CloudBody({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
       return (
         <>
           <Account cloud={cloud} locale={locale} />
+          {cloud.autoRestored ? <p className="sky-muted">{t(locale, "cloud.restored")}</p> : null}
           <p className="sky-muted" role="status">
             {statusLine(cloud, locale)}
           </p>

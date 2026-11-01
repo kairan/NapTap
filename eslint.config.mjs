@@ -73,6 +73,25 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // commit(() => next) throws away the log commit just read (it keeps this tab's log when the
+    // saved one is missing or damaged) and saves a state built from an older read. Build the
+    // next log from the recipe's argument: commit((current) => ...). Server code has its own
+    // no-restricted-syntax block, so it is left out here (a second block would replace it).
+    files: ["src/backup/**/*.{ts,tsx}", "src/inbox/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "**/server/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            'CallExpression:matches([callee.name="commit"], [callee.property.name="commit"]) > ArrowFunctionExpression[params.length=0]',
+          message:
+            "Build the next log from the state commit hands the recipe: commit((current) => ...). A recipe that ignores it can save over the log this tab shows.",
+        },
+      ],
+    },
+  },
+  {
     // The migrate CLI prints its progress.
     files: ["src/backup/server/migrate.ts"],
     rules: { "no-console": "off" },

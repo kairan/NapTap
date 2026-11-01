@@ -66,3 +66,18 @@ test("rounding an amount to two decimals is refused in the daybook: refuse it in
   assert.equal((await messages("src/daybook/example.ts", code)).length, 1);
   assert.deepEqual(await messages("src/lib/example.ts", code), []);
 });
+
+test("a commit recipe must build from the state it is handed, not ignore it (#118)", async () => {
+  const file = "src/backup/example.ts";
+  const ignores = "export const go = (commit: (r: (s: number) => number) => boolean, next: number) => commit(() => next);";
+  const builds = "export const go = (commit: (r: (s: number) => number) => boolean) => commit((current) => current + 1);";
+  const viaDeps = "export const go = (deps: { commit: (r: (s: number) => number) => boolean }, next: number) => deps.commit(() => next);";
+  assert.equal((await messages(file, ignores)).length, 1);
+  assert.equal((await messages("src/inbox/example.ts", viaDeps)).length, 1);
+  assert.deepEqual(await messages(file, builds), []);
+});
+
+test("server code under src/backup keeps its fetch rule next to the commit rule", async () => {
+  const bare = 'export const go = () => fetch("https://example.com", { method: "POST" });';
+  assert.equal((await messages(SERVER_FILE, bare)).length, 1);
+});

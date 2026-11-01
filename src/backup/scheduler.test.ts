@@ -8,7 +8,6 @@ function fakeTimers() {
   let next = 1;
   return {
     timers: {
-      now: () => now,
       setTimeout(run: () => void, ms: number) {
         const id = next++;
         queue.push({ at: now + ms, run, id });
@@ -35,30 +34,55 @@ function fakeTimers() {
   };
 }
 
-test("uploads about 10 seconds after the last change, and restarts the wait on a new one", async () => {
+test("uploads as soon as the log changes, with the changes of one tick in one upload", async () => {
   const fake = fakeTimers();
   let runs = 0;
   const scheduler = createUploadScheduler(async () => void (runs += 1), fake.timers);
   scheduler.changed();
-  await fake.advance(6_000);
   scheduler.changed();
-  await fake.advance(9_000);
   assert.equal(runs, 0);
-  await fake.advance(1_000);
+  await fake.advance(0);
   assert.equal(runs, 1);
 });
 
-test("uploads at most once a minute", async () => {
+test("has no minimum gap: each later change uploads at once", async () => {
   const fake = fakeTimers();
   let runs = 0;
   const scheduler = createUploadScheduler(async () => void (runs += 1), fake.timers);
   scheduler.changed();
-  await fake.advance(10_000);
-  assert.equal(runs, 1);
+  await fake.advance(0);
   scheduler.changed();
-  await fake.advance(59_000);
+  await fake.advance(0);
+  scheduler.changed();
+  await fake.advance(0);
+  assert.equal(runs, 3);
+});
+
+test("a burst of changes while an upload is out sends one more, not one each", async () => {
+  const fake = fakeTimers();
+  let runs = 0;
+  let release: () => void = () => undefined;
+  const scheduler = createUploadScheduler(async () => {
+    runs += 1;
+    await new Promise<void>((resolve) => (release = resolve));
+  }, fake.timers);
+  scheduler.changed();
+  await fake.advance(0);
   assert.equal(runs, 1);
-  await fake.advance(1_000);
+  for (let i = 0; i < 5; i++) {
+    scheduler.changed();
+    await fake.advance(0);
+  }
+  assert.equal(runs, 1);
+  release();
+  await Promise.resolve();
+  await Promise.resolve();
+  await fake.advance(0);
+  assert.equal(runs, 2);
+  release();
+  await Promise.resolve();
+  await Promise.resolve();
+  await fake.advance(0);
   assert.equal(runs, 2);
 });
 

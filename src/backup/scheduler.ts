@@ -1,26 +1,21 @@
-export const UPLOAD_DELAY_MS = 10_000;
-export const UPLOAD_MIN_GAP_MS = 60_000;
-
 type Timers = {
-  now(): number;
   setTimeout(run: () => void, ms: number): unknown;
   clearTimeout(handle: unknown): void;
 };
 
 const realTimers: Timers = {
-  now: () => Date.now(),
   setTimeout: (run, ms) => globalThis.setTimeout(run, ms),
   clearTimeout: (handle) => globalThis.clearTimeout(handle as number),
 };
 
 /**
- * When uploads run: about 10 seconds after the last change, at most once a minute,
- * and right away when the app comes back to the foreground (ADR 0001, section 5).
- * Runs never overlap in one tab.
+ * When uploads run: as soon as the log changes, and when the app comes back to the
+ * foreground (ADR 0001, section 5). Changes made in one tick go in one upload. Runs never
+ * overlap in one tab: a change while one is out sends one more when it ends, so a burst of
+ * taps is at most two uploads in a row.
  */
 export function createUploadScheduler(run: () => Promise<void>, timers: Timers = realTimers) {
   let handle: unknown = null;
-  let lastStart = Number.NEGATIVE_INFINITY;
   let running = false;
   let again = false;
 
@@ -31,7 +26,6 @@ export function createUploadScheduler(run: () => Promise<void>, timers: Timers =
       return;
     }
     running = true;
-    lastStart = timers.now();
     try {
       await run();
     } finally {
@@ -43,10 +37,11 @@ export function createUploadScheduler(run: () => Promise<void>, timers: Timers =
     }
   }
 
+  // The next turn of the event loop, not this one: a start and a stop committed in one
+  // handler are one upload.
   function schedule() {
-    if (handle !== null) timers.clearTimeout(handle);
-    const wait = Math.max(UPLOAD_DELAY_MS, lastStart + UPLOAD_MIN_GAP_MS - timers.now());
-    handle = timers.setTimeout(() => void start(), wait);
+    if (handle !== null) return;
+    handle = timers.setTimeout(() => void start(), 0);
   }
 
   return {
@@ -55,6 +50,7 @@ export function createUploadScheduler(run: () => Promise<void>, timers: Timers =
     /** The app came back to the foreground, or the phone came back online. */
     foreground() {
       if (handle !== null) timers.clearTimeout(handle);
+      handle = null;
       void start();
     },
     stop() {
