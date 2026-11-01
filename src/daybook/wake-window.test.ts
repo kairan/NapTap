@@ -153,3 +153,37 @@ test("wake window grows with age", () => {
   assert.equal(wakeWindowMs("2026-04-24", now), 2 * 60 * 60 * 1000);
   assert.equal(wakeWindowMs(null, now), 2 * 60 * 60 * 1000);
 });
+
+test("the typical band is in clock minutes on a 25-hour day", () => {
+  const hour = 60 * 60 * 1000;
+  const hint = {
+    kind: "hint" as const,
+    elapsedMs: hour,
+    bandMinMs: 1.75 * hour,
+    bandMaxMs: 2.25 * hour,
+    place: "before" as const,
+  };
+  // Woke at 22:00 on 2026-10-25: 105 to 135 minutes later is 23:45 to 00:15, cut at midnight.
+  assert.deepEqual(
+    wakeBandMinutes(d(2026, 9, 25, 22).getTime(), hint, d(2026, 9, 25).getTime()),
+    { startMinute: 23 * 60 + 45, endMinute: 1440 },
+  );
+});
+
+test("a typical band across the repeated hour of a 25-hour day still draws", () => {
+  const hour = 60 * 60 * 1000;
+  const hint = {
+    kind: "hint" as const,
+    elapsedMs: 0,
+    bandMinMs: 0,
+    bandMaxMs: hour / 2,
+    place: "inside" as const,
+  };
+  // Woke at 01:55 the first time the clocks read it (2026-10-25 in Europe/Lisbon); the band ends
+  // 30 minutes later, at 01:25 the second time. Later never reads earlier, so it is not dropped.
+  const woke = d(2026, 9, 25, 1, 55).getTime();
+  const band = wakeBandMinutes(woke, hint, d(2026, 9, 25).getTime());
+  assert.ok(band);
+  assert.ok(band.endMinute >= band.startMinute);
+  assert.equal(band.startMinute, 115);
+});

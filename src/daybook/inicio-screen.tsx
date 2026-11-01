@@ -381,7 +381,7 @@ export function InicioScreen({
         when: timeSpan(
           carriedOver && entry
             ? new Date(entry.startedAt)
-            : new Date(today.getTime() + block.startMinute * 60_000),
+            : new Date(block.startMs),
           entry,
           locale,
         ),
@@ -411,7 +411,7 @@ export function InicioScreen({
       items.push({
         id: row.id,
         minute: row.minute,
-        when: timeSpan(new Date(today.getTime() + row.minute * 60_000), entry, locale),
+        when: timeSpan(new Date(row.atMs), entry, locale),
         title,
         kind,
         glyph:

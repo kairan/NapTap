@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { dayJournal } from "./journal-layout.ts";
+import { dayEndMs, dayJournal, minuteOfDay, type DayJournal } from "./journal-layout.ts";
 import type { DaybookEntry } from "./types.ts";
 
 function d(
@@ -12,6 +12,11 @@ function d(
   second = 0,
 ): Date {
   return new Date(year, monthIndex, day, hour, minute, second);
+}
+
+// Where the gaps sit on the track; their instants have tests of their own.
+function gapMinutes(gaps: DayJournal["awakeGaps"]) {
+  return gaps.map(({ startMinute, endMinute, toNow }) => ({ startMinute, endMinute, toNow }));
 }
 
 function sleep(
@@ -62,7 +67,7 @@ test("past day shows one awake gap between sleeps, not before or after", () => {
     sleep("s2", d(2026, 8, 28, 12, 30), d(2026, 8, 28, 13, 30)),
   ];
   const journal = dayJournal(entries, day, now);
-  assert.deepEqual(journal.awakeGaps, [
+  assert.deepEqual(gapMinutes(journal.awakeGaps), [
     { startMinute: 11 * 60, endMinute: 12 * 60 + 30, toNow: false },
   ]);
 });
@@ -89,7 +94,7 @@ test("40-minute awake gap is kept, 39-minute gap is omitted", () => {
     day,
     now,
   );
-  assert.deepEqual(kept.awakeGaps, [
+  assert.deepEqual(gapMinutes(kept.awakeGaps), [
     { startMinute: 11 * 60, endMinute: 11 * 60 + 40, toNow: false },
   ]);
 
@@ -350,7 +355,7 @@ test("today awake gaps: toNow after last sleep, omitted when short, none during 
     day,
     d(2026, 8, 28, 10, 0),
   );
-  assert.deepEqual(afterSleep.awakeGaps, [
+  assert.deepEqual(gapMinutes(afterSleep.awakeGaps), [
     { startMinute: 8 * 60, endMinute: 10 * 60, toNow: true },
   ]);
 
@@ -382,7 +387,7 @@ test("a wake before a sleep still in progress stays on today", () => {
     day,
     now,
   );
-  assert.deepEqual(journal.awakeGaps, [
+  assert.deepEqual(gapMinutes(journal.awakeGaps), [
     { startMinute: 8 * 60, endMinute: 9 * 60, toNow: false },
   ]);
 });
@@ -396,7 +401,7 @@ test("a wake that ends as the next sleep starts is kept", () => {
     d(2026, 8, 28),
     d(2026, 8, 28, 12, 0),
   );
-  assert.deepEqual(journal.awakeGaps, [
+  assert.deepEqual(gapMinutes(journal.awakeGaps), [
     { startMinute: 8 * 60, endMinute: 12 * 60, toNow: false },
   ]);
 });
@@ -442,7 +447,7 @@ test("an open feed on today runs to now", () => {
 
 test("today with no sleeps shows early toNow gap; past empty day has no gaps and zero totals", () => {
   const today = dayJournal([], d(2026, 8, 28), d(2026, 8, 28, 1, 0));
-  assert.deepEqual(today.awakeGaps, [
+  assert.deepEqual(gapMinutes(today.awakeGaps), [
     { startMinute: 0, endMinute: 60, toNow: true },
   ]);
 
@@ -486,4 +491,163 @@ test("a timed custom entry started this very second is already a running row, an
   const rows = dayJournal([running, stoppedAtOnce], d(2026, 8, 28), now).eventRows;
   assert.equal(rows.find((row) => row.id === "bath-open")?.open, true);
   assert.equal(rows.find((row) => row.id === "bath-empty"), undefined);
+});
+
+// Clock minutes, not elapsed ones, on the days the clocks change (25 hours on 2026-10-25 and 23 on
+// 2026-03-29 in Europe/Lisbon; in a zone without DST these are ordinary days and still hold).
+function timer(id: string, start: Date, end: Date | null): DaybookEntry {
+  return {
+    id,
+    kind: "custom",
+    mode: "timer",
+    typeId: "bath",
+    startedAt: start.toISOString(),
+    endedAt: end ? end.toISOString() : null,
+    note: "",
+  };
+}
+
+test("on the 25-hour day a late timed entry stays on that day, and the next day does not hold it", () => {
+  const now = d(2026, 9, 27, 12);
+  const entries = [timer("bath", d(2026, 9, 25, 23, 30), d(2026, 9, 25, 23, 50))];
+  const on25 = dayJournal(entries, d(2026, 9, 25), now).eventRows.find((r) => r.id === "bath");
+  assert.ok(on25);
+  assert.equal(on25.minute, 23 * 60 + 30);
+  assert.equal(on25.endMinute, 23 * 60 + 50);
+  assert.equal(
+    dayJournal(entries, d(2026, 9, 26), now).eventRows.some((r) => r.id === "bath"),
+    false,
+  );
+});
+
+test("on the 25-hour day clock minutes stay on the 0 to 1440 track", () => {
+  const now = d(2026, 9, 27, 12);
+  const journal = dayJournal(
+    [
+      { id: "nappy", kind: "diaper", at: d(2026, 9, 25, 23, 40).toISOString(), condition: "wet", note: "" },
+      sleep("nap", d(2026, 9, 25, 22), d(2026, 9, 25, 23, 30)),
+      sleep("night", d(2026, 9, 25, 23, 45), d(2026, 9, 26, 6)),
+    ],
+    d(2026, 9, 25),
+    now,
+  );
+  assert.equal(journal.eventRows.find((r) => r.id === "nappy")?.minute, 23 * 60 + 40);
+  const nap = journal.sleepBlocks.find((b) => b.id === "nap");
+  assert.equal(nap?.startMinute, 22 * 60);
+  assert.equal(nap?.endMinute, 23 * 60 + 30);
+  assert.equal(journal.sleepBlocks.find((b) => b.id === "night")?.endMinute, 1440);
+  for (const block of journal.sleepBlocks) {
+    assert.ok(block.startMinute >= 0 && block.endMinute <= 1440);
+  }
+});
+
+test("the clocks going back repeat an hour: a span across it never ends before it starts", () => {
+  const journal = dayJournal(
+    [sleep("night", d(2026, 9, 25, 1, 30), d(2026, 9, 25, 2, 30))],
+    d(2026, 9, 25),
+    d(2026, 9, 27, 12),
+  );
+  const [block] = journal.sleepBlocks;
+  assert.ok(block);
+  assert.ok(block.endMinute >= block.startMinute);
+  assert.ok(block.endMinute <= 1440);
+});
+
+test("on the 23-hour day a timer that runs past midnight is on the next day only after midnight", () => {
+  const now = d(2026, 2, 31, 12);
+  const entries = [timer("bath", d(2026, 2, 29, 23, 50), d(2026, 2, 30, 0, 10))];
+  const on29 = dayJournal(entries, d(2026, 2, 29), now).eventRows.find((r) => r.id === "bath");
+  assert.ok(on29);
+  assert.equal(on29.minute, 23 * 60 + 50);
+  assert.equal(on29.endMinute, 1440);
+  const on30 = dayJournal(entries, d(2026, 2, 30), now).eventRows.find((r) => r.id === "bath");
+  assert.ok(on30);
+  assert.equal(on30.minute, 0);
+  assert.equal(on30.endMinute, 10);
+
+  // Starting at 00:10 on the 30th, it is not on the 29th (the fixed 24h window reached 00:00 + 24h).
+  const later = [timer("late", d(2026, 2, 30, 0, 10), d(2026, 2, 30, 0, 30))];
+  assert.equal(
+    dayJournal(later, d(2026, 2, 29), now).eventRows.some((r) => r.id === "late"),
+    false,
+  );
+});
+
+test("the now marker reads the wall clock on a DST day", () => {
+  assert.equal(
+    dayJournal([], d(2026, 9, 25), d(2026, 9, 25, 23, 40)).now?.minute,
+    23 * 60 + 40,
+  );
+});
+
+// The clocks go back at 02:00 on 2026-10-25 in Europe/Lisbon, so 01:00 to 01:59 happens twice. These
+// instants are counted from midnight, so on that day they are the second pass (01:40 is 160 minutes
+// in), and in a zone without DST they are an ordinary 02:40.
+const MINUTE_MS = 60_000;
+const fallDay = d(2026, 9, 25);
+const afterMidnight = (minutes: number) => fallDay.getTime() + minutes * MINUTE_MS;
+
+test("minuteOfDay never goes back, not even through the hour the clocks repeat", () => {
+  let last = 0;
+  for (let ms = fallDay.getTime(); ms <= dayEndMs(fallDay); ms += 5 * MINUTE_MS) {
+    const minute = minuteOfDay(ms, fallDay);
+    assert.ok(minute >= last, `${new Date(ms).toString()} read ${minute} after ${last}`);
+    assert.ok(minute <= 1440);
+    last = minute;
+  }
+  assert.equal(last, 1440);
+});
+
+test("a span from the first pass of the repeated hour into the second keeps its order", () => {
+  const first = d(2026, 9, 25, 1, 55);
+  const journal = dayJournal(
+    [sleep("night", first, new Date(first.getTime() + 30 * MINUTE_MS))],
+    fallDay,
+    d(2026, 9, 27, 12),
+  );
+  const [block] = journal.sleepBlocks;
+  assert.ok(block);
+  assert.ok(block.endMinute >= block.startMinute);
+  // The labels come from the instants themselves, so they stay the real half hour.
+  assert.equal(block.startMs, first.getTime());
+  assert.equal(block.endMs - block.startMs, 30 * MINUTE_MS);
+});
+
+test("a sleep in the second pass of the repeated hour keeps its real start and end", () => {
+  const start = afterMidnight(160);
+  const end = afterMidnight(190);
+  const journal = dayJournal(
+    [sleep("night", new Date(start), new Date(end))],
+    fallDay,
+    d(2026, 9, 27, 12),
+  );
+  const [block] = journal.sleepBlocks;
+  assert.ok(block);
+  assert.equal(block.startMs, start);
+  assert.equal(block.endMs, end);
+  assert.equal(journal.totals.sleepMs, 30 * MINUTE_MS);
+});
+
+test("an event in the second pass of the repeated hour keeps its real instant", () => {
+  const at = afterMidnight(150);
+  const journal = dayJournal(
+    [{ id: "nappy", kind: "diaper", at: new Date(at).toISOString(), condition: "wet", note: "" }],
+    fallDay,
+    d(2026, 9, 27, 12),
+  );
+  assert.equal(journal.eventRows.find((row) => row.id === "nappy")?.atMs, at);
+});
+
+test("an awake gap is measured in real time, also when it starts in the second pass", () => {
+  const journal = dayJournal(
+    [
+      sleep("a", new Date(afterMidnight(60)), new Date(afterMidnight(160))),
+      sleep("b", new Date(afterMidnight(210)), new Date(afterMidnight(260))),
+    ],
+    fallDay,
+    d(2026, 9, 27, 12),
+  );
+  const [gap] = journal.awakeGaps;
+  assert.ok(gap);
+  assert.equal(gap.endMs - gap.startMs, 50 * MINUTE_MS);
 });

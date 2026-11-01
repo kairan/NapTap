@@ -512,3 +512,63 @@ test("a timed custom event shows as in progress and then as a duration", () => {
   assert.equal(strip.marks[0]?.endMinute, 15 * 60 + 10);
 });
 
+
+test("the strip puts a late timer on the 25-hour day and a sleep at its clock time", () => {
+  const now = new Date(2026, 9, 27, 12);
+  const entries: DaybookEntry[] = [
+    {
+      id: "bath",
+      kind: "custom",
+      mode: "timer",
+      typeId: "bath",
+      startedAt: new Date(2026, 9, 25, 23, 30).toISOString(),
+      endedAt: new Date(2026, 9, 25, 23, 50).toISOString(),
+      note: "",
+    },
+    {
+      id: "nappy",
+      kind: "diaper",
+      at: new Date(2026, 9, 25, 23, 40).toISOString(),
+      condition: "wet",
+      note: "",
+    },
+    {
+      id: "nap",
+      kind: "sleep",
+      startedAt: new Date(2026, 9, 25, 22).toISOString(),
+      endedAt: new Date(2026, 9, 25, 23).toISOString(),
+      note: "",
+    },
+  ];
+  const days = timelineDays(entries, now, "all", null);
+  const on25 = days.find((day) => day.key === "2026-10-25");
+  assert.ok(on25);
+  const bath = on25.marks.find((mark) => mark.kind === "custom");
+  assert.equal(bath?.minute, 23 * 60 + 30);
+  assert.equal(bath?.endMinute, 23 * 60 + 50);
+  assert.equal(on25.marks.find((mark) => mark.kind === "diaper")?.minute, 23 * 60 + 40);
+  assert.equal(on25.bars[0]?.startMinute, 22 * 60);
+  assert.equal(on25.bars[0]?.endMinute, 23 * 60);
+  const on26 = days.find((day) => day.key === "2026-10-26");
+  assert.equal(on26?.marks.some((mark) => mark.kind === "custom") ?? false, false);
+});
+
+test("the strip keeps a 00:10 timer off the 23-hour day before it", () => {
+  const now = new Date(2026, 2, 31, 12);
+  const entries: DaybookEntry[] = [
+    {
+      id: "bath",
+      kind: "custom",
+      mode: "timer",
+      typeId: "bath",
+      startedAt: new Date(2026, 2, 30, 0, 10).toISOString(),
+      endedAt: new Date(2026, 2, 30, 0, 30).toISOString(),
+      note: "",
+    },
+  ];
+  const days = timelineDays(entries, now, "all", "2026-03-29");
+  const on29 = days.find((day) => day.key === "2026-03-29");
+  assert.equal(on29?.marks.length, 0);
+  const on30 = timelineDays(entries, now, "all", "2026-03-30").find((day) => day.key === "2026-03-30");
+  assert.equal(on30?.marks[0]?.minute, 10);
+});
