@@ -179,6 +179,38 @@ function useSideScroll(itemCount: number) {
   return ref;
 }
 
+// A timer control flips in place (Dormir agora becomes Acordou, D ▶ becomes E ▶), so a quick
+// double tap lands on the flipped button and undoes the first tap: a sleep that starts and stops,
+// or a feed that switches side and back. A tap on a circle that differs from the previous one on
+// that circle, inside this window, is that bounce and is ignored. The same tap twice goes through:
+// the log already ignores starting what is running.
+const TIMER_TAP_WINDOW_MS = 600;
+
+function timerTapKey(action: QuickAction): string {
+  return action.type === "start-side" ? `start-side-${action.side}` : action.type;
+}
+
+function useTimerTapGuard() {
+  const last = useRef<{ orb: string; key: string; at: number } | null>(null);
+  // True when the tap should go through; it also records the tap for the next call.
+  return (action: QuickAction, orb: string): boolean => {
+    const at = Date.now();
+    const key = timerTapKey(action);
+    const previous = last.current;
+    if (
+      previous &&
+      previous.orb === orb &&
+      previous.key !== key &&
+      at - previous.at >= 0 &&
+      at - previous.at < TIMER_TAP_WINDOW_MS
+    ) {
+      return false;
+    }
+    last.current = { orb, key, at };
+    return true;
+  };
+}
+
 function LiveDuration({ ms }: { ms: number }) {
   const parts = formatLiveDuration(ms).split(/(\d+)/);
   return (
@@ -239,6 +271,7 @@ export function InicioScreen({
   const medicineSubmitting = useRef(false);
   const healthSubmitting = useRef(false);
   const [confirmKey, flashConfirm] = useConfirmFlash();
+  const allowTimerTap = useTimerTapGuard();
   const quickRow = useSideScroll(store.eventTypes.length);
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
   const priorHealth = latestHealthAtOrBefore(store, nowDate);
@@ -268,6 +301,7 @@ export function InicioScreen({
 
   // A timer's panel stays open: what it offers next (stop, switch side) is right there.
   function timerFromPanel(action: QuickAction, orb: string) {
+    if (!allowTimerTap(action, orb)) return;
     flashConfirm(orb);
     onQuickLog(action);
   }

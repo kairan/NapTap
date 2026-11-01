@@ -46,6 +46,9 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **Name the element.** `.sky button { font: inherit }` beats a bare class, so a button's font goes on `.sky button.sky-x`.
 - **Fill placeholders in one pass.** Use `fill(template, { name, time })` from `i18n.ts`: a chain of `.replace("{a}", …).replace("{b}", …)` finds `{b}` inside a parent-typed name, and a string replacement reads `$'` or `$&` as a pattern.
 - **A day is midnight to midnight.** Local days run 23 to 25 hours. Track minutes come from the wall clock (`minuteOfDay` in `journal-layout.ts`), never from elapsed ms, and only move forward: the repeated hour of a 25-hour day is held at its end, so a span can be a point on the track. Labels and lengths come from the real instants (`startMs`, `endMs`, `atMs`), never rebuilt from minutes. Test 2026-03-29 and 2026-10-25 in Europe/Lisbon, with instants in both passes of the repeated hour.
+- **A control that flips in place** (Dormir agora → Acordou, D ▶ → E ▶) ignores a different tap on the same circle within the tap window, so the bounce of a double tap does not undo the first tap; a test double-taps with a fake clock.
+- **Stamp a tap with the clock, not the tick.** `now` from `useDaybook()` stands still for up to a second; a start and a stop stamped with it in one tick store the same instant. A tap that writes a time uses `readNow()`.
+- **Start from the stored log.** A tab out of the back/forward cache or frozen misses `storage` events, so `commit` re-reads storage before it applies a change.
 - **Saved means stored as typed.** A form over a domain function that repairs (ignores a bad end, moves a future time to now) checks first and shows a message instead of closing. A value the parent left alone is saved exactly as stored, even one the form would refuse if typed (a time ahead of this clock).
 
 ### Review fixes become rules
