@@ -15,7 +15,7 @@ date: 2026-11-01
 
 - Each route is a plain `async` function that returns a `Response` (`putBackupRequest`, `getBackupRequest` in `src/backup/server/backup-api.ts`, and the inbox handlers in `src/inbox/server/inbox-api.ts`). A route is a long series of early returns: flag off is 404, no session is 401, cross-origin is 403, no consent is 403, wrong content type is 415, too large is 413, unparseable is 400, wrong account is 401, then the store call and its own outcomes (`ok`, `noAccount`, a conflict that becomes 409).
 - Input is checked by hand-written parsers (`parsePutBody`, the inbox item parser, `parseDaybook`). The review rules ask them to **refuse, not repair**: NUL, lone surrogates, an instant before 1970 or more than two decimals is a 400, never rounded or clamped.
-- Development fallbacks (the JSON file store, the console mailer) **fail closed in production** by throwing in `src/backup/server/index.ts` and `mailer.ts` when `NODE_ENV=production`.
+- Development fallbacks **fail closed in production**, in two ways. The JSON file store throws in `src/backup/server/index.ts` when `NODE_ENV=production`. The console mailer in `mailer.ts` sends nothing and returns `false`, and `requestSignInLink` in `src/backup/actions.ts` turns that into the typed answer `{ error: "unavailable" }` and releases the sign-in claim, which the sign-in screen shows as such.
 - About 1 800 lines of non-test server code, most of it in `postgres.ts` (643) and `store.ts` (393). Tests run against pg-mem, a JSON store and real Postgres (`npm run test:postgres`).
 
 ### What the review rules keep catching
@@ -42,7 +42,8 @@ Today these are kept by review and by tests that enumerate status codes. Nothing
 ### 1. Server only, enforced
 
 - `effect` is added as a dependency and imported only from `src/backup/server/**`, `src/inbox/server/**` and `src/app/api/**`.
-- A guard in `src/guards/` (or a `no-restricted-imports` rule in `eslint.config.mjs`, pinned in `src/guards/lint-rules.test.ts`) fails `npm run check` when any other file imports `effect` or `effect/*`. Server files already import `server-only`, which keeps them out of client bundles; the guard keeps Effect from reaching shared modules such as `src/daybook/storage.ts` or `src/backup/snapshot.ts`, which both sides use.
+- A directory is not enough. Not every file under `server/` imports `server-only`: `tokens.ts`, `store.ts`, `postgres.ts`, `sql.ts`, `client-ip.ts`, `migrate.ts` and `src/inbox/server/inbox-store.ts` do not, and `src/backup/privacy-note.ts` imports `tokens.ts` for `/privacidade`. An `effect` import in `tokens.ts` would follow that import into any client module that reaches it.
+- So a guard in `src/guards/` fails `npm run check` when a file imports `effect` or `effect/*` and either (a) sits outside those directories, or (b) does not itself import `server-only`. Route files under `src/app/api` reach Effect only through such a module. `server-only` makes the build fail when a client module reaches the file, so (b) closes the path through shared helpers that a directory rule leaves open, and the guard keeps Effect out of shared modules such as `src/daybook/storage.ts`, `src/backup/snapshot.ts` and `tokens.ts`.
 - The browser keeps plain `async`/`await`, `try/finally` and the Web Lock in `src/backup/lock.ts`. The review rules for the client do not change.
 
 ### 2. The trial: `PUT /api/backup`
@@ -53,7 +54,7 @@ The trial moves `putBackupRequest` to Effect and nothing else.
 - **Typed outcomes.** Each early return becomes a tagged error (`FlagOff`, `NoSession`, `CrossOrigin`, `ConsentRequired`, `UnsupportedMedia`, `TooLarge`, `BadRequest`, `WrongAccount`, `NoAccount`, `Conflict`). One function at the edge of the route maps every tag to its `Response`, and the compiler fails when a tag has no mapping. That is the point of the trial: "every answer has an exit" checked by `tsc`, not by review.
 - **The store stays as it is.** The route calls the existing `getStore()` and `currentAccount()` through `Effect.tryPromise`. A store method is wrapped, not rewritten.
 - **Parsing stays as it is.** `parsePutBody` and `parseDaybook` are called as they are. Replacing them with `Schema` is a separate question (see Open questions), because `parseDaybook` repairs on load by design and the inbox parsers refuse, and a schema library has to do both without blurring which is which.
-- **Fail closed stays as it is.** The production throws in `index.ts` and `mailer.ts` are not moved into Effect layers during the trial.
+- **Fail closed stays as it is.** The JSON store's production throw in `index.ts` and the mailer's `false` (answered as `unavailable`) are not moved into Effect layers during the trial.
 
 ### 3. How the trial is judged
 
@@ -64,7 +65,7 @@ The trial PR goes up with these figures, and the follow-up decision reads them:
 - Server bundle size for the `/api/backup` route and cold-start time on the host, before and after.
 - `npm run check`, `npm run e2e` and `npm run test:postgres` green.
 
-If the follow-up says yes, the next step is the inbox POST, which has the most outcomes (400, 401, 409, 413, 429 with `Retry-After`). If it says no, the trial is reverted and `effect` is removed from `package.json`.
+If the follow-up says yes, the next step is the inbox POST, which has the most outcomes (404 when the flag is off, 400, 401, 409, 413, 415, 429 with `Retry-After`). The tag union for any route is taken from its code and its tests (`inbox-api.test.ts`), not from this list. If it says no, the trial is reverted and `effect` is removed from `package.json`.
 
 ## Considered options
 
@@ -100,5 +101,5 @@ The server is small, the tests enumerate every status, and the review rules work
 
 - **`Schema` for the parsers.** Whether `effect/Schema` can express "refuse, do not repair" (NUL, lone surrogates, an instant before 1970, more than two decimals) as strictly as the hand-written parsers, and whether `parseDaybook`'s repair-on-load belongs in a schema at all.
 - **The stores.** Whether `postgres.ts` would gain from Effect's SQL client and scoped transactions, and how that would be checked against real Postgres.
-- **Fail closed as layers.** Whether the production checks in `index.ts` and `mailer.ts` read better as Effect layers that cannot be built without their secrets.
+- **Fail closed as layers.** Whether the JSON store's production check in `index.ts` reads better as an Effect layer that cannot be built without `DATABASE_URL`. The mailer is not a candidate as it stands: a layer that throws would turn the typed `unavailable` answer into a rejected action, which `cloud-copy.tsx` shows only as a generic send failure.
 - **Host cold start.** Whether the runtime's import cost matters on the chosen serverless host; the trial measures it.
