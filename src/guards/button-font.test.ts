@@ -7,8 +7,9 @@ import { test } from "vitest";
 // (0,1,1). A rule that styles a button through a bare class (`.sky-x`, (0,1,0)) loses to it for
 // font (and line-height, which the shorthand sets), colour and letter-spacing, so the button
 // silently gets the inherited look (#81). The fix is to name the element (`button.sky-x`).
-// `button.sky-x { font: inherit }` repeats `.sky button` at the same specificity and, coming
-// later, resets the font longhands another class on the same button set (#116), so it is refused.
+// A `font` shorthand on a button class (`button.sky-x { font: inherit }`, `{ font: 400 1rem serif }`)
+// resets the font longhands another class on the same button set at the same specificity
+// (#116: it cleared `tabular-nums`), so button classes use longhands only.
 //
 // Limits, kept pragmatic: classes come from the opening tag of each `<button` in src/**/*.tsx
 // (string literals, template literals and string literals of local identifiers used in className;
@@ -207,9 +208,9 @@ export function losingRules(css: string, buttonClasses: Set<string>): string[] {
   }
   const problems: string[] = [];
   for (const { selector, declarations, named, classes } of rules) {
-    if (named && classes.length > 0 && /^inherit$/i.test(declarations.get("font") ?? "")) {
-      problems.push(`${selector} { font: inherit }`);
-    }
+    // A shorthand that wins resets every font longhand another class on the button set (#116).
+    const wins = named || compare(specificity(selector), BUTTON_RULE) >= 0;
+    if (classes.length > 0 && wins && declarations.has("font")) problems.push(`${selector} { font }`);
     if (named || classes.length === 0 || compare(specificity(selector), BUTTON_RULE) >= 0) continue;
     for (const [property, value] of declarations) {
       if (!WATCHED.test(property) || /!important/.test(value)) continue;
@@ -232,9 +233,12 @@ test("the checker flags a bare-class font rule and accepts one that names the bu
   assert.deepEqual(losingRules("@media (hover: hover) { .sky-k-a, .sky-y { letter-spacing: 1px } }", classes), [
     ".sky-k-a { letter-spacing }",
   ]);
-  assert.deepEqual(losingRules(".sky button.sky-x { font: 600 1rem/1 serif } button.sky-x { color: red }", classes), []);
+  assert.deepEqual(losingRules(".sky button.sky-x { font-weight: 600 } button.sky-x { color: red }", classes), []);
   assert.deepEqual(losingRules(".sky-x { line-height: 1.1 }", classes), [".sky-x { line-height }"]);
-  assert.deepEqual(losingRules("button.sky-x { font: inherit }", classes), ["button.sky-x { font: inherit }"]);
+  for (const value of ["inherit", "unset", "inherit !important", "400 1rem serif"]) {
+    assert.deepEqual(losingRules(`button.sky-x { font: ${value} }`, classes), ["button.sky-x { font }"]);
+  }
+  assert.deepEqual(losingRules(".sky-x { font: inherit }", classes), [".sky-x { font }"]);
   assert.deepEqual(losingRules(".sky .sky-x, .sky-x:hover { font-size: 1px } .sky-x { margin: 0 }", classes), []);
   assert.deepEqual(losingRules("/* .sky-x { color: red } */ .sky-y { color: red }", classes), []);
   assert.deepEqual(specificity(".sky :is(a, .b.c):not(.d)"), [0, 4, 0]);
