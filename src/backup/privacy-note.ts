@@ -11,7 +11,7 @@ import { LOGIN_TOKEN_TTL_MS, SESSION_TTL_MS } from "./server/tokens.ts";
  */
 
 export const PRIVACY_CONTACT_NAME = "Kairan Moraes";
-export const PRIVACY_CONTACT_EMAIL = "kmoraestt@gmail.com";
+export const PRIVACY_CONTACT_EMAIL = "privacidade@kairanlabs.com";
 
 const minutes = (ms: number) => ms / 60_000;
 const days = (ms: number) => ms / 86_400_000;

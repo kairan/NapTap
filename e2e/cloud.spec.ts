@@ -72,7 +72,7 @@ test("signing in needs the privacy note accepted: without it nothing is sent, wi
   for (const heading of ["O que é guardado", "Onde fica", "Durante quanto tempo", "Como apagar"]) {
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   }
-  await expect(page.getByText("kmoraestt@gmail.com").first()).toBeVisible();
+  await expect(page.getByText("privacidade@kairanlabs.com").first()).toBeVisible();
 
   await phone.page.getByRole("checkbox").check();
   await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
