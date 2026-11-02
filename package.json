@@ -42,7 +42,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "^5.2.0",
+    "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^10",
     "eslint-config-next": "16.4.3",
     "happy-dom": "^21.0.4",
