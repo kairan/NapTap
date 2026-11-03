@@ -1343,7 +1343,7 @@ test("an end before the sides are done says so at once, not only on Guardar", as
   await pickOnWheel(container, "breast-end-minute", 5);
   assert.match(alertText(container), /O fim não pode ser antes de os lados acabarem/);
   await pickOnWheel(container, "breast-end-minute", 12);
-  assert.equal(container.querySelector('[role="alert"]'), null);
+  assert.ok(container.querySelector('[role="alert"]') === null);
   await act(async () => {
     root.unmount();
   });
