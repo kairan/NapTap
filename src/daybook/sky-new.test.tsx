@@ -413,7 +413,7 @@ test("a timed custom orb opens a panel that starts and stops it, and stays open"
   assert.ok(panel());
   assert.equal(orb()?.getAttribute("aria-expanded"), "true");
   assert.equal(getStore().entries.length, 0);
-  assert.ok(byText(panel() ?? container, "Mais detalhes") === null);
+  assert.ok(byText(panel() ?? container, "Mais detalhes"));
   await click(byText(panel() ?? container, "Iniciar"));
   const [started] = getStore().entries;
   assert.equal(started.kind, "custom");
@@ -436,6 +436,40 @@ test("a timed custom orb opens a panel that starts and stops it, and stays open"
   // A second tap on the orb closes the panel.
   await click(orb());
   assert.ok(panel() === null);
+  await unmount();
+});
+
+test("before a timed custom entry starts, Mais detalhes opens a page to type a past one", async () => {
+  const measured: EventType = { ...bath, amount: true };
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [measured] });
+  await click(byText(container, "Banho"));
+  await click(byText(container.querySelector('[data-testid="sky-custom-panel"]') ?? container, "Mais detalhes"));
+  assertSkyPage(container);
+  assert.ok(container.querySelector('[data-action="start-custom-timer"]'));
+  // Nothing typed yet: Guardar waits, so a stray tap logs nothing.
+  assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
+  await setStamp(container, "custom-timer-start", "2026-09-28T12:10");
+  await setStamp(container, "custom-timer-end", "2026-09-28T12:40");
+  await type(container.querySelector('[data-field="custom-amount"]'), "40");
+  await type(container.querySelector("textarea"), "morno");
+  await click(byText(container, "Guardar"));
+  const [entry] = getStore().entries;
+  assert.ok(entry?.kind === "custom" && entry.mode === "timer");
+  assert.equal(entry.startedAt, new Date(2026, 8, 28, 12, 10).toISOString());
+  assert.equal(entry.endedAt, new Date(2026, 8, 28, 12, 40).toISOString());
+  assert.deepEqual(entry.amount, { value: 40, unit: "ml" });
+  assert.equal(entry.note, "morno");
+  await unmount();
+});
+
+test("a past timed custom entry that ends after now is refused with a message", async () => {
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bath] });
+  await click(byText(container, "Banho"));
+  await click(byText(container.querySelector('[data-testid="sky-custom-panel"]') ?? container, "Mais detalhes"));
+  await setStamp(container, "custom-timer-end", "2026-09-28T16:30");
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.querySelector(".sky-ed-problem")?.textContent ?? "", new RegExp(t("pt", "form.timeFuture")));
   await unmount();
 });
 

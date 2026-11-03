@@ -8,6 +8,7 @@ import {
   createCompletedBreast,
   createCompletedSleep,
   rewriteBreast,
+  createCompletedCustomTimer,
   createCustomEntry,
   createInstant,
   deleteEntry,
@@ -825,6 +826,28 @@ test("a custom entry carries an amount only on a type that takes one, and refuse
   assert.deepEqual(keptEntry?.kind === "custom" ? keptEntry.amount : null, { value: 120, unit: "ml" });
   const cleared = updateCustomEntry(logged, id, { at, amount: null, note: "" }, now);
   assert.equal("amount" in (cleared.entries[0] ?? {}), false);
+});
+
+test("a past timed custom entry is refused on an instant type, in the future or ending before it starts", () => {
+  const now = new Date("2026-09-28T12:00:00.000Z");
+  const state = addEventType(
+    addEventType(emptyState(), { name: "Banho", icon: "bath", timed: true }),
+    { name: "Fralda extra", icon: "star" },
+  );
+  const [timed, instant] = state.eventTypes;
+  const ok = { typeId: timed!.id, startedAt: "2026-09-28T10:00:00.000Z", endedAt: "2026-09-28T10:30:00.000Z", note: "" };
+  const saved = createCompletedCustomTimer(state, ok, now);
+  const entry = saved.entries[0];
+  assert.ok(entry?.kind === "custom" && entry.mode === "timer");
+  assert.equal(entry.endedAt, ok.endedAt);
+  assert.equal(createCompletedCustomTimer(state, { ...ok, typeId: instant!.id }, now), state);
+  assert.equal(createCompletedCustomTimer(state, { ...ok, endedAt: "2026-09-28T13:00:00.000Z" }, now), state);
+  assert.equal(createCompletedCustomTimer(state, { ...ok, endedAt: "2026-09-28T09:00:00.000Z" }, now), state);
+  assert.equal(
+    createCompletedCustomTimer(state, { ...ok, amount: { value: 5, unit: "ml" } }, now),
+    state,
+    "an amount on a type without Montante",
+  );
 });
 
 test("addEventType rejects a blank name and a duplicate name", () => {

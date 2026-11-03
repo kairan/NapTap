@@ -65,7 +65,7 @@ type TimerCustom = Extract<CustomEntry, { mode: "timer" }>;
  * The amount (Montante) on a custom entry of a type that takes one. Empty means none. A value
  * left as it was is kept exactly as stored; a changed one must be one the store can hold.
  */
-function useMeasureField(
+export function useMeasureField(
   entry: CustomEntry | null,
   typeId: string,
   takesAmount: boolean,

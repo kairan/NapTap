@@ -731,7 +731,8 @@ export function InicioScreen({
                   </button>
                 </>
               )}
-              {customRunning ? (
+              {/* Running, it opens the running entry; stopped, one to type in or start, like Sono. */}
+              {customType.timed ? (
                 <button
                   type="button"
                   className="sky-form-link"
@@ -739,7 +740,7 @@ export function InicioScreen({
                     openLoggerFromPanel({
                       kind: "custom",
                       typeId: customType.id,
-                      editId: customRunning.id,
+                      editId: customRunning?.id ?? null,
                     })
                   }
                 >
