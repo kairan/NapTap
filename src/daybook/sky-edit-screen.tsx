@@ -422,35 +422,44 @@ function BreastEdit({
     : Math.max(0, now - Date.parse(startedAt) - totals.left - totals.right);
   const leftMs = finished ? (leftEdit ?? totals.left) : totals.left;
   const rightMs = finished ? (rightEdit ?? totals.right) : totals.right;
+  // What the end would be if it were not typed: the stored one, or the one the start, the sides
+  // and the pause give. The chip shows it, so a typed end is read against it, not the stored one.
+  const followedPauseMs =
+    maxPauseMs === undefined
+      ? (pauseEdit ?? storedPauseMs)
+      : Math.min(pauseEdit ?? storedPauseMs, maxPauseMs);
+  const followedChanged =
+    startedAt !== entry.startedAt ||
+    leftMs !== totals.left ||
+    rightMs !== totals.right ||
+    followedPauseMs !== storedPauseMs;
+  const followedEnd =
+    finished && followedChanged && !Number.isNaN(Date.parse(startedAt)) && followedPauseMs >= 0
+      ? planBreast(
+          { startedAt, leftMs, rightMs, pauseMs: followedPauseMs },
+          entry.runs.map((run) => run.side),
+          { startedAt: entry.startedAt, runs: entry.runs, totals },
+        ).endedAt
+      : entry.endedAt;
   // A typed end of a finished feed is the pause that makes the feed end there: what the end
   // leaves after the start and the two sides. Before the sides fit, it is negative and refused.
   const typedEnd =
-    finished && endEditLocal !== null && entry.endedAt !== null
-      ? keepStoredInstant(endEditLocal, entry.endedAt)
+    finished && endEditLocal !== null && followedEnd !== null
+      ? keepStoredInstant(endEditLocal, followedEnd)
       : null;
   const typedPauseMs =
     typedEnd !== null ? Date.parse(typedEnd) - Date.parse(startedAt) - leftMs - rightMs : null;
-  const pauseMs =
-    typedPauseMs ??
-    (maxPauseMs === undefined
-      ? (pauseEdit ?? storedPauseMs)
-      : Math.min(pauseEdit ?? storedPauseMs, maxPauseMs));
+  const pauseMs = typedPauseMs ?? followedPauseMs;
   const timesChanged =
     startedAt !== entry.startedAt ||
     leftMs !== totals.left ||
     rightMs !== totals.right ||
     pauseMs !== storedPauseMs;
   const times = { startedAt, leftMs, rightMs, pauseMs };
-  const plannedEnd =
-    finished && timesChanged && !Number.isNaN(Date.parse(startedAt)) && pauseMs >= 0
-      ? planBreast(times, entry.runs.map((run) => run.side), {
-          startedAt: entry.startedAt,
-          runs: entry.runs,
-          totals,
-        }).endedAt
-      : entry.endedAt;
   const endLocal =
-    endEditLocal ?? (plannedEnd ? toDatetimeLocal(new Date(plannedEnd)) : "");
+    endEditLocal ?? (followedEnd ? toDatetimeLocal(new Date(followedEnd)) : "");
+  // Said as soon as the end is typed: the pause row can only draw 0 s for a negative pause.
+  const endTooEarly = finished && pauseMs < 0;
   const dirty = note !== entry.note || timesChanged;
   const subtitle = running
     ? t(locale, "timer.inProgressEllipsis")
@@ -478,7 +487,7 @@ function BreastEdit({
     // The real clock, not the shown second: an end that is past already must not be refused.
     const clock = new Date(readNow ? readNow() : now);
     if (finished && timesChanged) {
-      if (pauseMs < 0) {
+      if (endTooEarly) {
         setSaveProblem(t(locale, "form.breastEndEarly"));
         return false;
       }
@@ -528,7 +537,7 @@ function BreastEdit({
       hero={durationLabel(leftMs + rightMs, running, locale)}
       running={running}
       dirty={dirty}
-      problem={saveProblem}
+      problem={saveProblem ?? (endTooEarly ? t(locale, "form.breastEndEarly") : null)}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}

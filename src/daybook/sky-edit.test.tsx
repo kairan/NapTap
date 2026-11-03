@@ -1303,6 +1303,52 @@ test("a finished feed's end before its sides are done is refused with a message"
   });
 });
 
+test("a finished feed's end keeps its seconds when the shown minute is tapped again", async () => {
+  const atSec = (hour: number, minute: number, second: number) =>
+    new Date(2026, 8, 28, hour, minute, second).toISOString();
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: atSec(10, 12, 40),
+    runs: [{ side: "left", startedAt: at(10, 0), endedAt: atSec(10, 12, 40) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([feed]);
+  await openDrum(container, "breast-left");
+  await pickOnWheel(container, "breast-left-minute", 13);
+  // The end follows the side to 10:13:40 and shows 10:13; tapping 13 is not a change.
+  await openDrum(container, "breast-end-time");
+  await pickOnWheel(container, "breast-end-minute", 13);
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.ok(stored.kind === "breast");
+  assert.equal(stored.endedAt, atSec(10, 13, 40));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("an end before the sides are done says so at once, not only on Guardar", async () => {
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: at(10, 10),
+    runs: [{ side: "left", startedAt: at(10, 0), endedAt: at(10, 10) }],
+    note: "",
+  };
+  const { container, root } = await openEntry([feed]);
+  await openDrum(container, "breast-end-time");
+  await pickOnWheel(container, "breast-end-minute", 5);
+  assert.match(alertText(container), /O fim não pode ser antes de os lados acabarem/);
+  await pickOnWheel(container, "breast-end-minute", 12);
+  assert.equal(container.querySelector('[role="alert"]'), null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("a finished feed is judged against the real clock, not the shown second", async () => {
   // The shown now stands still for up to a second; the real clock is a second ahead of it.
   clockAheadMs = 1000;
