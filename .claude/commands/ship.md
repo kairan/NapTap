@@ -10,7 +10,7 @@ Ship the current changes. Do each step without asking, and stop only where this 
 2. **Commit.** Stage only files that belong to this change. Skip untracked tooling folders (`.humanlayer/`, `.claude/commands/`) unless they are the change. Write the message in the repo's style (`git log --oneline -5`), and end it with the attribution line from the session reminder.
 3. **Push.** `git push -u origin <branch>`. The husky pre-push hook runs `npm run check`. Never use `--no-verify`. If it fails, fix the cause and push again. If `node_modules` is missing something, run `npm install` once.
 4. **PR.** If the branch has no PR, create one against `main` with the `visual-pr` skill's description template. End the body with the PR attribution line from the session reminder. For a UI change, look at the running app first (`AGENTS.md` asks for it), and say in the description whether a screenshot is attached. `gh` cannot upload images.
-5. **Link.** `link_pull_request` with the PR URL. The `agent-review` label is added by `.github/workflows/agent-review-label.yml` when the PR opens, so do not add it by hand.
+5. **Link.** `link_pull_request` with the PR URL. The `agent-review` label is added by `.github/workflows/agent-review-label.yml` once CI is green on the PR (and when a draft is marked ready, if CI already passed), so do not add it by hand.
 6. **Wait.** Call `watch_pull_request` and end the turn. Do not poll.
 7. **When woken** by a finished check, a review or a comment:
    - Read the checks, the reviews and the inline comments (`gh pr view <n> --json reviews,comments,statusCheckRollup`, `gh api repos/{owner}/{repo}/pulls/<n>/comments`).
