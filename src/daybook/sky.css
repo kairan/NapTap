@@ -2201,6 +2201,12 @@ button.sky-qcard {
   font-weight: 600;
 }
 
+/* Worked out from the rows above, not typed: no chip, so it reads as a result. */
+.sky-ed-derived {
+  padding: 0 4px;
+  opacity: 0.85;
+}
+
 .sky-ed-chip {
   padding: 7px 11px;
   border-radius: 12px;

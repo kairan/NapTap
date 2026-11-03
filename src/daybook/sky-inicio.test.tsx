@@ -1062,13 +1062,16 @@ test("a second tap or Escape closes the Sono and Mamada panels, and only one pan
   });
 });
 
-test("Mais detalhes in the Mamada panel, and in the Sono panel during a sleep, opens the full logger", async () => {
+test("Mais detalhes in the Mamada and Sono panels opens the full logger", async () => {
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
   const q = (id: string) => container.querySelector(`[data-testid="${id}"]`);
   await click(q("sky-orb-sleep"));
-  // A new sleep only has Iniciar, so there is no form to open from here.
-  assert.ok(byText(q("sky-sleep-panel") ?? container, "Mais detalhes") === null);
+  // Awake, it opens a new sleep: one to type in, or Iniciar.
+  await click(byText(q("sky-sleep-panel") ?? container, "Mais detalhes"));
+  assert.ok(container.querySelector('[data-testid="sky-edit"] .sky-ed-ic.sky-k-sleep'));
+  assert.ok(container.querySelector("#sleep-start"));
+  assert.ok(container.querySelector('[data-testid="sky-edit"] [data-action="trash"]') === null);
   await act(async () => {
     root.unmount();
   });

@@ -517,3 +517,63 @@ test("the side picks and Iniciar dock at the bottom, with Voltar in the header",
   assert.ok(container.querySelector(".sky-ed-body [data-action=\"start-sleep\"]") === null);
   await unmount();
 });
+
+test("a past sleep is typed into the new page and saved with Guardar", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "sleep");
+  // Nothing typed yet: Guardar waits, so a stray tap logs nothing.
+  assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
+  await setStamp(container, "sleep-start", "2026-09-28T12:10");
+  await setStamp(container, "sleep-end", "2026-09-28T13:40");
+  await type(container.querySelector("textarea"), "no carro");
+  await click(byText(container, "Guardar"));
+  const [entry] = getStore().entries;
+  assert.ok(entry?.kind === "sleep");
+  assert.equal(entry.startedAt, new Date(2026, 8, 28, 12, 10).toISOString());
+  assert.equal(entry.endedAt, new Date(2026, 8, 28, 13, 40).toISOString());
+  assert.equal(entry.note, "no carro");
+  await unmount();
+});
+
+test("a past sleep that ends after now is refused with a message", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "sleep");
+  await setStamp(container, "sleep-end", "2026-09-28T16:30");
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.textContent ?? "", new RegExp(t("pt", "form.timeFuture")));
+  await unmount();
+});
+
+test("a past feed is typed as side lengths, ends now unless a start is picked, and saves", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "breast");
+  assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
+  await openDrum(container, "breast-left");
+  await pickOnWheel(container, "breast-left-minute", 6);
+  await openDrum(container, "breast-right");
+  await pickOnWheel(container, "breast-right-minute", 4);
+  assert.match(container.querySelector('[data-field="derived-end"]')?.textContent ?? "", /15:00/);
+  await click(byText(container, "Guardar"));
+  const [entry] = getStore().entries;
+  assert.ok(entry?.kind === "breast");
+  assert.equal(entry.startedAt, new Date(nowMs - 10 * 60_000).toISOString());
+  assert.equal(entry.endedAt, new Date(nowMs).toISOString());
+  assert.deepEqual(
+    entry.runs.map((run) => run.side).sort(),
+    ["left", "right"],
+  );
+  await unmount();
+});
+
+test("a past feed that would end after now is refused with a message", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "breast");
+  await openDrum(container, "breast-left");
+  await pickOnWheel(container, "breast-left-minute", 30);
+  await setStamp(container, "breast-start", "2026-09-28T14:50");
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.textContent ?? "", new RegExp(t("pt", "form.breastEndFuture")));
+  await unmount();
+});

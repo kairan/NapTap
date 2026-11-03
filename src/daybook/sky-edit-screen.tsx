@@ -8,6 +8,7 @@ import { removeEntryQuestion } from "./event-title.ts";
 import { sideLetter, t, type MessageKey } from "./i18n.ts";
 import {
   activeSide,
+  breastTimesProblem,
   canStartBreastAt,
   continueSide,
   createCustomEntry,
@@ -16,7 +17,9 @@ import {
   openBreast,
   openSleep,
   pauseDurationMs,
+  planBreast,
   resumeCustomTimer,
+  rewriteBreast,
   resumeSleep,
   saveCustomTimer,
   saveTimed,
@@ -35,7 +38,7 @@ import {
   ResumeButton,
   Row,
   StampRow,
-  StaticStamp,
+  EndRow,
   StopButton,
 } from "./sky-form.tsx";
 import { useDaybook } from "./store.tsx";
@@ -400,25 +403,65 @@ function BreastEdit({
   const initialStart = toDatetimeLocal(new Date(entry.startedAt));
   const [startedAtLocal, setStartedAtLocal] = useState(initialStart);
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
+  const [leftEdit, setLeftEdit] = useState<number | null>(null);
+  const [rightEdit, setRightEdit] = useState<number | null>(null);
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const side = activeSide(entry);
   const running = side !== null;
+  // A finished feed is edited as its times: the start, each side and the pause; the end follows.
+  // An open one keeps ticking, so only its start, its pause (once paused) and its note change.
+  const finished = entry.endedAt !== null;
   const totals = sideTotals(entry, nowDate);
   const storedPauseMs = pauseDurationMs(entry, nowDate);
-  // The session ends no later than now: start, the time on the breast, then the pause.
-  const maxPauseMs = Math.max(
-    0,
-    now - Date.parse(keepStoredInstant(startedAtLocal, entry.startedAt)) - totals.left - totals.right,
-  );
-  const pauseMs = Math.min(pauseEdit ?? storedPauseMs, maxPauseMs);
-  const dirty =
-    note !== entry.note || startedAtLocal !== initialStart || pauseMs !== storedPauseMs;
+  const startedAt = keepStoredInstant(startedAtLocal, entry.startedAt);
+  // The open feed ends no later than now: start, the time on the breast, then the pause.
+  const maxPauseMs = finished
+    ? undefined
+    : Math.max(0, now - Date.parse(startedAt) - totals.left - totals.right);
+  const pauseMs =
+    maxPauseMs === undefined
+      ? (pauseEdit ?? storedPauseMs)
+      : Math.min(pauseEdit ?? storedPauseMs, maxPauseMs);
+  const leftMs = finished ? (leftEdit ?? totals.left) : totals.left;
+  const rightMs = finished ? (rightEdit ?? totals.right) : totals.right;
+  const timesChanged =
+    startedAt !== entry.startedAt ||
+    leftMs !== totals.left ||
+    rightMs !== totals.right ||
+    pauseMs !== storedPauseMs;
+  const times = { startedAt, leftMs, rightMs, pauseMs };
+  const plannedEnd =
+    finished && timesChanged && !Number.isNaN(Date.parse(startedAt))
+      ? planBreast(times, entry.runs.map((run) => run.side), {
+          startedAt: entry.startedAt,
+          runs: entry.runs,
+          totals,
+        }).endedAt
+      : entry.endedAt;
+  const dirty = note !== entry.note || timesChanged;
   const subtitle = running
     ? t(locale, "timer.inProgressEllipsis")
     : `${t(locale, "card.started")}: ${formatAgo(now - Date.parse(entry.startedAt), locale)}`;
 
+  function edit<T>(set: (value: T) => void, value: T) {
+    set(value);
+    setSaveProblem(null);
+  }
+
   function save(): boolean {
-    const startedAt = keepStoredInstant(startedAtLocal, entry.startedAt);
+    if (finished && timesChanged) {
+      const refused = breastTimesProblem(times, nowDate);
+      if (refused) {
+        setSaveProblem(t(locale, refused));
+        return false;
+      }
+      const saved = commit((state) => rewriteBreast(state, entry.id, { ...times, note }, nowDate));
+      if (!saved) {
+        setSaveProblem(t(locale, "notice.saveFailedRetry"));
+        return false;
+      }
+      return true;
+    }
     if (startedAt !== entry.startedAt) {
       if (Date.parse(startedAt) > now) {
         setSaveProblem(t(locale, "form.timeFuture"));
@@ -450,7 +493,7 @@ function BreastEdit({
       glyph={<ActivityGlyph kind="breast" size="row" />}
       title={t(locale, "orb.breast")}
       subtitle={subtitle}
-      hero={durationLabel(totals.left + totals.right, running, locale)}
+      hero={durationLabel(leftMs + rightMs, running, locale)}
       running={running}
       dirty={dirty}
       problem={saveProblem}
@@ -495,16 +538,37 @@ function BreastEdit({
       }
     >
       <Card>
-        <Row label={t(locale, "breast.sideLeft")}>
-          <span className="sky-tabular">
-            {sideDurationLabel(totals.left, side === "left", locale)}
-          </span>
-        </Row>
-        <Row label={t(locale, "breast.sideRight")}>
-          <span className="sky-tabular">
-            {sideDurationLabel(totals.right, side === "right", locale)}
-          </span>
-        </Row>
+        {finished ? (
+          <>
+            <DurationRow
+              id="breast-left"
+              label={t(locale, "breast.sideLeft")}
+              valueMs={leftMs}
+              locale={locale}
+              onChange={(value) => edit(setLeftEdit, value)}
+            />
+            <DurationRow
+              id="breast-right"
+              label={t(locale, "breast.sideRight")}
+              valueMs={rightMs}
+              locale={locale}
+              onChange={(value) => edit(setRightEdit, value)}
+            />
+          </>
+        ) : (
+          <>
+            <Row label={t(locale, "breast.sideLeft")}>
+              <span className="sky-tabular">
+                {sideDurationLabel(totals.left, side === "left", locale)}
+              </span>
+            </Row>
+            <Row label={t(locale, "breast.sideRight")}>
+              <span className="sky-tabular">
+                {sideDurationLabel(totals.right, side === "right", locale)}
+              </span>
+            </Row>
+          </>
+        )}
         {running ? null : (
           <DurationRow
             id="breast-pause"
@@ -512,10 +576,7 @@ function BreastEdit({
             valueMs={pauseMs}
             maxMs={maxPauseMs}
             locale={locale}
-            onChange={(value) => {
-              setPauseEdit(value);
-              setSaveProblem(null);
-            }}
+            onChange={(value) => edit(setPauseEdit, value)}
           />
         )}
         <StampRow
@@ -523,22 +584,12 @@ function BreastEdit({
           label={t(locale, "card.started")}
           value={startedAtLocal}
           locale={locale}
-          onChange={(value) => {
-            setStartedAtLocal(value);
-            setSaveProblem(null);
-          }}
+          onChange={(value) => edit(setStartedAtLocal, value)}
         />
-        {entry.endedAt ? (
-          <StaticStamp label={t(locale, "card.ended")} at={entry.endedAt} locale={locale} />
+        {plannedEnd ? (
+          <EndRow label={t(locale, "card.ended")} at={plannedEnd} locale={locale} />
         ) : null}
-        <NoteRow
-          locale={locale}
-          value={note}
-          onChange={(value) => {
-            setNote(value);
-            setSaveProblem(null);
-          }}
-        />
+        <NoteRow locale={locale} value={note} onChange={(value) => edit(setNote, value)} />
       </Card>
     </EditFrame>
   );

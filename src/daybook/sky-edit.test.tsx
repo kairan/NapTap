@@ -1132,12 +1132,77 @@ test("a custom timer end before its start is refused", async () => {
   });
 });
 
-test("a feed start after its first side ended is refused with a message", async () => {
+test("a finished feed moved to a later start moves as a whole, sides and all", async () => {
   const feed: DaybookEntry = {
     id: "b1",
     kind: "breast",
     startedAt: at(10, 0),
     endedAt: at(10, 20),
+    runs: [
+      { side: "left", startedAt: at(10, 0), endedAt: at(10, 5) },
+      { side: "right", startedAt: at(10, 10), endedAt: at(10, 20) },
+    ],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([feed]);
+  await openDrum(container, "breast-start-time");
+  await pickOnWheel(container, "breast-start-minute", 15);
+  // The end follows the start before anything is saved.
+  assert.match(container.querySelector('[data-field="derived-end"]')?.textContent ?? "", /10:35/);
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.ok(stored.kind === "breast");
+  assert.equal(stored.startedAt, at(10, 15));
+  assert.equal(stored.endedAt, at(10, 35));
+  assert.deepEqual(
+    stored.runs.map((run) => [run.side, run.startedAt, run.endedAt]),
+    [
+      ["left", at(10, 15), at(10, 20)],
+      ["right", at(10, 25), at(10, 35)],
+    ],
+  );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a finished feed's sides are edited as lengths, and the end follows them", async () => {
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: at(10, 5),
+    runs: [{ side: "left", startedAt: at(10, 0), endedAt: at(10, 5) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([feed]);
+  await openDrum(container, "breast-left");
+  await pickOnWheel(container, "breast-left-minute", 12);
+  await openDrum(container, "breast-right");
+  await pickOnWheel(container, "breast-right-minute", 4);
+  assert.match(container.querySelector('[data-field="derived-end"]')?.textContent ?? "", /10:16/);
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.ok(stored.kind === "breast");
+  assert.equal(stored.endedAt, at(10, 16));
+  assert.deepEqual(
+    stored.runs.map((run) => [run.side, run.startedAt, run.endedAt]),
+    [
+      ["left", at(10, 0), at(10, 12)],
+      ["right", at(10, 12), at(10, 16)],
+    ],
+  );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("an open feed's start after its first side ended is refused with a message", async () => {
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: null,
     runs: [
       { side: "left", startedAt: at(10, 0), endedAt: at(10, 5) },
       { side: "right", startedAt: at(10, 10), endedAt: at(10, 20) },

@@ -310,7 +310,8 @@ export function InicioScreen({
     logFromPanel({ type: "health" }, "health");
   }
 
-  const runningSleepId = openSleep(store)?.id ?? null;
+  const runningSleep = openSleep(store);
+  const runningSleepId = runningSleep?.id ?? null;
   const customTypeId = openPanel?.startsWith("custom:") ? openPanel.slice("custom:".length) : null;
   const customType = store.eventTypes.find((type) => type.id === customTypeId) ?? null;
   const customSubmitting = useRef(false);
@@ -635,7 +636,18 @@ export function InicioScreen({
               className="sky-glass sky-diaper-panel"
               data-testid="sky-sleep-panel"
             >
-              {lastSleep ? (
+              {asleep && runningSleep ? (
+                <p className="sky-medicine-dose">
+                  <span>
+                    {fill(t(locale, "panel.asleepSince"), {
+                      time: formatClock(new Date(runningSleep.startedAt)),
+                    })}
+                  </span>
+                  <span className="sky-medicine-ago sky-tabular">
+                    {formatLiveDuration(sleepActiveMs(runningSleep, nowDate))}
+                  </span>
+                </p>
+              ) : lastSleep ? (
                 <p className="sky-medicine-dose">
                   <span>{t(locale, "panel.lastSleep")}</span>
                   <span className="sky-medicine-ago">{lastSleep.ago}</span>
@@ -651,15 +663,16 @@ export function InicioScreen({
               >
                 {t(locale, asleep ? "action.woke" : "action.sleep")}
               </LogButton>
-              {asleep ? (
-                <button
-                  type="button"
-                  className="sky-form-link"
-                  onClick={() => openLoggerFromPanel({ kind: "sleep", editId: runningSleepId })}
-                >
-                  {t(locale, "action.fullForm")}
-                </button>
-              ) : null}
+              {/* Asleep, it opens the running sleep; awake, a sleep to type in or start. */}
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() =>
+                  openLoggerFromPanel({ kind: "sleep", editId: asleep ? runningSleepId : null })
+                }
+              >
+                {t(locale, "action.fullForm")}
+              </button>
             </div>
           ) : null}
           {customType ? (
