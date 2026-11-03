@@ -81,7 +81,8 @@ Dia stays on the dark Sky system and follows the sky (decided 15 October 2026), 
 
 ## Evidence on Hand
 
-- `docs/prd/daybook-as-built.md` and `GLOSSARY.md` record the app on `main`.
+- `GLOSSARY.md` records the app on `main`.
+- The PRDs (`docs/prd/daybook-as-built.md`, `docs/prd/daybook-redesign.md`) were removed from the repo on 3 November 2026. They are in git history.
 - The Sky and Day journal mocks lived in `design/explore/` until 25 October 2026. They are in git history.
 - There are no usage numbers, testimonials, or support records in the repo. Do not invent them.
 
