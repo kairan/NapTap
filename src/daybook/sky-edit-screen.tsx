@@ -38,7 +38,6 @@ import {
   ResumeButton,
   Row,
   StampRow,
-  EndRow,
   StopButton,
 } from "./sky-form.tsx";
 import { useDaybook } from "./store.tsx";
@@ -405,6 +404,9 @@ function BreastEdit({
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
   const [leftEdit, setLeftEdit] = useState<number | null>(null);
   const [rightEdit, setRightEdit] = useState<number | null>(null);
+  // The end as typed, held as the pause that fills the gap. The start and the sides keep that
+  // pause so the end follows; editing the pause itself replaces it.
+  const [endEditLocal, setEndEditLocal] = useState<string | null>(null);
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const side = activeSide(entry);
   const running = side !== null;
@@ -418,26 +420,46 @@ function BreastEdit({
   const maxPauseMs = finished
     ? undefined
     : Math.max(0, now - Date.parse(startedAt) - totals.left - totals.right);
-  const pauseMs =
+  const leftMs = finished ? (leftEdit ?? totals.left) : totals.left;
+  const rightMs = finished ? (rightEdit ?? totals.right) : totals.right;
+  // What the end would be if it were not typed: the stored one, or the one the start, the sides
+  // and the pause give. The chip shows it, so a typed end is read against it, not the stored one.
+  const followedPauseMs =
     maxPauseMs === undefined
       ? (pauseEdit ?? storedPauseMs)
       : Math.min(pauseEdit ?? storedPauseMs, maxPauseMs);
-  const leftMs = finished ? (leftEdit ?? totals.left) : totals.left;
-  const rightMs = finished ? (rightEdit ?? totals.right) : totals.right;
+  const followedChanged =
+    startedAt !== entry.startedAt ||
+    leftMs !== totals.left ||
+    rightMs !== totals.right ||
+    followedPauseMs !== storedPauseMs;
+  const followedEnd =
+    finished && followedChanged && !Number.isNaN(Date.parse(startedAt)) && followedPauseMs >= 0
+      ? planBreast(
+          { startedAt, leftMs, rightMs, pauseMs: followedPauseMs },
+          entry.runs.map((run) => run.side),
+          { startedAt: entry.startedAt, runs: entry.runs, totals },
+        ).endedAt
+      : entry.endedAt;
+  // A typed end of a finished feed is the pause that makes the feed end there: what the end
+  // leaves after the start and the two sides. Before the sides fit, it is negative and refused.
+  const typedEnd =
+    finished && endEditLocal !== null && followedEnd !== null
+      ? keepStoredInstant(endEditLocal, followedEnd)
+      : null;
+  const typedPauseMs =
+    typedEnd !== null ? Date.parse(typedEnd) - Date.parse(startedAt) - leftMs - rightMs : null;
+  const pauseMs = typedPauseMs ?? followedPauseMs;
   const timesChanged =
     startedAt !== entry.startedAt ||
     leftMs !== totals.left ||
     rightMs !== totals.right ||
     pauseMs !== storedPauseMs;
   const times = { startedAt, leftMs, rightMs, pauseMs };
-  const plannedEnd =
-    finished && timesChanged && !Number.isNaN(Date.parse(startedAt))
-      ? planBreast(times, entry.runs.map((run) => run.side), {
-          startedAt: entry.startedAt,
-          runs: entry.runs,
-          totals,
-        }).endedAt
-      : entry.endedAt;
+  const endLocal =
+    endEditLocal ?? (followedEnd ? toDatetimeLocal(new Date(followedEnd)) : "");
+  // Said as soon as the end is typed: the pause row can only draw 0 s for a negative pause.
+  const endTooEarly = finished && pauseMs < 0;
   const dirty = note !== entry.note || timesChanged;
   const subtitle = running
     ? t(locale, "timer.inProgressEllipsis")
@@ -448,10 +470,27 @@ function BreastEdit({
     setSaveProblem(null);
   }
 
+  // The start and the sides keep the pause a typed end just set, then the end follows them.
+  // A negative pause was refused, so it is not kept. Editing the pause replaces the end.
+  function editTime<T>(set: (value: T) => void, value: T) {
+    if (typedPauseMs !== null && typedPauseMs >= 0) setPauseEdit(typedPauseMs);
+    setEndEditLocal(null);
+    edit(set, value);
+  }
+
+  function editPause(value: number) {
+    setEndEditLocal(null);
+    edit(setPauseEdit, value);
+  }
+
   function save(): boolean {
     // The real clock, not the shown second: an end that is past already must not be refused.
     const clock = new Date(readNow ? readNow() : now);
     if (finished && timesChanged) {
+      if (endTooEarly) {
+        setSaveProblem(t(locale, "form.breastEndEarly"));
+        return false;
+      }
       const refused = breastTimesProblem(times, clock);
       if (refused) {
         setSaveProblem(t(locale, refused));
@@ -498,7 +537,7 @@ function BreastEdit({
       hero={durationLabel(leftMs + rightMs, running, locale)}
       running={running}
       dirty={dirty}
-      problem={saveProblem}
+      problem={saveProblem ?? (endTooEarly ? t(locale, "form.breastEndEarly") : null)}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id))}
@@ -547,14 +586,14 @@ function BreastEdit({
               label={t(locale, "breast.sideLeft")}
               valueMs={leftMs}
               locale={locale}
-              onChange={(value) => edit(setLeftEdit, value)}
+              onChange={(value) => editTime(setLeftEdit, value)}
             />
             <DurationRow
               id="breast-right"
               label={t(locale, "breast.sideRight")}
               valueMs={rightMs}
               locale={locale}
-              onChange={(value) => edit(setRightEdit, value)}
+              onChange={(value) => editTime(setRightEdit, value)}
             />
           </>
         ) : (
@@ -578,7 +617,7 @@ function BreastEdit({
             valueMs={pauseMs}
             maxMs={maxPauseMs}
             locale={locale}
-            onChange={(value) => edit(setPauseEdit, value)}
+            onChange={editPause}
           />
         )}
         <StampRow
@@ -586,10 +625,16 @@ function BreastEdit({
           label={t(locale, "card.started")}
           value={startedAtLocal}
           locale={locale}
-          onChange={(value) => edit(setStartedAtLocal, value)}
+          onChange={(value) => editTime(setStartedAtLocal, value)}
         />
-        {plannedEnd ? (
-          <EndRow label={t(locale, "card.ended")} at={plannedEnd} locale={locale} />
+        {finished ? (
+          <StampRow
+            id="breast-end"
+            label={t(locale, "card.ended")}
+            value={endLocal}
+            locale={locale}
+            onChange={(value) => edit(setEndEditLocal, value)}
+          />
         ) : null}
         <NoteRow locale={locale} value={note} onChange={(value) => edit(setNote, value)} />
       </Card>

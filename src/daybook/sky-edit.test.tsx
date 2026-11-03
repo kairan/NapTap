@@ -1151,7 +1151,7 @@ test("a finished feed moved to a later start moves as a whole, sides and all", a
   await openDrum(container, "breast-start-time");
   await pickOnWheel(container, "breast-start-minute", 15);
   // The end follows the start before anything is saved.
-  assert.match(container.querySelector('[data-field="derived-end"]')?.textContent ?? "", /10:35/);
+  assert.match(container.querySelector("#breast-end-time")?.textContent ?? "", /10:35/);
   await click(button(container, "Guardar"));
   const stored = getStore().entries[0];
   assert.ok(stored.kind === "breast");
@@ -1183,7 +1183,7 @@ test("a finished feed's sides are edited as lengths, and the end follows them", 
   await pickOnWheel(container, "breast-left-minute", 12);
   await openDrum(container, "breast-right");
   await pickOnWheel(container, "breast-right-minute", 4);
-  assert.match(container.querySelector('[data-field="derived-end"]')?.textContent ?? "", /10:16/);
+  assert.match(container.querySelector("#breast-end-time")?.textContent ?? "", /10:16/);
   await click(button(container, "Guardar"));
   const stored = getStore().entries[0];
   assert.ok(stored.kind === "breast");
@@ -1195,6 +1195,155 @@ test("a finished feed's sides are edited as lengths, and the end follows them", 
       ["right", at(10, 12), at(10, 16)],
     ],
   );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a finished feed's end is typed on the same picker as the start, and sets the pause", async () => {
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: at(10, 5),
+    runs: [{ side: "left", startedAt: at(10, 0), endedAt: at(10, 5) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([feed]);
+  await openDrum(container, "breast-end-time");
+  await pickOnWheel(container, "breast-end-minute", 20);
+  assert.match(container.querySelector("#breast-end-time")?.textContent ?? "", /10:20/);
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.ok(stored.kind === "breast");
+  assert.equal(stored.endedAt, at(10, 20));
+  assert.deepEqual(
+    stored.runs.map((run) => [run.side, run.startedAt, run.endedAt]),
+    [["left", at(10, 0), at(10, 5)]],
+  );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a typed end keeps its pause when the start moves, so the end follows", async () => {
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: at(10, 5),
+    runs: [{ side: "left", startedAt: at(10, 0), endedAt: at(10, 5) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([feed]);
+  await openDrum(container, "breast-end-time");
+  await pickOnWheel(container, "breast-end-minute", 20);
+  assert.equal(rowChip(container, "Pausa"), "15min");
+  await openDrum(container, "breast-start-time");
+  await pickOnWheel(container, "breast-start-minute", 5);
+  assert.equal(rowChip(container, "Pausa"), "15min");
+  assert.match(container.querySelector("#breast-end-time")?.textContent ?? "", /10:25/);
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.ok(stored.kind === "breast");
+  assert.equal(stored.startedAt, at(10, 5));
+  assert.equal(stored.endedAt, at(10, 25));
+  assert.deepEqual(
+    stored.runs.map((run) => [run.side, run.startedAt, run.endedAt]),
+    [["left", at(10, 5), at(10, 10)]],
+  );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("editing the pause after a typed end lets the end follow the new pause", async () => {
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: at(10, 5),
+    runs: [{ side: "left", startedAt: at(10, 0), endedAt: at(10, 5) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([feed]);
+  await openDrum(container, "breast-end-time");
+  await pickOnWheel(container, "breast-end-minute", 20);
+  await openDrum(container, "breast-pause");
+  await pickOnWheel(container, "breast-pause-minute", 10);
+  assert.match(container.querySelector("#breast-end-time")?.textContent ?? "", /10:15/);
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.ok(stored.kind === "breast");
+  assert.equal(stored.endedAt, at(10, 15));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a finished feed's end before its sides are done is refused with a message", async () => {
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: at(10, 10),
+    runs: [{ side: "left", startedAt: at(10, 0), endedAt: at(10, 10) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([feed]);
+  await openDrum(container, "breast-end-time");
+  await pickOnWheel(container, "breast-end-minute", 5);
+  await click(button(container, "Guardar"));
+  assert.match(alertText(container), /O fim não pode ser antes de os lados acabarem/);
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "breast" && stored.endedAt, at(10, 10));
+  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a finished feed's end keeps its seconds when the shown minute is tapped again", async () => {
+  const atSec = (hour: number, minute: number, second: number) =>
+    new Date(2026, 8, 28, hour, minute, second).toISOString();
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: atSec(10, 12, 40),
+    runs: [{ side: "left", startedAt: at(10, 0), endedAt: atSec(10, 12, 40) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([feed]);
+  await openDrum(container, "breast-left");
+  await pickOnWheel(container, "breast-left-minute", 13);
+  // The end follows the side to 10:13:40 and shows 10:13; tapping 13 is not a change.
+  await openDrum(container, "breast-end-time");
+  await pickOnWheel(container, "breast-end-minute", 13);
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.ok(stored.kind === "breast");
+  assert.equal(stored.endedAt, atSec(10, 13, 40));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("an end before the sides are done says so at once, not only on Guardar", async () => {
+  const feed: DaybookEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(10, 0),
+    endedAt: at(10, 10),
+    runs: [{ side: "left", startedAt: at(10, 0), endedAt: at(10, 10) }],
+    note: "",
+  };
+  const { container, root } = await openEntry([feed]);
+  await openDrum(container, "breast-end-time");
+  await pickOnWheel(container, "breast-end-minute", 5);
+  assert.match(alertText(container), /O fim não pode ser antes de os lados acabarem/);
+  await pickOnWheel(container, "breast-end-minute", 12);
+  assert.ok(container.querySelector('[role="alert"]') === null);
   await act(async () => {
     root.unmount();
   });

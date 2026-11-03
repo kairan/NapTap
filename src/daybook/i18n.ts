@@ -174,6 +174,7 @@ export type MessageKey =
   | "form.breastStart"
   | "form.breastEmpty"
   | "form.breastEndFuture"
+  | "form.breastEndEarly"
   | "panel.asleepSince"
   | "discard.title"
   | "discard.discard"
@@ -423,6 +424,7 @@ const PT: Record<MessageKey, string> = {
   "form.breastStart": "O início não pode ser depois do fim do primeiro lado.",
   "form.breastEmpty": "Indica o tempo de pelo menos um lado.",
   "form.breastEndFuture": "Com estes tempos, a amamentação acabaria depois de agora.",
+  "form.breastEndEarly": "O fim não pode ser antes de os lados acabarem.",
   "panel.asleepSince": "A dormir desde {time}",
   "discard.title": "Alterações por guardar",
   "discard.discard": "Descartar",
@@ -672,6 +674,7 @@ const EN: Record<MessageKey, string> = {
   "form.breastStart": "The start can't be after the end of the first side.",
   "form.breastEmpty": "Enter the time on at least one side.",
   "form.breastEndFuture": "With these times, the feed would end after now.",
+  "form.breastEndEarly": "The end can't come before the sides are done.",
   "panel.asleepSince": "Asleep since {time}",
   "discard.title": "Unsaved changes",
   "discard.discard": "Discard",
