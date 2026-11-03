@@ -390,12 +390,17 @@ export function StampRow({
   );
 }
 
-export function StaticStamp({ label, at, locale }: { label: string; at: string; locale: Locale }) {
+/**
+ * An instant the form works out rather than asks for, such as the end of a feed (its start plus
+ * the sides and the pause). Plain text, not chips, so it does not look like something to tap.
+ */
+export function EndRow({ label, at, locale }: { label: string; at: string; locale: Locale }) {
   const date = new Date(at);
   return (
     <Row label={label}>
-      <span className="sky-ed-chip">{formatDayStamp(date, locale)}</span>
-      <span className="sky-ed-chip">{formatClock(date)}</span>
+      <span className="sky-ed-derived sky-tabular" data-field="derived-end">
+        {formatDayStamp(date, locale)} · {formatClock(date)}
+      </span>
     </Row>
   );
 }

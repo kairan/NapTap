@@ -244,6 +244,7 @@ export function createCompletedSleep(
   startedAt: string,
   endedAt: string,
   now: Date,
+  note = "",
 ): DaybookState {
   if (openSleep(state)) return state;
   if (!isValidStart(startedAt, now, endedAt)) return state;
@@ -253,7 +254,7 @@ export function createCompletedSleep(
     kind: "sleep",
     startedAt,
     endedAt,
-    note: "",
+    note: trimNote(note),
   };
   return { ...state, entries: [...state.entries, entry] };
 }
@@ -433,6 +434,128 @@ export function saveTimed(
       };
     }),
   };
+}
+
+/** A finished feed as the parent types it: when it began and how long each side and the pause took. */
+export type BreastTimes = {
+  startedAt: string;
+  leftMs: number;
+  rightMs: number;
+  pauseMs: number;
+};
+
+/**
+ * The runs and end a feed with these times stores. A feed whose sides keep their lengths moves as a
+ * whole, so the sides it took turns on stay as they were. A side that changes length lays the
+ * feed out again: the sides in the order they were first fed (`order`), back to back, with the
+ * pause between them, or after the one side that was fed.
+ */
+export function planBreast(
+  times: BreastTimes,
+  order: readonly Side[],
+  before: { startedAt: string; runs: SideRun[]; totals: { left: number; right: number } } | null,
+): { runs: SideRun[]; endedAt: string } {
+  const startMs = Date.parse(times.startedAt);
+  const iso = (ms: number) => new Date(ms).toISOString();
+  if (
+    before &&
+    before.totals.left === times.leftMs &&
+    before.totals.right === times.rightMs &&
+    before.runs.every((run) => run.endedAt !== null)
+  ) {
+    const shift = startMs - Date.parse(before.startedAt);
+    const runs = before.runs.map((run) => ({
+      ...run,
+      startedAt: iso(Date.parse(run.startedAt) + shift),
+      endedAt: iso(Date.parse(run.endedAt as string) + shift),
+    }));
+    const endMs = startMs + times.leftMs + times.rightMs + times.pauseMs;
+    const lastRunEnd = Math.max(...runs.map((run) => Date.parse(run.endedAt as string)));
+    // A pause shorter than the gaps between the turns no longer fits them.
+    if (endMs >= lastRunEnd) return { runs, endedAt: iso(endMs) };
+  }
+  const sides = [...order, ...(["left", "right"] as const)].filter(
+    (side, index, all) => all.indexOf(side) === index,
+  );
+  const fed = sides.filter((side) => (side === "left" ? times.leftMs : times.rightMs) > 0);
+  const runs: SideRun[] = [];
+  let at = startMs;
+  fed.forEach((side, index) => {
+    const length = side === "left" ? times.leftMs : times.rightMs;
+    runs.push({ side, startedAt: iso(at), endedAt: iso(at + length) });
+    at += length;
+    if (index === 0 && fed.length > 1) at += times.pauseMs;
+  });
+  if (fed.length < 2) at += times.pauseMs;
+  return { runs, endedAt: iso(at) };
+}
+
+/** Why a feed cannot be stored with these times, or null. Nothing is clamped to make it fit. */
+export function breastTimesProblem(
+  times: BreastTimes,
+  now: Date,
+): "form.breastEmpty" | "form.timeFuture" | "form.breastEndFuture" | null {
+  const startMs = Date.parse(times.startedAt);
+  if (times.leftMs + times.rightMs <= 0) return "form.breastEmpty";
+  if (Number.isNaN(startMs) || startMs > now.getTime()) return "form.timeFuture";
+  const lengths = [times.leftMs, times.rightMs, times.pauseMs];
+  if (lengths.some((ms) => !Number.isInteger(ms) || ms < 0)) return "form.breastEmpty";
+  if (startMs + times.leftMs + times.rightMs + times.pauseMs > now.getTime()) {
+    return "form.breastEndFuture";
+  }
+  return null;
+}
+
+function sidesInOrder(runs: SideRun[]): Side[] {
+  return runs.map((run) => run.side).filter((side, index, all) => all.indexOf(side) === index);
+}
+
+/** Stores new times and a note on a finished feed. Times it cannot hold change nothing. */
+export function rewriteBreast(
+  state: DaybookState,
+  id: string,
+  input: BreastTimes & { note: string },
+  now: Date,
+): DaybookState {
+  const entry = state.entries.find(
+    (item): item is BreastEntry => item.id === id && item.kind === "breast",
+  );
+  if (!entry || entry.endedAt === null || breastTimesProblem(input, now)) return state;
+  const plan = planBreast(input, sidesInOrder(entry.runs), {
+    startedAt: entry.startedAt,
+    runs: entry.runs,
+    totals: sideTotals(entry, now),
+  });
+  const saved: BreastEntry = {
+    ...entry,
+    note: trimNote(input.note),
+    startedAt: input.startedAt,
+    runs: plan.runs,
+    endedAt: plan.endedAt,
+  };
+  return {
+    ...state,
+    entries: state.entries.map((item) => (item.id === id ? saved : item)),
+  };
+}
+
+/** Logs a feed that already happened, as typed. Not while another feed is going. */
+export function createCompletedBreast(
+  state: DaybookState,
+  input: BreastTimes & { note: string; first: Side },
+  now: Date,
+): DaybookState {
+  if (openBreast(state) || breastTimesProblem(input, now)) return state;
+  const plan = planBreast(input, [input.first], null);
+  const entry: BreastEntry = {
+    id: newId(),
+    kind: "breast",
+    startedAt: input.startedAt,
+    endedAt: plan.endedAt,
+    runs: plan.runs,
+    note: trimNote(input.note),
+  };
+  return { ...state, entries: [...state.entries, entry] };
 }
 
 export function deleteEntry(state: DaybookState, id: string): DaybookState {

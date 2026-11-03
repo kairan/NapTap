@@ -24,6 +24,8 @@ import { DaybookTestProvider, type DaybookApi } from "@/daybook/store.tsx";
 import type { DaybookEntry, DaybookState, EventType } from "@/daybook/types.ts";
 
 const nowMs = new Date(2026, 8, 28, 15, 0, 0).getTime();
+// The shown and real now; a test may move it and puts it back.
+let currentNow = nowMs;
 
 const bottle: EventType = { id: "t1", name: "Biberão", icon: "bottle", timed: false };
 const bath: EventType = { id: "t2", name: "Banho", icon: "bath", timed: true };
@@ -44,7 +46,7 @@ function ReactiveSky({
     onStore(() => storeRef.current);
   }, [onStore]);
   const api: DaybookApi = {
-    now: nowMs,
+    now: currentNow,
     ready: true,
     recovered: false,
     saveError,
@@ -516,4 +518,109 @@ test("the side picks and Iniciar dock at the bottom, with Voltar in the header",
   assert.ok(container.querySelector('.sky-ed-dock [data-action="start-sleep"]'));
   assert.ok(container.querySelector(".sky-ed-body [data-action=\"start-sleep\"]") === null);
   await unmount();
+});
+
+test("a past sleep is typed into the new page and saved with Guardar", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "sleep");
+  // Nothing typed yet: Guardar waits, so a stray tap logs nothing.
+  assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
+  await setStamp(container, "sleep-start", "2026-09-28T12:10");
+  await setStamp(container, "sleep-end", "2026-09-28T13:40");
+  await type(container.querySelector("textarea"), "no carro");
+  await click(byText(container, "Guardar"));
+  const [entry] = getStore().entries;
+  assert.ok(entry?.kind === "sleep");
+  assert.equal(entry.startedAt, new Date(2026, 8, 28, 12, 10).toISOString());
+  assert.equal(entry.endedAt, new Date(2026, 8, 28, 13, 40).toISOString());
+  assert.equal(entry.note, "no carro");
+  await unmount();
+});
+
+test("a past sleep that ends after now is refused with a message", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "sleep");
+  await setStamp(container, "sleep-end", "2026-09-28T16:30");
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.textContent ?? "", new RegExp(t("pt", "form.timeFuture")));
+  await unmount();
+});
+
+test("a past feed is typed as side lengths, ends now unless a start is picked, and saves", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "breast");
+  assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
+  await openDrum(container, "breast-left");
+  await pickOnWheel(container, "breast-left-minute", 6);
+  await openDrum(container, "breast-right");
+  await pickOnWheel(container, "breast-right-minute", 4);
+  assert.match(container.querySelector('[data-field="derived-end"]')?.textContent ?? "", /15:00/);
+  await click(byText(container, "Guardar"));
+  const [entry] = getStore().entries;
+  assert.ok(entry?.kind === "breast");
+  assert.equal(entry.startedAt, new Date(nowMs - 10 * 60_000).toISOString());
+  assert.equal(entry.endedAt, new Date(nowMs).toISOString());
+  assert.deepEqual(
+    entry.runs.map((run) => run.side).sort(),
+    ["left", "right"],
+  );
+  await unmount();
+});
+
+test("a past feed that would end after now is refused with a message", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "breast");
+  await openDrum(container, "breast-left");
+  await pickOnWheel(container, "breast-left-minute", 30);
+  await setStamp(container, "breast-start", "2026-09-28T14:50");
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.textContent ?? "", new RegExp(t("pt", "form.breastEndFuture")));
+  await unmount();
+});
+
+test("a typed feed with both sides asks which came first, and stores that order", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "breast");
+  assert.ok(container.querySelector("[data-first]") === null);
+  await openDrum(container, "breast-left");
+  await pickOnWheel(container, "breast-left-minute", 10);
+  await openDrum(container, "breast-right");
+  await pickOnWheel(container, "breast-right-minute", 5);
+  // It starts on the suggested side (left, with no feed before), and the parent can change it.
+  assert.equal(container.querySelector('[data-first="left"]')?.getAttribute("aria-pressed"), "true");
+  await click(container.querySelector('[data-first="right"]'));
+  await click(byText(container, "Guardar"));
+  const [entry] = getStore().entries;
+  assert.ok(entry?.kind === "breast");
+  assert.deepEqual(
+    entry.runs.map((run) => [run.side, run.endedAt !== null && Date.parse(run.endedAt) - Date.parse(run.startedAt)]),
+    [
+      ["right", 5 * 60_000],
+      ["left", 10 * 60_000],
+    ],
+  );
+  await unmount();
+});
+
+test("a new sleep left on its default times stores the hour before now, even in the hour the clocks repeat", async () => {
+  // 160 minutes after midnight on 2026-10-25: in Europe/Lisbon the second 01:40, and an hour
+  // before it the first 01:40, the same wall time. In a zone without DST it is an ordinary 02:40.
+  // Either way the sleep spans the real hour.
+  const midnight = new Date(2026, 9, 25, 0, 0, 0).getTime();
+  currentNow = midnight + 160 * 60_000;
+  try {
+    const { container, getStore, unmount } = await renderSky();
+    await openForm(container, "sleep");
+    await type(container.querySelector("textarea"), "colo");
+    await click(byText(container, "Guardar"));
+    const [entry] = getStore().entries;
+    assert.ok(entry?.kind === "sleep");
+    assert.equal(entry.endedAt, new Date(currentNow).toISOString());
+    assert.equal(entry.startedAt, new Date(currentNow - 60 * 60_000).toISOString());
+    await unmount();
+  } finally {
+    currentNow = nowMs;
+  }
 });

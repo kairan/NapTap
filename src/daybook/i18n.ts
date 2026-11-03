@@ -35,6 +35,7 @@ export type MessageKey =
   | "sleep.start"
   | "breast.title"
   | "breast.sideLeft"
+  | "breast.firstSide"
   | "breast.sideRight"
   | "locale.portuguese"
   | "locale.english"
@@ -171,6 +172,9 @@ export type MessageKey =
   | "form.timeFuture"
   | "form.endBeforeStart"
   | "form.breastStart"
+  | "form.breastEmpty"
+  | "form.breastEndFuture"
+  | "panel.asleepSince"
   | "discard.title"
   | "discard.discard"
   | "discard.save"
@@ -279,6 +283,7 @@ const PT: Record<MessageKey, string> = {
   "sleep.start": "Início",
   "breast.title": "Amamentação",
   "breast.sideLeft": "Esquerdo",
+  "breast.firstSide": "Primeiro lado",
   "breast.sideRight": "Direito",
   "locale.portuguese": "Português",
   "locale.english": "English",
@@ -416,6 +421,9 @@ const PT: Record<MessageKey, string> = {
   "form.timeFuture": "A hora não pode ser no futuro.",
   "form.endBeforeStart": "O fim tem de ser depois do início.",
   "form.breastStart": "O início não pode ser depois do fim do primeiro lado.",
+  "form.breastEmpty": "Indica o tempo de pelo menos um lado.",
+  "form.breastEndFuture": "Com estes tempos, a amamentação acabaria depois de agora.",
+  "panel.asleepSince": "A dormir desde {time}",
   "discard.title": "Alterações por guardar",
   "discard.discard": "Descartar",
   "discard.save": "Guardar",
@@ -524,6 +532,7 @@ const EN: Record<MessageKey, string> = {
   "sleep.start": "Start",
   "breast.title": "Breastfeeding",
   "breast.sideLeft": "Left",
+  "breast.firstSide": "First side",
   "breast.sideRight": "Right",
   "locale.portuguese": "Português",
   "locale.english": "English",
@@ -661,6 +670,9 @@ const EN: Record<MessageKey, string> = {
   "form.timeFuture": "The time can't be in the future.",
   "form.endBeforeStart": "The end must be after the start.",
   "form.breastStart": "The start can't be after the end of the first side.",
+  "form.breastEmpty": "Enter the time on at least one side.",
+  "form.breastEndFuture": "With these times, the feed would end after now.",
+  "panel.asleepSince": "Asleep since {time}",
   "discard.title": "Unsaved changes",
   "discard.discard": "Discard",
   "discard.save": "Save",

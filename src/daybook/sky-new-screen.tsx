@@ -5,9 +5,14 @@ import { LogButton } from "@/motion/log-button.tsx";
 import { ActivityGlyph } from "./activity-glyph";
 import { t } from "./i18n.ts";
 import { nextBreastSide } from "./next-side.ts";
+import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import {
+  breastTimesProblem,
+  createCompletedBreast,
+  createCompletedSleep,
   openBreast,
   openSleep,
+  planBreast,
   startCustomTimer,
   startSide,
   startSleep,
@@ -17,7 +22,7 @@ import {
   InstantForm,
   SkyEditScreen,
 } from "./sky-edit-screen";
-import { EditFrame } from "./sky-form.tsx";
+import { Card, DurationRow, EditFrame, EndRow, NoteRow, Row, StampRow } from "./sky-form.tsx";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { useDaybook } from "./store.tsx";
 import type { CustomEntry, EventType, Side } from "./types.ts";
@@ -102,52 +107,164 @@ function StartButton({
 }
 
 function SleepNew({ onClose }: { onClose: () => void }) {
-  const { store, now, commit } = useDaybook();
+  const { store, now, readNow, commit } = useDaybook();
   const locale = store.locale;
   const startedId = useStartedId(openSleep(store)?.id);
+  // A sleep that already happened is typed into the card; Iniciar starts one now. The card opens
+  // on the hour before now, and Guardar waits for a change, so a stray tap logs nothing. The
+  // defaults are kept as instants: in the hour the clocks repeat, both read the same wall time,
+  // and a stamp left alone is saved as the instant it stood for (keepStoredInstant).
+  const [initial] = useState(() => {
+    const startIso = new Date(now - 60 * 60_000).toISOString();
+    const endIso = new Date(now).toISOString();
+    return {
+      startIso,
+      endIso,
+      start: toDatetimeLocal(new Date(startIso)),
+      end: toDatetimeLocal(new Date(endIso)),
+    };
+  });
+  const [startLocal, setStartLocal] = useState(initial.start);
+  const [endLocal, setEndLocal] = useState(initial.end);
+  const [note, setNote] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const dirty = startLocal !== initial.start || endLocal !== initial.end || note !== "";
 
   if (startedId) return <SkyEditScreen entryId={startedId} onClose={onClose} />;
+
+  function edit(set: (value: string) => void, value: string) {
+    set(value);
+    setProblem(null);
+  }
+
+  function save(): boolean {
+    const nowDate = new Date(readNow ? readNow() : now);
+    const start = fromDatetimeLocal(startLocal) && new Date(keepStoredInstant(startLocal, initial.startIso));
+    const end = fromDatetimeLocal(endLocal) && new Date(keepStoredInstant(endLocal, initial.endIso));
+    if (!start || !end || start > nowDate || end > nowDate) {
+      setProblem(t(locale, "form.timeFuture"));
+      return false;
+    }
+    if (end < start) {
+      setProblem(t(locale, "form.endBeforeStart"));
+      return false;
+    }
+    const saved = commit((state) =>
+      createCompletedSleep(state, start.toISOString(), end.toISOString(), nowDate, note),
+    );
+    if (!saved) setProblem(t(locale, "notice.saveFailedRetry"));
+    return saved;
+  }
 
   return (
     <EditFrame
       tone="sky-k-sleep"
       glyph={<ActivityGlyph kind="sleep" size="row" />}
       title={t(locale, "orb.sleep")}
-      dirty={false}
-      problem={null}
+      dirty={dirty}
+      problem={problem}
       locale={locale}
-      save={null}
+      save={save}
+      quietSave
+      saveDisabled={!dirty}
       remove={null}
       onClose={onClose}
       actions={
         <StartButton
           label={t(locale, "timer.start")}
           action="start-sleep"
-          onClick={() => commit((state) => startSleep(state, new Date(now)))}
+          onClick={() => commit((state) => startSleep(state, new Date(readNow ? readNow() : now)))}
         />
       }
-    />
+    >
+      <Card>
+        <StampRow
+          id="sleep-start"
+          label={t(locale, "card.started")}
+          value={startLocal}
+          locale={locale}
+          onChange={(value) => edit(setStartLocal, value)}
+        />
+        <StampRow
+          id="sleep-end"
+          label={t(locale, "card.ended")}
+          value={endLocal}
+          locale={locale}
+          onChange={(value) => edit(setEndLocal, value)}
+        />
+        <NoteRow locale={locale} value={note} onChange={(value) => edit(setNote, value)} />
+      </Card>
+    </EditFrame>
   );
 }
 
 function BreastNew({ onClose }: { onClose: () => void }) {
-  const { store, now, commit } = useDaybook();
+  const { store, now, readNow, commit } = useDaybook();
   const locale = store.locale;
   const startedId = useStartedId(openBreast(store)?.id);
+  const [leftMs, setLeftMs] = useState(0);
+  const [rightMs, setRightMs] = useState(0);
+  const [pauseMs, setPauseMs] = useState(0);
+  // Until the parent picks a start, the feed ends now: the start follows the lengths.
+  const [startLocal, setStartLocal] = useState<string | null>(null);
+  const [firstSide, setFirstSide] = useState<Side | null>(null);
+  const [note, setNote] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
 
   if (startedId) return <SkyEditScreen entryId={startedId} onClose={onClose} />;
 
   // The side that follows the last feed is the strong choice. The other stays one tap away.
   const primarySide = nextBreastSide(store.entries) ?? "left";
+  // With time on both sides, the card asks which came first; it starts on the suggested side.
+  const first = firstSide ?? primarySide;
+  const lengthMs = leftMs + rightMs + pauseMs;
+  const shownStart = startLocal ?? toDatetimeLocal(new Date(now - lengthMs));
+  const fed = leftMs + rightMs > 0;
+  const dirty = fed || pauseMs > 0 || startLocal !== null || note !== "";
+
+  function edit<T>(set: (value: T) => void, value: T) {
+    set(value);
+    setProblem(null);
+  }
+
+  function startedAtFor(nowMs: number): string | null {
+    if (startLocal === null) return new Date(nowMs - lengthMs).toISOString();
+    return fromDatetimeLocal(startLocal)?.toISOString() ?? null;
+  }
+
+  const draftStart = startedAtFor(now);
+  const shownEnd =
+    fed && draftStart
+      ? planBreast({ startedAt: draftStart, leftMs, rightMs, pauseMs }, [first], null).endedAt
+      : null;
+
+  function save(): boolean {
+    const nowDate = new Date(readNow ? readNow() : now);
+    const startedAt = startedAtFor(nowDate.getTime());
+    const times = { startedAt: startedAt ?? "", leftMs, rightMs, pauseMs };
+    const refused = breastTimesProblem(times, nowDate);
+    if (refused) {
+      setProblem(t(locale, refused));
+      return false;
+    }
+    const saved = commit((state) =>
+      createCompletedBreast(state, { ...times, note, first }, nowDate),
+    );
+    if (!saved) setProblem(t(locale, "notice.saveFailedRetry"));
+    return saved;
+  }
 
   return (
     <EditFrame
       tone="sky-k-breast"
       glyph={<ActivityGlyph kind="breast" size="row" />}
       title={t(locale, "orb.breast")}
-      dirty={false}
+      dirty={dirty}
+      problem={problem}
       locale={locale}
-      save={null}
+      save={save}
+      quietSave
+      saveDisabled={!fed}
       remove={null}
       onClose={onClose}
       actions={
@@ -157,14 +274,70 @@ function BreastNew({ onClose }: { onClose: () => void }) {
               key={side}
               className={side === primarySide ? "sky-btn sky-btn-pri" : "sky-btn"}
               data-side={side}
-              onClick={() => commit((state) => startSide(state, side, new Date(now)))}
+              glyph="start"
+              onClick={() =>
+                commit((state) => startSide(state, side, new Date(readNow ? readNow() : now)))
+              }
             >
               {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
             </LogButton>
           ))}
         </div>
       }
-    />
+    >
+      <Card>
+        <DurationRow
+          id="breast-left"
+          label={t(locale, "breast.sideLeft")}
+          valueMs={leftMs}
+          locale={locale}
+          onChange={(value) => edit(setLeftMs, value)}
+        />
+        <DurationRow
+          id="breast-right"
+          label={t(locale, "breast.sideRight")}
+          valueMs={rightMs}
+          locale={locale}
+          onChange={(value) => edit(setRightMs, value)}
+        />
+        {leftMs > 0 && rightMs > 0 ? (
+          <Row label={t(locale, "breast.firstSide")}>
+            <span className="sky-ed-pair" role="group" aria-label={t(locale, "breast.firstSide")}>
+              {SIDES.map((side) => (
+                <button
+                  key={side}
+                  type="button"
+                  className="sky-ed-chip sky-ed-pick-side"
+                  data-first={side}
+                  aria-pressed={first === side}
+                  onClick={() => edit(setFirstSide, side)}
+                >
+                  {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
+                </button>
+              ))}
+            </span>
+          </Row>
+        ) : null}
+        <DurationRow
+          id="breast-pause"
+          label={t(locale, "card.pause")}
+          valueMs={pauseMs}
+          locale={locale}
+          onChange={(value) => edit(setPauseMs, value)}
+        />
+        <StampRow
+          id="breast-start"
+          label={t(locale, "card.started")}
+          value={shownStart}
+          locale={locale}
+          onChange={(value) => edit(setStartLocal, value)}
+        />
+        {shownEnd ? (
+          <EndRow label={t(locale, "card.ended")} at={shownEnd} locale={locale} />
+        ) : null}
+        <NoteRow locale={locale} value={note} onChange={(value) => edit(setNote, value)} />
+      </Card>
+    </EditFrame>
   );
 }
 
