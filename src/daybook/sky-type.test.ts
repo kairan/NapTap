@@ -52,3 +52,12 @@ test("the week strip drops its sun and moon where they would sit on the hour num
   const block = css.match(/@media \(max-width: 380px\) \{\n  \.sky \.sky-wk \.daybook-strip-phase \{\n    display: none;/);
   assert.ok(block);
 });
+
+test("every event type icon has its own colour", async () => {
+  const { EVENT_ICONS } = await import("./types.ts");
+  const daybookCss = readFileSync(path.join(process.cwd(), "src/daybook/daybook.css"), "utf8");
+  for (const icon of EVENT_ICONS) {
+    assert.match(daybookCss, new RegExp(`--daybook-icon-${icon}:`), icon);
+    assert.match(daybookCss, new RegExp(`--tone: var\\(--daybook-icon-${icon}\\)`), icon);
+  }
+});
