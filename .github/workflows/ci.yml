@@ -71,9 +71,15 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      # `npm run check` above already built the app, and this build is the same one (no flags set),
+      # so the smoke server starts from it instead of building a second time.
       - name: Playwright smoke tests
+        env:
+          E2E_REUSE_BUILD: "1"
         run: npm run e2e
 
+      # failure() is also true when lint or the unit tests failed, before Playwright wrote a report;
+      # a missing report is then expected, not a warning.
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
@@ -81,3 +87,4 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+          if-no-files-found: ignore

@@ -16,6 +16,7 @@ Ship the current changes. Do each step without asking, and stop only where this 
    - Read the checks, the reviews and the inline comments (`gh pr view <n> --json reviews,comments,statusCheckRollup`, `gh api repos/{owner}/{repo}/pulls/<n>/comments`).
    - Fix every real issue. Reply on the thread with the commit that fixes it, and say why for any finding you skip. Ask of each fix what `AGENTS.md` asks under "Review fixes become rules". Push, then `watch_pull_request` again.
    - Treat a failed check as a bug to fix, not to report.
-8. **Done** when all checks pass and no comment is left unaddressed. Call `unwatch_pull_request`, then report the PR URL, what the review found, what you fixed, and anything you left. **Do not merge.** Tell the user to run `scripts/merge-pr.sh <n>`.
+   - A green check is not the end. The review starts only after CI is green (the label workflow adds `agent-review` then), so when every check has passed and the review has not posted yet, call `watch_pull_request` again and wait for it. If CI is green and the label workflow has run (`gh run list --workflow "Agent review label"`) without labelling the PR, or the PR has no label and no such run, say so to the user instead of waiting.
+8. **Done** when all checks pass, the review has posted, and no comment is left unaddressed. Call `unwatch_pull_request`, then report the PR URL, what the review found, what you fixed, and anything you left. **Do not merge.** Tell the user to run `scripts/merge-pr.sh <n>`.
 
 Stop and ask only for a decision that is the user's: a finding that contradicts the PR's purpose, a fix that changes behavior beyond the PR, or a change to the gates.
