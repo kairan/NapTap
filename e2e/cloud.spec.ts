@@ -169,18 +169,25 @@ test("the button locks while the sign-in is in flight, so a second tap cannot dr
   await first.context.close();
 
   const phone = await freshPhone(browser);
+  // The sign-in request is held until the test lets it go, not for a fixed time: on a slow runner
+  // a timer can run out before the page is read, and the page navigates under the read.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await phone.page.route("**/api/auth/verify", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await held;
     await route.continue();
   });
   await phone.page.goto(lastLinkFor(email));
   const button = phone.page.getByRole("button", { name: "Entrar", exact: true });
   // click() and expect() would wait for the navigation the tap starts; read the page itself while
-  // the (delayed) request is still in flight.
+  // the request is still held.
   await button.click({ noWaitAfter: true });
   expect(await phone.page.evaluate(() => document.querySelector<HTMLButtonElement>("#sign-in-form button")?.disabled)).toBe(
     true,
   );
+  release();
   await expect(phone.page).toHaveURL(/\/$/);
   expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toMatchObject({
     signedIn: true,

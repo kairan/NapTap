@@ -9,39 +9,24 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR makes the run for the older commit pointless: cancel it. Pushes to main
+# are never cancelled, each one is a commit that must be checked.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# One job, not three. A private repo is billed per job, rounded up to the minute, and every job
+# paid for its own `npm ci` (40-65 s) and runner start. The Postgres store tests are 12 s of work;
+# on their own they billed 2 minutes. Steps run in order and stop at the first failure, so a red
+# lint no longer pays for a browser install.
 jobs:
-  check:
-    name: Check (lint, typecheck, test, build)
+  ci:
+    name: Check, store tests and smoke tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       # `npm ci` runs the husky prepare script; there is nothing to hook in CI.
       HUSKY: "0"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Check
-        run: npm run check
-
-  postgres:
-    name: Store tests on a real Postgres
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      HUSKY: "0"
-      # Not DATABASE_URL: the store tests must never be able to reach the app's database. The
-      # tests also refuse any host but localhost and any database not named *_test.
-      NAPTAP_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/naptap_test
     services:
       postgres:
         image: postgres:17
@@ -68,37 +53,33 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check (lint, typecheck, test, build)
+        run: npm run check
+
       # The store and inbox suites on the real server, plus the concurrency tests (parallel
       # claims, same-base uploads, a post against the cleanup, double acks, account deletion).
       # NAPTAP_REQUIRE_POSTGRES makes a missing or unreachable server a failure, not a skip.
-      - name: Store tests
+      # The variable is set on this step only, not the job: `npm run check` must not run these
+      # suites a second time. It is not DATABASE_URL: the store tests must never be able to reach
+      # the app's database. The tests also refuse any host but localhost and any database not
+      # named *_test.
+      - name: Store tests on a real Postgres
+        env:
+          NAPTAP_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/naptap_test
         run: npm run test:postgres
-
-  e2e:
-    name: Playwright smoke tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      HUSKY: "0"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Smoke tests
+      # `npm run check` above already built the app, and this build is the same one (no flags set),
+      # so the smoke server starts from it instead of building a second time.
+      - name: Playwright smoke tests
+        env:
+          E2E_REUSE_BUILD: "1"
         run: npm run e2e
 
+      # failure() is also true when lint or the unit tests failed, before Playwright wrote a report;
+      # a missing report is then expected, not a warning.
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
@@ -106,3 +87,4 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+          if-no-files-found: ignore
