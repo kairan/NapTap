@@ -22,6 +22,24 @@
   --daybook-icon-car: #e89a8a;
   --daybook-icon-clothes: #93c6e8;
   --daybook-icon-toy: #e8b86b;
+  --daybook-icon-apple: #e58a8a;
+  --daybook-icon-carrot: #e8a160;
+  --daybook-icon-water: #7fbfe8;
+  --daybook-icon-cake: #efa8c8;
+  --daybook-icon-music: #b9a2ec;
+  --daybook-icon-camera: #a8b8cc;
+  --daybook-icon-park: #86c79a;
+  --daybook-icon-swim: #6fc3dc;
+  --daybook-icon-trophy: #e9c15e;
+  --daybook-icon-art: #e7a477;
+  --daybook-icon-smile: #f0cc70;
+  --daybook-icon-cry: #93aee8;
+  --daybook-icon-bandage: #e9a39a;
+  --daybook-icon-hospital: #9fc9e0;
+  --daybook-icon-house: #cdb38e;
+  --daybook-icon-visit: #c6a6dd;
+  --daybook-icon-plane: #8fb9ea;
+  --daybook-icon-toothbrush: #9fd8d0;
 }
 
 .daybook .daybook-glyph-sleep {
@@ -143,6 +161,96 @@
 .daybook .daybook-glyph-icon-toy,
 .daybook .daybook-strip-mark-icon-toy {
   --tone: var(--daybook-icon-toy);
+}
+
+.daybook .daybook-glyph-icon-apple,
+.daybook .daybook-strip-mark-icon-apple {
+  --tone: var(--daybook-icon-apple);
+}
+
+.daybook .daybook-glyph-icon-carrot,
+.daybook .daybook-strip-mark-icon-carrot {
+  --tone: var(--daybook-icon-carrot);
+}
+
+.daybook .daybook-glyph-icon-water,
+.daybook .daybook-strip-mark-icon-water {
+  --tone: var(--daybook-icon-water);
+}
+
+.daybook .daybook-glyph-icon-cake,
+.daybook .daybook-strip-mark-icon-cake {
+  --tone: var(--daybook-icon-cake);
+}
+
+.daybook .daybook-glyph-icon-music,
+.daybook .daybook-strip-mark-icon-music {
+  --tone: var(--daybook-icon-music);
+}
+
+.daybook .daybook-glyph-icon-camera,
+.daybook .daybook-strip-mark-icon-camera {
+  --tone: var(--daybook-icon-camera);
+}
+
+.daybook .daybook-glyph-icon-park,
+.daybook .daybook-strip-mark-icon-park {
+  --tone: var(--daybook-icon-park);
+}
+
+.daybook .daybook-glyph-icon-swim,
+.daybook .daybook-strip-mark-icon-swim {
+  --tone: var(--daybook-icon-swim);
+}
+
+.daybook .daybook-glyph-icon-trophy,
+.daybook .daybook-strip-mark-icon-trophy {
+  --tone: var(--daybook-icon-trophy);
+}
+
+.daybook .daybook-glyph-icon-art,
+.daybook .daybook-strip-mark-icon-art {
+  --tone: var(--daybook-icon-art);
+}
+
+.daybook .daybook-glyph-icon-smile,
+.daybook .daybook-strip-mark-icon-smile {
+  --tone: var(--daybook-icon-smile);
+}
+
+.daybook .daybook-glyph-icon-cry,
+.daybook .daybook-strip-mark-icon-cry {
+  --tone: var(--daybook-icon-cry);
+}
+
+.daybook .daybook-glyph-icon-bandage,
+.daybook .daybook-strip-mark-icon-bandage {
+  --tone: var(--daybook-icon-bandage);
+}
+
+.daybook .daybook-glyph-icon-hospital,
+.daybook .daybook-strip-mark-icon-hospital {
+  --tone: var(--daybook-icon-hospital);
+}
+
+.daybook .daybook-glyph-icon-house,
+.daybook .daybook-strip-mark-icon-house {
+  --tone: var(--daybook-icon-house);
+}
+
+.daybook .daybook-glyph-icon-visit,
+.daybook .daybook-strip-mark-icon-visit {
+  --tone: var(--daybook-icon-visit);
+}
+
+.daybook .daybook-glyph-icon-plane,
+.daybook .daybook-strip-mark-icon-plane {
+  --tone: var(--daybook-icon-plane);
+}
+
+.daybook .daybook-glyph-icon-toothbrush,
+.daybook .daybook-strip-mark-icon-toothbrush {
+  --tone: var(--daybook-icon-toothbrush);
 }
 
 .daybook-glyph {
