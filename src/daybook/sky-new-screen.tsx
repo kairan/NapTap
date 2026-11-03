@@ -5,7 +5,7 @@ import { LogButton } from "@/motion/log-button.tsx";
 import { ActivityGlyph } from "./activity-glyph";
 import { t } from "./i18n.ts";
 import { nextBreastSide } from "./next-side.ts";
-import { fromDatetimeLocal, toDatetimeLocal } from "../lib/time.ts";
+import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import {
   breastTimesProblem,
   createCompletedBreast,
@@ -22,7 +22,7 @@ import {
   InstantForm,
   SkyEditScreen,
 } from "./sky-edit-screen";
-import { Card, DurationRow, EditFrame, EndRow, NoteRow, StampRow } from "./sky-form.tsx";
+import { Card, DurationRow, EditFrame, EndRow, NoteRow, Row, StampRow } from "./sky-form.tsx";
 import type { LoggerTarget } from "./sky-logger.ts";
 import { useDaybook } from "./store.tsx";
 import type { CustomEntry, EventType, Side } from "./types.ts";
@@ -111,11 +111,19 @@ function SleepNew({ onClose }: { onClose: () => void }) {
   const locale = store.locale;
   const startedId = useStartedId(openSleep(store)?.id);
   // A sleep that already happened is typed into the card; Iniciar starts one now. The card opens
-  // on the hour before now, and Guardar waits for a change, so a stray tap logs nothing.
-  const [initial] = useState(() => ({
-    start: toDatetimeLocal(new Date(now - 60 * 60_000)),
-    end: toDatetimeLocal(new Date(now)),
-  }));
+  // on the hour before now, and Guardar waits for a change, so a stray tap logs nothing. The
+  // defaults are kept as instants: in the hour the clocks repeat, both read the same wall time,
+  // and a stamp left alone is saved as the instant it stood for (keepStoredInstant).
+  const [initial] = useState(() => {
+    const startIso = new Date(now - 60 * 60_000).toISOString();
+    const endIso = new Date(now).toISOString();
+    return {
+      startIso,
+      endIso,
+      start: toDatetimeLocal(new Date(startIso)),
+      end: toDatetimeLocal(new Date(endIso)),
+    };
+  });
   const [startLocal, setStartLocal] = useState(initial.start);
   const [endLocal, setEndLocal] = useState(initial.end);
   const [note, setNote] = useState("");
@@ -131,8 +139,8 @@ function SleepNew({ onClose }: { onClose: () => void }) {
 
   function save(): boolean {
     const nowDate = new Date(readNow ? readNow() : now);
-    const start = fromDatetimeLocal(startLocal);
-    const end = fromDatetimeLocal(endLocal);
+    const start = fromDatetimeLocal(startLocal) && new Date(keepStoredInstant(startLocal, initial.startIso));
+    const end = fromDatetimeLocal(endLocal) && new Date(keepStoredInstant(endLocal, initial.endIso));
     if (!start || !end || start > nowDate || end > nowDate) {
       setProblem(t(locale, "form.timeFuture"));
       return false;
@@ -199,6 +207,7 @@ function BreastNew({ onClose }: { onClose: () => void }) {
   const [pauseMs, setPauseMs] = useState(0);
   // Until the parent picks a start, the feed ends now: the start follows the lengths.
   const [startLocal, setStartLocal] = useState<string | null>(null);
+  const [firstSide, setFirstSide] = useState<Side | null>(null);
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -206,6 +215,8 @@ function BreastNew({ onClose }: { onClose: () => void }) {
 
   // The side that follows the last feed is the strong choice. The other stays one tap away.
   const primarySide = nextBreastSide(store.entries) ?? "left";
+  // With time on both sides, the card asks which came first; it starts on the suggested side.
+  const first = firstSide ?? primarySide;
   const lengthMs = leftMs + rightMs + pauseMs;
   const shownStart = startLocal ?? toDatetimeLocal(new Date(now - lengthMs));
   const fed = leftMs + rightMs > 0;
@@ -224,7 +235,7 @@ function BreastNew({ onClose }: { onClose: () => void }) {
   const draftStart = startedAtFor(now);
   const shownEnd =
     fed && draftStart
-      ? planBreast({ startedAt: draftStart, leftMs, rightMs, pauseMs }, [primarySide], null).endedAt
+      ? planBreast({ startedAt: draftStart, leftMs, rightMs, pauseMs }, [first], null).endedAt
       : null;
 
   function save(): boolean {
@@ -237,7 +248,7 @@ function BreastNew({ onClose }: { onClose: () => void }) {
       return false;
     }
     const saved = commit((state) =>
-      createCompletedBreast(state, { ...times, note, first: primarySide }, nowDate),
+      createCompletedBreast(state, { ...times, note, first }, nowDate),
     );
     if (!saved) setProblem(t(locale, "notice.saveFailedRetry"));
     return saved;
@@ -289,6 +300,24 @@ function BreastNew({ onClose }: { onClose: () => void }) {
           locale={locale}
           onChange={(value) => edit(setRightMs, value)}
         />
+        {leftMs > 0 && rightMs > 0 ? (
+          <Row label={t(locale, "breast.firstSide")}>
+            <span className="sky-ed-pair" role="group" aria-label={t(locale, "breast.firstSide")}>
+              {SIDES.map((side) => (
+                <button
+                  key={side}
+                  type="button"
+                  className="sky-ed-chip sky-ed-pick-side"
+                  data-first={side}
+                  aria-pressed={first === side}
+                  onClick={() => edit(setFirstSide, side)}
+                >
+                  {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
+                </button>
+              ))}
+            </span>
+          </Row>
+        ) : null}
         <DurationRow
           id="breast-pause"
           label={t(locale, "card.pause")}

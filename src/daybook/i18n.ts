@@ -35,6 +35,7 @@ export type MessageKey =
   | "sleep.start"
   | "breast.title"
   | "breast.sideLeft"
+  | "breast.firstSide"
   | "breast.sideRight"
   | "locale.portuguese"
   | "locale.english"
@@ -282,6 +283,7 @@ const PT: Record<MessageKey, string> = {
   "sleep.start": "Início",
   "breast.title": "Amamentação",
   "breast.sideLeft": "Esquerdo",
+  "breast.firstSide": "Primeiro lado",
   "breast.sideRight": "Direito",
   "locale.portuguese": "Português",
   "locale.english": "English",
@@ -530,6 +532,7 @@ const EN: Record<MessageKey, string> = {
   "sleep.start": "Start",
   "breast.title": "Breastfeeding",
   "breast.sideLeft": "Left",
+  "breast.firstSide": "First side",
   "breast.sideRight": "Right",
   "locale.portuguese": "Português",
   "locale.english": "English",

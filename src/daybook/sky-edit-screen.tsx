@@ -397,7 +397,7 @@ function BreastEdit({
   now: number;
   onClose: () => void;
 }) {
-  const { commit, store } = useDaybook();
+  const { commit, store, readNow } = useDaybook();
   const nowDate = new Date(now);
   const [note, setNote] = useState(entry.note);
   const initialStart = toDatetimeLocal(new Date(entry.startedAt));
@@ -449,13 +449,15 @@ function BreastEdit({
   }
 
   function save(): boolean {
+    // The real clock, not the shown second: an end that is past already must not be refused.
+    const clock = new Date(readNow ? readNow() : now);
     if (finished && timesChanged) {
-      const refused = breastTimesProblem(times, nowDate);
+      const refused = breastTimesProblem(times, clock);
       if (refused) {
         setSaveProblem(t(locale, refused));
         return false;
       }
-      const saved = commit((state) => rewriteBreast(state, entry.id, { ...times, note }, nowDate));
+      const saved = commit((state) => rewriteBreast(state, entry.id, { ...times, note }, clock));
       if (!saved) {
         setSaveProblem(t(locale, "notice.saveFailedRetry"));
         return false;
