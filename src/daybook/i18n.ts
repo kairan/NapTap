@@ -196,6 +196,18 @@ export type MessageKey =
   | "eventType.icon.solids"
   | "eventType.icon.star"
   | "eventType.icon.spark"
+  | "eventType.icon.weight"
+  | "eventType.icon.height"
+  | "eventType.icon.vaccine"
+  | "eventType.icon.doctor"
+  | "eventType.icon.walk"
+  | "eventType.icon.sun"
+  | "eventType.icon.play"
+  | "eventType.icon.book"
+  | "eventType.icon.nails"
+  | "eventType.icon.car"
+  | "eventType.icon.clothes"
+  | "eventType.icon.toy"
   | "journal.nap"
   | "journal.night"
   | "summary.diapers"
@@ -395,8 +407,8 @@ const PT: Record<MessageKey, string> = {
   "delete.remove": "Remover",
   "diaper.title": "Fralda",
   "health.title": "Saúde",
-  "form.nameHint": "Vitamina D",
-  "form.titleHint": "Febre",
+  "form.nameHint": "ex.: Vitamina D",
+  "form.titleHint": "ex.: Febre",
   "form.medicineName": "Indica o nome.",
   "form.medicineAmount": "Indica a dose.",
   "form.healthTitle": "Indica um título.",
@@ -429,6 +441,18 @@ const PT: Record<MessageKey, string> = {
   "eventType.icon.solids": "Sólidos",
   "eventType.icon.star": "Estrela",
   "eventType.icon.spark": "Brilho",
+  "eventType.icon.weight": "Peso",
+  "eventType.icon.height": "Altura",
+  "eventType.icon.vaccine": "Vacina",
+  "eventType.icon.doctor": "Médico",
+  "eventType.icon.walk": "Passeio",
+  "eventType.icon.sun": "Sol",
+  "eventType.icon.play": "Brincar",
+  "eventType.icon.book": "Leitura",
+  "eventType.icon.nails": "Unhas",
+  "eventType.icon.car": "Carro",
+  "eventType.icon.clothes": "Roupa",
+  "eventType.icon.toy": "Brinquedo",
   "journal.nap": "Soneca",
   "journal.night": "Noite",
   "summary.diapers": "fraldas",
@@ -628,8 +652,8 @@ const EN: Record<MessageKey, string> = {
   "delete.remove": "Remove",
   "diaper.title": "Diaper",
   "health.title": "Health",
-  "form.nameHint": "Vitamin D",
-  "form.titleHint": "Fever",
+  "form.nameHint": "e.g. Vitamin D",
+  "form.titleHint": "e.g. Fever",
   "form.medicineName": "Enter a name.",
   "form.medicineAmount": "Enter a dose.",
   "form.healthTitle": "Enter a title.",
@@ -662,6 +686,18 @@ const EN: Record<MessageKey, string> = {
   "eventType.icon.solids": "Solids",
   "eventType.icon.star": "Star",
   "eventType.icon.spark": "Spark",
+  "eventType.icon.weight": "Weight",
+  "eventType.icon.height": "Height",
+  "eventType.icon.vaccine": "Vaccine",
+  "eventType.icon.doctor": "Doctor",
+  "eventType.icon.walk": "Walk",
+  "eventType.icon.sun": "Sun",
+  "eventType.icon.play": "Play",
+  "eventType.icon.book": "Reading",
+  "eventType.icon.nails": "Nails",
+  "eventType.icon.car": "Car",
+  "eventType.icon.clothes": "Clothes",
+  "eventType.icon.toy": "Toy",
   "journal.nap": "Nap",
   "journal.night": "Night",
   "summary.diapers": "diapers",

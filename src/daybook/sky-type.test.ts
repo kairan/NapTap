@@ -32,6 +32,8 @@ test("a more-contrast preference strengthens the glass, its borders and the dimm
   assert.match(block[1], /border-color: rgba\(255, 255, 255, 0\.72\)/);
   assert.match(block[1], /\.sky-muted/);
   assert.match(block[1], /opacity: 1/);
+  // A field's hint is faint by default (0.5); with more contrast it comes up too.
+  assert.match(block[1], /\.sky-ed-input::placeholder \{\n    opacity: 0\.85;/);
 });
 
 function rule(selector: string): string {
@@ -51,4 +53,13 @@ test("the tab bar and what clears it add the home indicator's height", () => {
 test("the week strip drops its sun and moon where they would sit on the hour numbers", () => {
   const block = css.match(/@media \(max-width: 380px\) \{\n  \.sky \.sky-wk \.daybook-strip-phase \{\n    display: none;/);
   assert.ok(block);
+});
+
+test("every event type icon has its own colour", async () => {
+  const { EVENT_ICONS } = await import("./types.ts");
+  const daybookCss = readFileSync(path.join(process.cwd(), "src/daybook/daybook.css"), "utf8");
+  for (const icon of EVENT_ICONS) {
+    assert.match(daybookCss, new RegExp(`--daybook-icon-${icon}:`), icon);
+    assert.match(daybookCss, new RegExp(`--tone: var\\(--daybook-icon-${icon}\\)`), icon);
+  }
 });

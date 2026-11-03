@@ -8,7 +8,26 @@ export type ActivityKind = "sleep" | "breast" | "medicine" | "diaper" | "health"
 export type DiaperCondition = "wet" | "dirty" | "both";
 export type DoseUnit = "drops" | "ml";
 
-export const EVENT_ICONS = ["bottle", "bath", "baby", "solids", "star", "spark"] as const;
+export const EVENT_ICONS = [
+  "bottle",
+  "bath",
+  "baby",
+  "solids",
+  "star",
+  "spark",
+  "weight",
+  "height",
+  "vaccine",
+  "doctor",
+  "walk",
+  "sun",
+  "play",
+  "book",
+  "nails",
+  "car",
+  "clothes",
+  "toy",
+] as const;
 export type EventIcon = (typeof EVENT_ICONS)[number];
 
 export function isEventIcon(value: unknown): value is EventIcon {

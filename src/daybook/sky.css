@@ -2408,13 +2408,16 @@ button.sky-ed-chip {
 
 .sky-ed-input {
   flex: 1;
-  text-align: right;
+  text-align: left;
 }
 
+/* A hint, not a value: dimmer and lighter than what the parent types, so an empty field never
+   reads as filled. */
 .sky-ed-input::placeholder {
   color: inherit;
   font-weight: 400;
-  opacity: 0.9;
+  font-style: italic;
+  opacity: 0.5;
 }
 
 .sky-ed-amount {
@@ -3431,6 +3434,11 @@ button.sky-wk-chip {
   .sky .sky-ed-label,
   .sky .sky-q {
     opacity: 1;
+  }
+
+  /* Italic still marks a hint as a hint; it no longer needs to be faint to read as one. */
+  .sky .sky-ed-input::placeholder {
+    opacity: 0.85;
   }
 
   .sky .sky-form-link {

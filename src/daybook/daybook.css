@@ -10,6 +10,18 @@
   --daybook-icon-solids: #e08a4f;
   --daybook-icon-star: #e2c15a;
   --daybook-icon-spark: #b794f6;
+  --daybook-icon-weight: #9ad1a8;
+  --daybook-icon-height: #c9b28a;
+  --daybook-icon-vaccine: #f08fa8;
+  --daybook-icon-doctor: #7fc8c0;
+  --daybook-icon-walk: #d9a97a;
+  --daybook-icon-sun: #f2c86b;
+  --daybook-icon-play: #8fb4f0;
+  --daybook-icon-book: #c5a3e8;
+  --daybook-icon-nails: #b8c2cc;
+  --daybook-icon-car: #e89a8a;
+  --daybook-icon-clothes: #93c6e8;
+  --daybook-icon-toy: #e8b86b;
 }
 
 .daybook .daybook-glyph-sleep {
@@ -37,38 +49,100 @@
   color: var(--daybook-health);
 }
 
-.daybook .daybook-glyph-icon-bottle,
-.daybook .daybook-glyph-icon-bath,
-.daybook .daybook-glyph-icon-baby,
-.daybook .daybook-glyph-icon-solids,
-.daybook .daybook-glyph-icon-star,
-.daybook .daybook-glyph-icon-spark {
+/* Each custom icon names its colour in --tone; the glyph and the strip mark both read it. */
+.daybook [class*="daybook-glyph-icon-"] {
   background: color-mix(in srgb, var(--tone) 26%, transparent);
   color: var(--tone);
 }
 
-.daybook .daybook-glyph-icon-bottle {
+.daybook .daybook-glyph-icon-bottle,
+.daybook .daybook-strip-mark-icon-bottle {
   --tone: var(--daybook-icon-bottle);
 }
 
-.daybook .daybook-glyph-icon-bath {
+.daybook .daybook-glyph-icon-bath,
+.daybook .daybook-strip-mark-icon-bath {
   --tone: var(--daybook-icon-bath);
 }
 
-.daybook .daybook-glyph-icon-baby {
+.daybook .daybook-glyph-icon-baby,
+.daybook .daybook-strip-mark-icon-baby {
   --tone: var(--daybook-icon-baby);
 }
 
-.daybook .daybook-glyph-icon-solids {
+.daybook .daybook-glyph-icon-solids,
+.daybook .daybook-strip-mark-icon-solids {
   --tone: var(--daybook-icon-solids);
 }
 
-.daybook .daybook-glyph-icon-star {
+.daybook .daybook-glyph-icon-star,
+.daybook .daybook-strip-mark-icon-star {
   --tone: var(--daybook-icon-star);
 }
 
-.daybook .daybook-glyph-icon-spark {
+.daybook .daybook-glyph-icon-spark,
+.daybook .daybook-strip-mark-icon-spark {
   --tone: var(--daybook-icon-spark);
+}
+
+.daybook .daybook-glyph-icon-weight,
+.daybook .daybook-strip-mark-icon-weight {
+  --tone: var(--daybook-icon-weight);
+}
+
+.daybook .daybook-glyph-icon-height,
+.daybook .daybook-strip-mark-icon-height {
+  --tone: var(--daybook-icon-height);
+}
+
+.daybook .daybook-glyph-icon-vaccine,
+.daybook .daybook-strip-mark-icon-vaccine {
+  --tone: var(--daybook-icon-vaccine);
+}
+
+.daybook .daybook-glyph-icon-doctor,
+.daybook .daybook-strip-mark-icon-doctor {
+  --tone: var(--daybook-icon-doctor);
+}
+
+.daybook .daybook-glyph-icon-walk,
+.daybook .daybook-strip-mark-icon-walk {
+  --tone: var(--daybook-icon-walk);
+}
+
+.daybook .daybook-glyph-icon-sun,
+.daybook .daybook-strip-mark-icon-sun {
+  --tone: var(--daybook-icon-sun);
+}
+
+.daybook .daybook-glyph-icon-play,
+.daybook .daybook-strip-mark-icon-play {
+  --tone: var(--daybook-icon-play);
+}
+
+.daybook .daybook-glyph-icon-book,
+.daybook .daybook-strip-mark-icon-book {
+  --tone: var(--daybook-icon-book);
+}
+
+.daybook .daybook-glyph-icon-nails,
+.daybook .daybook-strip-mark-icon-nails {
+  --tone: var(--daybook-icon-nails);
+}
+
+.daybook .daybook-glyph-icon-car,
+.daybook .daybook-strip-mark-icon-car {
+  --tone: var(--daybook-icon-car);
+}
+
+.daybook .daybook-glyph-icon-clothes,
+.daybook .daybook-strip-mark-icon-clothes {
+  --tone: var(--daybook-icon-clothes);
+}
+
+.daybook .daybook-glyph-icon-toy,
+.daybook .daybook-strip-mark-icon-toy {
+  --tone: var(--daybook-icon-toy);
 }
 
 .daybook-glyph {
@@ -197,28 +271,8 @@
   color: #f0a04a;
 }
 
-.daybook .daybook-strip-mark-icon-bottle {
-  color: var(--daybook-icon-bottle);
-}
-
-.daybook .daybook-strip-mark-icon-bath {
-  color: var(--daybook-icon-bath);
-}
-
-.daybook .daybook-strip-mark-icon-baby {
-  color: var(--daybook-icon-baby);
-}
-
-.daybook .daybook-strip-mark-icon-solids {
-  color: var(--daybook-icon-solids);
-}
-
-.daybook .daybook-strip-mark-icon-star {
-  color: var(--daybook-icon-star);
-}
-
-.daybook .daybook-strip-mark-icon-spark {
-  color: var(--daybook-icon-spark);
+.daybook [class*="daybook-strip-mark-icon-"] {
+  color: var(--tone);
 }
 
 .daybook .daybook-strip-now {

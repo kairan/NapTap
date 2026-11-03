@@ -13,6 +13,18 @@ export const ICON_LABEL: Record<EventIcon, MessageKey> = {
   solids: "eventType.icon.solids",
   star: "eventType.icon.star",
   spark: "eventType.icon.spark",
+  weight: "eventType.icon.weight",
+  height: "eventType.icon.height",
+  vaccine: "eventType.icon.vaccine",
+  doctor: "eventType.icon.doctor",
+  walk: "eventType.icon.walk",
+  sun: "eventType.icon.sun",
+  play: "eventType.icon.play",
+  book: "eventType.icon.book",
+  nails: "eventType.icon.nails",
+  car: "eventType.icon.car",
+  clothes: "eventType.icon.clothes",
+  toy: "eventType.icon.toy",
 };
 
 /**
