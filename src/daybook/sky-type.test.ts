@@ -50,9 +50,11 @@ test("the tab bar and what clears it add the home indicator's height", () => {
   assert.match(rule(".sky-dock-inset"), /padding-bottom: calc\(92px \+ var\(--sky-safe\)\)/);
 });
 
-test("the week strip drops its sun and moon where they would sit on the hour numbers", () => {
-  const block = css.match(/@media \(max-width: 380px\) \{\n  \.sky \.sky-wk \.daybook-strip-phase \{\n    display: none;/);
-  assert.ok(block);
+test("the week strip draws no sun or moon on the hour numbers", () => {
+  // They sat between the hour labels and ran into them; the shaded night already says which
+  // half of the day is which.
+  const strip = readFileSync(path.join(process.cwd(), "src/daybook/day-strip.tsx"), "utf8");
+  assert.doesNotMatch(strip, /daybook-strip-phase/);
 });
 
 test("every event type icon has its own colour", async () => {

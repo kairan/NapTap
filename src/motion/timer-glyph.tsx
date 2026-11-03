@@ -10,7 +10,7 @@ import { TAP_REST, useMotionPrefs } from "./prefs.tsx";
 const PLAY =
   "M8.2 6.1 L18.8 12 L18.8 12 L8.2 17.9 Z";
 const STOP =
-  "M8 8 L16 8 L16 16 L8 16 Z";
+  "M7 7 L17 7 L17 17 L7 17 Z";
 
 export function TimerGlyph({ mode }: { mode: "start" | "stop" }) {
   const { reduced, springs } = useMotionPrefs();
@@ -25,6 +25,9 @@ export function TimerGlyph({ mode }: { mode: "start" | "stop" }) {
     >
       <m.path
         fill="currentColor"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinejoin="round"
         initial={false}
         d={mode === "start" ? PLAY : STOP}
         animate={{ d: mode === "start" ? PLAY : STOP }}

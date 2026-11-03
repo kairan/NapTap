@@ -1224,6 +1224,39 @@ button.sky-b-av {
   display: none;
 }
 
+/* Fade whichever edge still hides days (set by useSideScroll), so the strip reads as one that
+   moves. */
+.sky-b-week[data-more-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+}
+
+.sky-b-week[data-more-start] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 20px), transparent);
+}
+
+.sky-b-week[data-more-start][data-more-end] {
+  mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+}
+
+/* A mouse has no swipe: give it the thin scrollbar the orb row has (the wheel moves it too). */
+@media (hover: hover) and (pointer: fine) {
+  .sky-b-week {
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  }
+
+  .sky-b-week::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+
+  .sky-b-week::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.35);
+  }
+}
+
 .sky-b-day {
   flex: 0 0 calc((100% - 30px) / 6.3);
   scroll-snap-align: start;
@@ -2914,6 +2947,8 @@ button.sky-view-btn {
 .sky-wk-filters {
   display: flex;
   gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -2925,14 +2960,14 @@ button.sky-view-btn {
 .sky-wk-chip {
   flex: none;
   min-width: 44px;
-  min-height: 44px;
-  padding: 4px 6px 5px;
+  min-height: 40px;
+  padding: 0 12px 0 8px;
   border-radius: 999px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 6px;
   text-align: center;
   background: rgba(28, 18, 52, 0.4);
   border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent);
@@ -2947,9 +2982,6 @@ button.sky-wk-chip {
 }
 
 .sky-wk-chip > span {
-  max-width: 4.5rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -2962,15 +2994,15 @@ button.sky-wk-chip {
 }
 
 .sky-wk-chip .daybook-glyph {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   background: transparent;
   color: var(--c);
 }
 
 .sky-wk-chip .daybook-glyph svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .sky-wk-chip[aria-pressed="true"] {
@@ -3032,14 +3064,6 @@ button.sky-wk-chip {
 
 .sky .sky-wk .daybook-strip-grid {
   background: rgba(255, 255, 255, 0.14);
-}
-
-/* On a narrow phone the hour numbers (13px) and the sun and moon between them no longer fit
-   side by side; the shaded night already says which half of the day is which. */
-@media (max-width: 380px) {
-  .sky .sky-wk .daybook-strip-phase {
-    display: none;
-  }
 }
 
 .sky .sky-wk .daybook-strip-hour {
@@ -3512,9 +3536,43 @@ button.sky-wk-chip {
 }
 
 .sky-li-stop .log-timer-glyph {
-  /* The stop square covers 8/24 of the viewBox; 36px paints the old 12px mark. */
-  width: 36px;
-  height: 36px;
+  /* The stop square covers about 11/24 of the viewBox; 28px paints a 13px mark. */
+  width: 28px;
+  height: 28px;
+}
+
+/* A running timer's button carries its stop as a filled disc with the square cut out of it, so
+   it reads as a stop control at a glance rather than a dot beside the word. --stop-ink is the
+   button's own fill, so the square is a hole in the disc. */
+.sky button.sky-btn[data-running] .log-timer-glyph {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: currentColor;
+  color: inherit;
+}
+
+.sky button.sky-btn[data-running] .log-timer-glyph path {
+  fill: var(--stop-ink, #fff);
+  stroke: var(--stop-ink, #fff);
+}
+
+/* On a white button the disc is dark and the square white; on a tinted one, the other way. */
+.sky button.sky-btn[data-running] {
+  --stop-ink: #2b1f4d;
+}
+
+.sky button.sky-btn-pri[data-running],
+.sky .sky-ed-sides button.sky-btn.is-on[data-running] {
+  --stop-ink: #fff;
+}
+
+.sky.sky-night button.sky-btn[data-running],
+.sky.sky-night .sky-ed-sides button.sky-btn.is-on[data-running] {
+  --stop-ink: #1c1d4a;
 }
 
 .sky-qcard.log-press .log-press-visual {

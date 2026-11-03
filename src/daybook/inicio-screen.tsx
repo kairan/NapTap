@@ -29,6 +29,7 @@ import {
   formatSummaryDuration,
 } from "./time.ts";
 import { useDaybook } from "./store.tsx";
+import { useSideScroll } from "./use-side-scroll.ts";
 import type { ActivityKind, DaybookEntry, EventType, Locale } from "./types.ts";
 import { ageLineLong, homeRows, lastCustomAgo, lastRunLabel, medicineValueLabel } from "./view.ts";
 import {
@@ -141,42 +142,6 @@ function recentValueLabel(
     return formatSummaryDuration(totals.left + totals.right);
   }
   return rowValue;
-}
-
-// The orb row scrolls sideways. A mouse wheel moves it too, and data-more-start /
-// data-more-end mark the edges that hide orbs so the CSS can fade them.
-function useSideScroll(itemCount: number) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const row = ref.current;
-    if (!row) return;
-    const mark = () => {
-      const max = row.scrollWidth - row.clientWidth;
-      row.toggleAttribute("data-more-start", row.scrollLeft > 1);
-      row.toggleAttribute("data-more-end", row.scrollLeft < max - 1);
-    };
-    const onWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      const max = row.scrollWidth - row.clientWidth;
-      if (max <= 0) return;
-      // At either end, let the page scroll instead.
-      if (event.deltaY < 0 ? row.scrollLeft <= 0 : row.scrollLeft >= max - 1) return;
-      event.preventDefault();
-      const step = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
-      row.scrollLeft = Math.max(0, Math.min(max, row.scrollLeft + step));
-    };
-    mark();
-    row.addEventListener("scroll", mark, { passive: true });
-    row.addEventListener("wheel", onWheel, { passive: false });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(mark);
-    observer?.observe(row);
-    return () => {
-      row.removeEventListener("scroll", mark);
-      row.removeEventListener("wheel", onWheel);
-      observer?.disconnect();
-    };
-  }, [itemCount]);
-  return ref;
 }
 
 // A timer control flips in place (Dormir agora becomes Acordou, D ▶ becomes E ▶), so a quick
