@@ -3436,6 +3436,11 @@ button.sky-wk-chip {
     opacity: 1;
   }
 
+  /* Italic still marks a hint as a hint; it no longer needs to be faint to read as one. */
+  .sky .sky-ed-input::placeholder {
+    opacity: 0.85;
+  }
+
   .sky .sky-form-link {
     text-decoration: underline;
     text-underline-offset: 3px;

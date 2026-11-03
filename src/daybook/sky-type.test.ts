@@ -32,6 +32,8 @@ test("a more-contrast preference strengthens the glass, its borders and the dimm
   assert.match(block[1], /border-color: rgba\(255, 255, 255, 0\.72\)/);
   assert.match(block[1], /\.sky-muted/);
   assert.match(block[1], /opacity: 1/);
+  // A field's hint is faint by default (0.5); with more contrast it comes up too.
+  assert.match(block[1], /\.sky-ed-input::placeholder \{\n    opacity: 0\.85;/);
 });
 
 function rule(selector: string): string {
