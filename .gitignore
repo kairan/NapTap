@@ -47,3 +47,4 @@ next-env.d.ts
 
 # cloud backup dev data
 /.data/
+/.lighthouseci/
