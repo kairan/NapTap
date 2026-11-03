@@ -83,6 +83,8 @@ jobs:
       # shared runner does not fail it.
       - name: Lighthouse
         run: npm run lighthouse
+        env:
+          LIGHTHOUSE_REUSE_BUILD: "1"
 
       # failure() is also true when lint or the unit tests failed, before Playwright wrote a report;
       # a missing report is then expected, not a warning.
