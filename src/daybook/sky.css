@@ -1224,34 +1224,37 @@ button.sky-b-av {
   display: none;
 }
 
-/* Fade whichever edge still hides days (set by useSideScroll), so the strip reads as one that
-   moves. */
-.sky-b-week[data-more-end] {
+/* Fade whichever edge still hides days or filter chips (set by useSideScroll), so the row reads
+   as one that moves. */
+:is(.sky-b-week, .sky-wk-filters)[data-more-end] {
   mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
 }
 
-.sky-b-week[data-more-start] {
+:is(.sky-b-week, .sky-wk-filters)[data-more-start] {
   mask-image: linear-gradient(to left, #000 calc(100% - 20px), transparent);
 }
 
-.sky-b-week[data-more-start][data-more-end] {
+:is(.sky-b-week, .sky-wk-filters)[data-more-start][data-more-end] {
   mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
 }
 
 /* A mouse has no swipe: give it the thin scrollbar the orb row has (the wheel moves it too). */
 @media (hover: hover) and (pointer: fine) {
-  .sky-b-week {
+  .sky-b-week,
+  .sky-wk-filters {
     padding-bottom: 6px;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
   }
 
-  .sky-b-week::-webkit-scrollbar {
+  .sky-b-week::-webkit-scrollbar,
+  .sky-wk-filters::-webkit-scrollbar {
     display: block;
     height: 6px;
   }
 
-  .sky-b-week::-webkit-scrollbar-thumb {
+  .sky-b-week::-webkit-scrollbar-thumb,
+  .sky-wk-filters::-webkit-scrollbar-thumb {
     border-radius: 3px;
     background: rgba(255, 255, 255, 0.35);
   }
@@ -3544,7 +3547,7 @@ button.sky-wk-chip {
 /* A running timer's button carries its stop as a filled disc with the square cut out of it, so
    it reads as a stop control at a glance rather than a dot beside the word. --stop-ink is the
    button's own fill, so the square is a hole in the disc. */
-.sky button.sky-btn[data-running] .log-timer-glyph {
+.sky :is(button.sky-btn, .sky-live > button)[data-running] .log-timer-glyph {
   box-sizing: border-box;
   width: 28px;
   height: 28px;
@@ -3555,7 +3558,7 @@ button.sky-wk-chip {
   color: inherit;
 }
 
-.sky button.sky-btn[data-running] .log-timer-glyph path {
+.sky :is(button.sky-btn, .sky-live > button)[data-running] .log-timer-glyph path {
   fill: var(--stop-ink, #fff);
   stroke: var(--stop-ink, #fff);
 }
@@ -3566,7 +3569,8 @@ button.sky-wk-chip {
 }
 
 .sky button.sky-btn-pri[data-running],
-.sky .sky-ed-sides button.sky-btn.is-on[data-running] {
+.sky .sky-ed-sides button.sky-btn.is-on[data-running],
+.sky .sky-live > button[data-running] {
   --stop-ink: #fff;
 }
 
