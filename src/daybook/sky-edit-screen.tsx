@@ -404,7 +404,8 @@ function BreastEdit({
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
   const [leftEdit, setLeftEdit] = useState<number | null>(null);
   const [rightEdit, setRightEdit] = useState<number | null>(null);
-  // The end as typed. Moving anything else (start, a side, the pause) lets the end follow again.
+  // The end as typed, held as the pause that fills the gap. The start and the sides keep that
+  // pause so the end follows; editing the pause itself replaces it.
   const [endEditLocal, setEndEditLocal] = useState<string | null>(null);
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const side = activeSide(entry);
@@ -460,10 +461,17 @@ function BreastEdit({
     setSaveProblem(null);
   }
 
-  // Moving the start, a side or the pause moves the end with it, so a typed end is let go.
+  // The start and the sides keep the pause a typed end just set, then the end follows them.
+  // A negative pause was refused, so it is not kept. Editing the pause replaces the end.
   function editTime<T>(set: (value: T) => void, value: T) {
+    if (typedPauseMs !== null && typedPauseMs >= 0) setPauseEdit(typedPauseMs);
     setEndEditLocal(null);
     edit(set, value);
+  }
+
+  function editPause(value: number) {
+    setEndEditLocal(null);
+    edit(setPauseEdit, value);
   }
 
   function save(): boolean {
@@ -600,7 +608,7 @@ function BreastEdit({
             valueMs={pauseMs}
             maxMs={maxPauseMs}
             locale={locale}
-            onChange={(value) => editTime(setPauseEdit, value)}
+            onChange={editPause}
           />
         )}
         <StampRow
