@@ -10,6 +10,7 @@ import { t } from "./i18n.ts";
 import type { ActivityKind, EventType, Locale } from "./types.ts";
 import { dateLine, dayBounds, parseDayKey, timelineDays } from "./view.ts";
 import { useDaybook } from "./store.tsx";
+import { useSideScroll } from "./use-side-scroll.ts";
 
 const FILTER_KINDS: ActivityKind[] = ["sleep", "breast", "medicine", "diaper", "health"];
 
@@ -55,6 +56,7 @@ export function SkyTimelineScreen({
   );
   const nowMinute = minuteOfDay(nowDate.getTime(), nowDate);
   const dateInput = useRef<HTMLInputElement>(null);
+  const filterRow = useSideScroll(store.eventTypes.length);
   const shownDay = pinnedDay ?? todayKey;
 
   function pickFilter(kind: string) {
@@ -115,7 +117,7 @@ export function SkyTimelineScreen({
           {viewSwitch}
         </div>
 
-        <div className="sky-wk-filters">
+        <div className="sky-wk-filters" ref={filterRow}>
           {filters.map((item) => (
             <button
               key={item.key}

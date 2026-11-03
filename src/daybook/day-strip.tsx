@@ -1,4 +1,4 @@
-import { Droplets, Moon, Pill, Sun, Thermometer } from "lucide-react";
+import { Droplets, Pill, Thermometer } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { EVENT_ICON } from "./activity-glyph";
 import { t } from "./i18n.ts";
@@ -129,21 +129,6 @@ export function DayStrip({
             {hour}
           </span>
         ))}
-        <Moon
-          className="daybook-strip-phase absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
-          style={{ left: minutePercent(3.05 * 60) }}
-          aria-hidden="true"
-        />
-        <Sun
-          className="daybook-strip-phase absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
-          style={{ left: minutePercent(13 * 60) }}
-          aria-hidden="true"
-        />
-        <Moon
-          className="daybook-strip-phase absolute top-0.5 size-3.5 -translate-x-1/2 text-white/80"
-          style={{ left: minutePercent(21.05 * 60) }}
-          aria-hidden="true"
-        />
       </div>
 
       <div className="relative h-[4.35rem]">

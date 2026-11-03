@@ -15,6 +15,7 @@ import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
 import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
 import { useDaybook } from "./store.tsx";
+import { useSideScroll } from "./use-side-scroll.ts";
 import { useModalFocus } from "./use-modal-focus.ts";
 import type { ActivityKind, EventIcon, Locale, SleepEntry } from "./types.ts";
 import { dateLine, parseDayKey } from "./view.ts";
@@ -156,7 +157,7 @@ export function DiaScreen({
   const openedOn = useRef<string | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<HTMLDivElement>(null);
-  const weekRef = useRef<HTMLDivElement>(null);
+  const weekRef = useSideScroll(journal.week.length);
 
   // The add sheet is a modal: focus stays inside it and goes back to the + that opened it,
   // and Escape closes it.
@@ -213,7 +214,7 @@ export function DiaScreen({
     reveal();
     window.addEventListener("resize", reveal);
     return () => window.removeEventListener("resize", reveal);
-  }, [activeKey]);
+  }, [activeKey, weekRef]);
 
   const weekday = locale === "pt" ? PT_WEEKDAY : EN_WEEKDAY;
   const maxWeekSleep = Math.max(...journal.week.map((item) => item.sleepMs), 0);

@@ -50,9 +50,11 @@ test("the tab bar and what clears it add the home indicator's height", () => {
   assert.match(rule(".sky-dock-inset"), /padding-bottom: calc\(92px \+ var\(--sky-safe\)\)/);
 });
 
-test("the week strip drops its sun and moon where they would sit on the hour numbers", () => {
-  const block = css.match(/@media \(max-width: 380px\) \{\n  \.sky \.sky-wk \.daybook-strip-phase \{\n    display: none;/);
-  assert.ok(block);
+test("the week strip draws no sun or moon on the hour numbers", () => {
+  // They sat between the hour labels and ran into them; the shaded night already says which
+  // half of the day is which.
+  const strip = readFileSync(path.join(process.cwd(), "src/daybook/day-strip.tsx"), "utf8");
+  assert.doesNotMatch(strip, /daybook-strip-phase/);
 });
 
 test("every event type icon has its own colour", async () => {
@@ -61,5 +63,18 @@ test("every event type icon has its own colour", async () => {
   for (const icon of EVENT_ICONS) {
     assert.match(daybookCss, new RegExp(`--daybook-icon-${icon}:`), icon);
     assert.match(daybookCss, new RegExp(`--tone: var\\(--daybook-icon-${icon}\\)`), icon);
+  }
+});
+
+test("every running stop button gets the stop disc, the Dia live button included", () => {
+  // LogButton glyph="stop" is drawn on .sky-btn buttons and on the live row's own button.
+  assert.match(css, /\.sky :is\(button\.sky-btn, \.sky-live > button\)\[data-running\] \.log-timer-glyph \{/);
+  assert.match(css, /\.sky \.sky-live > button\[data-running\] \{\n  --stop-ink: #fff;/);
+});
+
+test("rows useSideScroll moves fade their hidden edges and show a scrollbar to a mouse", () => {
+  for (const row of ["sky-b-week", "sky-wk-filters"]) {
+    assert.match(css, new RegExp(`:is\\([^)]*\\.${row}[^)]*\\)\\[data-more-end\\]`), row);
+    assert.match(css, new RegExp(`\\.${row}::-webkit-scrollbar-thumb`), row);
   }
 });
