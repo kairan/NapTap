@@ -1,6 +1,7 @@
 import { sleepLabelFromStartedAt, type JournalEventKind } from "./journal-layout.ts";
 import { fill, sideLetter, t } from "./i18n.ts";
 import { formatClock } from "./time.ts";
+import { measureLabel } from "./view.ts";
 import type { DaybookEntry, EventType, Locale } from "./types.ts";
 
 // "A dormir" / "Asleep" only while the timer is open. A finished sleep is a nap or a night.
@@ -82,5 +83,7 @@ export function eventRowTitle(
     return title || t(locale, "health.title");
   }
   const custom = eventTypes.find((item) => item.id === typeId);
-  return custom?.name ?? t(locale, "eventType.add");
+  const name = custom?.name ?? t(locale, "eventType.add");
+  // An amount names the entry the way a side names a feed: "Biberão · 120 ml".
+  return entry?.kind === "custom" && entry.amount ? `${name} · ${measureLabel(entry.amount, locale)}` : name;
 }

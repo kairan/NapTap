@@ -153,6 +153,15 @@ async function openNovo(container: ParentNode, label = "Novo tipo") {
   assertSkyPage(container);
 }
 
+/** Opens the Ícone or Cor sheet and taps a choice in it, which closes the sheet. */
+async function pick(container: ParentNode, row: "icon" | "color", label: string) {
+  await click(container.querySelector(`[data-action="event-type-${row}"]`));
+  const sheet = container.querySelector(`[data-action="event-${row}-sheet"]`);
+  assert.ok(sheet, `${row} sheet`);
+  await click(byLabel(sheet, label));
+  assert.ok(container.querySelector(`[data-action="event-${row}-sheet"]`) === null);
+}
+
 function nameInput(container: ParentNode): Element | null {
   return container.querySelector("#event-type-name");
 }
@@ -190,9 +199,16 @@ test("a new type is saved with its name, icon and timer, and the page closes", a
   const { container, getStore, unmount } = await renderSky();
   await openNovo(container);
   await type(nameInput(container), "  Passeio ");
-  await click(byLabel(container, "Banho"));
+  assert.ok(byLabel(container, "Banho") === null);
+  await pick(container, "icon", "Banho");
+  assert.match(container.querySelector('[data-action="event-type-icon"]')?.textContent ?? "", /Banho/);
+  await click(container.querySelector('[data-action="event-type-icon"]'));
   assert.equal(byLabel(container, "Banho")?.getAttribute("aria-pressed"), "true");
   assert.equal(byLabel(container, "Biberão")?.getAttribute("aria-pressed"), "false");
+  await act(async () => {
+    document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape" }) as unknown as Event);
+  });
+  assert.ok(container.querySelector('[data-action="event-icon-sheet"]') === null);
   const timer = container.querySelector('[data-action="event-type-timer"]');
   assert.equal(timer?.getAttribute("aria-checked"), "false");
   await click(timer);
@@ -205,6 +221,71 @@ test("a new type is saved with its name, icon and timer, and the page closes", a
   await waitForClose();
   assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
   assert.ok(byText(container, "Passeio"));
+  await unmount();
+});
+
+test("a chosen colour is saved with the type and tints the page, Início and Dia", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openNovo(container);
+  assert.match(container.querySelector('[data-action="event-type-color"]')?.textContent ?? "", /Branco/);
+  assert.ok(container.querySelector(".sky-ed-ic.sky-k-custom:not([class*='sky-c-'])"));
+  await type(nameInput(container), "Passeio");
+  await click(container.querySelector('[data-action="event-type-color"]'));
+  assert.equal(byLabel(container, "Branco")?.getAttribute("aria-pressed"), "true");
+  await click(byLabel(container, "Verde"));
+  assert.match(container.querySelector('[data-action="event-type-color"]')?.textContent ?? "", /Verde/);
+  assert.ok(container.querySelector(".sky-ed-ic.sky-k-custom.sky-c-green"));
+  await click(byText(container, "Guardar"));
+  const [saved] = getStore().eventTypes;
+  assert.equal(saved.color, "green");
+  await waitForClose();
+  assert.ok(container.querySelector("button.sky-q.sky-k-custom.sky-c-green"));
+  await unmount();
+});
+
+test("a type left white is stored without a colour, as types were before", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openNovo(container);
+  await type(nameInput(container), "Passeio");
+  await pick(container, "color", "Vermelho");
+  await pick(container, "color", "Branco");
+  await click(byText(container, "Guardar"));
+  const [saved] = getStore().eventTypes;
+  assert.equal("color" in saved, false);
+  await unmount();
+});
+
+test("the colour sheet holds the neutrals and every hue in three shades, and amount is saved on the type", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openNovo(container);
+  await click(container.querySelector('[data-action="event-type-color"]'));
+  assert.equal(container.querySelectorAll('[data-action="event-color-sheet"] button').length, 60);
+  assert.ok(byLabel(container, "Ardósia"));
+  assert.ok(byLabel(container, "Coral forte"));
+  await click(byLabel(container, "Branco"));
+  await type(nameInput(container), "Passeio");
+  await pick(container, "color", "Turquesa claro");
+  const amount = container.querySelector('[data-action="event-type-amount"]');
+  assert.match(amount?.textContent ?? "", /Montante/);
+  assert.equal(amount?.getAttribute("aria-checked"), "false");
+  await click(amount);
+  assert.equal(amount?.getAttribute("aria-checked"), "true");
+  assert.ok(container.querySelector(".sky-ed-ic.sky-c-turquoise-light"));
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().eventTypes[0]?.color, "turquoise-light");
+  assert.equal(getStore().eventTypes[0]?.amount, true);
+  await unmount();
+});
+
+test("the list of types shows each type in its colour", async () => {
+  const { container, unmount } = await renderSky({
+    eventTypes: [bottle, { ...bath, color: "violet" }],
+  });
+  await openNovo(container);
+  const tiles = [...container.querySelectorAll(".sky-et-tile")];
+  assert.equal(tiles.length, 2);
+  assert.equal(tiles[0]?.className, "sky-et-tile");
+  assert.equal(tiles[1]?.className, "sky-et-tile sky-c-violet");
   await unmount();
 });
 
@@ -253,12 +334,12 @@ test("a failed write keeps the form open, the draft and the log unchanged", asyn
   );
   await openNovo(container);
   await type(nameInput(container), "Passeio");
-  await click(byLabel(container, "Estrela"));
+  await pick(container, "icon", "Estrela");
   await click(byText(container, "Guardar"));
   assert.deepEqual(getStore().eventTypes, [bottle]);
   assertSkyPage(container);
   assert.equal((nameInput(container) as HTMLInputElement).value, "Passeio");
-  assert.equal(byLabel(container, "Estrela")?.getAttribute("aria-pressed"), "true");
+  assert.match(container.querySelector('[data-action="event-type-icon"]')?.textContent ?? "", /Estrela/);
   assert.match(
     container.querySelector(".sky-ed-problem")?.textContent ?? "",
     new RegExp(t("pt", "notice.saveFailedRetry")),
@@ -336,13 +417,20 @@ test("the page is complete in English", async () => {
   assert.match(text, /Name/);
   assert.match(text, /Icon/);
   assert.match(text, /Needs a timer/);
+  assert.match(text, /Colour/);
+  assert.match(text, /Amount/);
   assert.match(text, /Your types/);
-  assert.ok(byLabel(container, "Bottle"));
-  assert.ok(byLabel(container, "Spark"));
   assert.ok(byLabel(container, "Remove Banho"));
   assert.ok(byText(container, "Save"));
-  await type(nameInput(container), "Walk");
+  await click(container.querySelector('[data-action="event-type-color"]'));
+  assert.match(container.textContent ?? "", /Choose a colour/);
+  assert.ok(byLabel(container, "Amber"));
+  await click(byLabel(container, "Light turquoise"));
+  await click(container.querySelector('[data-action="event-type-icon"]'));
+  assert.match(container.textContent ?? "", /Choose an icon/);
+  assert.ok(byLabel(container, "Bottle"));
   await click(byLabel(container, "Spark"));
+  await type(nameInput(container), "Walk");
   await click(byText(container, "Save"));
   const added = getStore().eventTypes.find((item) => item.name === "Walk");
   assert.equal(added?.icon, "spark");

@@ -7,14 +7,32 @@ import type {
   DaybookState,
   DiaperCondition,
   DoseUnit,
+  EventColor,
   EventIcon,
+  EventType,
+  Measure,
   Locale,
   Side,
   SideRun,
   SkyTheme,
   SleepEntry,
 } from "./types.ts";
-import { isEventIcon } from "./types.ts";
+import { isAmountUnit, isEventColor, isEventIcon } from "./types.ts";
+
+/** An amount this type can hold, as given: absent, or a storable value in a known unit. */
+function measureFits(type: EventType, amount: Measure | null | undefined): boolean {
+  if (amount === undefined || amount === null) return true;
+  return type.amount === true && isStorableAmount(amount.value) && isAmountUnit(amount.unit);
+}
+
+/** The entry with its amount after an edit: undefined keeps it, null clears it. */
+function withMeasure<T extends { amount?: Measure }>(entry: T, amount: Measure | null | undefined): T {
+  const next = { ...entry };
+  const measure = amount === undefined ? entry.amount : amount;
+  if (measure) next.amount = { value: measure.value, unit: measure.unit };
+  else delete next.amount;
+  return next;
+}
 
 function newId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -708,17 +726,26 @@ export function setSkyTheme(state: DaybookState, skyTheme: SkyTheme): DaybookSta
 
 export function addEventType(
   state: DaybookState,
-  input: { name: string; icon: EventIcon; timed?: boolean },
+  input: { name: string; icon: EventIcon; color?: EventColor; amount?: boolean; timed?: boolean },
 ): DaybookState {
   const name = eventTypeName(input.name);
   if (!name || !isEventIcon(input.icon)) return state;
+  if (input.color !== undefined && !isEventColor(input.color)) return state;
+  const color = input.color && input.color !== "white" ? input.color : null;
   if (state.eventTypes.length >= MAX_EVENT_TYPES) return state;
   if (state.eventTypes.some((type) => sameEventTypeName(type.name, name))) return state;
   return {
     ...state,
     eventTypes: [
       ...state.eventTypes,
-      { id: newId(), name, icon: input.icon, timed: input.timed === true },
+      {
+        id: newId(),
+        name,
+        icon: input.icon,
+        ...(color ? { color } : {}),
+        ...(input.amount === true ? { amount: true as const } : {}),
+        timed: input.timed === true,
+      },
     ],
   };
 }
@@ -734,11 +761,12 @@ export function removeEventType(state: DaybookState, id: string): DaybookState {
 
 export function createCustomEntry(
   state: DaybookState,
-  draft: { typeId: string; at: string; note: string },
+  draft: { typeId: string; at: string; amount?: Measure | null; note: string },
   now: Date,
 ): DaybookState {
   const type = state.eventTypes.find((item) => item.id === draft.typeId);
   if (!type || type.timed) return state;
+  if (!measureFits(type, draft.amount)) return state;
   return {
     ...state,
     entries: [
@@ -749,6 +777,7 @@ export function createCustomEntry(
         mode: "instant",
         typeId: draft.typeId,
         at: instantAt(draft.at, now),
+        ...(draft.amount ? { amount: { value: draft.amount.value, unit: draft.amount.unit } } : {}),
         note: trimNote(draft.note),
       },
     ],
@@ -830,17 +859,19 @@ export function resumeCustomTimer(state: DaybookState, id: string): DaybookState
 export function saveCustomTimer(
   state: DaybookState,
   id: string,
-  input: { note: string; startedAt: string; endedAt?: string },
+  input: { note: string; startedAt: string; endedAt?: string; amount?: Measure | null },
   now: Date,
 ): DaybookState {
   const current = state.entries.find((entry) => entry.id === id);
   if (!current || current.kind !== "custom" || current.mode !== "timer") return state;
+  const type = state.eventTypes.find((item) => item.id === current.typeId);
+  if (!type || !measureFits(type, input.amount)) return state;
   const times = nextIntervalTimes(current, input, now);
   return {
     ...state,
     entries: state.entries.map((entry) =>
       entry.id === id && entry.kind === "custom" && entry.mode === "timer"
-        ? { ...entry, note: trimNote(input.note), ...times }
+        ? withMeasure({ ...entry, note: trimNote(input.note), ...times }, input.amount)
         : entry,
     ),
   };
@@ -849,21 +880,21 @@ export function saveCustomTimer(
 export function updateCustomEntry(
   state: DaybookState,
   id: string,
-  draft: { at: string; note: string },
+  draft: { at: string; amount?: Measure | null; note: string },
   now: Date,
 ): DaybookState {
   const current = state.entries.find((entry) => entry.id === id);
   if (!current || current.kind !== "custom" || current.mode !== "instant") return state;
-  if (!state.eventTypes.some((type) => type.id === current.typeId)) return state;
+  const type = state.eventTypes.find((item) => item.id === current.typeId);
+  if (!type || !measureFits(type, draft.amount)) return state;
   return {
     ...state,
     entries: state.entries.map((entry) =>
       entry.id === id && entry.kind === "custom" && entry.mode === "instant"
-        ? {
-            ...entry,
-            at: editedInstantAt(entry.at, draft.at, now),
-            note: trimNote(draft.note),
-          }
+        ? withMeasure(
+            { ...entry, at: editedInstantAt(entry.at, draft.at, now), note: trimNote(draft.note) },
+            draft.amount,
+          )
         : entry,
     ),
   };

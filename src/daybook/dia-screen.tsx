@@ -5,6 +5,7 @@ import { LogButton } from "@/motion/log-button.tsx";
 import { dayKey, isSameDay } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
+import { colorClass } from "./event-color.ts";
 import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
 import { dayJournal } from "./journal-layout.ts";
 import { t } from "./i18n.ts";
@@ -496,10 +497,12 @@ export function DiaScreen({
 
           {placedEvents.map(({ row, pin, top, up, down }) => {
             const at = new Date(row.atMs);
-            const icon: EventIcon =
+            const eventType =
               row.kind === "custom"
-                ? (store.eventTypes.find((type) => type.id === row.typeId)?.icon ?? "star")
-                : "star";
+                ? store.eventTypes.find((type) => type.id === row.typeId)
+                : undefined;
+            const icon: EventIcon = eventType?.icon ?? "star";
+            const color = colorClass(eventType);
             const title = eventRowTitle(
               store.entries.find((item) => item.id === row.id),
               row.kind,
@@ -510,14 +513,14 @@ export function DiaScreen({
             return (
               <div key={row.id}>
                 <span
-                  className={`sky-pin sky-k-${row.kind}`}
+                  className={`sky-pin sky-k-${row.kind}${color}`}
                   style={{ top: pin }}
                   aria-hidden="true"
                 />
                 <button
                   type="button"
                   data-entry-id={row.id}
-                  className={`sky-ev sky-k-${row.kind}${row.open ? " is-open" : ""}`}
+                  className={`sky-ev sky-k-${row.kind}${color}${row.open ? " is-open" : ""}`}
                   style={
                     {
                       top,
@@ -609,7 +612,7 @@ export function DiaScreen({
               {store.eventTypes.map((type) => (
                 <LogButton
                   key={type.id}
-                  className="sky-qcard sky-k-custom"
+                  className={`sky-qcard sky-k-custom${colorClass(type)}`}
                   onClick={() => {
                     onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
                     setChooserOpen(false);

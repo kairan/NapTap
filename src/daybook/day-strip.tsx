@@ -1,6 +1,7 @@
 import { Droplets, Pill, Thermometer } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { EVENT_ICON } from "./activity-glyph";
+import { colorClass } from "./event-color.ts";
 import { t } from "./i18n.ts";
 import { formatClockAtMinute } from "./time.ts";
 import type { EventType, Locale } from "./types.ts";
@@ -200,7 +201,7 @@ export function DayStrip({
             return (
               <div
                 key={`${day.key}-custom-span-${index}`}
-                className={`daybook-strip-custom daybook-strip-mark-icon-${mark.icon ?? "star"} absolute bottom-1.5 flex items-center justify-center${
+                className={`daybook-strip-custom daybook-strip-mark-icon-${mark.icon ?? "star"}${colorClass(mark)} absolute bottom-1.5 flex items-center justify-center${
                   mark.open ? " is-open" : ""
                 }${edge}`}
                 {...labelProps(
@@ -229,7 +230,7 @@ export function DayStrip({
           if (!Icon) return null;
           const tone =
             mark.kind === "custom"
-              ? `daybook-strip-mark-icon-${mark.icon ?? "star"}`
+              ? `daybook-strip-mark-icon-${mark.icon ?? "star"}${colorClass(mark)}`
               : `daybook-strip-mark-${mark.kind}`;
           return (
             <div

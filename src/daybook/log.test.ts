@@ -773,6 +773,60 @@ test("addEventType can mark a type as needing a timer", () => {
   assert.equal(state.eventTypes[0]?.timed, true);
 });
 
+test("addEventType stores a colour, leaves white out, and refuses an unknown one", () => {
+  const blue = addEventType(emptyState(), { name: "Passeio", icon: "baby", color: "blue" });
+  assert.equal(blue.eventTypes[0]?.color, "blue");
+  const white = addEventType(emptyState(), { name: "Passeio", icon: "baby", color: "white" });
+  assert.equal("color" in (white.eventTypes[0] ?? {}), false);
+  const empty = emptyState();
+  const refused = addEventType(empty, {
+    name: "Passeio",
+    icon: "baby",
+    color: "#ff0000" as unknown as "blue",
+  });
+  assert.equal(refused, empty);
+});
+
+test("a custom entry carries an amount only on a type that takes one, and refuses a bad one", () => {
+  const now = new Date("2026-09-28T12:00:00.000Z");
+  const at = "2026-09-28T11:00:00.000Z";
+  const withTypes = addEventType(
+    addEventType(emptyState(), { name: "Biberão", icon: "bottle", amount: true }),
+    { name: "Banho", icon: "bath" },
+  );
+  const [bottle, bath] = withTypes.eventTypes;
+  assert.equal(bottle?.amount, true);
+  assert.equal("amount" in (bath ?? {}), false);
+  const logged = createCustomEntry(
+    withTypes,
+    { typeId: bottle!.id, at, amount: { value: 120, unit: "ml" }, note: "" },
+    now,
+  );
+  const entry = logged.entries[0];
+  assert.deepEqual(entry?.kind === "custom" ? entry.amount : null, { value: 120, unit: "ml" });
+  // A type without Montante, a value the store cannot hold, an unknown unit: refused, not repaired.
+  for (const [typeId, amount] of [
+    [bath!.id, { value: 1, unit: "ml" }],
+    [bottle!.id, { value: 0, unit: "ml" }],
+    [bottle!.id, { value: 1.005, unit: "ml" }],
+    [bottle!.id, { value: 5, unit: "lb" }],
+  ] as const) {
+    const refused = createCustomEntry(
+      withTypes,
+      { typeId, at, amount: amount as unknown as { value: number; unit: "ml" }, note: "" },
+      now,
+    );
+    assert.equal(refused, withTypes, JSON.stringify(amount));
+  }
+  // An edit without an amount keeps it; null clears it.
+  const id = entry!.id;
+  const kept = updateCustomEntry(logged, id, { at, note: "morno" }, now);
+  const keptEntry = kept.entries[0];
+  assert.deepEqual(keptEntry?.kind === "custom" ? keptEntry.amount : null, { value: 120, unit: "ml" });
+  const cleared = updateCustomEntry(logged, id, { at, amount: null, note: "" }, now);
+  assert.equal("amount" in (cleared.entries[0] ?? {}), false);
+});
+
 test("addEventType rejects a blank name and a duplicate name", () => {
   const named = addEventType(emptyState(), { name: "Banho", icon: "bath" });
   assert.equal(addEventType(emptyState(), { name: "   ", icon: "bath" }).eventTypes.length, 0);

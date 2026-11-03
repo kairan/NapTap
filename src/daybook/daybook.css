@@ -380,7 +380,7 @@
 }
 
 .daybook [class*="daybook-strip-mark-icon-"] {
-  color: var(--tone);
+  color: var(--cc, var(--tone));
 }
 
 .daybook .daybook-strip-now {

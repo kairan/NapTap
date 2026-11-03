@@ -10,6 +10,7 @@ import { ActivityGlyph } from "./activity-glyph";
 import { babyInitial } from "./baby-initial.ts";
 import { dayJournal, sleepShareMs } from "./journal-layout.ts";
 import type { JournalEventKind } from "./journal-layout.ts";
+import { colorClass } from "./event-color.ts";
 import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
 import { fill, sideLetter, t } from "./i18n.ts";
 import { activeSide, openBreast, openSleep, sideTotals, sleepActiveMs } from "./log.ts";
@@ -360,6 +361,8 @@ export function InicioScreen({
       when: string;
       title: string;
       kind: JournalEventKind | "sleep";
+      // " sky-c-…" for a custom type with a colour, else "".
+      color: string;
       glyph: ReactNode;
       value: string;
       // The quick action that ends this row, for a timer that is still running.
@@ -392,6 +395,7 @@ export function InicioScreen({
               ? t(locale, "journal.nap")
               : t(locale, "journal.night"),
         kind: "sleep",
+        color: "",
         glyph: <ActivityGlyph kind="sleep" size="row" />,
         value: carriedOver
           ? block.open
@@ -414,6 +418,10 @@ export function InicioScreen({
         when: timeSpan(new Date(row.atMs), entry, locale),
         title,
         kind,
+        color:
+          kind === "custom"
+            ? colorClass(store.eventTypes.find((type) => type.id === row.typeId))
+            : "",
         glyph:
           kind === "custom"
             ? (() => {
@@ -601,7 +609,7 @@ export function InicioScreen({
             {store.eventTypes.map((type) => (
               <LogButton
                 key={type.id}
-                className="sky-q sky-k-custom"
+                className={`sky-q sky-k-custom${colorClass(type)}`}
                 running={Boolean(type.timed && runningCustom(type.id))}
                 alive={false}
                 aria-haspopup={opensForm(type) ? "dialog" : undefined}
@@ -918,7 +926,7 @@ export function InicioScreen({
 
         <section className="sky-glass sky-list">
           {recent.map((item) => (
-            <div key={item.id} className={`sky-li sky-k-${item.kind}`}>
+            <div key={item.id} className={`sky-li sky-k-${item.kind}${item.color}`}>
               <button type="button" className="sky-li-open" onClick={() => onEdit(item.id)}>
                 <span className="sky-li-ic">{item.glyph}</span>
                 <span className="sky-li-grow">

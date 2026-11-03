@@ -52,6 +52,102 @@ export function isEventIcon(value: unknown): value is EventIcon {
   return typeof value === "string" && (EVENT_ICONS as readonly string[]).includes(value);
 }
 
+/**
+ * The colours a parent can give an event type: white and a few soft neutrals, then each hue
+ * around the wheel in a light, a mid and a deep shade. Nothing darker: the colour is the icon
+ * itself, drawn on dark glass. 60 in all, ten rows of six. "white" is the default and is never stored.
+ */
+export const EVENT_COLORS = [
+  "white",
+  "pearl",
+  "sand",
+  "stone",
+  "silver",
+  "slate",
+  "raspberry-light",
+  "raspberry",
+  "raspberry-deep",
+  "red-light",
+  "red",
+  "red-deep",
+  "coral-light",
+  "coral",
+  "coral-deep",
+  "orange-light",
+  "orange",
+  "orange-deep",
+  "amber-light",
+  "amber",
+  "amber-deep",
+  "yellow-light",
+  "yellow",
+  "yellow-deep",
+  "lime-light",
+  "lime",
+  "lime-deep",
+  "green-light",
+  "green",
+  "green-deep",
+  "emerald-light",
+  "emerald",
+  "emerald-deep",
+  "mint-light",
+  "mint",
+  "mint-deep",
+  "turquoise-light",
+  "turquoise",
+  "turquoise-deep",
+  "cyan-light",
+  "cyan",
+  "cyan-deep",
+  "sky-light",
+  "sky",
+  "sky-deep",
+  "blue-light",
+  "blue",
+  "blue-deep",
+  "indigo-light",
+  "indigo",
+  "indigo-deep",
+  "violet-light",
+  "violet",
+  "violet-deep",
+  "purple-light",
+  "purple",
+  "purple-deep",
+  "magenta-light",
+  "magenta",
+  "magenta-deep",
+] as const;
+export type EventColor = (typeof EVENT_COLORS)[number];
+
+export function isEventColor(value: unknown): value is EventColor {
+  return typeof value === "string" && (EVENT_COLORS as readonly string[]).includes(value);
+}
+
+/** The units an event type's amount (Montante) can be logged in, chosen on each entry. */
+export const AMOUNT_UNITS = [
+  "g",
+  "mg",
+  "kg",
+  "oz",
+  "ml",
+  "floz",
+  "drops",
+  "pieces",
+  "tsp",
+  "tbsp",
+  "cm",
+] as const;
+export type AmountUnit = (typeof AMOUNT_UNITS)[number];
+
+export function isAmountUnit(value: unknown): value is AmountUnit {
+  return typeof value === "string" && (AMOUNT_UNITS as readonly string[]).includes(value);
+}
+
+/** An amount logged on a custom entry: above 0, up to 10 000, at most two decimals. */
+export type Measure = { value: number; unit: AmountUnit };
+
 export type BabyProfile = {
   name: string;
   birthDate: string | null;
@@ -112,6 +208,10 @@ export type EventType = {
   id: string;
   name: string;
   icon: EventIcon;
+  /** Absent means white, the colour every type had before colours could be chosen. */
+  color?: Exclude<EventColor, "white">;
+  /** Present and true when each entry of this type can carry an amount (Montante). */
+  amount?: true;
   timed: boolean;
 };
 
@@ -122,6 +222,7 @@ export type CustomEntry =
       mode: "instant";
       typeId: string;
       at: string;
+      amount?: Measure;
       note: string;
     }
   | {
@@ -131,6 +232,7 @@ export type CustomEntry =
       typeId: string;
       startedAt: string;
       endedAt: string | null;
+      amount?: Measure;
       note: string;
     };
 

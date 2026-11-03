@@ -330,6 +330,52 @@ test("parseDaybook keeps a custom event type and drops an entry whose type is mi
   assert.equal(state.entries[0]?.kind, "custom");
 });
 
+test("parseDaybook keeps a known event type colour and drops white or an unknown one", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    eventTypes: [
+      { id: "type-a", name: "A", icon: "bath", color: "blue" },
+      { id: "type-b", name: "B", icon: "bath", color: "white" },
+      { id: "type-c", name: "C", icon: "bath", color: "#ff0000" },
+      { id: "type-d", name: "D", icon: "bath", color: "__proto__" },
+    ],
+    entries: [],
+  });
+  assert.ok(state);
+  assert.deepEqual(state.eventTypes, [
+    { id: "type-a", name: "A", icon: "bath", color: "blue", timed: false },
+    { id: "type-b", name: "B", icon: "bath", timed: false },
+    { id: "type-c", name: "C", icon: "bath", timed: false },
+    { id: "type-d", name: "D", icon: "bath", timed: false },
+  ]);
+});
+
+test("parseDaybook keeps an amount only on a type that takes one, and only one the store can hold", () => {
+  const at = "2026-09-28T16:00:00.000Z";
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    eventTypes: [
+      { id: "type-bottle", name: "Biberão", icon: "bottle", amount: true },
+      { id: "type-bath", name: "Banho", icon: "bath", amount: "yes" },
+    ],
+    entries: [
+      { id: "e1", kind: "custom", typeId: "type-bottle", at, amount: { value: 90, unit: "ml" }, note: "" },
+      { id: "e2", kind: "custom", typeId: "type-bottle", at, amount: { value: -1, unit: "ml" }, note: "" },
+      { id: "e3", kind: "custom", typeId: "type-bottle", at, amount: { value: 2, unit: "lb" }, note: "" },
+      { id: "e4", kind: "custom", typeId: "type-bath", at, amount: { value: 2, unit: "ml" }, note: "" },
+    ],
+  });
+  assert.ok(state);
+  assert.equal(state.eventTypes[0]?.amount, true);
+  assert.equal("amount" in (state.eventTypes[1] ?? {}), false);
+  const amounts = state.entries.map((entry) => (entry.kind === "custom" ? entry.amount ?? null : null));
+  assert.deepEqual(amounts, [{ value: 90, unit: "ml" }, null, null, null]);
+});
+
 test("parseDaybook drops custom entries whose shape disagrees with the type timer flag", () => {
   const state = parseDaybook({
     version: 1,

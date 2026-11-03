@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { LogButton } from "@/motion/log-button.tsx";
 import { ActivityGlyph } from "./activity-glyph";
+import { colorClass } from "./event-color.ts";
 import { t } from "./i18n.ts";
 import { nextBreastSide } from "./next-side.ts";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
@@ -67,6 +68,8 @@ export function SkyNewScreen({
         entry={null}
         name={eventType.name}
         icon={eventType.icon}
+        color={eventType.color}
+        takesAmount={eventType.amount === true}
         locale={locale}
         now={now}
         onClose={onClose}
@@ -363,7 +366,7 @@ function CustomTimerNew({
 
   return (
     <EditFrame
-      tone="sky-k-custom"
+      tone={`sky-k-custom${colorClass(eventType)}`}
       glyph={<ActivityGlyph kind="custom" icon={eventType.icon} size="row" />}
       title={eventType.name}
       dirty={false}

@@ -1,5 +1,5 @@
 import { dayKey, isSameDay, startOfDay } from "../lib/time.ts";
-import { sideLetter, t } from "./i18n.ts";
+import { sideLetter, t, type MessageKey } from "./i18n.ts";
 import { dayEndMs, minuteOfDay } from "./journal-layout.ts";
 import { sideTotals, sleepActiveMs } from "./log.ts";
 import {
@@ -18,6 +18,7 @@ import type {
   DaybookEntry,
   EventType,
   Locale,
+  Measure,
 } from "./types.ts";
 
 export type HomeRow = {
@@ -46,10 +47,17 @@ export type StripBar = {
   icon: boolean;
 };
 
+/** The type's colour as a spread, so a mark of a white type carries no color key. */
+function colorOf(eventTypes: EventType[], typeId: string): Pick<StripMark, "color"> {
+  const color = eventTypes.find((type) => type.id === typeId)?.color;
+  return color ? { color } : {};
+}
+
 export type StripMark = {
   kind: ActivityKind | "custom";
   typeId?: string;
   icon?: EventType["icon"];
+  color?: EventType["color"];
   minute: number;
   endMinute: number | null;
   open?: boolean;
@@ -147,6 +155,7 @@ function customTimerMark(
     kind: "custom",
     typeId: entry.typeId,
     icon: eventTypes.find((type) => type.id === entry.typeId)?.icon ?? "star",
+    ...colorOf(eventTypes, entry.typeId),
     minute,
     endMinute: Math.max(minute, minuteOfDay(endMs, day)),
     ...(open ? { open: true } : {}),
@@ -200,6 +209,11 @@ export function medicineValueLabel(
 ): string {
   const unitLabel = t(locale, unit === "drops" ? "unit.drops" : "unit.ml");
   return `${amount} ${unitLabel}`;
+}
+
+/** "120 ml", "3.5 kg": an amount logged on a custom entry. */
+export function measureLabel(measure: Measure, locale: Locale): string {
+  return `${measure.value} ${t(locale, `unit.${measure.unit}` satisfies MessageKey)}`;
 }
 
 function diaperValueLabel(
@@ -268,6 +282,7 @@ function buildStripDay(
         kind: "custom",
         typeId: entry.typeId,
         icon: eventTypes.find((type) => type.id === entry.typeId)?.icon ?? "star",
+        ...colorOf(eventTypes, entry.typeId),
         minute,
         endMinute: null,
       });
@@ -445,7 +460,9 @@ function toHomeRow(
       open: entry.endedAt === null,
       timeLabel: end ? formatTimeRange(start, end, day, locale) : formatClock(start),
       valueLabel: entry.endedAt
-        ? formatDuration(end!.getTime() - start.getTime(), locale)
+        ? [formatDuration(end!.getTime() - start.getTime(), locale), entry.amount ? measureLabel(entry.amount, locale) : ""]
+            .filter(Boolean)
+            .join(" · ")
         : t(locale, "timer.inProgress"),
       nameLabel,
     };
@@ -456,7 +473,7 @@ function toHomeRow(
     typeId: entry.typeId,
     open: false,
     timeLabel: formatClock(start),
-    valueLabel: entry.note,
+    valueLabel: entry.amount ? measureLabel(entry.amount, locale) : entry.note,
     nameLabel,
   };
 }

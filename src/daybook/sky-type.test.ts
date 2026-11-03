@@ -97,6 +97,37 @@ test("no two event type icon tones look alike on the Semana strip", () => {
   assert.deepEqual(close, []);
 });
 
+test("every event type colour has its swatch colour and a name", async () => {
+  const { EVENT_COLORS } = await import("./types.ts");
+  const { colorLabel } = await import("./event-color.ts");
+  const skyCss = readFileSync(path.join(process.cwd(), "src/daybook/sky.css"), "utf8");
+  const labels = { pt: new Set<string>(), en: new Set<string>() };
+  for (const color of EVENT_COLORS) {
+    if (color !== "white") {
+      assert.match(skyCss, new RegExp(`\\.sky-c-${color} \\{ --cc: oklch\\(`), color);
+    }
+    for (const locale of ["pt", "en"] as const) {
+      const label = colorLabel(locale, color);
+      assert.ok(label && !label.includes("{"), `${locale} ${color}`);
+      labels[locale].add(label);
+    }
+  }
+  // Every swatch is read out by its own name.
+  assert.equal(labels.pt.size, EVENT_COLORS.length);
+  assert.equal(labels.en.size, EVENT_COLORS.length);
+});
+
+test("every amount unit has its own short name in both languages", async () => {
+  const { AMOUNT_UNITS } = await import("./types.ts");
+  const { t } = await import("./i18n.ts");
+  for (const locale of ["pt", "en"] as const) {
+    const names = AMOUNT_UNITS.map((unit) => t(locale, `unit.${unit}`));
+    assert.ok(names.every(Boolean), locale);
+    assert.equal(new Set(names).size, AMOUNT_UNITS.length, locale);
+  }
+  assert.equal(t("pt", "unit.tsp"), "c. de chá");
+});
+
 test("every running stop button gets the stop disc, the Dia live button included", () => {
   // LogButton glyph="stop" is drawn on .sky-btn buttons and on the live row's own button.
   assert.match(css, /\.sky :is\(button\.sky-btn, \.sky-live > button\)\[data-running\] \.log-timer-glyph \{/);

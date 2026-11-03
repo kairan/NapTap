@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { LogButton } from "@/motion/log-button.tsx";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/time.ts";
 import { ActivityGlyph } from "./activity-glyph";
+import { colorClass } from "./event-color.ts";
 import { removeEntryQuestion } from "./event-title.ts";
 import { sideLetter, t, type MessageKey } from "./i18n.ts";
 import {
@@ -41,6 +42,7 @@ import {
   StopButton,
 } from "./sky-form.tsx";
 import { useDaybook } from "./store.tsx";
+import { AMOUNT_UNITS } from "./types.ts";
 import { formatAgo, formatDuration, formatLiveDuration } from "./time.ts";
 import type {
   BreastEntry,
@@ -48,6 +50,9 @@ import type {
   DaybookEntry,
   DiaperCondition,
   DoseUnit,
+  EventColor,
+  Measure,
+  AmountUnit,
   EventIcon,
   Locale,
   Side,
@@ -55,6 +60,82 @@ import type {
 } from "./types.ts";
 
 type TimerCustom = Extract<CustomEntry, { mode: "timer" }>;
+
+/**
+ * The amount (Montante) on a custom entry of a type that takes one. Empty means none. A value
+ * left as it was is kept exactly as stored; a changed one must be one the store can hold.
+ */
+function useMeasureField(
+  entry: CustomEntry | null,
+  typeId: string,
+  takesAmount: boolean,
+  locale: Locale,
+) {
+  const { store } = useDaybook();
+  const [initialText] = useState(() => (entry?.amount ? String(entry.amount.value) : ""));
+  // A new entry starts in the unit this type was last logged in.
+  const [initialUnit] = useState<AmountUnit>(() => {
+    if (entry?.amount) return entry.amount.unit;
+    for (let i = store.entries.length - 1; i >= 0; i -= 1) {
+      const other = store.entries[i];
+      if (other?.kind === "custom" && other.typeId === typeId && other.amount) return other.amount.unit;
+    }
+    return "ml";
+  });
+  const [text, setText] = useState(initialText);
+  const [unit, setUnit] = useState<AmountUnit>(initialUnit);
+  const dirty = takesAmount && (text !== initialText || unit !== initialUnit);
+
+  /** What to save: undefined keeps the stored amount, null clears it, "refused" says no. */
+  function read(): Measure | null | undefined | "refused" {
+    if (!takesAmount || !dirty) return undefined;
+    if (!text.trim()) return null;
+    const value = parseAmount(text);
+    return value === null ? "refused" : { value, unit };
+  }
+
+  function row(onEdit: () => void) {
+    if (!takesAmount) return null;
+    return (
+      <div className="sky-ed-row">
+        <label className="sky-ed-label" htmlFor="custom-amount">
+          {t(locale, "eventType.amount")}
+        </label>
+        <span className="sky-ed-val">
+          <input
+            id="custom-amount"
+            data-field="custom-amount"
+            className="sky-ed-input sky-ed-amount"
+            inputMode="decimal"
+            autoComplete="off"
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+              onEdit();
+            }}
+          />
+          <select
+            aria-label={t(locale, "eventType.amount")}
+            className="sky-ed-unit"
+            value={unit}
+            onChange={(event) => {
+              setUnit(event.target.value as AmountUnit);
+              onEdit();
+            }}
+          >
+            {AMOUNT_UNITS.map((choice) => (
+              <option key={choice} value={choice}>
+                {t(locale, `unit.${choice}` satisfies MessageKey)}
+              </option>
+            ))}
+          </select>
+        </span>
+      </div>
+    );
+  }
+
+  return { dirty, read, row };
+}
 type InstantCustom = Extract<CustomEntry, { mode: "instant" }>;
 type InstantEntry = Extract<DaybookEntry, { kind: "medicine" | "diaper" | "health" }>;
 export type InstantKind = InstantEntry["kind"];
@@ -173,6 +254,8 @@ export function SkyEditScreen({
           entry={entry}
           name={eventType.name}
           icon={eventType.icon}
+          color={eventType.color}
+          takesAmount={eventType.amount === true}
           locale={locale}
           now={now}
           onClose={onClose}
@@ -186,6 +269,8 @@ export function SkyEditScreen({
         entry={entry}
         name={eventType.name}
         icon={eventType.icon}
+        color={eventType.color}
+        takesAmount={eventType.amount === true}
         locale={locale}
         now={now}
         onClose={onClose}
@@ -646,6 +731,8 @@ function CustomTimerEdit({
   entry,
   name,
   icon,
+  color,
+  takesAmount = false,
   locale,
   now,
   onClose,
@@ -653,6 +740,8 @@ function CustomTimerEdit({
   entry: TimerCustom;
   name: string;
   icon: EventIcon;
+  color?: EventColor;
+  takesAmount?: boolean;
   locale: Locale;
   now: number;
   onClose: () => void;
@@ -669,6 +758,7 @@ function CustomTimerEdit({
       other.endedAt === null,
   );
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
+  const measure = useMeasureField(entry, entry.typeId, takesAmount, locale);
 
   function save(): boolean {
     const refused = intervalProblem(entry, form.startedAt, form.endedAt, now);
@@ -676,11 +766,16 @@ function CustomTimerEdit({
       setSaveProblem(t(locale, refused));
       return false;
     }
+    const amount = measure.read();
+    if (amount === "refused") {
+      setSaveProblem(t(locale, "form.amount"));
+      return false;
+    }
     const saved = commit((state) =>
       saveCustomTimer(
         state,
         entry.id,
-        { note: form.note, startedAt: form.startedAt, endedAt: form.endedAt },
+        { note: form.note, startedAt: form.startedAt, endedAt: form.endedAt, amount },
         nowDate,
       ),
     );
@@ -693,7 +788,7 @@ function CustomTimerEdit({
 
   return (
     <EditFrame
-      tone="sky-k-custom"
+      tone={`sky-k-custom${colorClass({ color })}`}
       glyph={<ActivityGlyph kind="custom" icon={icon} size="row" />}
       title={name}
       subtitle={runningSubtitle(locale, entry.endedAt, now)}
@@ -703,7 +798,7 @@ function CustomTimerEdit({
         locale,
       )}
       running={running}
-      dirty={form.dirty}
+      dirty={form.dirty || measure.dirty}
       problem={saveProblem}
       locale={locale}
       save={save}
@@ -747,6 +842,7 @@ function CustomTimerEdit({
             }}
           />
         )}
+        {measure.row(() => setSaveProblem(null))}
         <NoteRow
           locale={locale}
           value={form.note}
@@ -766,6 +862,8 @@ export function CustomInstantForm({
   entry,
   name,
   icon,
+  color,
+  takesAmount = false,
   locale,
   now,
   onClose,
@@ -774,6 +872,8 @@ export function CustomInstantForm({
   entry: InstantCustom | null;
   name: string;
   icon: EventIcon;
+  color?: EventColor;
+  takesAmount?: boolean;
   locale: Locale;
   now: number;
   onClose: () => void;
@@ -784,6 +884,7 @@ export function CustomInstantForm({
   const [note, setNote] = useState(entry?.note ?? "");
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const atDate = fromDatetimeLocal(atLocal);
+  const measure = useMeasureField(entry, typeId, takesAmount, locale);
 
   function save(): boolean {
     const nowDate = new Date(now);
@@ -796,10 +897,15 @@ export function CustomInstantForm({
       setSaveProblem(t(locale, "form.timeFuture"));
       return false;
     }
+    const amount = measure.read();
+    if (amount === "refused") {
+      setSaveProblem(t(locale, "form.amount"));
+      return false;
+    }
     if (entry) {
-      saved = commit((state) => updateCustomEntry(state, entry.id, { at, note }, nowDate));
+      saved = commit((state) => updateCustomEntry(state, entry.id, { at, amount, note }, nowDate));
     } else {
-      saved = commit((state) => createCustomEntry(state, { typeId, at, note }, nowDate));
+      saved = commit((state) => createCustomEntry(state, { typeId, at, amount, note }, nowDate));
     }
     if (!saved) {
       setSaveProblem(t(locale, "notice.saveFailedRetry"));
@@ -810,11 +916,11 @@ export function CustomInstantForm({
 
   return (
     <EditFrame
-      tone="sky-k-custom"
+      tone={`sky-k-custom${colorClass({ color })}`}
       glyph={<ActivityGlyph kind="custom" icon={icon} size="row" />}
       title={name}
       subtitle={formatAgo(now - (atDate ? atDate.getTime() : now), locale)}
-      dirty={atLocal !== initialAt || note !== (entry?.note ?? "")}
+      dirty={atLocal !== initialAt || note !== (entry?.note ?? "") || measure.dirty}
       problem={saveProblem}
       locale={locale}
       save={save}
@@ -833,6 +939,7 @@ export function CustomInstantForm({
             setSaveProblem(null);
           }}
         />
+        {measure.row(() => setSaveProblem(null))}
         <NoteRow
           locale={locale}
           value={note}

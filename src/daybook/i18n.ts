@@ -136,6 +136,19 @@ export type MessageKey =
   | "account.baby"
   | "unit.drops"
   | "unit.ml"
+  | "unit.g"
+  | "unit.kg"
+  | "unit.cm"
+  | "unit.mg"
+  | "unit.oz"
+  | "unit.floz"
+  | "unit.pieces"
+  | "unit.tsp"
+  | "unit.tbsp"
+  | "eventType.amount"
+  | "eventType.colorPick"
+  | "eventType.iconPick"
+  | "form.amount"
   | "card.pause"
   | "pick.date"
   | "pick.time"
@@ -194,6 +207,33 @@ export type MessageKey =
   | "eventType.removeConfirm"
   | "eventType.timer"
   | "eventType.iconLabel"
+  | "eventType.colorLabel"
+  | "eventType.color.white"
+  | "eventType.color.raspberry"
+  | "eventType.color.red"
+  | "eventType.color.coral"
+  | "eventType.color.orange"
+  | "eventType.color.amber"
+  | "eventType.color.yellow"
+  | "eventType.color.lime"
+  | "eventType.color.green"
+  | "eventType.color.emerald"
+  | "eventType.color.mint"
+  | "eventType.color.turquoise"
+  | "eventType.color.cyan"
+  | "eventType.color.sky"
+  | "eventType.color.blue"
+  | "eventType.color.indigo"
+  | "eventType.color.violet"
+  | "eventType.color.purple"
+  | "eventType.color.magenta"
+  | "eventType.color.light"
+  | "eventType.color.deep"
+  | "eventType.color.pearl"
+  | "eventType.color.sand"
+  | "eventType.color.stone"
+  | "eventType.color.silver"
+  | "eventType.color.slate"
   | "eventType.existing"
   | "eventType.icon.bottle"
   | "eventType.icon.bath"
@@ -404,6 +444,19 @@ const PT: Record<MessageKey, string> = {
   "account.baby": "Bebé",
   "unit.drops": "gotas",
   "unit.ml": "ml",
+  "unit.g": "g",
+  "unit.kg": "kg",
+  "unit.cm": "cm",
+  "unit.mg": "mg",
+  "unit.oz": "oz",
+  "unit.floz": "fl oz",
+  "unit.pieces": "pçs",
+  "unit.tsp": "c. de chá",
+  "unit.tbsp": "c. de sopa",
+  "eventType.amount": "Montante",
+  "eventType.colorPick": "Escolher cor",
+  "eventType.iconPick": "Escolher ícone",
+  "form.amount": "Indica um montante acima de 0, com até duas casas decimais.",
   "card.pause": "Pausa",
   "pick.date": "Data",
   "pick.time": "Hora",
@@ -462,6 +515,33 @@ const PT: Record<MessageKey, string> = {
   "eventType.removeConfirm": "Remover este tipo e os seus registos?",
   "eventType.timer": "Precisa de temporizador",
   "eventType.iconLabel": "Ícone",
+  "eventType.colorLabel": "Cor",
+  "eventType.color.white": "Branco",
+  "eventType.color.raspberry": "Framboesa",
+  "eventType.color.red": "Vermelho",
+  "eventType.color.coral": "Coral",
+  "eventType.color.orange": "Laranja",
+  "eventType.color.amber": "Âmbar",
+  "eventType.color.yellow": "Amarelo",
+  "eventType.color.lime": "Lima",
+  "eventType.color.green": "Verde",
+  "eventType.color.emerald": "Esmeralda",
+  "eventType.color.mint": "Menta",
+  "eventType.color.turquoise": "Turquesa",
+  "eventType.color.cyan": "Ciano",
+  "eventType.color.sky": "Céu",
+  "eventType.color.blue": "Azul",
+  "eventType.color.indigo": "Índigo",
+  "eventType.color.violet": "Violeta",
+  "eventType.color.purple": "Roxo",
+  "eventType.color.magenta": "Magenta",
+  "eventType.color.light": "{color} claro",
+  "eventType.color.deep": "{color} forte",
+  "eventType.color.pearl": "Pérola",
+  "eventType.color.sand": "Areia",
+  "eventType.color.stone": "Pedra",
+  "eventType.color.silver": "Prata",
+  "eventType.color.slate": "Ardósia",
   "eventType.existing": "Os seus tipos",
   "eventType.icon.bottle": "Biberão",
   "eventType.icon.bath": "Banho",
@@ -672,6 +752,19 @@ const EN: Record<MessageKey, string> = {
   "account.baby": "Baby",
   "unit.drops": "drops",
   "unit.ml": "ml",
+  "unit.g": "g",
+  "unit.kg": "kg",
+  "unit.cm": "cm",
+  "unit.mg": "mg",
+  "unit.oz": "oz",
+  "unit.floz": "fl oz",
+  "unit.pieces": "pcs",
+  "unit.tsp": "tsp",
+  "unit.tbsp": "tbsp",
+  "eventType.amount": "Amount",
+  "eventType.colorPick": "Choose a colour",
+  "eventType.iconPick": "Choose an icon",
+  "form.amount": "Enter an amount above 0, with up to two decimals.",
   "card.pause": "Pause",
   "pick.date": "Date",
   "pick.time": "Time",
@@ -730,6 +823,33 @@ const EN: Record<MessageKey, string> = {
   "eventType.removeConfirm": "Remove this type and its logged entries?",
   "eventType.timer": "Needs a timer",
   "eventType.iconLabel": "Icon",
+  "eventType.colorLabel": "Colour",
+  "eventType.color.white": "White",
+  "eventType.color.raspberry": "Raspberry",
+  "eventType.color.red": "Red",
+  "eventType.color.coral": "Coral",
+  "eventType.color.orange": "Orange",
+  "eventType.color.amber": "Amber",
+  "eventType.color.yellow": "Yellow",
+  "eventType.color.lime": "Lime",
+  "eventType.color.green": "Green",
+  "eventType.color.emerald": "Emerald",
+  "eventType.color.mint": "Mint",
+  "eventType.color.turquoise": "Turquoise",
+  "eventType.color.cyan": "Cyan",
+  "eventType.color.sky": "Sky",
+  "eventType.color.blue": "Blue",
+  "eventType.color.indigo": "Indigo",
+  "eventType.color.violet": "Violet",
+  "eventType.color.purple": "Purple",
+  "eventType.color.magenta": "Magenta",
+  "eventType.color.light": "Light {color}",
+  "eventType.color.deep": "Deep {color}",
+  "eventType.color.pearl": "Pearl",
+  "eventType.color.sand": "Sand",
+  "eventType.color.stone": "Stone",
+  "eventType.color.silver": "Silver",
+  "eventType.color.slate": "Slate",
   "eventType.existing": "Your types",
   "eventType.icon.bottle": "Bottle",
   "eventType.icon.bath": "Bath",

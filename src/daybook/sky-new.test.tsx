@@ -378,6 +378,32 @@ test("an instant custom entry saves under its type with a note", async () => {
   await unmount();
 });
 
+test("a type with Montante asks for an amount, refuses a bad one, and shows it on the row", async () => {
+  const measured: EventType = { ...bottle, amount: true };
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [measured] });
+  await click(byText(container, "Biberão"));
+  const amount = container.querySelector('[data-field="custom-amount"]');
+  assert.ok(amount);
+  await type(amount, "1,005");
+  await click(byText(container, "Guardar"));
+  assert.match(container.querySelector(".sky-ed-problem")?.textContent ?? "", /montante acima de 0/);
+  assert.equal(getStore().entries.length, 0);
+  await type(amount, "120,5");
+  await click(byText(container, "Guardar"));
+  const [saved] = getStore().entries;
+  assert.deepEqual(saved?.kind === "custom" ? saved.amount : null, { value: 120.5, unit: "ml" });
+  await waitForClose();
+  assert.match(container.querySelector(".sky-list .sky-li.sky-k-custom")?.textContent ?? "", /120\.5 ml/);
+  await unmount();
+});
+
+test("a type without Montante has no amount field", async () => {
+  const { container, unmount } = await renderSky({ eventTypes: [bottle] });
+  await click(byText(container, "Biberão"));
+  assert.ok(container.querySelector('[data-field="custom-amount"]') === null);
+  await unmount();
+});
+
 test("a timed custom orb opens a panel that starts and stops it, and stays open", async () => {
   const { container, getStore, unmount } = await renderSky({ eventTypes: [bath] });
   const orb = () => byText(container, "Banho");
