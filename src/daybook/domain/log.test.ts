@@ -36,6 +36,8 @@ import {
   updateEventType,
   updateInstant,
   eventTypeUpdateCost,
+  hasRunningTimer,
+  runningTimer,
 } from "./log.ts";
 import type { BreastEntry, MedicineEntry, SleepEntry } from "./types.ts";
 
@@ -1260,4 +1262,17 @@ test("resumeCustomTimer refuses a timer whose type no longer runs one", () => {
   assert.equal(untimed.eventTypes[0]?.timed, false);
   assert.equal(resumeCustomTimer(untimed, entryId), untimed);
   assert.notEqual(resumeCustomTimer(done, entryId), done);
+});
+
+test("runningTimer finds the unstopped timer of a type and nothing once it stops", () => {
+  const typed = addEventType(emptyState(), { name: "Passeio", icon: "walk", timed: true });
+  const id = typed.eventTypes[0]!.id;
+  assert.ok(runningTimer(typed, id) === null);
+  const running = startCustomTimer(typed, id, now);
+  assert.equal(runningTimer(running, id)?.id, running.entries[0]?.id);
+  assert.ok(runningTimer(running, "other") === null);
+  const done = stopCustomTimer(running, running.entries[0]!.id, now);
+  assert.ok(runningTimer(done, id) === null);
+  assert.equal(hasRunningTimer(running, id), true);
+  assert.equal(hasRunningTimer(done, id), false);
 });

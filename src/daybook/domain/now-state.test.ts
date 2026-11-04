@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { nowState } from "./now-state.ts";
+import { isAsleep, nowState } from "./now-state.ts";
 import type { DaybookEntry } from "./types.ts";
 
 function d(
@@ -224,4 +224,14 @@ test("completed feed and sleep, now awake → sinceLastFeedMs from feed end", ()
   assert.equal(state.since, sleepEnd.toISOString());
   assert.equal(state.elapsedMs, 1 * 3_600_000);
   assert.equal(state.sinceLastFeedMs, 2 * 3_600_000);
+});
+
+test("isAsleep is true while sleeping and while a sleep stays open under a feed", () => {
+  const base = { since: "2026-09-28T10:00:00.000Z", elapsedMs: 0, sinceLastFeedMs: null };
+  assert.equal(isAsleep({ kind: "neutral", sinceLastFeedMs: null }), false);
+  assert.equal(isAsleep({ kind: "awake", ...base }), false);
+  assert.equal(isAsleep({ kind: "sleeping", ...base }), true);
+  const feeding = { kind: "feeding" as const, ...base, side: "left" as const, paused: false };
+  assert.equal(isAsleep({ ...feeding, sleepingSince: null }), false);
+  assert.equal(isAsleep({ ...feeding, sleepingSince: base.since }), true);
 });

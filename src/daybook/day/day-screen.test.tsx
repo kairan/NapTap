@@ -18,7 +18,7 @@ import { test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { startSleep } from "@/daybook/domain/log.ts";
-import { nowScrollTop, placeSpans } from "./day-screen";
+import { nowScrollTop, placeSpans } from "./journal-placement";
 import type { JournalEventRow } from "@/daybook/domain/journal-layout.ts";
 import { AppShell } from "@/daybook/shell";
 import { emptyState } from "@/daybook/storage/storage.ts";

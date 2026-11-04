@@ -1,0 +1,107 @@
+import { colorClass } from "@/daybook/ui/event-color.ts";
+import { eventRowTitle, sleepEntryTitle } from "@/daybook/domain/event-title.ts";
+import { sleepShareMs } from "@/daybook/domain/journal-layout.ts";
+import type { DayJournal, JournalEventKind } from "@/daybook/domain/journal-layout.ts";
+import { t } from "@/daybook/i18n.ts";
+import { openBreast, openSleep } from "@/daybook/domain/log.ts";
+import type { QuickAction } from "@/daybook/domain/quick-log.ts";
+import { formatDuration, formatSummaryDuration } from "@/daybook/domain/time.ts";
+import type { ActivityKind, DaybookState, EventIcon, Locale } from "@/daybook/domain/types.ts";
+import { recentValueLabel, timeSpan } from "./labels.ts";
+
+export type RecentItem = {
+  id: string;
+  minute: number;
+  // "10:18" for an instant; "10:18 – 10:52" or "10:18 – Em curso" for a timed row.
+  when: string;
+  title: string;
+  kind: JournalEventKind | "sleep";
+  // " sky-c-…" for a custom type with a colour, else "".
+  color: string;
+  glyph: { kind: ActivityKind } | { kind: "custom"; icon: EventIcon };
+  value: string;
+  // The quick action that ends this row, for a timer that is still running.
+  stop: { action: QuickAction; label: string; orb: string } | null;
+};
+
+// Today's list holds every row of the day, newest first; the page scrolls when it is longer than
+// the screen. `rowValues` holds the value label of each home row, by entry id.
+export function recentItems(
+  store: DaybookState,
+  journal: DayJournal,
+  today: Date,
+  nowDate: Date,
+  locale: Locale,
+  rowValues: ReadonlyMap<string, string>,
+): RecentItem[] {
+  const items: RecentItem[] = [];
+  const runningSleepId = openSleep(store)?.id ?? null;
+  const runningFeedId = openBreast(store)?.id ?? null;
+  for (const block of journal.sleepBlocks) {
+    const entry = store.entries.find((item) => item.id === block.id);
+    // A night that began yesterday is clipped to midnight in the journal. The row
+    // keeps its real start and, like Dia, counts only the part that falls today.
+    const carriedOver =
+      entry?.kind === "sleep" && Date.parse(entry.startedAt) < today.getTime();
+    // The slice leaves out today's share of the pause, and a running one counts seconds.
+    const shareMs =
+      carriedOver && entry?.kind === "sleep" ? sleepShareMs(entry, today, nowDate) : 0;
+    items.push({
+      id: block.id,
+      minute: block.startMinute,
+      when: timeSpan(
+        carriedOver && entry
+          ? new Date(entry.startedAt)
+          : new Date(block.startMs),
+        entry,
+        locale,
+      ),
+      title:
+        entry?.kind === "sleep"
+          ? sleepEntryTitle(block.open, entry.startedAt, locale)
+          : block.label === "soneca"
+            ? t(locale, "journal.nap")
+            : t(locale, "journal.night"),
+      kind: "sleep",
+      color: "",
+      glyph: { kind: "sleep" },
+      value: carriedOver
+        ? block.open
+          ? formatDuration(shareMs, locale)
+          : formatSummaryDuration(shareMs)
+        : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
+      stop:
+        block.id === runningSleepId
+          ? { action: { type: "stop-sleep" }, label: t(locale, "action.woke"), orb: "sleep" }
+          : null,
+    });
+  }
+  for (const row of journal.eventRows) {
+    const kind = row.kind;
+    const entry = store.entries.find((item) => item.id === row.id);
+    const title = eventRowTitle(entry, kind, row.typeId, locale, store.eventTypes);
+    const type = kind === "custom" ? store.eventTypes.find((item) => item.id === row.typeId) : undefined;
+    items.push({
+      id: row.id,
+      minute: row.minute,
+      when: timeSpan(new Date(row.atMs), entry, locale),
+      title,
+      kind,
+      color: kind === "custom" ? colorClass(type) : "",
+      glyph: kind === "custom" ? { kind: "custom", icon: type?.icon ?? "star" } : { kind },
+      value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
+      stop:
+        row.id === runningFeedId
+          ? { action: { type: "end-feed" }, label: t(locale, "action.end"), orb: "breast" }
+          : entry?.kind === "custom" && entry.mode === "timer" && entry.endedAt === null
+            ? {
+                action: { type: "stop-custom", typeId: entry.typeId },
+                label: t(locale, "timer.stop"),
+                orb: `custom:${entry.typeId}`,
+              }
+            : null,
+    });
+  }
+  items.sort((a, b) => b.minute - a.minute);
+  return items;
+}

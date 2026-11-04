@@ -190,3 +190,8 @@ export function nowState(
 
   return { kind: "neutral", sinceLastFeedMs: lastFeedMs };
 }
+
+/** Asleep, including a sleep still open under a feed: the wake control is then what the orb offers. */
+export function isAsleep(state: NowState): boolean {
+  return state.kind === "sleeping" || (state.kind === "feeding" && Boolean(state.sleepingSince));
+}

@@ -1,0 +1,132 @@
+import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { LogButton } from "@/motion/log-button.tsx";
+import { ActivityGlyph } from "@/daybook/ui/activity-glyph";
+import { colorClass } from "@/daybook/ui/event-color.ts";
+import { t } from "@/daybook/i18n.ts";
+import type { ActivityKind, EventType, Locale } from "@/daybook/domain/types.ts";
+import type { LoggerTarget } from "@/daybook/logger/logger-target.ts";
+import { useModalFocus } from "@/daybook/ui/use-modal-focus.ts";
+import { registerOrbLabel, registerTitleLabel } from "./journal-labels.ts";
+
+// The + button and the sheet it opens, to log something by hand.
+export function AddSheet({
+  locale,
+  eventTypes,
+  open,
+  setOpen,
+  onOpenLogger,
+}: {
+  locale: Locale;
+  eventTypes: EventType[];
+  open: boolean;
+  setOpen: Dispatch<SetStateAction<boolean>>;
+  onOpenLogger: (target: LoggerTarget) => void;
+}) {
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  // The add sheet is a modal: focus stays inside it and goes back to the + that opened it,
+  // and Escape closes it.
+  useModalFocus(sheetRef, open, fabRef);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, setOpen]);
+
+  function openKind(kind: ActivityKind) {
+    onOpenLogger({ kind, editId: null });
+    setOpen(false);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        ref={fabRef}
+        className="sky-fab"
+        aria-label={t(locale, "journal.add")}
+        aria-expanded={open}
+        onClick={() => setOpen((isOpen) => !isOpen)}
+      >
+        <svg viewBox="0 0 24 24" className="sky-fab-icon" aria-hidden="true">
+          <path
+            d="M12 5v14M5 12h14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+
+      {open ? (
+        <>
+          <div className="sky-sheet-bg" data-modal-scrim onClick={() => setOpen(false)} />
+          <div
+            className="sky-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t(locale, "journal.add")}
+            ref={sheetRef}
+          >
+            <div className="sky-grab" />
+            <h2>{t(locale, "journal.add")}</h2>
+            <div className="sky-qgrid" lang={locale}>
+              {(["sleep", "breast", "diaper", "medicine", "health"] as const).map((kind) => {
+                const label =
+                  kind === "sleep" || kind === "breast"
+                    ? registerOrbLabel(locale, kind)
+                    : registerTitleLabel(locale, kind);
+                return (
+                  <LogButton
+                    key={kind}
+                    className={`sky-qcard sky-k-${kind}`}
+                    aria-label={label}
+                    data-action={`open-form-${kind}`}
+                    onClick={() => openKind(kind)}
+                  >
+                    <span className="sky-qcard-ic">
+                      <ActivityGlyph kind={kind} size="row" />
+                    </span>
+                    <span>{label}</span>
+                  </LogButton>
+                );
+              })}
+              {eventTypes.map((type) => (
+                <LogButton
+                  key={type.id}
+                  className={`sky-qcard sky-k-custom${colorClass(type)}`}
+                  onClick={() => {
+                    onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
+                    setOpen(false);
+                  }}
+                >
+                  <span className="sky-qcard-ic">
+                    <ActivityGlyph kind="custom" icon={type.icon} size="row" />
+                  </span>
+                  <span>{type.name}</span>
+                </LogButton>
+              ))}
+              <LogButton
+                className="sky-qcard sky-k-custom"
+                onClick={() => {
+                  onOpenLogger({ kind: "new-type" });
+                  setOpen(false);
+                }}
+              >
+                <span className="sky-qcard-ic">
+                  <ActivityGlyph kind="custom" icon="star" size="row" />
+                </span>
+                <span>{t(locale, "sky.newType")}</span>
+              </LogButton>
+            </div>
+          </div>
+        </>
+      ) : null}
+    </>
+  );
+}
