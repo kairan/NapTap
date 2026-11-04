@@ -1,0 +1,118 @@
+"use client";
+
+import { useState } from "react";
+import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
+import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
+import { t } from "@/naptap/i18n.ts";
+import { deleteEntry, openSleep, resumeSleep, saveTimed, stopSleep } from "@/naptap/domain/log.ts";
+import { useLog } from "@/naptap/storage/store.tsx";
+import type { Locale, SleepEntry } from "@/naptap/domain/types.ts";
+import { ResumeButton, StopButton } from "./buttons.tsx";
+import { EditFrame } from "./edit-frame.tsx";
+import { Card, DurationRow, NoteRow, StampRow } from "./rows.tsx";
+import { durationLabel, runningSubtitle } from "./timer-labels.ts";
+import { elapsedMs, intervalProblem } from "./time-rules.ts";
+import { useFormProblem } from "./use-form-problem.ts";
+import { useInterval } from "./use-interval.ts";
+
+/** The edit page of a sleep. Starting one is new-sleep-form.tsx. */
+export function SleepForm({
+  entry,
+  locale,
+  now,
+  onClose,
+}: {
+  entry: SleepEntry;
+  locale: Locale;
+  now: number;
+  onClose: () => void;
+}) {
+  const { commit, store } = useLog();
+  const nowDate = new Date(now);
+  const form = useInterval(entry);
+  const running = entry.endedAt === null;
+  const [pauseEdit, setPauseEdit] = useState<number | null>(null);
+  const problem = useFormProblem();
+  const storedPauseMs = entry.pausedMs ?? 0;
+  // The pause is part of the sleep, so it can be no longer than the sleep so far.
+  const spanMs = elapsedMs(entry, form.startedAt, form.endedAt, now);
+  const pauseMs = Math.min(pauseEdit ?? storedPauseMs, spanMs);
+
+  function save(): boolean {
+    const refused = intervalProblem(entry, form.startedAt, form.endedAt, now);
+    if (refused) return problem.refuse(t(locale, refused));
+    const saved = commit((state) =>
+      saveTimed(
+        state,
+        entry.id,
+        {
+          note: form.note,
+          startedAt: form.startedAt,
+          endedAt: form.endedAt,
+          pauseMs,
+        },
+        nowDate,
+      ),
+    );
+    return problem.stored(saved, locale);
+  }
+
+  return (
+    <EditFrame
+      tone="sky-k-sleep"
+      glyph={<ActivityGlyph kind="sleep" size="row" />}
+      title={t(locale, "orb.sleep")}
+      subtitle={runningSubtitle(locale, entry.endedAt, now)}
+      hero={durationLabel(Math.max(0, spanMs - pauseMs), running, locale)}
+      running={running}
+      dirty={form.dirty || pauseMs !== storedPauseMs}
+      problem={problem.text}
+      locale={locale}
+      save={save}
+      remove={() => commit((state) => deleteEntry(state, entry.id))}
+      removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
+      onClose={onClose}
+      actions={
+        running ? (
+          <StopButton
+            label={t(locale, "timer.stop")}
+            onClick={() => commit((state) => stopSleep(state, entry.id, nowDate))}
+          />
+        ) : openSleep(store) ? null : (
+          <ResumeButton
+            label={t(locale, "timer.resume")}
+            onClick={() => commit((state) => resumeSleep(state, entry.id, nowDate))}
+          />
+        )
+      }
+    >
+      <Card>
+        <StampRow
+          id="sleep-start"
+          label={t(locale, "card.started")}
+          value={form.startedAtLocal}
+          locale={locale}
+          onChange={(value) => problem.edit(form.setStartedAtLocal, value)}
+        />
+        {running ? null : (
+          <StampRow
+            id="sleep-end"
+            label={t(locale, "card.ended")}
+            value={form.endedAtLocal}
+            locale={locale}
+            onChange={(value) => problem.edit(form.setEndedAtLocal, value)}
+          />
+        )}
+        <DurationRow
+          id="sleep-pause"
+          label={t(locale, "card.pause")}
+          valueMs={pauseMs}
+          maxMs={spanMs}
+          locale={locale}
+          onChange={(value) => problem.edit(setPauseEdit, value)}
+        />
+        <NoteRow locale={locale} value={form.note} onChange={(value) => problem.edit(form.setNote, value)} />
+      </Card>
+    </EditFrame>
+  );
+}

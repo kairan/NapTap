@@ -1,5 +1,5 @@
 import "server-only";
-import { parseDaybook } from "@/daybook/storage/storage.ts";
+import { parseLog } from "@/naptap/storage/storage.ts";
 import { ACCOUNT_HEADER } from "../client.ts";
 import { cloudBackupEnabled } from "../flag.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "../snapshot.ts";
@@ -14,7 +14,7 @@ export function json(body: unknown, status = 200): Response {
 }
 
 function summaryOf(body: string) {
-  const state = parseDaybook(JSON.parse(body));
+  const state = parseLog(JSON.parse(body));
   return state ? summarizeSnapshot(snapshotOf(state)) : null;
 }
 
@@ -92,7 +92,7 @@ export async function putBackupRequest(request: Request): Promise<Response> {
 
   let state;
   try {
-    state = parseDaybook(JSON.parse(put.body));
+    state = parseLog(JSON.parse(put.body));
   } catch {
     return json({}, 400);
   }

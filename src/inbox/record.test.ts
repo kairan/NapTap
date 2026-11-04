@@ -29,7 +29,7 @@ function memoryStorage() {
 const NOW = Date.parse("2026-10-24T14:00:00.000Z");
 const outcome = (id: string, at: string, status: Outcome["status"] = "applied"): Outcome => ({ id, status, at });
 
-test("a saved record reads back; the key is its own, not the Daybook's", () => {
+test("a saved record reads back; the key is its own, not the log's", () => {
   const storage = memoryStorage();
   const record = {
     ...emptyInboxRecord("acc"),

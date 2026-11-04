@@ -5,7 +5,7 @@ import { test } from "vitest";
 import { CONSENT_VERSION } from "@/backup/consent";
 import { PRIVACY_CONTACT_EMAIL, PRIVACY_NOTE, privacyNoteText } from "@/backup/privacy-note";
 import { signInEmailText } from "@/backup/server/mailer";
-import { t, type MessageKey } from "@/daybook/i18n";
+import { t, type MessageKey } from "@/naptap/i18n";
 
 // The Portuguese is pt-PT and speaks to the parent formally ("Abra", "Escreva", "Tente"). Review
 // caught "link" in the sign-in email (#74) when every screen says "ligação". Words that give
@@ -16,7 +16,7 @@ const NOT_PT_PT = /(?<!\p{L})(links?|celular(es)?|usuários?|vocês?|arquivos?|d
 // Keys are read from the source and the values from t(), so a value wrapped onto the next line
 // is checked like any other.
 function portugueseMessages(): string[] {
-  const source = readFileSync(join(process.cwd(), "src/daybook/i18n.ts"), "utf8");
+  const source = readFileSync(join(process.cwd(), "src/naptap/i18n.ts"), "utf8");
   const block = source.match(/^const PT[^\n]*\n([\s\S]*?)\n};/m);
   assert.ok(block, "the PT block of i18n.ts was not found");
   return [...block[1].matchAll(/^\s*"([\w.]+)":/gm)].map((m) => t("pt", m[1] as MessageKey));

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "vitest";
 import { HOUR_MS, ITEM_TTL_MS, TOMBSTONE_TTL_MS } from "../../inbox/limits.ts";
-import type { DaybookEntry } from "@/daybook/domain/types.ts";
+import type { LogEntry } from "@/naptap/domain/types.ts";
 import { createPostgresStore } from "./postgres.ts";
 import { postgresImplementations } from "./postgres-test.ts";
 import type { SqlClient, SqlExecutor } from "./sql.ts";
@@ -13,7 +13,7 @@ import type { SqlClient, SqlExecutor } from "./sql.ts";
 
 const T0 = Date.parse("2026-10-24T14:00:00.000Z");
 
-const diaper = (id: string): DaybookEntry => ({
+const diaper = (id: string): LogEntry => ({
   id,
   kind: "diaper",
   at: "2026-10-24T13:30:00.000Z",

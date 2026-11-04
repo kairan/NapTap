@@ -1,6 +1,6 @@
 import { sha256Hex } from "../../backup/snapshot.ts";
 import type { StoreData } from "../../backup/server/store.ts";
-import type { DaybookEntry } from "@/daybook/domain/types.ts";
+import type { LogEntry } from "@/naptap/domain/types.ts";
 import {
   HOUR_MS,
   ITEM_TTL_MS,
@@ -27,7 +27,7 @@ export type InboxKeyRow = { tokenHash: string; createdAt: number };
 export type InboxItemRow = {
   id: string;
   batchId: string;
-  entry: DaybookEntry;
+  entry: LogEntry;
   entryHash: string;
   heard?: string;
   createdAt: number;

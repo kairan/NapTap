@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import type { CloudCopy } from "../backup/use-cloud-copy.ts";
-import { fill, t } from "../daybook/i18n.ts";
-import { formatClock, formatDayStamp } from "@/daybook/domain/time.ts";
-import type { Locale } from "@/daybook/domain/types.ts";
+import { fill, t } from "../naptap/i18n.ts";
+import { formatClock, formatDayStamp } from "@/naptap/domain/time.ts";
+import type { Locale } from "@/naptap/domain/types.ts";
 import { useAssistantInboxState } from "./assistant-inbox.tsx";
 import { describeOutcome } from "./describe.ts";
 import { assistantInboxEnabled } from "./flag.ts";

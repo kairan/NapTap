@@ -1,0 +1,282 @@
+"use client";
+
+import { ArrowLeft, Check, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { t } from "@/naptap/i18n.ts";
+import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
+import { useModalFocus } from "@/naptap/ui/use-modal-focus.ts";
+import type { Locale } from "@/naptap/domain/types.ts";
+
+/**
+ * The page around a form for one entry: the frame, its dock and its confirms.
+ * Editing an entry (edit-entry-screen.tsx) and starting one (new-entry-screen.tsx) share it.
+ */
+
+export function EditFrame({
+  tone,
+  glyph,
+  title,
+  subtitle,
+  hero,
+  running = false,
+  dirty,
+  problem,
+  locale,
+  save,
+  quietSave = false,
+  saveDisabled = false,
+  remove,
+  removeTitle,
+  confirmRemoveOther,
+  onClose,
+  actions,
+  after,
+  children,
+}: {
+  tone: string;
+  glyph: ReactNode;
+  title: string;
+  subtitle?: string;
+  hero?: string;
+  running?: boolean;
+  dirty: boolean;
+  problem?: string | null;
+  locale: Locale;
+  /** Null for a page with nothing to save yet, such as a timer that has not started. */
+  save: (() => boolean) | null;
+  /** The quieter Guardar of a page whose strongest action is somewhere else (Iniciar). */
+  quietSave?: boolean;
+  /** A page whose Guardar waits for something, such as a name. */
+  saveDisabled?: boolean;
+  /** Null while the entry does not exist yet: there is nothing to remove. */
+  remove: (() => boolean) | null;
+  /** The remove question naming the entry, such as "Remover a amamentação das 16:03?". */
+  removeTitle?: string;
+  /**
+   * A remove question about something other than the entry, such as one of the event types
+   * listed on the page. Back dismisses it first, like the others.
+   */
+  confirmRemoveOther?: { title: string; onKeep: () => void; onRemove: () => void } | null;
+  onClose: () => void;
+  /**
+   * The page's main actions (Iniciar, Parar, a side, a diaper condition). They dock at the
+   * bottom with Guardar, where one thumb reaches them. Voltar stays in the header.
+   */
+  actions?: ReactNode;
+  /** Below the form in the scroll, for what belongs to the page but not to the form. */
+  after?: ReactNode;
+  children?: ReactNode;
+}) {
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  function requestClose() {
+    closeLogger({
+      confirms: [
+        {
+          open: !!confirmRemoveOther,
+          dismiss: () => confirmRemoveOther?.onKeep(),
+        },
+        { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
+        { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
+      ],
+      dirty,
+      askDiscard: () => setConfirmDiscard(true),
+      close: onClose,
+    });
+  }
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") requestClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (save?.()) onClose();
+  }
+
+  function saveAndClose() {
+    if (!save?.()) {
+      setConfirmDiscard(false);
+      return;
+    }
+    onClose();
+  }
+
+  function removeEntry() {
+    if (!remove) return;
+    afterSuccessfulSave(remove(), () => {
+      setConfirmDelete(false);
+      onClose();
+    });
+  }
+
+  return (
+    <div className="sky-edit" data-testid="sky-edit">
+      <header className="sky-ed-top">
+        <button
+          type="button"
+          className="sky-ed-icon-btn"
+          aria-label={t(locale, "edit.back")}
+          data-action="back"
+          onClick={requestClose}
+        >
+          <ArrowLeft aria-hidden="true" size={20} />
+        </button>
+        {remove ? (
+          <button
+            type="button"
+            className="sky-ed-icon-btn"
+            aria-label={t(locale, "edit.trash")}
+            data-action="trash"
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 aria-hidden="true" size={20} />
+          </button>
+        ) : null}
+      </header>
+
+      <form className="sky-ed-form" onSubmit={submit}>
+        <div className={`sky-ed-body${children || after ? "" : " is-bare"}`}>
+          <div className="sky-ed-hero">
+            <span className={`sky-ed-ic ${tone}${running ? " is-running" : ""}`}>{glyph}</span>
+            <h1 className="sky-serif">{title}</h1>
+            {subtitle ? <p className="sky-muted">{subtitle}</p> : null}
+            {hero ? <span className="sky-ed-big sky-serif">{hero}</span> : null}
+          </div>
+          {children}
+          {after}
+        </div>
+
+        {problem || actions || save ? (
+          <div className="sky-ed-dock">
+            {problem ? (
+              <p role="alert" className="sky-ed-problem">
+                {problem}
+              </p>
+            ) : null}
+            {actions}
+            {save ? (
+              <button
+                type="submit"
+                className={`sky-btn${quietSave ? "" : " sky-btn-pri"} sky-ed-save`}
+                disabled={saveDisabled}
+              >
+                <Check aria-hidden="true" size={18} strokeWidth={2.25} />
+                {t(locale, "timer.save")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </form>
+
+      {confirmDiscard ? (
+        <Confirm
+          name="discard"
+          title={t(locale, "discard.title")}
+          secondary={t(locale, "discard.discard")}
+          primary={t(locale, "discard.save")}
+          onSecondary={onClose}
+          onPrimary={saveAndClose}
+          onDismiss={requestClose}
+        />
+      ) : null}
+      {confirmRemoveOther ? (
+        <Confirm
+          name="delete"
+          danger
+          title={confirmRemoveOther.title}
+          secondary={t(locale, "delete.keep")}
+          primary={t(locale, "delete.remove")}
+          onSecondary={confirmRemoveOther.onKeep}
+          onPrimary={confirmRemoveOther.onRemove}
+          onDismiss={requestClose}
+        />
+      ) : null}
+      {confirmDelete && remove ? (
+        <Confirm
+          name="delete"
+          danger
+          title={removeTitle ?? t(locale, "delete.title")}
+          secondary={t(locale, "delete.keep")}
+          primary={t(locale, "delete.remove")}
+          onSecondary={() => setConfirmDelete(false)}
+          onPrimary={removeEntry}
+          onDismiss={requestClose}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function Confirm({
+  name,
+  title,
+  secondary,
+  primary,
+  danger = false,
+  onSecondary,
+  onPrimary,
+  onDismiss,
+}: {
+  name: "discard" | "delete";
+  title: string;
+  secondary: string;
+  primary: string;
+  danger?: boolean;
+  onSecondary: () => void;
+  onPrimary: () => void;
+  /** A tap on the dimmed page closes the sheet and changes nothing. */
+  onDismiss: () => void;
+}) {
+  const titleId = `sky-edit-${name}-title`;
+  // The two outcomes read the same in both dialogs: leave the entry alone, or act on it.
+  const secondaryAction = name === "discard" ? "discard-leave" : "delete-keep";
+  const primaryAction = name === "discard" ? "discard-save" : "delete-remove";
+  // Deleting cannot be undone, so Manter is the strong choice there.
+  const secondaryClass = danger ? "sky-btn sky-btn-pri" : "sky-btn";
+  const primaryClass = danger ? "sky-btn" : "sky-btn sky-btn-pri";
+  // Modal: focus lands on the first button, stays in the dialog, and goes back on close. No
+  // return target is passed on purpose: the dialog opens from Voltar, the trash or Escape, so
+  // it returns focus to whatever had it when it opened (the hook's default).
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, true);
+  return (
+    <>
+      <div className="sky-sheet-bg" data-modal-scrim aria-hidden="true" onClick={onDismiss} />
+      <div
+        ref={dialogRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        data-action={`${name}-confirm`}
+        className="sky-sheet sky-ed-confirm"
+      >
+        <div className="sky-grab" />
+        <h2 id={titleId}>{title}</h2>
+        <div className="sky-ed-confirm-acts">
+          <button
+            type="button"
+            className={secondaryClass}
+            data-action={secondaryAction}
+            onClick={onSecondary}
+          >
+            {secondary}
+          </button>
+          <button
+            type="button"
+            className={primaryClass}
+            data-action={primaryAction}
+            onClick={onPrimary}
+          >
+            {primary}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -13,8 +13,8 @@ Sync between devices or parents (per-record merging) is **out of scope** and def
 
 ### What the app does today
 
-- `src/daybook/storage/store.tsx` holds the log in memory and exposes `commit(recipe)`. `commitState` in `src/daybook/storage/commit.ts` saves the next state and only publishes it if the save worked. That is how the product promise "a failed save changes nothing" is kept.
-- `saveDaybook` in `src/daybook/storage/storage.ts` writes the whole state as one JSON document under `naptap.daybook.v1`. `loadDaybook` reads it back through `parseDaybook`, which repairs or drops anything invalid.
+- `src/naptap/storage/store.tsx` holds the log in memory and exposes `commit(recipe)`. `commitState` in `src/naptap/storage/commit.ts` saves the next state and only publishes it if the save worked. That is how the product promise "a failed save changes nothing" is kept.
+- `saveLog` in `src/naptap/storage/storage.ts` writes the whole state as one JSON document under `naptap.daybook.v1`. `loadLog` reads it back through `parseLog`, which repairs or drops anything invalid.
 - Nothing about the log goes to a server. The server render is an empty, not-ready snapshot (`SERVER_SNAPSHOT`), so hydration can never mismatch.
 
 ### What the product docs said (before this change)
@@ -39,7 +39,7 @@ The reasons for "no account" still hold for many parents: no sign-up at 3am, and
 
 ### 1. The phone stays the source of truth
 
-- `commit(recipe)` keeps its contract: the recipe runs, `saveDaybook` writes to `localStorage`, and the change is visible only if that write worked. Nothing in the logging path awaits the network, and no recipe in `src/daybook/domain/log.ts` changes.
+- `commit(recipe)` keeps its contract: the recipe runs, `saveLog` writes to `localStorage`, and the change is visible only if that write worked. Nothing in the logging path awaits the network, and no recipe in `src/naptap/domain/log.ts` changes.
 - The format of `naptap.daybook.v1` does not change. Backup bookkeeping lives under its own key, `naptap.daybook.backup.v1`. A parent who never signs in has the same bytes on disk as today.
 
 ### 2. Signing in is optional, by email magic link
@@ -50,7 +50,7 @@ The reasons for "no account" still hold for many parents: no sign-up at 3am, and
 
 ### 3. What the snapshot holds
 
-The baby profile, the event types and the entries, in the shape `parseDaybook` reads. **Locale and sky theme are not included**, because they are settings of a device. That has two consequences. First, the snapshot and its hash are built from those three fields only, so changing the language does not make the log count as waiting. Second, a restore must not replace the whole state: it reads the snapshot through `parseDaybook` (which would default the missing settings to `pt` and `auto`), then copies **only** the baby profile, event types and entries onto the phone's current state, which keeps its own language and sky. The legacy hint, the dev sample and the `/legacy` log (`naptap.v1`) are not part of the Daybook log either (see `GLOSSARY.md`).
+The baby profile, the event types and the entries, in the shape `parseLog` reads. **Locale and sky theme are not included**, because they are settings of a device. That has two consequences. First, the snapshot and its hash are built from those three fields only, so changing the language does not make the log count as waiting. Second, a restore must not replace the whole state: it reads the snapshot through `parseLog` (which would default the missing settings to `pt` and `auto`), then copies **only** the baby profile, event types and entries onto the phone's current state, which keeps its own language and sky. The legacy hint, the dev sample and the `/legacy` log (`naptap.v1`) are not part of the Daybook log either (see `GLOSSARY.md`).
 
 ### 4. Server model
 
@@ -59,7 +59,7 @@ account (id, email, created_at)
 backup  (account_id PRIMARY KEY, version bigint, body_hash, body, updated_at)
 ```
 
-One row per account. `body` is the snapshot JSON, checked on upload with the same `parseDaybook` rules the phone uses. A heavy year of logging is roughly 1–2 MB of JSON (about a tenth of that compressed), which is over the 1 MB Server Action limit. This is one reason uploads go through a Route Handler.
+One row per account. `body` is the snapshot JSON, checked on upload with the same `parseLog` rules the phone uses. A heavy year of logging is roughly 1–2 MB of JSON (about a tenth of that compressed), which is over the 1 MB Server Action limit. This is one reason uploads go through a Route Handler.
 
 ### 5. One writer at a time: upload with a base version
 
@@ -106,7 +106,7 @@ The cases:
 
 Shipped as five stacked PRs, in the order of the rollout in "Consequences". It stays **off by default**: a build must set `NEXT_PUBLIC_CLOUD_BACKUP=1` (`src/backup/flag.ts`), and with the flag off every new route returns 404 and the phone behaves as before.
 
-1. **Server** (`src/backup/server/`, `src/backup/actions.ts`, `src/app/api/{backup,session,auth/verify}/route.ts`): email-link sign-in, the `naptap_session` cookie, and `PUT`/`GET /api/backup` with the Origin, Content-Type, size and `parseDaybook` checks and the compare-and-set. The store (`server/store.ts`) runs over a persistence layer; `server/index.ts` is the one place that picks it. *(Update, 26 October 2026: `getStore()` uses Neon Postgres when `DATABASE_URL` is set, otherwise the JSON file (`NAPTAP_BACKUP_DEV_FILE`, default `.data/backup-dev.json`) for local development. A memory persistence exists for tests. `getMailer()` uses Resend when both `RESEND_API_KEY` and `NAPTAP_EMAIL_FROM` are set; otherwise the console mailer still prints the link in development — and appends it to `NAPTAP_BACKUP_OUTBOX_FILE` when set, for the e2e test — and in production it sends nothing and does not log the link.)*
+1. **Server** (`src/backup/server/`, `src/backup/actions.ts`, `src/app/api/{backup,session,auth/verify}/route.ts`): email-link sign-in, the `naptap_session` cookie, and `PUT`/`GET /api/backup` with the Origin, Content-Type, size and `parseLog` checks and the compare-and-set. The store (`server/store.ts`) runs over a persistence layer; `server/index.ts` is the one place that picks it. *(Update, 26 October 2026: `getStore()` uses Neon Postgres when `DATABASE_URL` is set, otherwise the JSON file (`NAPTAP_BACKUP_DEV_FILE`, default `.data/backup-dev.json`) for local development. A memory persistence exists for tests. `getMailer()` uses Resend when both `RESEND_API_KEY` and `NAPTAP_EMAIL_FROM` are set; otherwise the console mailer still prints the link in development — and appends it to `NAPTAP_BACKUP_OUTBOX_FILE` when set, for the e2e test — and in production it sends nothing and does not log the link.)*
 2. **Upload loop** (`src/backup/{snapshot,record,upload,scheduler,client,use-cloud-copy}.ts`, `cloud-copy.tsx`): the snapshot and its hash, `naptap.daybook.backup.v1`, the base-version upload with `pending` settled first, the upload timing (10 s and once a minute then; at once since 1 November 2026) under a Web Lock, the quiet status on Conta, and `store.tsx` following `storage` events.
 3. **Restore and the choice screens** (`src/backup/{link,restore}.ts`, `use-cloud-copy.ts`, `cloud-copy.tsx`): the cases in section 6 as `planLink`, Restore keeping the phone's language and sky (`restoreInto`), Start empty, Keep this phone's log, and a different account unlinking the phone. `e2e/cloud.spec.ts` runs sign in, log and restore on a fresh phone against a second dev server with the flag on; the dev mailer writes links to `NAPTAP_BACKUP_OUTBOX_FILE` for it.
 4. **Account deletion** (`deleteAccountAction` in `src/backup/actions.ts`): a confirmed action on Conta that removes the account and its snapshot (`deleteAccount` in the store), ends the session, unlinks the phone and keeps the phone's log.
@@ -170,7 +170,7 @@ Not needed: a heavy year of logging is about 1–2 MB, well under the `localStor
 
 ## Consequences
 
-- **Nothing in the parser or the recipes has to change.** Because the server never merges, the problems a merge would cause (the 12-type cap, custom entries whose type has not arrived, two open timers) do not arise. A restore reads the snapshot through `parseDaybook`, which repairs invalid data, and copies only the baby profile, event types and entries onto the phone's current state, so the phone keeps its own language and sky theme (see section 3).
+- **Nothing in the parser or the recipes has to change.** Because the server never merges, the problems a merge would cause (the 12-type cap, custom entries whose type has not arrived, two open timers) do not arise. A restore reads the snapshot through `parseLog`, which repairs invalid data, and copies only the baby profile, event types and entries onto the phone's current state, so the phone keeps its own language and sky theme (see section 3).
 - **Two tabs of one phone.** Today each tab keeps its own copy of the log and a commit in one tab can overwrite the other's saved changes (an existing bug). Backup mirrors whatever the phone holds, so such an overwrite would reach the backup too. To keep this from happening in the ordinary case, `store.tsx` must reload its copy on a `storage` event for `naptap.daybook.v1`, so a tab's next commit starts from the other tab's saved state. That narrows the window to the moment between a write and its event, but `localStorage` has no compare-and-set, so it cannot close it. Uploads read `localStorage` under a Web Lock, so two tabs never upload at once. If lost writes between tabs turn out to matter, the fix is a single active tab (a Web Lock held by the writing tab) or IndexedDB, and either belongs in its own decision. This ADR does not claim to fix it.
 - **Uploads grow with history**, not with each change: a whole snapshot on every change (once a minute at most until 1 November 2026, when uploads became immediate; a heavy day is a few dozen uploads). Compression helps. If this becomes a problem, that is the signal to build the per-record sync.
 - **Product docs.** `PRODUCT.md` ("no account and no cloud copy") and `docs/prd/daybook-as-built.md` (accounts, backup out of scope) must change in the PR that ships sign-in. `PRODUCT.md` won over this ADR until then; step 5 made that change.

@@ -1,6 +1,6 @@
 # Sono no NapTap
 
-A statechart of the sleep log as the Sky daybook actually writes it. The words on the arrows are the ones on the screen (pt-PT). TLC found one broken rule. This note reports it. It does not change the app.
+A statechart of the sleep log as the app actually writes it. The words on the arrows are the ones on the screen (pt-PT). TLC found one broken rule. This note reports it. It does not change the app.
 
 ## What the boxes are
 
@@ -27,7 +27,7 @@ Touching intervals are not an overlap: one may end at the instant the next start
 
 TLC reached 484 states and 1508 steps. The chart draws 10 states and 36 arrows. 232 steps stay inside one box and are not drawn. The view hides 763 more.
 
-The shortest break is eight taps, and the same steps fail against `src/daybook/domain/log.ts`:
+The shortest break is eight taps, and the same steps fail against `src/naptap/domain/log.ts`:
 
 1. Open the Sono panel and tap **Dormir agora** at 00:00 (a noite).
 2. Time passes to 08:00. Tap **Acordou**. The night is saved as 00:00–08:00.

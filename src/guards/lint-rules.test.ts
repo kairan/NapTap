@@ -61,9 +61,9 @@ test("the null comparison rule for tests still applies", async () => {
   assert.equal((await messages("src/lib/example.test.ts", code)).length, 1);
 });
 
-test("rounding an amount to two decimals is refused in the daybook: refuse it instead (#81)", async () => {
+test("rounding an amount to two decimals is refused in src/naptap: refuse it instead (#81)", async () => {
   const code = "export const round = (v: number) => Math.round(v * 100) / 100;";
-  assert.equal((await messages("src/daybook/example.ts", code)).length, 1);
+  assert.equal((await messages("src/naptap/example.ts", code)).length, 1);
   assert.deepEqual(await messages("src/lib/example.ts", code), []);
 });
 
@@ -90,7 +90,7 @@ const FILLED = 'import { fill } from "./i18n.ts";\nexport const go = (t: string,
 test("a {placeholder} replace is refused everywhere in src, so fill() does the one pass", async () => {
   for (const file of [
     "src/lib/example.ts",
-    "src/daybook/example.tsx",
+    "src/naptap/example.tsx",
     "src/backup/example.ts",
     "src/inbox/example.tsx",
     SERVER_FILE,
@@ -105,7 +105,7 @@ test("a {placeholder} replace is refused everywhere in src, so fill() does the o
 });
 
 test("fill() and a replace without a {placeholder} pass", async () => {
-  assert.deepEqual(await messages("src/daybook/example.ts", FILLED), []);
+  assert.deepEqual(await messages("src/naptap/example.ts", FILLED), []);
   assert.deepEqual(await messages("src/lib/example.ts", 'export const go = (t: string) => t.replace(",", ".");'), []);
   assert.deepEqual(await messages("src/lib/example.ts", "export const go = (t: string) => t.replace(/^\\//, \"\");"), []);
 });
@@ -131,7 +131,7 @@ test("blocks that set no-restricted-syntax keep their own selectors next to the 
   const round = "export const round = (v: number) => Math.round(v * 100) / 100;";
   const ignoresRecipe = "export const go = (commit: (r: () => number) => boolean) => commit(() => 1);";
   const bareFetch = 'export const go = () => fetch("https://example.com");';
-  assert.equal((await messages("src/daybook/example.ts", `${round}\n${CHAINED.replace("export const go", "export const other")}`)).length, 2);
+  assert.equal((await messages("src/naptap/example.ts", `${round}\n${CHAINED.replace("export const go", "export const other")}`)).length, 2);
   assert.equal((await messages("src/backup/example.ts", `${ignoresRecipe}\n${CHAINED.replace("export const go", "export const other")}`)).length, 2);
   assert.equal((await messages(SERVER_FILE, `${bareFetch}\n${CHAINED.replace("export const go", "export const other")}`)).length, 2);
 });

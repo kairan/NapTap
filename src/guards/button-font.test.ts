@@ -251,7 +251,7 @@ test("no class on a <button> sets font, line-height, colour or letter-spacing be
     buttonClassTokens(readFileSync(file, "utf8")).forEach((c) => classes.add(c));
   }
   assert.ok(classes.has("sky-btn") && classes.has("sky-fab"), "button classes were not found");
-  const css = readFileSync(join(process.cwd(), "src/daybook/sky.css"), "utf8");
+  const css = readFileSync(join(process.cwd(), "src/naptap/sky.css"), "utf8");
   assert.deepEqual(
     losingRules(css, classes),
     [],

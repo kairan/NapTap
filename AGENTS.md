@@ -10,18 +10,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## How it works
 
-Everything a parent logs lives in the browser. `DaybookProvider` (`src/daybook/storage/store.tsx`) holds the **Daybook log**, loaded from `localStorage` (`naptap.daybook.v1`) by `storage/storage.ts`, whose `parseDaybook` repairs or drops what it cannot read. A screen never edits the log itself: a tap calls `commit(recipe)`, and the recipe builds the next log with the pure functions in `domain/` (`log.ts`: open a sleep, stop a feed, save an entry; `quick-log.ts`: what a circle does, returning the next log and which form to open, if any). Whether a change happened is read from the fields, not from `next === state` (see **Unchanged is not saved**). `commit` (`DaybookProvider`'s, in `storage/store.tsx`) re-reads storage, runs the recipe through `commitState` (`storage/commit.ts`), saves, and other tabs follow through `storage` events. Screens show views derived from the log (`domain/view.ts`, `domain/journal-layout.ts`, `domain/now-state.ts`).
+Everything a parent logs lives in the browser. `LogProvider` (`src/naptap/storage/store.tsx`) holds the **log**, loaded from `localStorage` (`naptap.daybook.v1`) by `storage/storage.ts`, whose `parseLog` repairs or drops what it cannot read. A screen never edits the log itself: a tap calls `commit(recipe)`, and the recipe builds the next log with the pure functions in `domain/` (`log.ts`: open a sleep, stop a feed, save an entry; `quick-log.ts`: what a circle does, returning the next log and which form to open, if any). Whether a change happened is read from the fields, not from `next === state` (see **Unchanged is not saved**). `commit` (`LogProvider`'s, in `storage/store.tsx`) re-reads storage, runs the recipe through `commitState` (`storage/commit.ts`), saves, and other tabs follow through `storage` events. Screens show views derived from the log (`domain/view.ts`, `domain/journal-layout.ts`, `domain/now-state.ts`).
 
 Two optional layers hang off the log, each off unless its build flag is on, and neither changes that path. The **cloud copy** (`src/backup`, ADR 0001) uploads a snapshot after each change and restores it on a new phone; the server keeps one snapshot per account and never merges. The **assistant inbox** (`src/inbox`, ADR 0002) pulls entries an outside assistant proposed and adds them through the same `commit` (`src/inbox/apply.ts`, which keeps the assistant's id so a second pull sees the entry is already there). On the server, the Route Handlers in `src/app/api` stay thin over a store (`src/backup/server`, `src/inbox/server`): Postgres whenever `DATABASE_URL` is set, a JSON file when it is unset outside production (development and tests); in production a missing one is an error.
 
 ## Where code lives
 
-- `src/app` — Next.js routes. `page.tsx` renders the whole Daybook; `api/` holds the backup, inbox, session and cron routes.
-- `src/daybook/domain` — pure logic, no React: the types, the changes a parent makes to the log (`log.ts`, `quick-log.ts`), and the views screens read. Most bugs are fixed here, with a test beside the file.
-- `src/daybook/storage` — load, save and `commit`; the `useDaybook()` hook.
-- `src/daybook/today`, `day`, `account`, `logger`, `event-type` — one folder per screen: **Hoje** (Início), **Dia** (Diário and Semana), **Conta**, the logger pages that log or edit an entry, and the event type page. `app.tsx` and `shell.tsx` at the root wire them together with the bottom navigation.
-- `src/daybook/ui` — widgets more than one screen uses (sheets, glyphs, colours, focus).
-- `src/daybook/i18n.ts` — every string, Portuguese and English. Copy goes through `t()` and `fill()`.
+- `src/app` — Next.js routes. `page.tsx` renders the whole app; `api/` holds the backup, inbox, session and cron routes.
+- `src/naptap/domain` — pure logic, no React: the types, the changes a parent makes to the log (`log.ts`, `quick-log.ts`), and the views screens read. Most bugs are fixed here, with a test beside the file.
+- `src/naptap/storage` — load, save and `commit`; the `useLog()` hook.
+- `src/naptap/today`, `day`, `account`, `logger`, `event-type` — one folder per screen: **Hoje** (Início), **Dia** (Diário and Semana), **Conta**, the logger pages that log or edit an entry, and the event type page. `app.tsx` and `shell.tsx` at the root wire them together with the bottom navigation.
+- `src/naptap/ui` — widgets more than one screen uses (sheets, glyphs, colours, focus).
+- `src/naptap/i18n.ts` — every string, Portuguese and English. Copy goes through `t()` and `fill()`.
 - `src/backup`, `src/inbox` — the cloud copy and the assistant inbox: phone side at the top of each folder, server side in `server/`.
 - `src/motion` — the shared animation pieces. `src/guards` — tests that check the codebase itself (copy, routes, button fonts, lint rules, the merge gate).
 - `docs/adr` — decisions and their reasons. `docs/operations` — production setup. `docs/statecharts` — the TLA+ model of a sleep.
@@ -59,7 +59,7 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 
 - **Settle in `finally`.** Every `await` in a UI handler sits in a `try/finally` that resets the busy state, and a rejected action or fetch shows the failure message.
 - **Write at write time.** After an `await`, re-read what you change and change that; the copy read before the `await` is stale. Storage another tab writes goes under the same Web Lock (`src/backup/lock.ts`).
-- **Compare what is stored.** Push both sides through the same parser before hashing or comparing (`hashState` runs `parseDaybook`): key order and zero values differ between memory and storage.
+- **Compare what is stored.** Push both sides through the same parser before hashing or comparing (`hashState` runs `parseLog`): key order and zero values differ between memory and storage.
 - **Survive the screen.** State that must outlive a screen (a one-time secret, an in-flight call, a "made this session" flag) lives above it, in the cloud or inbox state. Test leaving and coming back mid-call.
 - **Second tap, second tab.** For each action, ask what a second tap does while the first is out, and what a second tab does. Disable the button and test both.
 - **Success after the effect.** Answer ok once the send or the store has happened, and release what the attempt claimed (cooldown, lock) when it fails, so the retry the screen offers works.
@@ -74,7 +74,7 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **Fill placeholders in one pass.** Use `fill(template, { name, time })` from `i18n.ts`: a chain of `.replace("{a}", …).replace("{b}", …)` finds `{b}` inside a parent-typed name, and a string replacement reads `$'` or `$&` as a pattern. Lint refuses a `{word}` written into the `.replace` call; a pattern held in a variable it cannot see.
 - **A day is midnight to midnight.** Local days run 23 to 25 hours. Track minutes come from the wall clock (`minuteOfDay` in `journal-layout.ts`), never from elapsed ms, and only move forward: the repeated hour of a 25-hour day is held at its end, so a span can be a point on the track. Labels and lengths come from the real instants (`startMs`, `endMs`, `atMs`), never rebuilt from minutes. Test 2026-03-29 and 2026-10-25 in Europe/Lisbon, with instants in both passes of the repeated hour.
 - **A control that flips in place** (Dormir agora → Acordou, D ▶ → E ▶) ignores a different tap on the same circle within the tap window, so the bounce of a double tap does not undo the first tap; a test double-taps with a fake clock.
-- **Stamp a tap with the clock, not the tick.** `now` from `useDaybook()` stands still for up to a second; a start and a stop stamped with it in one tick store the same instant. A tap that writes a time uses `readNow()`.
+- **Stamp a tap with the clock, not the tick.** `now` from `useLog()` stands still for up to a second; a start and a stop stamped with it in one tick store the same instant. A tap that writes a time uses `readNow()`.
 - **Start from the stored log.** A tab out of the back/forward cache or frozen misses `storage` events, so `commit` re-reads storage before it applies a change.
 - **Saved means stored as typed.** A form over a domain function that repairs (ignores a bad end, moves a future time to now) checks first and shows a message instead of closing. A value the parent left alone is saved exactly as stored, even one the form would refuse if typed (a time ahead of this clock).
 - **Name the account.** A request that acts on an account says which one, and the server refuses when the session is another.

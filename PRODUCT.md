@@ -12,7 +12,7 @@ One parent for now, one baby for now, on this phone. The parent checks the day a
 
 ## Product Purpose
 
-Daybook is the baby-care log at `/` on NapTap. It keeps sleep, feeds, medicine, diapers, health, and parent-defined event types on the device. Success means the parent can see the day and the current state, record the next care action, and trust that a failed save left the log unchanged.
+NapTap is the baby-care log at `/`. It keeps sleep, feeds, medicine, diapers, health, and parent-defined event types on the device. Success means the parent can see the day and the current state, record the next care action, and trust that a failed save left the log unchanged.
 
 ## Positioning
 
@@ -20,7 +20,7 @@ The history lives on this phone. A parent can choose to sign in, and NapTap then
 
 ## Operating Context
 
-The parent uses a phone, often with one hand, in ordinary daylight and in a dark room. The app is Portuguese (pt-PT) by default and English in full, including breast sides (E/D and L/R). Corrections, notes, and back-dating stay in the full-screen loggers. Many days at once stay on Timeline. The Isaac sample day (`src/daybook/domain/sample.ts`) is demonstration data for tests and development builds, not the parent's log.
+The parent uses a phone, often with one hand, in ordinary daylight and in a dark room. The app is Portuguese (pt-PT) by default and English in full, including breast sides (E/D and L/R). Corrections, notes, and back-dating stay in the full-screen loggers. Many days at once stay on Timeline. The Isaac sample day (`src/naptap/domain/sample.ts`) is demonstration data for tests and development builds, not the parent's log.
 
 ## Capabilities and Constraints
 
@@ -28,13 +28,13 @@ Confirmed on `main` today, and kept by the redesign:
 
 - Built-in activities: sleep, breastfeeding by side, medicine, diaper, health.
 - Up to twelve custom event types (instant or timer).
-- Daybook saves under `naptap.daybook.v1`.
+- The log saves under `naptap.daybook.v1` (the key keeps its old name so no phone loses its log).
 - Memory changes only after the local write succeeds.
 - No predicted clock time and no countdown.
 
 Confirmed for the redesign on 11 October 2026:
 
-- Início shows a typical wake-window hint: elapsed time awake against a band for the baby's age. The hint never states a clock time. Until the real ranges arrive, the band is the typical duration for the baby's age (from the table in `src/daybook/domain/wake-window.ts`, which began in Legacy NapTap) plus or minus 15 minutes. That width is temporary.
+- Início shows a typical wake-window hint: elapsed time awake against a band for the baby's age. The hint never states a clock time. Until the real ranges arrive, the band is the typical duration for the baby's age (from the table in `src/naptap/domain/wake-window.ts`, which began in Legacy NapTap) plus or minus 15 minutes. That width is temporary.
 - The sky follows the local clock: dawn 06:00, day 09:00, dusk 17:00, night 21:00. An open sleep does not change the sky. Conta can pin one sky instead (Amanhecer, Dia, Entardecer, Noite); "Pela hora do dia" is the default. A pinned sky stays put. (Changed 13 October 2026: there is now a control. Changed 14 October 2026: an open sleep no longer turns the sky to night.)
 - Timeline stays as the multi-day screen after the Dia tab exists.
 
@@ -71,11 +71,11 @@ Undecided, and out of this redesign: a second baby, a second parent, and sync be
 
 ## Brand Commitments
 
-The product name is NapTap. The app at `/` is Daybook.
+The product name is NapTap, and so is the app at `/` (the code called it Daybook until November 2026).
 
 Voice is plain pt-PT and plain English. New labels ship in both.
 
-Binding direction, chosen 11 October 2026: new screens share the Sky system (the stylesheet is `src/daybook/sky.css`). Início is that home. Dia uses a day-journal layout on the same system. The paper-board home is not the direction. The mocks this was chosen from (`design/explore/`, variants E and B) were removed from the repo on 25 October 2026 and are in git history.
+Binding direction, chosen 11 October 2026: new screens share the Sky system (the stylesheet is `src/naptap/sky.css`). Início is that home. Dia uses a day-journal layout on the same system. The paper-board home is not the direction. The mocks this was chosen from (`design/explore/`, variants E and B) were removed from the repo on 25 October 2026 and are in git history.
 
 Dia stays on the dark Sky system and follows the sky (decided 15 October 2026), not the cream paper of the earlier mock B.
 

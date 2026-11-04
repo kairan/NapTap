@@ -12,7 +12,7 @@ export default function NotFound() {
     >
       <h1 className="text-lg font-medium">Page not found</h1>
       <p className="text-sm text-muted-foreground">
-        <Link href="/" className="underline underline-offset-2">Daybook</Link>
+        <Link href="/" className="underline underline-offset-2">NapTap</Link>
       </p>
     </main>
   );

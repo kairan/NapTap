@@ -22,7 +22,7 @@ const test = base.extend<{ errors: string[] }>({
   ],
 });
 
-const DAYBOOK_KEY = "naptap.daybook.v1";
+const LOG_KEY = "naptap.daybook.v1";
 
 function storedKeys(page: Page): Promise<string[]> {
   return page.evaluate(() => Object.keys(localStorage));
@@ -82,7 +82,7 @@ test("a diaper logged in the UI survives a reload", async ({ page }) => {
   await expect(row).toHaveCount(1);
 
   const saved = JSON.parse(
-    (await page.evaluate((key) => localStorage.getItem(key), DAYBOOK_KEY)) ?? "null",
+    (await page.evaluate((key) => localStorage.getItem(key), LOG_KEY)) ?? "null",
   );
   expect(saved.entries).toHaveLength(1);
   expect(saved.entries[0]).toMatchObject({ kind: "diaper", condition: "wet" });

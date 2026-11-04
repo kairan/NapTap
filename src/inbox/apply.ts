@@ -1,4 +1,4 @@
-import type { DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
+import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
 import { CLOCK_SKEW_MS } from "./limits.ts";
 import { parseProposedEntry } from "./parse.ts";
 
@@ -16,7 +16,7 @@ export type SkipReason =
   | "invalid";
 
 export type Decision =
-  | { kind: "apply"; entry: DaybookEntry }
+  | { kind: "apply"; entry: LogEntry }
   | { kind: "skip"; reason: SkipReason }
   // Further ahead than the clock skew allows: left pending, so a wrong clock can catch up.
   | { kind: "wait" };
@@ -24,7 +24,7 @@ export type Decision =
 /** Two instants of one kind this close, with the same distinguishing field, are one. */
 export const INSTANT_MATCH_MS = 2 * 60 * 1000;
 
-function instantsOf(entry: DaybookEntry): string[] {
+function instantsOf(entry: LogEntry): string[] {
   switch (entry.kind) {
     case "sleep":
       return entry.endedAt ? [entry.startedAt, entry.endedAt] : [entry.startedAt];
@@ -47,7 +47,7 @@ function instantsOf(entry: DaybookEntry): string[] {
 
 type TimerLike = { startedAt: string; endedAt: string | null };
 
-function isTimer(entry: DaybookEntry): entry is DaybookEntry & TimerLike {
+function isTimer(entry: LogEntry): entry is LogEntry & TimerLike {
   return (
     entry.kind === "sleep" ||
     entry.kind === "breast" ||
@@ -56,19 +56,19 @@ function isTimer(entry: DaybookEntry): entry is DaybookEntry & TimerLike {
 }
 
 /** Timers of the same kind compete: sleep with sleep, breast with breast, a custom type with itself. */
-function sameTimerKind(left: DaybookEntry, right: DaybookEntry): boolean {
+function sameTimerKind(left: LogEntry, right: LogEntry): boolean {
   if (!isTimer(left) || !isTimer(right) || left.kind !== right.kind) return false;
   return left.kind !== "custom" || (right.kind === "custom" && left.typeId === right.typeId);
 }
 
-function openReason(entry: DaybookEntry): SkipReason {
+function openReason(entry: LogEntry): SkipReason {
   if (entry.kind === "sleep") return "open-sleep";
   if (entry.kind === "breast") return "open-breast";
   return "open-timer";
 }
 
 /** The field that tells two instants of one kind apart, or null when kind alone does. */
-function distinguishing(entry: DaybookEntry): string | null {
+function distinguishing(entry: LogEntry): string | null {
   switch (entry.kind) {
     case "diaper":
       return entry.condition;
@@ -83,18 +83,18 @@ function distinguishing(entry: DaybookEntry): string | null {
   }
 }
 
-function sameInstantKind(left: DaybookEntry, right: DaybookEntry): boolean {
+function sameInstantKind(left: LogEntry, right: LogEntry): boolean {
   if (isTimer(left) || isTimer(right) || left.kind !== right.kind) return false;
   return distinguishing(left) === distinguishing(right);
 }
 
-function instantMs(entry: DaybookEntry): number {
+function instantMs(entry: LogEntry): number {
   return Date.parse(instantsOf(entry)[0]);
 }
 
-function decideTimer(state: DaybookState, entry: DaybookEntry & TimerLike, nowMs: number): Decision | null {
+function decideTimer(state: LogState, entry: LogEntry & TimerLike, nowMs: number): Decision | null {
   const rivals = state.entries.filter(
-    (other): other is DaybookEntry & TimerLike => sameTimerKind(entry, other),
+    (other): other is LogEntry & TimerLike => sameTimerKind(entry, other),
   );
   // An open one runs to now, so it overlaps whatever is proposed. We do not close it.
   if (rivals.some((other) => other.endedAt === null)) {
@@ -112,7 +112,7 @@ function decideTimer(state: DaybookState, entry: DaybookEntry & TimerLike, nowMs
  * What to do with a proposed entry on this log at `nowMs` (the phone's clock). The entry
  * goes through the inbox parser again, so a row that could not have been posted is not applied.
  */
-export function decideProposed(state: DaybookState, proposed: unknown, nowMs: number): Decision {
+export function decideProposed(state: LogState, proposed: unknown, nowMs: number): Decision {
   const id = typeof proposed === "object" && proposed !== null ? (proposed as { id?: unknown }).id : null;
   if (typeof id === "string" && state.entries.some((entry) => entry.id === id)) {
     return { kind: "skip", reason: "in-log" };
@@ -151,7 +151,7 @@ export function decideProposed(state: DaybookState, proposed: unknown, nowMs: nu
  * The recipe for `commit`: adds the proposed entry with its own id, or returns the same
  * state when it would be skipped or must wait. It never calls `newId()` or `instantAt`.
  */
-export function applyProposedEntry(state: DaybookState, proposed: unknown, now: Date): DaybookState {
+export function applyProposedEntry(state: LogState, proposed: unknown, now: Date): LogState {
   const decision = decideProposed(state, proposed, now.getTime());
   if (decision.kind !== "apply") return state;
   return { ...state, entries: [...state.entries, decision.entry] };

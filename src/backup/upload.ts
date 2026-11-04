@@ -1,5 +1,5 @@
-import { loadDaybook } from "@/daybook/storage/storage.ts";
-import type { DaybookState } from "@/daybook/domain/types.ts";
+import { loadLog } from "@/naptap/storage/storage.ts";
+import type { LogState } from "@/naptap/domain/types.ts";
 import type { BackupRecord } from "./record.ts";
 import { hashState, snapshotJson, snapshotOf, type SnapshotSummary } from "./snapshot.ts";
 
@@ -33,12 +33,12 @@ export type BackupApi = {
 export type UploadDeps = {
   api: BackupApi;
   /** The log as saved on the phone, not the copy in memory. */
-  loadState(): DaybookState;
+  loadState(): LogState;
   loadRecord(): BackupRecord | null;
   saveRecord(record: BackupRecord): void;
   now(): Date;
   /** The cloud copy now holds this log: an upload was answered 200, or nothing was waiting. */
-  synced?(copied: DaybookState): void;
+  synced?(copied: LogState): void;
 };
 
 export type UploadOutcome =
@@ -53,8 +53,8 @@ export type UploadOutcome =
   | { kind: "superseded" }
   | { kind: "failed" };
 
-export function loadSavedState(): DaybookState {
-  return loadDaybook().state;
+export function loadSavedState(): LogState {
+  return loadLog().state;
 }
 
 /**

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cloudBackupEnabled } from "@/backup/flag";
-import { t } from "@/daybook/i18n";
+import { t } from "@/naptap/i18n";
 
 export const metadata: Metadata = {
   title: "Entrar no NapTap",

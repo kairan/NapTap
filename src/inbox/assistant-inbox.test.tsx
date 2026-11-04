@@ -4,8 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { CloudCopyProvider, CloudCopySection } from "../backup/cloud-copy.tsx";
 import { BACKUP_KEY } from "../backup/record.ts";
-import { DaybookProvider, resetDaybookMemoryForTests } from "@/daybook/storage/store.tsx";
-import { DAYBOOK_KEY, loadDaybook } from "@/daybook/storage/storage.ts";
+import { LogProvider, resetLogMemoryForTests } from "@/naptap/storage/store.tsx";
+import { LOG_KEY, loadLog } from "@/naptap/storage/storage.ts";
 import { AssistantInboxProvider } from "./assistant-inbox.tsx";
 import { INBOX_KEY, loadInboxRecord } from "./record.ts";
 
@@ -60,7 +60,7 @@ const item = (id: string, entry: Record<string, unknown>, batchId = "batch-1") =
 
 beforeEach(() => {
   localStorage.clear();
-  resetDaybookMemoryForTests();
+  resetLogMemoryForTests();
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   vi.stubEnv("NEXT_PUBLIC_ASSISTANT_INBOX", "1");
   assistantKey = null;
@@ -121,20 +121,20 @@ function Conta() {
 async function mount() {
   await act(async () => {
     root?.render(
-      <DaybookProvider>
+      <LogProvider>
         <CloudCopyProvider>
           <AssistantInboxProvider>
             <Conta />
           </AssistantInboxProvider>
         </CloudCopyProvider>
-      </DaybookProvider>,
+      </LogProvider>,
     );
   });
   // Session, link, pull and apply are a few awaited steps.
   for (let i = 0; i < 8; i += 1) await act(async () => void (await Promise.resolve()));
 }
 
-const entriesNow = () => loadDaybook().state.entries;
+const entriesNow = () => loadLog().state.entries;
 
 test("a linked phone applies what the assistant queued, then acks it once the copy holds it", async () => {
   pending = [
@@ -183,7 +183,7 @@ test("with the inbox flag off nothing is pulled and no key is written", async ()
 test("a signed-in phone that is not linked looks but does not apply", async () => {
   // A phone with a log and a cloud copy that differs: the parent must choose first.
   localStorage.setItem(
-    DAYBOOK_KEY,
+    LOG_KEY,
     JSON.stringify({
       version: 1,
       locale: "pt",
@@ -206,7 +206,7 @@ test("a saved log that could not be read is not mistaken for the parent deleting
   // an empty one before any effect runs. The row must not be acked as discarded.
   localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: 1, accountId: "acc", version: 1, uploadedHash: null, pending: null, uploadedAt: null }));
   localStorage.setItem(INBOX_KEY, JSON.stringify({ v: 1, accountId: "acc", unacked: [{ id: "b1", status: "applied" }], outcomes: [], held: [], confirmed: [], waiting: 0, lastPullAt: null }));
-  localStorage.setItem(DAYBOOK_KEY, "{not json");
+  localStorage.setItem(LOG_KEY, "{not json");
   pending = [item("b1", { kind: "diaper", at: new Date().toISOString(), condition: "wet" })];
   await mount();
   assert.deepEqual(calls.acks, []);
@@ -273,7 +273,7 @@ test("a pull that only skipped says nothing was added, and why, with no Desfazer
   // A phone that is already linked to the account, with a feed left running.
   localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: 1, accountId: "acc", version: 1, uploadedHash: null, pending: null, uploadedAt: null }));
   localStorage.setItem(
-    DAYBOOK_KEY,
+    LOG_KEY,
     JSON.stringify({
       version: 1,
       locale: "pt",
@@ -335,7 +335,7 @@ test("Conta: a failed key action says so and changes nothing", async () => {
 
 test("Conta: items waiting for a phone that is not linked yet are said so", async () => {
   localStorage.setItem(
-    DAYBOOK_KEY,
+    LOG_KEY,
     JSON.stringify({
       version: 1,
       locale: "pt",

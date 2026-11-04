@@ -2,8 +2,8 @@
 
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useCloudCopyState } from "../backup/cloud-copy-context.ts";
-import { t } from "../daybook/i18n.ts";
-import { useDaybook } from "@/daybook/storage/store.tsx";
+import { t } from "../naptap/i18n.ts";
+import { useLog } from "@/naptap/storage/store.tsx";
 import { toastText } from "./describe.ts";
 import { assistantInboxEnabled } from "./flag.ts";
 import { labelOf } from "./record.ts";
@@ -45,7 +45,7 @@ export function useAssistantInboxState(): AssistantInbox | null {
 // The deliberate exception to the one-tap rule (ADR 0002, section 4): this row did not come
 // from a tap on this phone, so it is announced, and Desfazer is there for a few seconds.
 function AssistantToast({ inbox }: { inbox: AssistantInbox }) {
-  const { store } = useDaybook();
+  const { store } = useLog();
   const locale = store.locale;
   const { landing, dismissLanding } = inbox;
 

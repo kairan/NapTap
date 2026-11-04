@@ -1,0 +1,153 @@
+"use client";
+
+import { useState } from "react";
+import { LogButton } from "@/motion/log-button.tsx";
+import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
+import { t } from "@/naptap/i18n.ts";
+import { nextBreastSide } from "@/naptap/domain/next-side.ts";
+import { toDatetimeLocal } from "@/lib/time.ts";
+import {
+  breastTimesProblem,
+  createCompletedBreast,
+  openBreast,
+  planBreast,
+  startSide,
+} from "@/naptap/domain/log.ts";
+import { useLog } from "@/naptap/storage/store.tsx";
+import type { Side } from "@/naptap/domain/types.ts";
+import { newBreastStartedAt } from "./breast-times.ts";
+import { EditFrame } from "./edit-frame.tsx";
+import { EditEntryScreen } from "./edit-entry-screen.tsx";
+import { Card, DurationRow, EndRow, NoteRow, Row, StampRow } from "./rows.tsx";
+import { useFormProblem } from "./use-form-problem.ts";
+import { useStartedId } from "./use-started-id.ts";
+
+const SIDES: readonly Side[] = ["left", "right"];
+
+export function NewBreastForm({ onClose }: { onClose: () => void }) {
+  const { store, now, readNow, commit } = useLog();
+  const locale = store.locale;
+  const startedId = useStartedId(openBreast(store)?.id);
+  const [leftMs, setLeftMs] = useState(0);
+  const [rightMs, setRightMs] = useState(0);
+  const [pauseMs, setPauseMs] = useState(0);
+  // Until the parent picks a start, the feed ends now: the start follows the lengths.
+  const [startLocal, setStartLocal] = useState<string | null>(null);
+  const [firstSide, setFirstSide] = useState<Side | null>(null);
+  const [note, setNote] = useState("");
+  const problem = useFormProblem();
+
+  if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
+
+  // The side that follows the last feed is the strong choice. The other stays one tap away.
+  const primarySide = nextBreastSide(store.entries) ?? "left";
+  // With time on both sides, the card asks which came first; it starts on the suggested side.
+  const first = firstSide ?? primarySide;
+  const lengthMs = leftMs + rightMs + pauseMs;
+  const shownStart = startLocal ?? toDatetimeLocal(new Date(now - lengthMs));
+  const fed = leftMs + rightMs > 0;
+  const dirty = fed || pauseMs > 0 || startLocal !== null || note !== "";
+  const draftStart = newBreastStartedAt(startLocal, lengthMs, now);
+  const shownEnd =
+    fed && draftStart
+      ? planBreast({ startedAt: draftStart, leftMs, rightMs, pauseMs }, [first], null).endedAt
+      : null;
+
+  function save(): boolean {
+    const nowDate = new Date(readNow ? readNow() : now);
+    const startedAt = newBreastStartedAt(startLocal, lengthMs, nowDate.getTime());
+    const times = { startedAt: startedAt ?? "", leftMs, rightMs, pauseMs };
+    const refused = breastTimesProblem(times, nowDate);
+    if (refused) return problem.refuse(t(locale, refused));
+    const saved = commit((state) =>
+      createCompletedBreast(state, { ...times, note, first }, nowDate),
+    );
+    return problem.stored(saved, locale);
+  }
+
+  return (
+    <EditFrame
+      tone="sky-k-breast"
+      glyph={<ActivityGlyph kind="breast" size="row" />}
+      title={t(locale, "orb.breast")}
+      dirty={dirty}
+      problem={problem.text}
+      locale={locale}
+      save={save}
+      quietSave
+      saveDisabled={!fed}
+      remove={null}
+      onClose={onClose}
+      actions={
+        <div className="sky-ed-sides">
+          {SIDES.map((side) => (
+            <LogButton
+              key={side}
+              className={side === primarySide ? "sky-btn sky-btn-pri" : "sky-btn"}
+              data-side={side}
+              glyph="start"
+              onClick={() =>
+                commit((state) => startSide(state, side, new Date(readNow ? readNow() : now)))
+              }
+            >
+              {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
+            </LogButton>
+          ))}
+        </div>
+      }
+    >
+      <Card>
+        <DurationRow
+          id="breast-left"
+          label={t(locale, "breast.sideLeft")}
+          valueMs={leftMs}
+          locale={locale}
+          onChange={(value) => problem.edit(setLeftMs, value)}
+        />
+        <DurationRow
+          id="breast-right"
+          label={t(locale, "breast.sideRight")}
+          valueMs={rightMs}
+          locale={locale}
+          onChange={(value) => problem.edit(setRightMs, value)}
+        />
+        {leftMs > 0 && rightMs > 0 ? (
+          <Row label={t(locale, "breast.firstSide")}>
+            <span className="sky-ed-pair" role="group" aria-label={t(locale, "breast.firstSide")}>
+              {SIDES.map((side) => (
+                <button
+                  key={side}
+                  type="button"
+                  className="sky-ed-chip sky-ed-pick-side"
+                  data-first={side}
+                  aria-pressed={first === side}
+                  onClick={() => problem.edit(setFirstSide, side)}
+                >
+                  {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
+                </button>
+              ))}
+            </span>
+          </Row>
+        ) : null}
+        <DurationRow
+          id="breast-pause"
+          label={t(locale, "card.pause")}
+          valueMs={pauseMs}
+          locale={locale}
+          onChange={(value) => problem.edit(setPauseMs, value)}
+        />
+        <StampRow
+          id="breast-start"
+          label={t(locale, "card.started")}
+          value={shownStart}
+          locale={locale}
+          onChange={(value) => problem.edit(setStartLocal, value)}
+        />
+        {shownEnd ? (
+          <EndRow label={t(locale, "card.ended")} at={shownEnd} locale={locale} />
+        ) : null}
+        <NoteRow locale={locale} value={note} onChange={(value) => problem.edit(setNote, value)} />
+      </Card>
+    </EditFrame>
+  );
+}

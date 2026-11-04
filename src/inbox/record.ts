@@ -1,4 +1,4 @@
-import type { DaybookEntry } from "@/daybook/domain/types.ts";
+import type { LogEntry } from "@/naptap/domain/types.ts";
 import type { SkipReason } from "./apply.ts";
 import { DAY_MS } from "./limits.ts";
 import type { AckStatus } from "./types.ts";
@@ -23,7 +23,7 @@ export type Unacked = {
 
 /** Enough of an entry to name it on Conta after the server row and the entry may be gone. */
 export type OutcomeLabel = {
-  kind: DaybookEntry["kind"];
+  kind: LogEntry["kind"];
   /** The medicine, the health title or the event type, when the kind has one. */
   name?: string;
   start: string;
@@ -266,7 +266,7 @@ export function forgetApplied(record: InboxRecord): InboxRecord {
 }
 
 export function labelOf(
-  entry: DaybookEntry,
+  entry: LogEntry,
   typeName: (typeId: string) => string | undefined,
 ): OutcomeLabel {
   switch (entry.kind) {

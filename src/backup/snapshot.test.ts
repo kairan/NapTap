@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "vitest";
-import { emptyState, parseDaybook } from "@/daybook/storage/storage.ts";
-import type { DaybookState } from "@/daybook/domain/types.ts";
+import { emptyState, parseLog } from "@/naptap/storage/storage.ts";
+import type { LogState } from "@/naptap/domain/types.ts";
 import { hashState, sha256Hex, snapshotJson, snapshotOf, summarizeSnapshot } from "./snapshot.ts";
 
-const withEntries: DaybookState = {
+const withEntries: LogState = {
   ...emptyState(),
   baby: { name: "Lia", birthDate: "2026-05-01" },
   eventTypes: [{ id: "t1", name: "Banho", icon: "bath", timed: false }],
@@ -37,14 +37,14 @@ test("the hash ignores language and sky, and follows the log", () => {
 
 test("a log in memory and the same log read back from storage have one hash", () => {
   // A resumed sleep has pausedMs after note in memory, and the parser puts it before.
-  const resumed: DaybookState = {
+  const resumed: LogState = {
     ...emptyState(),
     entries: [
       { id: "s", kind: "sleep", startedAt: "2026-10-21T01:00:00.000Z", endedAt: null, note: "", pausedMs: 60_000 },
       { id: "z", kind: "sleep", startedAt: "2026-10-20T01:00:00.000Z", endedAt: null, note: "", pausedMs: 0 },
     ],
   };
-  const saved = parseDaybook(JSON.parse(snapshotJson(snapshotOf(resumed)))) as DaybookState;
+  const saved = parseLog(JSON.parse(snapshotJson(snapshotOf(resumed)))) as LogState;
   assert.notEqual(snapshotJson(snapshotOf(resumed)), snapshotJson(snapshotOf(saved)));
   assert.equal(hashState(resumed), hashState(saved));
 });

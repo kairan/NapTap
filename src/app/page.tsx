@@ -1,5 +1,5 @@
-import { DaybookApp } from "@/daybook/app";
+import { NapTapApp } from "@/naptap/app";
 
 export default function Home() {
-  return <DaybookApp />;
+  return <NapTapApp />;
 }

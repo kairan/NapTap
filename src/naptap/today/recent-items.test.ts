@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { dayJournal } from "@/naptap/domain/journal-layout.ts";
+import { addEventType, createInstant, startCustomTimer, startSleep } from "@/naptap/domain/log.ts";
+import { t } from "@/naptap/i18n.ts";
+import { emptyState } from "@/naptap/storage/storage.ts";
+import { recentItems } from "./recent-items.ts";
+
+const now = new Date(2026, 8, 28, 15, 0, 0);
+const today = new Date(2026, 8, 28);
+
+function items(state: ReturnType<typeof emptyState>) {
+  const journal = dayJournal(state.entries, today, now);
+  return recentItems(state, journal, today, now, "pt", new Map());
+}
+
+test("a running sleep is listed with the action that wakes it", () => {
+  const state = startSleep(emptyState(), new Date(2026, 8, 28, 14, 0, 0));
+  const [sleep] = items(state);
+  assert.equal(sleep?.kind, "sleep");
+  assert.deepEqual(sleep?.glyph, { kind: "sleep" });
+  assert.deepEqual(sleep?.stop, {
+    action: { type: "stop-sleep" },
+    label: t("pt", "action.woke"),
+    orb: "sleep",
+  });
+});
+
+test("rows run newest first, and a custom row carries its type's icon and colour", () => {
+  let state = addEventType(emptyState(), { name: "Passeio", icon: "walk", timed: true, color: "blue" });
+  const typeId = state.eventTypes[0]!.id;
+  state = createInstant(
+    state,
+    { kind: "diaper", condition: "wet", at: new Date(2026, 8, 28, 9, 0, 0).toISOString(), note: "" },
+    now,
+  );
+  state = startCustomTimer(state, typeId, new Date(2026, 8, 28, 13, 0, 0));
+  const rows = items(state);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map((row) => row.kind), ["custom", "diaper"]);
+  const [custom, diaper] = rows;
+  assert.deepEqual(custom?.glyph, { kind: "custom", icon: "walk" });
+  assert.match(custom?.color ?? "", /^ sky-c-/);
+  assert.deepEqual(custom?.stop, {
+    action: { type: "stop-custom", typeId },
+    label: t("pt", "timer.stop"),
+    orb: `custom:${typeId}`,
+  });
+  assert.deepEqual(diaper?.glyph, { kind: "diaper" });
+  assert.equal(diaper?.color, "");
+  assert.ok(diaper?.stop === null);
+});

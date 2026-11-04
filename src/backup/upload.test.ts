@@ -1,23 +1,23 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "vitest";
-import { emptyState } from "@/daybook/storage/storage.ts";
-import type { DaybookState } from "@/daybook/domain/types.ts";
+import { emptyState } from "@/naptap/storage/storage.ts";
+import type { LogState } from "@/naptap/domain/types.ts";
 import { clearLog, newRecord } from "./link.ts";
 import type { BackupRecord } from "./record.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "./snapshot.ts";
 import { runUpload, type BackupApi, type GetResult, type PutResult } from "./upload.ts";
 
-const dose = (id: string): DaybookState["entries"][number] => ({
+const dose = (id: string): LogState["entries"][number] => ({
   id,
   kind: "diaper",
   at: "2026-10-20T08:00:00.000Z",
   condition: "wet",
   note: "",
 });
-const logOf = (...ids: string[]): DaybookState => ({ ...emptyState(), entries: ids.map(dose) });
+const logOf = (...ids: string[]): LogState => ({ ...emptyState(), entries: ids.map(dose) });
 
 type Fake = {
-  state: DaybookState;
+  state: LogState;
   record: BackupRecord | null;
   puts: { accountId: string; baseVersion: number; hash: string; body: string }[];
   getIds: string[];
@@ -28,7 +28,7 @@ type Fake = {
 
 let fake: Fake;
 
-let synced: DaybookState[];
+let synced: LogState[];
 
 function run(accountId = "acc") {
   const api: BackupApi = {
@@ -55,7 +55,7 @@ function run(accountId = "acc") {
   );
 }
 
-function serverHas(state: DaybookState, version: number): GetResult {
+function serverHas(state: LogState, version: number): GetResult {
   const snapshot = snapshotOf(state);
   return {
     kind: "ok",
