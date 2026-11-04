@@ -141,7 +141,7 @@ function SkyBabyForm({
   );
 }
 
-export function SkyBabyDialog({
+export function BabySheet({
   open,
   onClose,
   container,

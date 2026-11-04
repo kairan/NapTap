@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { SkyShell } from "@/daybook/shell";
+import { AppShell } from "@/daybook/shell";
 import { emptyState } from "@/daybook/storage/storage.ts";
 import { DaybookTestProvider, type DaybookApi } from "@/daybook/storage/store.tsx";
 import type { DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
@@ -59,7 +59,7 @@ function ReactiveSky({
   };
   return (
     <DaybookTestProvider value={api}>
-      <SkyShell />
+      <AppShell />
     </DaybookTestProvider>
   );
 }
@@ -908,7 +908,7 @@ test("a failed sleep save keeps the note and shows retry copy", async () => {
     };
     return (
       <DaybookTestProvider value={failApi}>
-        <SkyShell />
+        <AppShell />
       </DaybookTestProvider>
     );
   };

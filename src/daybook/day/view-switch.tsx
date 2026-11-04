@@ -4,21 +4,21 @@ import { CalendarRange, NotebookText } from "lucide-react";
 import { t } from "@/daybook/i18n.ts";
 import type { Locale } from "@/daybook/domain/types.ts";
 
-export type DiaView = "day" | "week";
+export type DayView = "day" | "week";
 
 // Dia's two views: the day journal and the days before it. One small round button in the
 // screen's top row flips between them; it is named for the view it opens, and shows that view's
 // icon. Each screen draws it in its own header.
-export function SkyDiaSwitch({
+export function DayViewSwitch({
   locale,
   view,
   onView,
 }: {
   locale: Locale;
-  view: DiaView;
-  onView: (view: DiaView) => void;
+  view: DayView;
+  onView: (view: DayView) => void;
 }) {
-  const target: DiaView = view === "day" ? "week" : "day";
+  const target: DayView = view === "day" ? "week" : "day";
   const Icon = target === "week" ? CalendarRange : NotebookText;
   return (
     <button

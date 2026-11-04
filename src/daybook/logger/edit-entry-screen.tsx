@@ -203,7 +203,7 @@ const TITLES = {
 } as const satisfies Record<Exclude<DaybookEntry["kind"], "custom">, MessageKey>;
 
 /** The Sky form for an entry that already exists. Starting one is new-entry-screen.tsx. */
-export function SkyEditScreen({
+export function EditEntryScreen({
   entryId,
   onClose,
 }: {

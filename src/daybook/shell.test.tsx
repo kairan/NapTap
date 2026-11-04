@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { act, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { SkyShell } from "./shell";
+import { AppShell } from "./shell";
 import { emptyState } from "@/daybook/storage/storage.ts";
 import { DaybookTestProvider, type DaybookApi } from "@/daybook/storage/store.tsx";
 import type { DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
@@ -59,7 +59,7 @@ function Reactive({ initial }: { initial: DaybookState }) {
   };
   return (
     <DaybookTestProvider value={api}>
-      <SkyShell />
+      <AppShell />
     </DaybookTestProvider>
   );
 }

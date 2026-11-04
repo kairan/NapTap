@@ -42,7 +42,7 @@ import {
 // The panels that open under the orb row.
 type QuickPanel = "sleep" | "breast" | "diaper" | "medicine" | "health" | `custom:${string}`;
 
-type InicioScreenProps = {
+type TodayScreenProps = {
   onSeeDay: () => void;
   onOpenLogger: (target: LoggerTarget) => void;
   onQuickLog: (action: QuickAction) => void;
@@ -188,13 +188,13 @@ function LiveDuration({ ms }: { ms: number }) {
   );
 }
 
-export function InicioScreen({
+export function TodayScreen({
   onSeeDay,
   onOpenLogger,
   onQuickLog,
   onEdit,
   onAvatar,
-}: InicioScreenProps) {
+}: TodayScreenProps) {
   const { store, now } = useDaybook();
   const locale = store.locale;
   const nowDate = new Date(now);

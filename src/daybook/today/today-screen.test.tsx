@@ -18,7 +18,7 @@ import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { t } from "@/daybook/i18n.ts";
-import { SkyShell } from "@/daybook/shell";
+import { AppShell } from "@/daybook/shell";
 import { emptyState } from "@/daybook/storage/storage.ts";
 import { DaybookTestProvider, type DaybookApi } from "@/daybook/storage/store.tsx";
 import type { DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
@@ -113,7 +113,7 @@ function ReactiveSky({
   };
   return (
     <DaybookTestProvider value={api}>
-      <SkyShell />
+      <AppShell />
     </DaybookTestProvider>
   );
 }

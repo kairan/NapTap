@@ -2,15 +2,15 @@
 
 import { CloudCopyProvider } from "@/backup/cloud-copy.tsx";
 import { AssistantInboxProvider } from "@/inbox/assistant-inbox.tsx";
-import { SkyShell } from "./shell";
+import { AppShell } from "./shell";
 import { DaybookProvider } from "@/daybook/storage/store.tsx";
 
-export function SkyApp() {
+export function DaybookApp() {
   return (
     <DaybookProvider>
       <CloudCopyProvider>
         <AssistantInboxProvider>
-          <SkyShell />
+          <AppShell />
         </AssistantInboxProvider>
       </CloudCopyProvider>
     </DaybookProvider>

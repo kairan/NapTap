@@ -20,7 +20,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { startSleep } from "@/daybook/domain/log.ts";
 import { nowScrollTop, placeSpans } from "./day-screen";
 import type { JournalEventRow } from "@/daybook/domain/journal-layout.ts";
-import { SkyShell } from "@/daybook/shell";
+import { AppShell } from "@/daybook/shell";
 import { emptyState } from "@/daybook/storage/storage.ts";
 import { DaybookTestProvider, type DaybookApi } from "@/daybook/storage/store.tsx";
 import type { DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
@@ -107,7 +107,7 @@ function ReactiveSky({
   };
   return (
     <DaybookTestProvider value={api}>
-      <SkyShell />
+      <AppShell />
     </DaybookTestProvider>
   );
 }

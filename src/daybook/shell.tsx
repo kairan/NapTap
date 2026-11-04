@@ -6,9 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { startOfDay } from "@/lib/time.ts";
 import { skyAppearance } from "@/daybook/domain/appearance.ts";
 import { quickLog, type QuickAction, type QuickLogResult } from "@/daybook/domain/quick-log.ts";
-import { InicioScreen } from "@/daybook/today/today-screen";
+import { TodayScreen } from "@/daybook/today/today-screen";
 import { t } from "./i18n.ts";
-import { SkyDiaSwitch, type DiaView } from "@/daybook/day/view-switch";
+import { DayViewSwitch, type DayView } from "@/daybook/day/view-switch";
 import type { LoggerTarget } from "@/daybook/logger/logger-target.ts";
 import { useDaybook } from "@/daybook/storage/store.tsx";
 import { parseDayKey } from "@/daybook/domain/view.ts";
@@ -18,20 +18,20 @@ import { LogMotionRoot } from "@/motion/root.tsx";
 // browser is idle (below) and not evaluated before the first paint.
 const loaders = {
   account: () => import("@/daybook/account/account-screen").then((m) => m.AccountScreen),
-  dia: () => import("@/daybook/day/day-screen").then((m) => m.DiaScreen),
-  edit: () => import("@/daybook/logger/edit-entry-screen").then((m) => m.SkyEditScreen),
-  eventType: () => import("@/daybook/event-type/event-type-screen").then((m) => m.SkyEventTypeScreen),
-  new: () => import("@/daybook/logger/new-entry-screen").then((m) => m.SkyNewScreen),
-  timeline: () => import("@/daybook/day/timeline-screen").then((m) => m.SkyTimelineScreen),
-  baby: () => import("@/daybook/account/baby-sheet").then((m) => m.SkyBabyDialog),
+  dia: () => import("@/daybook/day/day-screen").then((m) => m.DayScreen),
+  edit: () => import("@/daybook/logger/edit-entry-screen").then((m) => m.EditEntryScreen),
+  eventType: () => import("@/daybook/event-type/event-type-screen").then((m) => m.EventTypeScreen),
+  new: () => import("@/daybook/logger/new-entry-screen").then((m) => m.NewEntryScreen),
+  timeline: () => import("@/daybook/day/timeline-screen").then((m) => m.TimelineScreen),
+  baby: () => import("@/daybook/account/baby-sheet").then((m) => m.BabySheet),
 };
 const AccountScreen = dynamic(loaders.account);
-const DiaScreen = dynamic(loaders.dia);
-const SkyEditScreen = dynamic(loaders.edit);
-const SkyEventTypeScreen = dynamic(loaders.eventType);
-const SkyNewScreen = dynamic(loaders.new);
-const SkyTimelineScreen = dynamic(loaders.timeline);
-const SkyBabyDialog = dynamic(loaders.baby);
+const DayScreen = dynamic(loaders.dia);
+const EditEntryScreen = dynamic(loaders.edit);
+const EventTypeScreen = dynamic(loaders.eventType);
+const NewEntryScreen = dynamic(loaders.new);
+const TimelineScreen = dynamic(loaders.timeline);
+const BabySheet = dynamic(loaders.baby);
 
 // Hoje, Dia and Conta. The week list lives inside Dia.
 type Tab = "inicio" | "dia" | "account";
@@ -42,7 +42,7 @@ function loggerKey(logger: LoggerTarget): string {
   return `logger-${logger.kind}-${logger.editId ?? "new"}`;
 }
 
-export function SkyShell() {
+export function AppShell() {
   const {
     ready,
     recovered,
@@ -54,7 +54,7 @@ export function SkyShell() {
   } = useDaybook();
   const locale = store.locale;
   const [tab, setTab] = useState<Tab>("inicio");
-  const [diaView, setDiaView] = useState<DiaView>("day");
+  const [dayView, setDayView] = useState<DayView>("day");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [logger, setLogger] = useState<LoggerTarget | null>(null);
   const [babyOpen, setBabyOpen] = useState(false);
@@ -147,25 +147,25 @@ export function SkyShell() {
     openLogger({ kind: entry.kind, editId: entry.id });
   }
 
-  const viewSwitch = <SkyDiaSwitch locale={locale} view={diaView} onView={setDiaView} />;
+  const viewSwitch = <DayViewSwitch locale={locale} view={dayView} onView={setDayView} />;
 
   function renderBody() {
     // Every entry, existing or new, and defining a new event type, is a Sky page.
     if (logger?.kind === "new-type") {
-      return <SkyEventTypeScreen onClose={closeLogger} />;
+      return <EventTypeScreen onClose={closeLogger} />;
     }
     if (logger?.editId) {
-      return <SkyEditScreen entryId={logger.editId} onClose={closeLogger} />;
+      return <EditEntryScreen entryId={logger.editId} onClose={closeLogger} />;
     }
     if (logger) {
-      return <SkyNewScreen target={logger} onClose={closeLogger} />;
+      return <NewEntryScreen target={logger} onClose={closeLogger} />;
     }
     if (tab === "inicio") {
       return (
-        <InicioScreen
+        <TodayScreen
           onSeeDay={() => {
             setSelectedDay(null);
-            setDiaView("day");
+            setDayView("day");
             changeTab("dia");
           }}
           onOpenLogger={openLogger}
@@ -175,9 +175,9 @@ export function SkyShell() {
         />
       );
     }
-    if (tab === "dia" && diaView === "week") {
+    if (tab === "dia" && dayView === "week") {
       return (
-        <SkyTimelineScreen
+        <TimelineScreen
           filter={filter}
           onFilter={setFilter}
           pinnedDay={pinnedDay}
@@ -188,7 +188,7 @@ export function SkyShell() {
     }
     if (tab === "dia") {
       return (
-        <DiaScreen
+        <DayScreen
           day={diaDay}
           onEdit={openEntry}
           onOpenLogger={openLogger}
@@ -204,7 +204,7 @@ export function SkyShell() {
 
   // The day journal clears the tab bar inside its own layout (.sky-tl), because its + sheet has
   // to reach the screen edge.
-  const dockInset = !logger && tab !== "inicio" && !(tab === "dia" && diaView === "day");
+  const dockInset = !logger && tab !== "inicio" && !(tab === "dia" && dayView === "day");
 
   return (
     <LogMotionRoot night={sky === "night"}>
@@ -230,7 +230,7 @@ export function SkyShell() {
         }`}
       >
         <div
-          key={logger ? loggerKey(logger) : `${tab}-${tab === "dia" ? diaView : ""}`}
+          key={logger ? loggerKey(logger) : `${tab}-${tab === "dia" ? dayView : ""}`}
           className={`flex min-h-0 flex-1 flex-col ${
             closing
               ? "daybook-sheet-out pointer-events-none"
@@ -272,7 +272,7 @@ export function SkyShell() {
         </nav>
       )}
 
-      <SkyBabyDialog open={babyOpen} onClose={() => setBabyOpen(false)} container={mainRef} />
+      <BabySheet open={babyOpen} onClose={() => setBabyOpen(false)} container={mainRef} />
     </main>
     </LogMotionRoot>
   );

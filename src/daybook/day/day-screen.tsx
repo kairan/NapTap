@@ -83,7 +83,7 @@ function fullDateLabel(day: Date, locale: Locale): string {
 const PT_WEEKDAY = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const EN_WEEKDAY = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
-type DiaScreenProps = {
+type DayScreenProps = {
   day: Date;
   onEdit: (id: string) => void;
   onOpenLogger: (target: LoggerTarget) => void;
@@ -171,7 +171,7 @@ function journalTitle(day: Date, now: Date, locale: Locale): { title: string; to
   return { title: line, today: false };
 }
 
-export function DiaScreen({
+export function DayScreen({
   day,
   onEdit,
   onOpenLogger,
@@ -179,7 +179,7 @@ export function DiaScreen({
   onSelectDay,
   onQuickLog,
   viewSwitch,
-}: DiaScreenProps) {
+}: DayScreenProps) {
   const { store, now } = useDaybook();
   const locale = store.locale;
   const nowDate = new Date(now);

@@ -28,7 +28,7 @@ function customFilterKey(type: EventType) {
 }
 
 // The multi-day screen ("Semana" in Dia): many days at once, one filter, a pinned day.
-export function SkyTimelineScreen({
+export function TimelineScreen({
   filter,
   onFilter,
   pinnedDay,

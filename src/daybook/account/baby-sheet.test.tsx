@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { SkyShell } from "@/daybook/shell";
+import { AppShell } from "@/daybook/shell";
 import { emptyState } from "@/daybook/storage/storage.ts";
 import { DaybookTestProvider, type DaybookApi } from "@/daybook/storage/store.tsx";
 import type { DaybookState } from "@/daybook/domain/types.ts";
@@ -88,7 +88,7 @@ async function mount(
           getStore = read;
         }}
       >
-        <SkyShell />
+        <AppShell />
       </Harness>,
     );
   });

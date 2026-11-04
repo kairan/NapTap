@@ -22,7 +22,7 @@ import {
 import {
   CustomInstantForm,
   InstantForm,
-  SkyEditScreen,
+  EditEntryScreen,
   useMeasureField,
 } from "./edit-entry-screen";
 import { Card, DurationRow, EditFrame, EndRow, NoteRow, Row, StampRow } from "./form.tsx";
@@ -39,7 +39,7 @@ const SIDES: readonly Side[] = ["left", "right"];
  * yet. A timer shows its start controls first; once it exists, the page becomes the edit
  * page of that entry and stays there when the timer is stopped.
  */
-export function SkyNewScreen({
+export function NewEntryScreen({
   target,
   onClose,
 }: {
@@ -135,7 +135,7 @@ function SleepNew({ onClose }: { onClose: () => void }) {
   const [problem, setProblem] = useState<string | null>(null);
   const dirty = startLocal !== initial.start || endLocal !== initial.end || note !== "";
 
-  if (startedId) return <SkyEditScreen entryId={startedId} onClose={onClose} />;
+  if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
 
   function edit(set: (value: string) => void, value: string) {
     set(value);
@@ -216,7 +216,7 @@ function BreastNew({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
 
-  if (startedId) return <SkyEditScreen entryId={startedId} onClose={onClose} />;
+  if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
 
   // The side that follows the last feed is the strong choice. The other stays one tap away.
   const primarySide = nextBreastSide(store.entries) ?? "left";
@@ -383,7 +383,7 @@ function CustomTimerNew({
   const dirty =
     startLocal !== initial.start || endLocal !== initial.end || note !== "" || measure.dirty;
 
-  if (startedId) return <SkyEditScreen entryId={startedId} onClose={onClose} />;
+  if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
 
   function edit(set: (value: string) => void, value: string) {
     set(value);

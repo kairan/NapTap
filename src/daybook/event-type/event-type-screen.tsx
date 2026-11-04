@@ -19,7 +19,7 @@ import { EVENT_COLORS, EVENT_ICONS, type EventColor, type EventType } from "@/da
  * below opens the same form over that type, to change any of it; Voltar comes back to the new one.
  * The rules and the writes are useEventTypeDraft.
  */
-export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
+export function EventTypeScreen({ onClose }: { onClose: () => void }) {
   const { store } = useDaybook();
   const [editingId, setEditingId] = useState<string | null>(null);
   // Removed in another tab: the page goes back to the new type.
