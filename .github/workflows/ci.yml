@@ -1,19 +1,16 @@
 name: CI
 
+# Runs on main only, once per merge, as a backstop. A pull request is gated on the machine that
+# merges it (scripts/merge-gate.sh, called by scripts/merge-pr.sh), not here: a private repo is
+# billed per minute, and every push to every PR branch used to pay for a full run. Pushes to
+# main are never cancelled, each one is a commit that must be checked.
 on:
-  pull_request:
   push:
     branches:
       - main
 
 permissions:
   contents: read
-
-# A new push to a PR makes the run for the older commit pointless: cancel it. Pushes to main
-# are never cancelled, each one is a commit that must be checked.
-concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # One job, not three. A private repo is billed per job, rounded up to the minute, and every job
 # paid for its own `npm ci` (40-65 s) and runner start. The Postgres store tests are 12 s of work;
