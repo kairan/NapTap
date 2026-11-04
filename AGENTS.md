@@ -84,6 +84,7 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **A new session ends the old one.** Setting the session cookie deletes the session it replaces.
 - **Unproven rows expire.** A row made at request time for an address nobody has proven is removed by the cleanup.
 - **Unchanged is not saved.** A domain function hands back the same state both when there is nothing to do and when it refuses. Decide "nothing to do" from the fields themselves, never from `next === state`, or a refusal reads as success and the screen closes.
+- **Do not read a page whose navigation the test is holding.** While `page.route` holds a form POST, `page.evaluate` and locators can wait on that navigation until the test times out (it happened after a fresh build). Let the page note what it saw (`sessionStorage` survives a same-origin redirect) and read it after the navigation, as `e2e/cloud.spec.ts` does for the sign-in lock.
 - **Place with the drawn box.** A block the code stacks by `top` and `height` is `box-sizing: border-box`, so padding and border do not push it into the next one.
 
 ### Review fixes become rules

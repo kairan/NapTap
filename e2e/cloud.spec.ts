@@ -170,25 +170,33 @@ test("the button locks while the sign-in is in flight, so a second tap cannot dr
 
   const phone = await freshPhone(browser);
   // The sign-in request is held until the test lets it go, not for a fixed time: on a slow runner
-  // a timer can run out before the page is read, and the page navigates under the read.
+  // a timer can run out first.
+  let posts = 0;
   let release!: () => void;
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
   await phone.page.route("**/api/auth/verify", async (route) => {
+    posts += 1;
     await held;
     await route.continue();
   });
   await phone.page.goto(lastLinkFor(email));
-  const button = phone.page.getByRole("button", { name: "Entrar", exact: true });
-  // click() and expect() would wait for the navigation the tap starts; read the page itself while
-  // the request is still held.
-  await button.click({ noWaitAfter: true });
-  expect(await phone.page.evaluate(() => document.querySelector<HTMLButtonElement>("#sign-in-form button")?.disabled)).toBe(
-    true,
-  );
+  // While the POST is held the page is mid-navigation, and a read of it can wait on that navigation
+  // for good (it did, after a fresh build). So the page notes the lock as the tap submits (after its
+  // own lock, which listens first), and the test reads the note after the redirect.
+  await phone.page.evaluate(() => {
+    const form = document.getElementById("sign-in-form") as HTMLFormElement;
+    const button = form.querySelector("button") as HTMLButtonElement;
+    form.addEventListener("submit", () => {
+      sessionStorage.setItem("e2e-locked-on-tap", String(button.disabled));
+    });
+  });
+  await phone.page.getByRole("button", { name: "Entrar", exact: true }).click({ noWaitAfter: true });
+  await expect.poll(() => posts).toBe(1);
   release();
   await expect(phone.page).toHaveURL(/\/$/);
+  expect(await phone.page.evaluate(() => sessionStorage.getItem("e2e-locked-on-tap"))).toBe("true");
   expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toMatchObject({
     signedIn: true,
   });
