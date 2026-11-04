@@ -20,7 +20,12 @@ Ship the current changes. Do each step without asking, and stop only where this 
 7. **When the review returns:**
    - Check each finding against the code. Fix every real one, and say why for any you skip. Ask of each fix what `AGENTS.md` asks under "Review fixes become rules". Commit and push.
    - Post one PR comment (`gh pr comment <n>`) that lists the findings, each with the commit that fixed it or the reason it was skipped.
-   - If you fixed anything, start a new review: a new `delegate_task` as in step 6, with the earlier findings and your fixes in the task, so it checks them and looks for new problems. Never send it to the old child. After three rounds that still find real issues, stop and report to the user.
+   - If you fixed anything, start a re-review: a new `delegate_task` with the same target as step 6 (never send it to the old child). It is narrower than the first round, so it takes minutes instead of the full pass. Its task says:
+     - Review only what changed since the last review: `git diff <last-reviewed-sha>..HEAD`, plus the enclosing functions of those hunks. Do not run the full `.claude/commands/pr-review.md` pass.
+     - Check that each listed finding is fixed (give it the findings and your fixing commits), look for new bugs in that diff, and check it against the "Review rules" in `AGENTS.md`.
+     - Same limits and answer format as step 6.
+
+     After three rounds that still find real issues, stop and report to the user.
 8. **When woken by the PR** (a check or a comment): read the checks and comments (`gh pr view <n> --json comments,statusCheckRollup`, `gh api repos/{owner}/{repo}/pulls/<n>/comments`). Treat a failed check (Vercel) as a bug to fix, not to report. Answer each human comment on its thread with the fixing commit or the reason you left it.
 9. **Done** when the checks that exist pass, the last local review found nothing real, and no comment is left unaddressed. CI does not run on the PR; `scripts/merge-pr.sh` runs the full gate when the user merges. Call `unwatch_pull_request`, then report the PR URL, what the review found, what you fixed, and anything you left. **Do not merge.** Tell the user to check out the PR head (`gh pr checkout <n>`) and run `scripts/merge-pr.sh <n>`, which runs the gate.
 
