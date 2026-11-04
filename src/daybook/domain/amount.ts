@@ -14,3 +14,11 @@ export function isStorableAmount(value: unknown): value is number {
   if (value <= 0 || value > 10_000) return false;
   return hasAtMostTwoDecimals(value);
 }
+
+/** An amount as typed ("0,5" or "0.5"), or null if it is not one the store can hold. */
+export function parseAmount(raw: string): number | null {
+  const trimmed = raw.trim().replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return isStorableAmount(value) ? value : null;
+}
