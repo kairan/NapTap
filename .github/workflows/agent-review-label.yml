@@ -1,65 +1,25 @@
 name: Agent review label
 
-# The Cursor Automation "NapTap Review" starts when a PR carries the agent-review label. The label
-# is added once CI is green on the PR's current head, so a review is never paid for on a commit
-# that is about to be fixed.
-#
-# Two triggers reach the same check:
-#   - CI finished on a PR (workflow_run). Like every workflow_run, it runs the definition on the
-#     default branch, so a change here takes effect once it is merged to main.
-#   - A draft was marked ready (ready_for_review). CI does not run again for that, and it may
-#     already be green.
+# The Cursor Automation "NapTap Review" starts when a PR carries the agent-review label. CI does not
+# run on pull requests, so the label cannot wait for it: a PR is labelled when it is opened ready, or
+# marked ready. The pre-push hook has already run `npm run check` on every commit that reached it.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
   pull_request:
-    types: [ready_for_review]
+    types: [opened, reopened, ready_for_review]
 
 permissions:
-  actions: read
   pull-requests: write
-  issues: read
 
 jobs:
   label:
-    name: Add agent-review when CI is green
-    # A cancelled run (a newer push replaced it) or a red one never labels.
-    if: >-
-      github.event_name == 'pull_request' ||
-      (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success')
+    name: Add agent-review
+    # Drafts are labelled when they become ready. Fork PRs get a read-only token, and so do
+    # Dependabot's; those are not reviewed on open (the merge gate checks them), so a human adds the label.
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Label the PR
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          # Numbers only. A fork PR has none in a workflow_run payload, and is skipped below anyway.
-          PRS: ${{ github.event_name == 'pull_request' && github.event.pull_request.number || join(github.event.workflow_run.pull_requests.*.number, ' ') }}
-        run: |
-          set -euo pipefail
-          for pr in $PRS; do
-            info=$(gh pr view "$pr" --repo "$REPO" --json state,isDraft,isCrossRepository,author,headRefOid)
-            field() { printf '%s' "$info" | jq -r "$1"; }
-
-            [ "$(field .state)" = OPEN ] || { echo "#$pr: not open"; continue; }
-            [ "$(field .isDraft)" = false ] || { echo "#$pr: draft, labelled when it is ready"; continue; }
-            # Fork PRs get a read-only token, and so do Dependabot's. CI gates those; a human adds
-            # the label where a review is wanted.
-            [ "$(field .isCrossRepository)" = false ] || { echo "#$pr: from a fork"; continue; }
-            case "$(field .author.login)" in *dependabot*) echo "#$pr: Dependabot"; continue ;; esac
-
-            # CI must be green on the head as it is now, not on the commit that triggered this.
-            sha=$(field .headRefOid)
-            ci=$(gh run list --repo "$REPO" --workflow ci.yml --event pull_request --commit "$sha" --limit 1 --json conclusion --jq '.[0].conclusion // ""')
-            [ "$ci" = success ] || { echo "#$pr: CI on ${sha:0:7} is '${ci:-missing}', not success"; continue; }
-
-            # Once per PR. If the label was ever added, a review was started; if someone removed it,
-            # they meant it, so a later green push must not bring it back.
-            seen=$(gh api "repos/$REPO/issues/$pr/events" --paginate --jq '.[] | select((.event == "labeled" or .event == "unlabeled") and .label.name == "agent-review") | 1' | wc -l)
-            [ "$seen" -eq 0 ] || { echo "#$pr: label already added once"; continue; }
-
-            gh pr edit "$pr" --repo "$REPO" --add-label agent-review
-            echo "#$pr: labelled at ${sha:0:7}"
-          done
+        run: gh pr edit "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --add-label agent-review

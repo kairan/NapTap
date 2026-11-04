@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "vitest";
+
+// CI does not run on pull requests; scripts/merge-pr.sh runs scripts/merge-gate.sh on the
+// commit it merges. That only holds if the gate runs everything CI runs on main, so a step added
+// to ci.yml but not to the gate is a hole in the merge check, and a merge that skips the gate is
+// a merge with no check at all.
+
+const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+const gate = readFileSync("scripts/merge-gate.sh", "utf8");
+const merge = readFileSync("scripts/merge-pr.sh", "utf8");
+
+test("CI runs on pushes to main only", () => {
+  const on = ci.slice(ci.indexOf("\non:"), ci.indexOf("\npermissions:"));
+  assert.match(on, /push:\s+branches:\s+- main/);
+  assert.doesNotMatch(on, /pull_request/, "a pull_request trigger bills every push to every branch");
+});
+
+test("every npm script CI runs is also run by the merge gate", () => {
+  const scripts = [...ci.matchAll(/run: npm run ([\w:-]+)/g)].map((m) => m[1]);
+  assert.ok(scripts.includes("check") && scripts.includes("e2e"), "CI should run check and e2e");
+  for (const name of scripts) {
+    assert.match(gate, new RegExp(`npm run ${name}\\b`), `merge-gate.sh does not run npm run ${name}`);
+  }
+});
+
+test("merge-pr.sh runs the gate on the head it will merge, and does not wait for PR CI", () => {
+  assert.match(merge, /bash scripts\/merge-gate\.sh "\$head_sha"/);
+  assert.doesNotMatch(merge, /workflow == "CI"/, "PR CI no longer exists; waiting for it never ends");
+});
+
+test("the gate runs the store tests when the branch touches the store, and refuses without a database", () => {
+  assert.match(gate, /src\/backup\/server\/\|src\/inbox\/server\/\|migrations\//);
+  assert.match(gate, /npm run test:postgres/);
+  assert.match(gate, /die "this branch changes the store/);
+});
+
+test("the gate reuses a build only when it made one in this run, and never reuses a server on 43124", () => {
+  for (const variable of ["E2E_REUSE_BUILD=1", "LIGHTHOUSE_REUSE_BUILD=1"]) {
+    const lines = gate.split("\n");
+    const at = lines.findIndex((l) => l.includes(variable));
+    assert.ok(at > 0, `${variable} is not set anywhere`);
+    assert.match(lines[at - 1], /\[ "\$fresh_build" = 1 \]/, `${variable} must follow a fresh_build check`);
+  }
+  assert.match(gate, /CI=1 E2E_REUSE_BUILD=1 npm run e2e/);
+  assert.match(gate, /CI=1 npm run e2e/, "outside CI, Playwright reuses a server it finds on 43124");
+});

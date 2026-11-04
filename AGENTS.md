@@ -22,8 +22,9 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 - Run `npm run check` (lint, typecheck, tests, build) before calling work done. Fix failures; never report done on a red check.
 - `git push` runs it through the husky pre-push hook, and Claude Code runs it in a Stop hook. Do not bypass with `--no-verify`. Run `npm install` once in a new worktree so the hook exists.
-- Merge only with `scripts/merge-pr.sh <pr-number>`. GitHub cannot block red merges on this plan, so the script refuses non-`main` bases, drafts, conflicts, and CI that is missing, failed, cancelled, or skipped. Stacked PRs: retarget to `main` (`gh pr edit <n> --base main`) before merging.
-- CI also runs `npm run e2e` (Playwright smoke tests on the production build: `/` loads without console errors, `/sky` and `/daybook` redirect to it, `/legacy` is a 404; an entry survives a reload). Run it locally when you touch routes, storage or hydration.
+- Merge only with `scripts/merge-pr.sh <pr-number>`. GitHub cannot block red merges on this plan, so the script refuses non-`main` bases, drafts and conflicts, then runs the gate itself (`scripts/merge-gate.sh`) on the PR head in your checkout: `npm run check`, `npm run test:postgres` when the branch touches `src/backup/server`, `src/inbox/server` or `migrations/`, `npm run e2e` and `npm run lighthouse`. It stops at the first failure and merges nothing. Check out the PR head first (`gh pr checkout <n>`) with a clean tree; the Postgres step needs `NAPTAP_TEST_DATABASE_URL` or a working Docker. Stacked PRs: retarget to `main` (`gh pr edit <n> --base main`) before merging.
+- CI does not run on pull requests (a private repo is billed per minute, and every push paid for a full run). It runs once on `main` after each merge, as a backstop with the same steps. A red run on `main` is a bug in the gate: fix it and say what the gate missed.
+- The e2e smoke tests (`npm run e2e`: `/` loads without console errors, `/sky` and `/daybook` redirect to it, `/legacy` is a 404; an entry survives a reload) are part of the merge gate. Run them yourself when you touch routes, storage or hydration, before the merge asks for them.
 - `npm run check` does not look at UI. For UI changes, run the app, look at it, and attach screenshots to the PR.
 
 ## Review rules
