@@ -713,3 +713,35 @@ test("another tab's rename is not written back by an edit that left the name alo
   assert.deepEqual(getStore().eventTypes[0], { id: "t1", name: "Leite 2", icon: "bath", timed: false });
   await unmount();
 });
+
+test("a timer started in another tab while the Montante question is open stops its Guardar", async () => {
+  const at = new Date(nowMs - 3600_000).toISOString();
+  const withAmount: EventType = { ...bath, amount: true };
+  const entry = {
+    id: "e1",
+    kind: "custom" as const,
+    mode: "timer" as const,
+    typeId: "t2",
+    startedAt: at,
+    endedAt: at,
+    amount: { value: 90, unit: "ml" as const },
+    note: "",
+  };
+  const { container, getStore, otherTab, unmount } = await renderSky({
+    eventTypes: [withAmount],
+    entries: [entry],
+  });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Banho"));
+  await click(container.querySelector('[data-action="event-type-amount"]'));
+  await click(container.querySelector('[data-action="event-type-timer"]'));
+  await click(byText(container, "Guardar"));
+  assert.ok(container.querySelector('[data-action="event-type-rewrite-confirm"]'));
+  const running = { ...entry, id: "e2", startedAt: new Date(nowMs - 60_000).toISOString(), endedAt: null };
+  await otherTab((state) => ({ ...state, entries: [...state.entries, running] }));
+  await click(container.querySelector('[data-action="event-type-rewrite-ok"]'));
+  assert.deepEqual(getStore().eventTypes, [withAmount]);
+  assert.deepEqual(getStore().entries, [entry, running]);
+  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
+  await unmount();
+});

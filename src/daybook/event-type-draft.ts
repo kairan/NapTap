@@ -111,8 +111,19 @@ export function useEventTypeDraft(editing: EventType | null = null) {
     if (!input.name || duplicate || atLimit) return false;
     if (editing) {
       if (!changed || !stored) return true;
-      // Already as stored (another tab made the same change): nothing to write.
-      if (updateEventType(store, editing.id, input) === store) return true;
+      // Refused while a timer of the type runs, whichever button asked.
+      if (timerRunning) return false;
+      // Already as stored (another tab made the same change): nothing to write. Compared field by
+      // field, because updateEventType also hands back the same state when it refuses.
+      if (
+        input.name === stored.name &&
+        input.icon === stored.icon &&
+        input.color === (stored.color ?? "white") &&
+        input.amount === (stored.amount === true) &&
+        input.timed === stored.timed
+      ) {
+        return true;
+      }
       // Over the type as stored at write time, not as this render saw it.
       return commit((state) => {
         const current = state.eventTypes.find((type) => type.id === editing.id);
