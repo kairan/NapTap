@@ -148,7 +148,7 @@ export function BabySheet({
 }: {
   open: boolean;
   onClose: () => void;
-  /** The Sky page. The sheet renders inside it, so the sky classes and tokens apply. */
+  /** The page. The sheet renders inside it, so the sky classes and tokens apply. */
   container: RefObject<HTMLElement | null>;
 }) {
   const { store, now } = useDaybook();

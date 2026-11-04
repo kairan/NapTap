@@ -8,7 +8,7 @@ import { CustomTimerForm } from "./custom-timer-form.tsx";
 import { InstantForm } from "./instant-form.tsx";
 import { SleepForm } from "./sleep-form.tsx";
 
-/** The Sky form for an entry that already exists. Starting one is new-entry-screen.tsx. */
+/** The edit page for an entry that already exists. Starting one is new-entry-screen.tsx. */
 export function EditEntryScreen({
   entryId,
   onClose,

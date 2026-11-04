@@ -10,7 +10,7 @@ import { NewCustomTimerForm } from "./new-custom-timer-form.tsx";
 import { NewSleepForm } from "./new-sleep-form.tsx";
 
 /**
- * The Sky page for starting something new. Instants are the edit form with nothing stored
+ * The page for starting something new. Instants are the edit form with nothing stored
  * yet. A timer shows its start controls first; once it exists, the page becomes the edit
  * page of that entry and stays there when the timer is stopped.
  */
