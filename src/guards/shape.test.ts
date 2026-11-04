@@ -40,7 +40,7 @@ const RETIRED_NAME = new RegExp(
     ")(Props)?\\b",
 );
 // A comment may name the old names: it is how a reader learns why a key kept one.
-const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
+const COMMENT_LINE = /^\s*(\/\/|\/\*|\*|\{\/\*)/;
 
 function lineCount(text: string): number {
   const lines = text.split("\n").length;
@@ -92,7 +92,7 @@ test("the retired-name checks catch the old names and pass the live ones (#150)"
   for (const code of ["export function SkyShell() {}", "export function SkyApp() {}", "export function DiaScreen() {}", "type DiaScreenProps = {};", "const x = useDaybook();", "type T = DaybookState;", "export function SkyFooScreen() {}"]) {
     assert.equal(retiredNames("x.tsx", code).length, 1, code);
   }
-  for (const code of ["type T = SkyTheme;", "skyAppearance(now);", "<SkyArc />", "<Dialog />", "<DiaperPanel />", "// The app was called Daybook; useDaybook read this key.", " * DaybookProvider was the old name."]) {
+  for (const code of ["type T = SkyTheme;", "skyAppearance(now);", "<SkyArc />", "<Dialog />", "<DiaperPanel />", "// The app was called Daybook; useDaybook read this key.", " * DaybookProvider was the old name.", "        {/* SkyBabyDialog kept this close control. */}"]) {
     assert.deepEqual(retiredNames("x.tsx", code), [], code);
   }
   assert.equal(lineCount("a\n".repeat(400)), 400);
