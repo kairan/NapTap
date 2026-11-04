@@ -23,14 +23,14 @@ Two optional layers hang off the log, each off unless its build flag is on, and 
 - `src/naptap/ui` — widgets more than one screen uses (sheets, glyphs, colours, focus).
 - `src/naptap/i18n.ts` — every string, Portuguese and English. Copy goes through `t()` and `fill()`.
 - `src/backup`, `src/inbox` — the cloud copy and the assistant inbox: phone side at the top of each folder, server side in `server/`.
-- `src/motion` — the shared animation pieces. `src/guards` — tests that check the codebase itself (copy, routes, button fonts, lint rules, the merge gate).
+- `src/motion` — the shared animation pieces. `src/guards` — tests that check the codebase itself (copy, routes, button fonts, lint rules, the merge gate, the shape below).
 - `docs/adr` — decisions and their reasons. `docs/operations` — production setup. `docs/statecharts` — the TLA+ model of a sleep.
 
 ## Taste
 
 - **Pure core, dumb screens.** A decision a screen makes (what a tap does, whether a time is allowed, what a row says) belongs in a pure function under `domain/` or next to its screen, with a test. Components wire state to that function and render.
 - **Code says it in the glossary's words.** A file, component or function names the thing the glossary names (in English: `today/` for Hoje, `day/` for Dia). Do not add a new prefix or an old screen name.
-- **One file, one thing.** A screen file holds one screen; a second form or panel that grows past a screenful moves to its own file in the same folder.
+- **One file, one thing.** A screen file holds one screen; a second form or panel that grows past a screenful moves to its own file in the same folder. `src/guards/shape.test.ts` holds component files to 400 lines, folders to 30 source files, and refuses the names #143 and #148 retired, in file and folder names and in code (the list is in the guard; "Sky" alone stays); each budget has a list for a path that is long or crowded on purpose, with the reason.
 - **Comments say why.** Write one for a constraint, a quirk or an invariant the code cannot show. Do not restate the name, narrate the steps or record history; the PR carries that.
 - **Docs record decisions, not features.** The glossary defines words. It is not a list of buttons and states: the code and tests hold that. A decision that crosses files goes in an ADR.
 
