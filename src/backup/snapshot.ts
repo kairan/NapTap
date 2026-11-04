@@ -1,5 +1,5 @@
-import { parseDaybook } from "../daybook/storage.ts";
-import type { BabyProfile, DaybookEntry, DaybookState, EventType } from "../daybook/types.ts";
+import { parseDaybook } from "@/daybook/storage/storage.ts";
+import type { BabyProfile, DaybookEntry, DaybookState, EventType } from "@/daybook/domain/types.ts";
 
 // What a backup holds: the baby profile, the event types and the entries.
 // Locale and sky theme are settings of a device and stay out (ADR 0001, section 3).

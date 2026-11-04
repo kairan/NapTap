@@ -57,7 +57,7 @@ const eslintConfig = defineConfig([
   },
   {
     // Math.round(x * 100) / 100 repairs an amount behind the caller's back. Refuse more than two
-    // decimals with isStorableAmount (src/daybook/amount.ts) instead.
+    // decimals with isStorableAmount (src/daybook/domain/amount.ts) instead.
     files: ["src/daybook/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],
     rules: {
@@ -67,7 +67,7 @@ const eslintConfig = defineConfig([
           selector:
             'BinaryExpression[operator="/"][right.value=100][left.callee.object.name="Math"][left.callee.property.name="round"]',
           message:
-            "Do not round an amount to two decimals: refuse one that has more (isStorableAmount in src/daybook/amount.ts).",
+            "Do not round an amount to two decimals: refuse one that has more (isStorableAmount in src/daybook/domain/amount.ts).",
         },
       ],
     },

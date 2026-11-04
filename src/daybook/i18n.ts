@@ -1,4 +1,4 @@
-import type { Locale, Side } from "./types.ts";
+import type { Locale, Side } from "@/daybook/domain/types.ts";
 
 export type MessageKey =
   | "nav.account"

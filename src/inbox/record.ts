@@ -1,4 +1,4 @@
-import type { DaybookEntry } from "../daybook/types.ts";
+import type { DaybookEntry } from "@/daybook/domain/types.ts";
 import type { SkipReason } from "./apply.ts";
 import { DAY_MS } from "./limits.ts";
 import type { AckStatus } from "./types.ts";

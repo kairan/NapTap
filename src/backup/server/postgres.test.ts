@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "vitest";
 import { HOUR_MS, ITEM_TTL_MS, TOMBSTONE_TTL_MS } from "../../inbox/limits.ts";
-import type { DaybookEntry } from "../../daybook/types.ts";
+import type { DaybookEntry } from "@/daybook/domain/types.ts";
 import { createPostgresStore } from "./postgres.ts";
 import { postgresImplementations } from "./postgres-test.ts";
 import type { SqlClient, SqlExecutor } from "./sql.ts";

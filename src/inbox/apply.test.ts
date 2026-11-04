@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { emptyState } from "../daybook/storage.ts";
-import type { DaybookEntry, DaybookState } from "../daybook/types.ts";
+import { emptyState } from "@/daybook/storage/storage.ts";
+import type { DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
 import { applyProposedEntry, decideProposed } from "./apply.ts";
 
 // 24 Oct 2026, 15:00 in Lisbon.

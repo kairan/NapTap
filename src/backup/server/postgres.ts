@@ -10,7 +10,7 @@ import {
   type ListInboxResult,
 } from "../../inbox/server/inbox-store.ts";
 import { HOUR_MS, TOMBSTONE_TTL_MS } from "../../inbox/limits.ts";
-import type { DaybookEntry } from "../../daybook/types.ts";
+import type { DaybookEntry } from "@/daybook/domain/types.ts";
 import { placeholders, type SqlClient, type SqlExecutor } from "./sql.ts";
 import {
   LINK_REQUEST_KEPT_MS,

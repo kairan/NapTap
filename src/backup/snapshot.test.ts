@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "vitest";
-import { emptyState, parseDaybook } from "../daybook/storage.ts";
-import type { DaybookState } from "../daybook/types.ts";
+import { emptyState, parseDaybook } from "@/daybook/storage/storage.ts";
+import type { DaybookState } from "@/daybook/domain/types.ts";
 import { hashState, sha256Hex, snapshotJson, snapshotOf, summarizeSnapshot } from "./snapshot.ts";
 
 const withEntries: DaybookState = {

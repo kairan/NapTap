@@ -1,6 +1,6 @@
-import { daybookHasUserData } from "../daybook/dev-sample.ts";
-import { emptyState } from "../daybook/storage.ts";
-import type { DaybookState } from "../daybook/types.ts";
+import { daybookHasUserData } from "@/daybook/domain/dev-sample.ts";
+import { emptyState } from "@/daybook/storage/storage.ts";
+import type { DaybookState } from "@/daybook/domain/types.ts";
 import type { BackupRecord } from "./record.ts";
 import { hashState, type SnapshotSummary } from "./snapshot.ts";
 import type { GetResult } from "./upload.ts";

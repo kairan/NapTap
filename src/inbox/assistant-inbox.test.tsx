@@ -4,8 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { CloudCopyProvider, CloudCopySection } from "../backup/cloud-copy.tsx";
 import { BACKUP_KEY } from "../backup/record.ts";
-import { DaybookProvider, resetDaybookMemoryForTests } from "../daybook/store.tsx";
-import { DAYBOOK_KEY, loadDaybook } from "../daybook/storage.ts";
+import { DaybookProvider, resetDaybookMemoryForTests } from "@/daybook/storage/store.tsx";
+import { DAYBOOK_KEY, loadDaybook } from "@/daybook/storage/storage.ts";
 import { AssistantInboxProvider } from "./assistant-inbox.tsx";
 import { INBOX_KEY, loadInboxRecord } from "./record.ts";
 

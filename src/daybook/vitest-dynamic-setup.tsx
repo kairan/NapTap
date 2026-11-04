@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import { beforeAll, vi } from "vitest";
 
-// The shell splits its screens into chunks with next/dynamic (sky-shell.tsx). A test clicks and
+// The shell splits its screens into chunks with next/dynamic (shell.tsx). A test clicks and
 // asserts at once, so the chunks load before the first test and render without a Suspense step.
 const loading: Promise<unknown>[] = [];
 

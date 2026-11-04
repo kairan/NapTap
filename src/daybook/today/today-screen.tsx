@@ -1,0 +1,962 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Plus } from "lucide-react";
+import { ConfirmPop, useConfirmFlash } from "@/motion/confirm-pop.tsx";
+import { LogButton } from "@/motion/log-button.tsx";
+import { startOfDay } from "@/lib/time.ts";
+import { ActivityGlyph } from "@/daybook/ui/activity-glyph";
+import { babyInitial } from "@/daybook/domain/baby-initial.ts";
+import { dayJournal, sleepShareMs } from "@/daybook/domain/journal-layout.ts";
+import type { JournalEventKind } from "@/daybook/domain/journal-layout.ts";
+import { colorClass } from "@/daybook/ui/event-color.ts";
+import { eventRowTitle, sleepEntryTitle } from "@/daybook/domain/event-title.ts";
+import { fill, sideLetter, t } from "@/daybook/i18n.ts";
+import { activeSide, openBreast, openSleep, sideTotals, sleepActiveMs } from "@/daybook/domain/log.ts";
+import { nowState, type NowState } from "@/daybook/domain/now-state.ts";
+import { nextBreastSide } from "@/daybook/domain/next-side.ts";
+import { hasCustomEntryAtOrBefore,
+  latestHealthAtOrBefore,
+  latestMedicineAtOrBefore,
+  type QuickAction } from "@/daybook/domain/quick-log.ts";
+import type { LoggerTarget } from "@/daybook/logger/logger-target.ts";
+import { SunPath, sunAnchor } from "./sun-path.tsx";
+import {
+  formatAgo,
+  formatClock,
+  formatDuration,
+  formatLiveDuration,
+  formatSummaryDuration,
+} from "@/daybook/domain/time.ts";
+import { useDaybook } from "@/daybook/storage/store.tsx";
+import { useSideScroll } from "@/daybook/ui/use-side-scroll.ts";
+import type { ActivityKind, DaybookEntry, EventType, Locale } from "@/daybook/domain/types.ts";
+import { ageLineLong, homeRows, lastCustomAgo, lastRunLabel, medicineValueLabel } from "@/daybook/domain/view.ts";
+import {
+  wakeBandMinutes,
+  wakeWindowHint,
+  type WakeWindowHint,
+} from "@/daybook/domain/wake-window.ts";
+
+// The panels that open under the orb row.
+type QuickPanel = "sleep" | "breast" | "diaper" | "medicine" | "health" | `custom:${string}`;
+
+type InicioScreenProps = {
+  onSeeDay: () => void;
+  onOpenLogger: (target: LoggerTarget) => void;
+  onQuickLog: (action: QuickAction) => void;
+  onEdit: (id: string) => void;
+  onAvatar: () => void;
+};
+
+const STARS = (() => {
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  return Array.from({ length: 48 }, (_, id) => ({
+    id,
+    left: `${(rnd() * 100).toFixed(1)}%`,
+    top: `${(rnd() * 100).toFixed(1)}%`,
+    opacity: Number((0.25 + rnd() * 0.6).toFixed(2)),
+    scale: Number((0.6 + rnd() * 0.9).toFixed(2)),
+  }));
+})();
+
+function stateHeading(state: NowState, locale: Locale): string {
+  if (state.kind === "neutral") return t(locale, "state.neutral");
+  if (state.kind === "awake") return t(locale, "state.awake");
+  if (state.kind === "sleeping") return t(locale, "state.sleeping");
+  let heading = t(locale, "state.feeding");
+  if (!state.paused && state.side) {
+    heading = `${heading} ${sideLetter(state.side, locale)}`;
+  }
+  return heading;
+}
+
+function stateKicker(state: NowState, locale: Locale): string {
+  if (state.kind === "awake") return t(locale, "journal.awakeFor");
+  return stateHeading(state, locale);
+}
+
+// Where time awake sits against the typical band. The arc draws the typical band ahead of the sun,
+// and this describes it for a screen reader. It never names a clock time or counts down.
+const GAUGE_KEY = {
+  before: "hint.gaugeBefore",
+  inside: "hint.gaugeInside",
+  after: "hint.gaugeAfter",
+} as const;
+
+function gaugeDescription(
+  hint: Extract<WakeWindowHint, { kind: "hint" }>,
+  locale: Locale,
+): string {
+  return t(locale, GAUGE_KEY[hint.place])
+    .replace("{elapsed}", formatSummaryDuration(hint.elapsedMs))
+    .replace("{min}", formatSummaryDuration(hint.bandMinMs))
+    .replace("{max}", formatSummaryDuration(hint.bandMaxMs));
+}
+
+// A running row counts seconds, like the old list; the big number above stays in minutes.
+// Today's list holds every row of the day; the page scrolls when it is longer than the screen.
+
+// A timed entry reads as its span, so a finished one shows when it ended and a running one says
+// so; an instant shows only its time.
+function timeSpan(start: Date, entry: DaybookEntry | undefined, locale: Locale): string {
+  const timed =
+    entry?.kind === "sleep" ||
+    entry?.kind === "breast" ||
+    (entry?.kind === "custom" && entry.mode === "timer");
+  if (!timed) return formatClock(start);
+  // The entry's own start, so a timer that began yesterday evening keeps its real clock time
+  // even though the journal clips its row to today.
+  const end = entry.endedAt === null ? t(locale, "timer.inProgress") : formatClock(new Date(entry.endedAt));
+  return `${formatClock(new Date(entry.startedAt))} – ${end}`;
+}
+
+function recentValueLabel(
+  entry: DaybookEntry | undefined,
+  rowValue: string,
+  now: Date,
+  locale: Locale,
+): string {
+  if (!entry) return rowValue;
+  if (entry.kind === "sleep" && entry.endedAt === null) {
+    return formatDuration(sleepActiveMs(entry, now), locale);
+  }
+  if (entry.kind === "breast" && entry.endedAt === null) {
+    const side = activeSide(entry);
+    if (side) {
+      const totals = sideTotals(entry, now);
+      return formatDuration(totals[side], locale);
+    }
+    return "";
+  }
+  if (entry.kind === "custom" && entry.mode === "timer" && entry.endedAt === null) {
+    return formatDuration(Math.max(0, now.getTime() - Date.parse(entry.startedAt)), locale);
+  }
+  if (entry.kind === "breast") {
+    // The title already names the side; the mock shows only the time.
+    const totals = sideTotals(entry, now);
+    return formatSummaryDuration(totals.left + totals.right);
+  }
+  return rowValue;
+}
+
+// A timer control flips in place (Dormir agora becomes Acordou, D ▶ becomes E ▶), so a quick
+// double tap lands on the flipped button and undoes the first tap: a sleep that starts and stops,
+// or a feed that switches side and back. A tap on a circle that differs from the previous one on
+// that circle, inside this window, is that bounce and is ignored. The same tap twice goes through:
+// the log already ignores starting what is running.
+const TIMER_TAP_WINDOW_MS = 600;
+
+function timerTapKey(action: QuickAction): string {
+  return action.type === "start-side" ? `start-side-${action.side}` : action.type;
+}
+
+function useTimerTapGuard() {
+  const last = useRef<{ orb: string; key: string; at: number } | null>(null);
+  // True when the tap should go through; it also records the tap for the next call.
+  return (action: QuickAction, orb: string): boolean => {
+    const at = Date.now();
+    const key = timerTapKey(action);
+    const previous = last.current;
+    if (
+      previous &&
+      previous.orb === orb &&
+      previous.key !== key &&
+      at - previous.at >= 0 &&
+      at - previous.at < TIMER_TAP_WINDOW_MS
+    ) {
+      return false;
+    }
+    last.current = { orb, key, at };
+    return true;
+  };
+}
+
+function LiveDuration({ ms }: { ms: number }) {
+  const parts = formatLiveDuration(ms).split(/(\d+)/);
+  return (
+    <b className="sky-live-num">
+      {parts.map((part, index) =>
+        /^\d+$/.test(part) ? <span key={index}>{part}</span> : <small key={index}>{part}</small>,
+      )}
+    </b>
+  );
+}
+
+export function InicioScreen({
+  onSeeDay,
+  onOpenLogger,
+  onQuickLog,
+  onEdit,
+  onAvatar,
+}: InicioScreenProps) {
+  const { store, now } = useDaybook();
+  const locale = store.locale;
+  const nowDate = new Date(now);
+  const today = startOfDay(nowDate);
+  // The journal only changes when the log or the minute does, not on every one-second tick.
+  // It is read at the moment of the change, not the minute's start, so a sleep or timer begun
+  // seconds ago is already in the list instead of waiting for the next minute.
+  const minute = Math.floor(now / 60_000);
+  const journal = useMemo(() => {
+    const at = new Date(now);
+    return dayJournal(store.entries, startOfDay(at), at);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` is read when the log or the minute changes
+  }, [store.entries, minute]);
+  const state = nowState(store.entries, nowDate);
+  const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate);
+  const wakeBand =
+    hint.kind === "hint" && state.kind === "awake"
+      ? wakeBandMinutes(Date.parse(state.since), hint, today.getTime())
+      : null;
+  const nextSide = nextBreastSide(store.entries) ?? "left";
+  const trimmedName = store.baby.name.trim();
+  const initial = babyInitial(store.baby.name);
+  const ageLine = ageLineLong(store.baby, nowDate, locale);
+  // The meta line is left out when it would be empty, so it does not keep its top margin.
+  const showSince = state.kind !== "neutral";
+  const showLastFeed = state.sinceLastFeedMs !== null && state.kind !== "feeding";
+  const sleepPanelId = useId();
+  const breastPanelId = useId();
+  const customPanelId = useId();
+  const diaperPanelId = useId();
+  const medicinePanelId = useId();
+  const healthPanelId = useId();
+  // One panel under the orb row at a time: opening one closes the others.
+  const [openPanel, setOpenPanel] = useState<QuickPanel | null>(null);
+  const sleepOpen = openPanel === "sleep";
+  const breastOpen = openPanel === "breast";
+  const diaperOpen = openPanel === "diaper";
+  const medicineOpen = openPanel === "medicine";
+  const healthOpen = openPanel === "health";
+  const medicineSubmitting = useRef(false);
+  const healthSubmitting = useRef(false);
+  const [confirmKey, flashConfirm] = useConfirmFlash();
+  const allowTimerTap = useTimerTapGuard();
+  const quickRow = useSideScroll(store.eventTypes.length);
+  const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
+  const priorHealth = latestHealthAtOrBefore(store, nowDate);
+  const lastSleep = lastRunLabel(store.entries, "sleep", nowDate, locale);
+  const lastFeed = lastRunLabel(store.entries, "breast", nowDate, locale);
+
+  useEffect(() => {
+    if (openPanel === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenPanel(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openPanel]);
+
+  function togglePanel(panel: QuickPanel) {
+    setOpenPanel((open) => (open === panel ? null : panel));
+  }
+
+  // An instant panel's action logs and folds the panel away, as Fralda's buttons do.
+  // The confirm burst is only paint: the log is written in this same tap.
+  function logFromPanel(action: QuickAction, orb: string) {
+    flashConfirm(orb);
+    setOpenPanel(null);
+    onQuickLog(action);
+  }
+
+  // A timer's panel stays open: what it offers next (stop, switch side) is right there.
+  function timerFromPanel(action: QuickAction, orb: string) {
+    if (!allowTimerTap(action, orb)) return;
+    flashConfirm(orb);
+    onQuickLog(action);
+  }
+
+  function openLoggerFromPanel(target: LoggerTarget) {
+    setOpenPanel(null);
+    onOpenLogger(target);
+  }
+
+  function logDiaper(condition: "wet" | "dirty" | "both") {
+    logFromPanel({ type: "diaper", condition }, "diaper");
+  }
+
+  function toggleMedicinePanel() {
+    if (!priorMedicine) {
+      onQuickLog({ type: "medicine" });
+      return;
+    }
+    if (!medicineOpen) medicineSubmitting.current = false;
+    togglePanel("medicine");
+  }
+
+  function logMedicineRepeat() {
+    if (medicineSubmitting.current) return;
+    medicineSubmitting.current = true;
+    logFromPanel({ type: "medicine" }, "medicine");
+  }
+
+  function toggleHealthPanel() {
+    if (!priorHealth) {
+      onQuickLog({ type: "health" });
+      return;
+    }
+    if (!healthOpen) healthSubmitting.current = false;
+    togglePanel("health");
+  }
+
+  function logHealthRepeat() {
+    if (healthSubmitting.current) return;
+    healthSubmitting.current = true;
+    logFromPanel({ type: "health" }, "health");
+  }
+
+  const runningSleep = openSleep(store);
+  const runningSleepId = runningSleep?.id ?? null;
+  const customTypeId = openPanel?.startsWith("custom:") ? openPanel.slice("custom:".length) : null;
+  const customType = store.eventTypes.find((type) => type.id === customTypeId) ?? null;
+  const customSubmitting = useRef(false);
+  const runningCustom = (typeId: string) =>
+    store.entries.find(
+      (entry) =>
+        entry.kind === "custom" &&
+        entry.mode === "timer" &&
+        entry.typeId === typeId &&
+        entry.endedAt === null,
+    ) ?? null;
+  const customRunning = customType?.timed ? runningCustom(customType.id) : null;
+  const customLast = customType ? lastCustomAgo(store.entries, customType.id, nowDate, locale) : null;
+
+  const opensForm = (type: EventType) =>
+    !type.timed && !hasCustomEntryAtOrBefore(store, type.id, nowDate);
+
+  // An instant type with an earlier entry opens a panel to repeat it; with none, its form.
+  function toggleCustomPanel(type: EventType) {
+    if (!type.timed && !hasCustomEntryAtOrBefore(store, type.id, nowDate)) {
+      onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
+      return;
+    }
+    if (customType?.id !== type.id) customSubmitting.current = false;
+    togglePanel(`custom:${type.id}`);
+  }
+
+  function logCustomRepeat(typeId: string) {
+    if (customSubmitting.current) return;
+    customSubmitting.current = true;
+    logFromPanel({ type: "custom-instant", typeId }, `custom:${typeId}`);
+  }
+
+  const rowValues = new Map(
+    homeRows(store.entries, today, nowDate, locale, store.eventTypes).map((row) => [
+      row.id,
+      row.valueLabel,
+    ]),
+  );
+
+  const recent = (() => {
+    const items: {
+      id: string;
+      minute: number;
+      // "10:18" for an instant; "10:18 – 10:52" or "10:18 – Em curso" for a timed row.
+      when: string;
+      title: string;
+      kind: JournalEventKind | "sleep";
+      // " sky-c-…" for a custom type with a colour, else "".
+      color: string;
+      glyph: ReactNode;
+      value: string;
+      // The quick action that ends this row, for a timer that is still running.
+      stop: { action: QuickAction; label: string; orb: string } | null;
+    }[] = [];
+    const runningFeedId = openBreast(store)?.id ?? null;
+    for (const block of journal.sleepBlocks) {
+      const entry = store.entries.find((item) => item.id === block.id);
+      // A night that began yesterday is clipped to midnight in the journal. The row
+      // keeps its real start and, like Dia, counts only the part that falls today.
+      const carriedOver =
+        entry?.kind === "sleep" && Date.parse(entry.startedAt) < today.getTime();
+      // The slice leaves out today's share of the pause, and a running one counts seconds.
+      const shareMs =
+        carriedOver && entry?.kind === "sleep" ? sleepShareMs(entry, today, nowDate) : 0;
+      items.push({
+        id: block.id,
+        minute: block.startMinute,
+        when: timeSpan(
+          carriedOver && entry
+            ? new Date(entry.startedAt)
+            : new Date(block.startMs),
+          entry,
+          locale,
+        ),
+        title:
+          entry?.kind === "sleep"
+            ? sleepEntryTitle(block.open, entry.startedAt, locale)
+            : block.label === "soneca"
+              ? t(locale, "journal.nap")
+              : t(locale, "journal.night"),
+        kind: "sleep",
+        color: "",
+        glyph: <ActivityGlyph kind="sleep" size="row" />,
+        value: carriedOver
+          ? block.open
+            ? formatDuration(shareMs, locale)
+            : formatSummaryDuration(shareMs)
+          : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
+        stop:
+          block.id === runningSleepId
+            ? { action: { type: "stop-sleep" }, label: t(locale, "action.woke"), orb: "sleep" }
+            : null,
+      });
+    }
+    for (const row of journal.eventRows) {
+      const kind = row.kind;
+      const entry = store.entries.find((item) => item.id === row.id);
+      const title = eventRowTitle(entry, kind, row.typeId, locale, store.eventTypes);
+      items.push({
+        id: row.id,
+        minute: row.minute,
+        when: timeSpan(new Date(row.atMs), entry, locale),
+        title,
+        kind,
+        color:
+          kind === "custom"
+            ? colorClass(store.eventTypes.find((type) => type.id === row.typeId))
+            : "",
+        glyph:
+          kind === "custom"
+            ? (() => {
+                const icon = store.eventTypes.find((type) => type.id === row.typeId)?.icon ?? "star";
+                return <ActivityGlyph kind="custom" icon={icon} size="row" />;
+              })()
+            : <ActivityGlyph kind={kind as ActivityKind} size="row" />,
+        value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
+        stop:
+          row.id === runningFeedId
+            ? { action: { type: "end-feed" }, label: t(locale, "action.end"), orb: "breast" }
+            : entry?.kind === "custom" && entry.mode === "timer" && entry.endedAt === null
+              ? {
+                  action: { type: "stop-custom", typeId: entry.typeId },
+                  label: t(locale, "timer.stop"),
+                  orb: `custom:${entry.typeId}`,
+                }
+              : null,
+      });
+    }
+    items.sort((a, b) => b.minute - a.minute);
+    return items;
+  })();
+
+  const openFeed = state.kind === "feeding" ? openBreast(store) : null;
+  const feedSide = state.kind === "feeding" ? state.side : null;
+  // A sleep still open under a feed counts: the orb then wakes the baby.
+  const asleep = state.kind === "sleeping" || (state.kind === "feeding" && Boolean(state.sleepingSince));
+  const lastFeedSide =
+    openFeed?.runs[openFeed.runs.length - 1]?.side ?? nextSide;
+  const resumeSide = feedSide ?? lastFeedSide;
+  const otherFeedSide = resumeSide === "left" ? "right" : "left";
+
+  return (
+    <div className="sky-home">
+      <div className="sky-stars" aria-hidden="true">
+        {STARS.map((star) => (
+          <i
+            key={star.id}
+            style={{
+              left: star.left,
+              top: star.top,
+              opacity: star.opacity,
+              transform: `scale(${star.scale})`,
+            }}
+          />
+        ))}
+      </div>
+
+      <header className="sky-top">
+        <div>
+          <h1>{trimmedName || "\u00a0"}</h1>
+          {/* The prompt is the age line whenever the date is missing, including during a sleep or a
+              feed. The wake-window hint yields in those states, so it cannot decide this. */}
+          {ageLine === t(locale, "age.setBirthDate") ? (
+            <button type="button" className="sky-top-link" onClick={onAvatar}>
+              {ageLine}
+            </button>
+          ) : (
+            <small>{ageLine}</small>
+          )}
+        </div>
+        <button
+          type="button"
+          className="sky-av"
+          aria-label={trimmedName || t(locale, "nav.account")}
+          onClick={onAvatar}
+        >
+          {initial ?? "·"}
+        </button>
+      </header>
+
+      <div className="sky-scroll">
+        <section className="sky-arc">
+          <div
+            className="sky-arc-stage"
+            {...(hint.kind === "hint"
+              ? { role: "img", "aria-label": gaugeDescription(hint, locale) }
+              : {})}
+          >
+            <SunPath journal={journal} wakeBand={wakeBand} />
+            {journal.now ? <span className="sky-sun" style={sunAnchor(journal.now.minute)} /> : null}
+          </div>
+          <div className="sky-center">
+            {/* Only the state is live: it speaks when a sleep or feed starts or stops, and the
+                minutes below it change without a word. */}
+            <small role="status">{stateKicker(state, locale)}</small>
+            {state.kind !== "neutral" ? <LiveDuration ms={state.elapsedMs} /> : null}
+            {showSince || showLastFeed ? (
+              <p className="sky-center-meta">
+                {showSince ? (
+                  <span>
+                    {t(locale, "state.since")} {formatClock(new Date(state.since))}
+                  </span>
+                ) : null}
+                {showLastFeed ? (
+                  <span>
+                    {t(locale, "state.lastFeed").replace(
+                      "{time}",
+                      formatLiveDuration(state.sinceLastFeedMs ?? 0),
+                    )}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
+          </div>
+        </section>
+
+        <section className="sky-quick-wrap">
+          <div className="sky-quick" ref={quickRow}>
+            <LogButton
+                  className="sky-q sky-k-sleep"
+                  data-testid="sky-orb-sleep"
+                  running={asleep}
+                  alive={false}
+                  aria-expanded={sleepOpen}
+                  aria-controls={sleepPanelId}
+                  onClick={() => togglePanel("sleep")}
+                >
+                  <span className="sky-q-orb">
+                    <ActivityGlyph kind="sleep" size="row" />
+                    <ConfirmPop show={confirmKey === "sleep"} />
+                  </span>
+                  <span className="sky-q-label">{t(locale, "orb.sleep")}</span>
+                </LogButton>
+                <LogButton
+                  type="button"
+                  className="sky-q sky-k-breast"
+                  data-testid="sky-orb-breast"
+                  running={state.kind === "feeding"}
+                  alive={false}
+                  aria-expanded={breastOpen}
+                  aria-controls={breastPanelId}
+                  onClick={() => togglePanel("breast")}
+                >
+                  <span className="sky-q-orb">
+                    <ActivityGlyph kind="breast" size="row" />
+                    <ConfirmPop show={confirmKey === "breast"} />
+                  </span>
+                  <span className="sky-q-label">{t(locale, "orb.breast")}</span>
+                </LogButton>
+            <LogButton
+              className="sky-q sky-k-diaper"
+              data-testid="sky-orb-diaper"
+              aria-expanded={diaperOpen}
+              aria-controls={diaperPanelId}
+              aria-label={t(locale, "diaper.title")}
+              onClick={() => togglePanel("diaper")}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="diaper" size="row" />
+                <ConfirmPop show={confirmKey === "diaper"} />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.diaper")}</span>
+            </LogButton>
+            <LogButton
+              className="sky-q sky-k-medicine"
+              data-testid="sky-orb-medicine"
+              aria-expanded={priorMedicine ? medicineOpen : undefined}
+              aria-controls={priorMedicine ? medicinePanelId : undefined}
+              aria-label={t(locale, "orb.medicine")}
+              onClick={toggleMedicinePanel}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="medicine" size="row" />
+                <ConfirmPop show={confirmKey === "medicine"} />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.medicine")}</span>
+            </LogButton>
+            <LogButton
+              className="sky-q sky-k-health"
+              data-testid="sky-orb-health"
+              aria-expanded={priorHealth ? healthOpen : undefined}
+              aria-controls={priorHealth ? healthPanelId : undefined}
+              aria-haspopup={priorHealth ? undefined : "dialog"}
+              aria-label={t(locale, "orb.health")}
+              onClick={toggleHealthPanel}
+            >
+              <span className="sky-q-orb">
+                <ActivityGlyph kind="health" size="row" />
+                <ConfirmPop show={confirmKey === "health"} />
+              </span>
+              <span className="sky-q-label">{t(locale, "orb.health")}</span>
+            </LogButton>
+            {store.eventTypes.map((type) => (
+              <LogButton
+                key={type.id}
+                className={`sky-q sky-k-custom${colorClass(type)}`}
+                running={Boolean(type.timed && runningCustom(type.id))}
+                alive={false}
+                aria-haspopup={opensForm(type) ? "dialog" : undefined}
+                aria-expanded={opensForm(type) ? undefined : customType?.id === type.id}
+                aria-controls={
+                  !opensForm(type) && customType?.id === type.id ? customPanelId : undefined
+                }
+                onClick={() => toggleCustomPanel(type)}
+              >
+                <span className="sky-q-orb">
+                  <ActivityGlyph kind="custom" icon={type.icon} size="row" />
+                  <ConfirmPop show={confirmKey === `custom:${type.id}`} />
+                </span>
+                <span className="sky-q-label">{type.name}</span>
+              </LogButton>
+            ))}
+            <LogButton
+              className="sky-q sky-q-form sky-q-new sky-k-custom"
+              aria-haspopup="dialog"
+              onClick={() => onOpenLogger({ kind: "new-type" })}
+            >
+              <span className="sky-q-orb">
+                <Plus aria-hidden="true" size={21} strokeWidth={2} />
+              </span>
+              <span className="sky-q-label">{t(locale, "sky.newType")}</span>
+            </LogButton>
+          </div>
+
+          {sleepOpen ? (
+            <div
+              id={sleepPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-sleep-panel"
+            >
+              {asleep && runningSleep ? (
+                <p className="sky-medicine-dose">
+                  <span>
+                    {fill(t(locale, "panel.asleepSince"), {
+                      time: formatClock(new Date(runningSleep.startedAt)),
+                    })}
+                  </span>
+                  <span className="sky-medicine-ago sky-tabular">
+                    {formatLiveDuration(sleepActiveMs(runningSleep, nowDate))}
+                  </span>
+                </p>
+              ) : lastSleep ? (
+                <p className="sky-medicine-dose">
+                  <span>{t(locale, "panel.lastSleep")}</span>
+                  <span className="sky-medicine-ago">{lastSleep.ago}</span>
+                </p>
+              ) : null}
+              <LogButton
+                className="sky-btn sky-btn-pri sky-panel-wide"
+                glyph={asleep ? "stop" : "start"}
+                running={asleep}
+                onClick={() =>
+                  timerFromPanel({ type: asleep ? "stop-sleep" : "start-sleep" }, "sleep")
+                }
+              >
+                {t(locale, asleep ? "action.woke" : "action.sleep")}
+              </LogButton>
+              {/* Asleep, it opens the running sleep; awake, a sleep to type in or start. */}
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() =>
+                  openLoggerFromPanel({ kind: "sleep", editId: asleep ? runningSleepId : null })
+                }
+              >
+                {t(locale, "action.fullForm")}
+              </button>
+            </div>
+          ) : null}
+          {customType ? (
+            <div
+              id={customPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-custom-panel"
+            >
+              {customLast ? (
+                <p className="sky-medicine-dose">
+                  <span>{customType.name}</span>
+                  <span className="sky-medicine-ago">{customLast}</span>
+                </p>
+              ) : null}
+              {customType.timed ? (
+                <LogButton
+                  className="sky-btn sky-btn-pri sky-panel-wide"
+                  glyph={customRunning ? "stop" : "start"}
+                  running={Boolean(customRunning)}
+                  onClick={() =>
+                    timerFromPanel(
+                      customRunning
+                        ? { type: "stop-custom", typeId: customType.id }
+                        : { type: "start-custom", typeId: customType.id },
+                      `custom:${customType.id}`,
+                    )
+                  }
+                >
+                  {t(locale, customRunning ? "timer.stop" : "timer.start")}
+                </LogButton>
+              ) : (
+                <>
+                  <LogButton
+                    className="sky-btn sky-btn-pri sky-panel-wide"
+                    data-testid="sky-custom-confirm"
+                    onClick={() => logCustomRepeat(customType.id)}
+                  >
+                    {fill(t(locale, "action.repeatNamed"), { name: customType.name })}
+                  </LogButton>
+                  <button
+                    type="button"
+                    className="sky-form-link"
+                    onClick={() =>
+                      openLoggerFromPanel({ kind: "custom", typeId: customType.id, editId: null })
+                    }
+                  >
+                    {t(locale, "action.otherEvent")}
+                  </button>
+                </>
+              )}
+              {/* Running, it opens the running entry; stopped, one to type in or start, like Sono. */}
+              {customType.timed ? (
+                <button
+                  type="button"
+                  className="sky-form-link"
+                  onClick={() =>
+                    openLoggerFromPanel({
+                      kind: "custom",
+                      typeId: customType.id,
+                      editId: customRunning?.id ?? null,
+                    })
+                  }
+                >
+                  {t(locale, "action.fullForm")}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {breastOpen ? (
+            <div
+              id={breastPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-breast-panel"
+            >
+              {lastFeed ? (
+                <p className="sky-medicine-dose">
+                  <span>
+                    {t(locale, "panel.lastFeed")}
+                    {lastFeed.side ? ` · ${lastFeed.side}` : ""}
+                  </span>
+                  <span className="sky-medicine-ago">{lastFeed.ago}</span>
+                </p>
+              ) : null}
+              {state.kind === "feeding" ? (
+                // Parar ends the feed, so a running side has no separate Terminar. A feed
+                // left paused (from the edit page) keeps Terminar to end it.
+                <div className={feedSide ? "sky-diaper-acts sky-diaper-acts-2" : "sky-diaper-acts"}>
+                  {feedSide ? (
+                    <LogButton
+                      className="sky-btn sky-btn-pri"
+                      glyph="stop"
+                      running
+                      onClick={() => timerFromPanel({ type: "end-feed" }, "breast")}
+                    >
+                      {t(locale, "timer.stop")} {sideLetter(feedSide, locale)}
+                    </LogButton>
+                  ) : (
+                    <LogButton
+                      className="sky-btn sky-btn-pri"
+                      onClick={() =>
+                        timerFromPanel({ type: "start-side", side: resumeSide }, "breast")
+                      }
+                    >
+                      {sideLetter(resumeSide, locale)} ▶
+                    </LogButton>
+                  )}
+                  <LogButton
+                    className="sky-btn"
+                    onClick={() =>
+                      timerFromPanel({ type: "start-side", side: otherFeedSide }, "breast")
+                    }
+                  >
+                    {sideLetter(otherFeedSide, locale)} ▶
+                  </LogButton>
+                  {feedSide ? null : (
+                    <LogButton
+                      className="sky-btn"
+                      glyph="stop"
+                      onClick={() => timerFromPanel({ type: "end-feed" }, "breast")}
+                    >
+                      {t(locale, "action.end")}
+                    </LogButton>
+                  )}
+                </div>
+              ) : (
+                <div className="sky-diaper-acts sky-diaper-acts-2">
+                  {(["left", "right"] as const).map((side) => (
+                    <LogButton
+                      key={side}
+                      className={side === nextSide ? "sky-btn sky-btn-pri" : "sky-btn"}
+                      data-next={side === nextSide ? "" : undefined}
+                      onClick={() => timerFromPanel({ type: "start-side", side }, "breast")}
+                    >
+                      <span className="sky-btn-copy">
+                        <span>
+                          {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
+                        </span>
+                        {side === nextSide ? <small>{t(locale, "breast.next")}</small> : null}
+                      </span>
+                    </LogButton>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() =>
+                  openLoggerFromPanel({ kind: "breast", editId: openFeed?.id ?? null })
+                }
+              >
+                {t(locale, "action.fullForm")}
+              </button>
+            </div>
+          ) : null}
+          {diaperOpen ? (
+            <div
+              id={diaperPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-diaper-panel"
+            >
+              <div className="sky-diaper-acts">
+                {(["wet", "dirty", "both"] as const).map((condition) => (
+                  <LogButton
+                    key={condition}
+                    className="sky-btn"
+                    onClick={() => logDiaper(condition)}
+                  >
+                    {t(locale, `diaper.${condition}`)}
+                  </LogButton>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() => openLoggerFromPanel({ kind: "diaper", editId: null })}
+              >
+                {t(locale, "action.fullForm")}
+              </button>
+            </div>
+          ) : null}
+          {medicineOpen && priorMedicine ? (
+            <div
+              id={medicinePanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-medicine-panel"
+            >
+              <p className="sky-medicine-dose">
+                <span>
+                  {priorMedicine.name.trim()} ·{" "}
+                  {medicineValueLabel(priorMedicine.amount, priorMedicine.unit, locale)}
+                </span>
+                <span className="sky-medicine-ago">
+                  {formatAgo(Math.max(0, now - Date.parse(priorMedicine.at)), locale)}
+                </span>
+              </p>
+              <LogButton
+                className="sky-btn sky-btn-pri sky-medicine-confirm"
+                data-testid="sky-medicine-confirm"
+                onClick={logMedicineRepeat}
+              >
+                {fill(t(locale, "action.medicineAgain"), {
+                  name: priorMedicine.name.trim(),
+                  dose: medicineValueLabel(priorMedicine.amount, priorMedicine.unit, locale),
+                })}
+              </LogButton>
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() => openLoggerFromPanel({ kind: "medicine", editId: null })}
+              >
+                {t(locale, "action.medicineOtherDose")}
+              </button>
+            </div>
+          ) : null}
+          {healthOpen && priorHealth ? (
+            <div
+              id={healthPanelId}
+              className="sky-glass sky-diaper-panel"
+              data-testid="sky-health-panel"
+            >
+              <p className="sky-medicine-dose">
+                <span>{priorHealth.title.trim()}</span>
+                <span className="sky-medicine-ago">
+                  {formatAgo(Math.max(0, now - Date.parse(priorHealth.at)), locale)}
+                </span>
+              </p>
+              <LogButton
+                className="sky-btn sky-btn-pri sky-medicine-confirm"
+                data-testid="sky-health-confirm"
+                onClick={logHealthRepeat}
+              >
+                {fill(t(locale, "action.repeatNamed"), { name: priorHealth.title.trim() })}
+              </LogButton>
+              <button
+                type="button"
+                className="sky-form-link"
+                onClick={() => openLoggerFromPanel({ kind: "health", editId: null })}
+              >
+                {t(locale, "action.otherEvent")}
+              </button>
+            </div>
+          ) : null}
+        </section>
+
+        <section className="sky-glass sky-list">
+          {recent.map((item) => (
+            <div key={item.id} className={`sky-li sky-k-${item.kind}${item.color}`}>
+              <button type="button" className="sky-li-open" onClick={() => onEdit(item.id)}>
+                <span className="sky-li-ic">{item.glyph}</span>
+                <span className="sky-li-grow">
+                  {item.title}
+                  <small className="sky-tabular">{item.when}</small>
+                </span>
+                {item.value ? <span className="sky-li-val">{item.value}</span> : null}
+              </button>
+              {item.stop ? (
+                <LogButton
+                  className="sky-li-stop"
+                  data-action="stop-timer"
+                  aria-label={item.stop.label}
+                  glyph="stop"
+                  running
+                  onClick={() => {
+                    if (!item.stop) return;
+                    flashConfirm(item.stop.orb);
+                    onQuickLog(item.stop.action);
+                  }}
+                />
+              ) : null}
+            </div>
+          ))}
+          <button type="button" className="sky-more" onClick={onSeeDay}>
+            {t(locale, "day.seeAll")}
+          </button>
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -6,14 +6,14 @@ import type {
   DoseUnit,
   Side,
   SideRun,
-} from "../daybook/types.ts";
-import { hasAtMostTwoDecimals } from "../daybook/amount.ts";
+} from "@/daybook/domain/types.ts";
+import { hasAtMostTwoDecimals } from "@/daybook/domain/amount.ts";
 import { allTextStorable } from "../lib/storable-text.ts";
 import { CLOCK_SKEW_MS, MAX_ITEMS_PER_POST, MAX_TEXT_CHARS } from "./limits.ts";
 import type { ProposedItem } from "./types.ts";
 
 // The inbox parser (ADR 0002, section 3). It starts from the field rules in `parseEntry`
-// (src/daybook/storage.ts) and tightens them: where that parser repairs or trims, this one
+// (src/daybook/storage/storage.ts) and tightens them: where that parser repairs or trims, this one
 // refuses. It returns a normalized entry (instants as UTC ISO strings, fixed field order),
 // so the same proposed entry always has the same canonical JSON.
 

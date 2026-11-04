@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { beforeEach, describe, test } from "vitest";
 import { postgresImplementations, type StoreImplementation } from "../../backup/server/postgres-test.ts";
 import { createStore, filePersistence, memoryPersistence } from "../../backup/server/store.ts";
-import type { DaybookEntry } from "../../daybook/types.ts";
+import type { DaybookEntry } from "@/daybook/domain/types.ts";
 import { HOUR_MS, ITEM_TTL_MS, TOMBSTONE_TTL_MS } from "../limits.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "naptap-inbox-"));

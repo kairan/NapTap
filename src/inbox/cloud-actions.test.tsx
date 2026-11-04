@@ -6,10 +6,10 @@ import { withLock } from "../backup/lock.ts";
 import { CloudCopyProvider, CloudCopySection } from "../backup/cloud-copy.tsx";
 import { BACKUP_KEY } from "../backup/record.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "../backup/snapshot.ts";
-import { emptyState } from "../daybook/storage.ts";
-import { DAYBOOK_KEY, loadDaybook } from "../daybook/storage.ts";
-import { DaybookProvider, resetDaybookMemoryForTests } from "../daybook/store.tsx";
-import type { DaybookState } from "../daybook/types.ts";
+import { emptyState } from "@/daybook/storage/storage.ts";
+import { DAYBOOK_KEY, loadDaybook } from "@/daybook/storage/storage.ts";
+import { DaybookProvider, resetDaybookMemoryForTests } from "@/daybook/storage/store.tsx";
+import type { DaybookState } from "@/daybook/domain/types.ts";
 import { AssistantInboxProvider } from "./assistant-inbox.tsx";
 import { INBOX_KEY, INBOX_LOCK_NAME, loadInboxRecord } from "./record.ts";
 

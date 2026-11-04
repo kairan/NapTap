@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "vitest";
-import { commitState } from "../daybook/commit.ts";
-import { emptyState } from "../daybook/storage.ts";
-import type { BreastEntry, DaybookEntry, DaybookState } from "../daybook/types.ts";
+import { commitState } from "@/daybook/storage/commit.ts";
+import { emptyState } from "@/daybook/storage/storage.ts";
+import type { BreastEntry, DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
 import type { AckResult, GetInboxResult, InboxApi } from "./client.ts";
 import { ackSynced, confirmBatch, discardBatch, runPull, undoApplied, type PullDeps } from "./pull.ts";
 import { forgetApplied, type InboxRecord } from "./record.ts";

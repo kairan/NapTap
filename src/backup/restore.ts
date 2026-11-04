@@ -1,5 +1,5 @@
-import { parseDaybook } from "../daybook/storage.ts";
-import type { DaybookState } from "../daybook/types.ts";
+import { parseDaybook } from "@/daybook/storage/storage.ts";
+import type { DaybookState } from "@/daybook/domain/types.ts";
 
 /**
  * The phone's log after restoring `body`: the baby profile, event types and entries come

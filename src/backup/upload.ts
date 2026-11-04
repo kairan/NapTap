@@ -1,5 +1,5 @@
-import { loadDaybook } from "../daybook/storage.ts";
-import type { DaybookState } from "../daybook/types.ts";
+import { loadDaybook } from "@/daybook/storage/storage.ts";
+import type { DaybookState } from "@/daybook/domain/types.ts";
 import type { BackupRecord } from "./record.ts";
 import { hashState, snapshotJson, snapshotOf, type SnapshotSummary } from "./snapshot.ts";
 

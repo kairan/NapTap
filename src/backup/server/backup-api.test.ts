@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { GET, PUT } from "../../app/api/backup/route.ts";
-import { emptyState } from "../../daybook/storage.ts";
-import type { DaybookState } from "../../daybook/types.ts";
+import { emptyState } from "@/daybook/storage/storage.ts";
+import type { DaybookState } from "@/daybook/domain/types.ts";
 import { CONSENT_VERSION } from "../consent.ts";
 import { hashState, snapshotJson, snapshotOf } from "../snapshot.ts";
 import { createStore, memoryPersistence, type Account, type BackupStore } from "./store.ts";
