@@ -536,6 +536,42 @@ test("event pins have an accessible name with the time and what happened", async
   });
 });
 
+test("a feed is drawn in the sleep column as long as it lasted; an instant stays on the right", async () => {
+  const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute, 0).toISOString();
+  const entries: DaybookEntry[] = [
+    {
+      id: "feed-1",
+      kind: "breast",
+      startedAt: at(10, 0),
+      endedAt: at(10, 30),
+      runs: [{ side: "left", startedAt: at(10, 0), endedAt: at(10, 30) }],
+      note: "",
+    },
+    {
+      id: "diaper-1",
+      kind: "diaper",
+      condition: "wet",
+      at: at(11, 0),
+      note: "",
+    },
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  const feed = container.querySelector<HTMLElement>('[data-entry-id="feed-1"]');
+  assert.ok(feed);
+  assert.ok(feed.classList.contains("sky-span"));
+  assert.equal(feed.querySelector(".sky-span-dur")?.textContent, "30min");
+  assert.equal(feed.querySelector(".sky-span-name")?.textContent, "E");
+  assert.match(feed.getAttribute("aria-label") ?? "", /^Amamentação · E, /);
+  assert.match(feed.getAttribute("aria-label") ?? "", /10:00 – 10:30, 30min$/);
+  // 30 minutes at 44px an hour.
+  assert.equal(feed.style.height, "22px");
+  assert.ok(container.querySelector('.sky-ev[data-entry-id="feed-1"]') === null);
+  assert.ok(container.querySelector('.sky-ev[data-entry-id="diaper-1"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("summary nouns use journal sleep and feed phrases with counts", async () => {
   const entries: DaybookEntry[] = [
     sleepEntry("s1", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
@@ -703,7 +739,7 @@ test("a timer or sleep begun seconds ago is in the journal at once, not at the n
     sleepEntry("sleep-open", new Date(2026, 8, 28, 15, 0, 20), null),
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries }, at);
-  assert.ok(container.querySelector('.sky-ev.is-open[data-entry-id="bath-open"]'));
+  assert.ok(container.querySelector('.sky-span.is-open[data-entry-id="bath-open"]'));
   assert.ok(container.querySelector('.sky-sleep.is-open[data-entry-id="sleep-open"]'));
   await act(async () => {
     root.unmount();

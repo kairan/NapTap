@@ -8,10 +8,10 @@ import { babyInitial } from "./baby-initial.ts";
 import { colorClass } from "./event-color.ts";
 import { eventRowTitle, sleepEntryTitle } from "./event-title.ts";
 import { dayJournal } from "./journal-layout.ts";
-import { t } from "./i18n.ts";
+import { sideLetter, t } from "./i18n.ts";
 import type { JournalEventRow } from "./journal-layout.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
-import { sleepActiveMs } from "./log.ts";
+import { sideTotals, sleepActiveMs } from "./log.ts";
 import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
 import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
@@ -117,6 +117,23 @@ function placeEvents(rows: readonly JournalEventRow[]) {
     if (before) before.down = up;
     placed.push({ row, pin, top, up, down: EVENT_REACH });
     lastBottom = top + EVENT_H;
+  }
+  return placed;
+}
+
+// A timed event (a feed, a timer) is drawn in the sleep column as a block as long as it lasted,
+// at least this tall to read and tap. Blocks that would touch are pushed down, never shortened.
+const SPAN_MIN_H = 18;
+const SPAN_GAP = 2;
+
+function placeSpans(rows: readonly JournalEventRow[]) {
+  const placed: { row: JournalEventRow; top: number; height: number }[] = [];
+  let lastBottom = -Infinity;
+  for (const row of [...rows].sort((a, b) => a.minute - b.minute)) {
+    const top = Math.max(y(row.minute), lastBottom + SPAN_GAP);
+    const height = Math.max(SPAN_MIN_H, y(row.endMinute ?? row.minute) - y(row.minute));
+    placed.push({ row, top, height });
+    lastBottom = top + height;
   }
   return placed;
 }
@@ -248,7 +265,50 @@ export function DiaScreen({
     setChooserOpen(false);
   }
 
-  const placedEvents = placeEvents(journal.eventRows);
+  // Timed events go in the left column with the sleeps; instants stay on the right.
+  const placedSpans = placeSpans(journal.eventRows.filter((row) => row.endMs !== null));
+  const placedEvents = placeEvents(journal.eventRows.filter((row) => row.endMs === null));
+
+  function rowTitle(row: JournalEventRow): string {
+    return eventRowTitle(
+      store.entries.find((item) => item.id === row.id),
+      row.kind,
+      row.typeId,
+      locale,
+      store.eventTypes,
+    );
+  }
+
+  function rowIcon(row: JournalEventRow): EventIcon {
+    return row.kind === "custom"
+      ? (store.eventTypes.find((type) => type.id === row.typeId)?.icon ?? "star")
+      : "star";
+  }
+
+  function rowColor(row: JournalEventRow): string {
+    return row.kind === "custom"
+      ? colorClass(store.eventTypes.find((type) => type.id === row.typeId))
+      : "";
+  }
+
+  // The block is narrow and its heart already says feed, so a feed shows only the side it ended
+  // on; the accessible name keeps the whole title.
+  function spanFace(row: JournalEventRow, title: string): string {
+    const entry = store.entries.find((item) => item.id === row.id);
+    if (entry?.kind !== "breast") return title;
+    const side = entry.runs[entry.runs.length - 1]?.side;
+    return side ? sideLetter(side, locale) : title;
+  }
+
+  // A feed counts its sides, so a pause is left out, as in the day's total; a timer runs straight.
+  function spanMs(row: JournalEventRow): number {
+    const entry = store.entries.find((item) => item.id === row.id);
+    if (entry?.kind === "breast") {
+      const totals = sideTotals(entry, nowDate);
+      return totals.left + totals.right;
+    }
+    return Math.max(0, (row.endMs ?? row.atMs) - row.atMs);
+  }
 
   // The live sessions belong to today. On another day they would sit above that day's
   // blocks, and Acordou / Terminar would still end today's entry.
@@ -495,21 +555,67 @@ export function DiaScreen({
             );
           })}
 
+          {placedSpans.map(({ row, top, height }) => {
+            const start = new Date(row.atMs);
+            const end = new Date(row.endMs ?? row.atMs);
+            const title = rowTitle(row);
+            const length = spanMs(row);
+            const lengthLabel = length >= 60_000 ? formatSummaryDuration(length) : "";
+            const roomy = height >= SLEEP_THREE_LINES_PX;
+            const span = lengthLabel ? `, ${lengthLabel}` : "";
+            const name = row.open
+              ? `${title}, ${formatClock(start)}, ${t(locale, "timer.inProgress")}${span}`
+              : `${title}, ${formatClock(start)} – ${formatClock(end)}${span}`;
+            return (
+              <button
+                key={row.id}
+                type="button"
+                data-entry-id={row.id}
+                className={[
+                  "sky-span",
+                  `sky-k-${row.kind}${rowColor(row)}`,
+                  row.open ? "is-open" : "",
+                  height < 40 ? "is-short" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                style={
+                  {
+                    top,
+                    height,
+                    "--span-reach": `${Math.max(0, (44 - height) / 2)}px`,
+                  } as CSSProperties
+                }
+                aria-label={name}
+                onClick={() => onEdit(row.id)}
+              >
+                <b>
+                  <span className="sky-span-ic" aria-hidden="true">
+                    {row.kind === "custom" ? (
+                      <ActivityGlyph kind="custom" icon={rowIcon(row)} size="row" />
+                    ) : (
+                      <ActivityGlyph kind={row.kind} size="row" />
+                    )}
+                  </span>
+                  <span className="sky-span-name">{spanFace(row, title)}</span>
+                  {lengthLabel ? <span className="sky-span-dur">{lengthLabel}</span> : null}
+                </b>
+                {!roomy ? null : row.open ? (
+                  <span>{t(locale, "timer.inProgress")}</span>
+                ) : (
+                  <span>
+                    {formatClock(start)} – {formatClock(end)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
           {placedEvents.map(({ row, pin, top, up, down }) => {
             const at = new Date(row.atMs);
-            const eventType =
-              row.kind === "custom"
-                ? store.eventTypes.find((type) => type.id === row.typeId)
-                : undefined;
-            const icon: EventIcon = eventType?.icon ?? "star";
-            const color = colorClass(eventType);
-            const title = eventRowTitle(
-              store.entries.find((item) => item.id === row.id),
-              row.kind,
-              row.typeId,
-              locale,
-              store.eventTypes,
-            );
+            const icon = rowIcon(row);
+            const color = rowColor(row);
+            const title = rowTitle(row);
             return (
               <div key={row.id}>
                 <span
