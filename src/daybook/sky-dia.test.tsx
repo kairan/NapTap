@@ -18,7 +18,8 @@ import { test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { startSleep } from "@/daybook/log.ts";
-import { nowScrollTop } from "@/daybook/dia-screen";
+import { nowScrollTop, placeSpans } from "@/daybook/dia-screen";
+import type { JournalEventRow } from "@/daybook/journal-layout.ts";
 import { SkyShell } from "@/daybook/sky-shell";
 import { emptyState } from "@/daybook/storage.ts";
 import { DaybookTestProvider, type DaybookApi } from "@/daybook/store.tsx";
@@ -536,6 +537,97 @@ test("event pins have an accessible name with the time and what happened", async
   });
 });
 
+test("a feed is drawn in the sleep column as long as it lasted; an instant stays on the right", async () => {
+  const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute, 0).toISOString();
+  const entries: DaybookEntry[] = [
+    {
+      id: "feed-1",
+      kind: "breast",
+      startedAt: at(10, 0),
+      endedAt: at(10, 30),
+      runs: [{ side: "left", startedAt: at(10, 0), endedAt: at(10, 30) }],
+      note: "",
+    },
+    {
+      id: "diaper-1",
+      kind: "diaper",
+      condition: "wet",
+      at: at(11, 0),
+      note: "",
+    },
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  const feed = container.querySelector<HTMLElement>('[data-entry-id="feed-1"]');
+  assert.ok(feed);
+  assert.ok(feed.classList.contains("sky-span"));
+  assert.equal(feed.querySelector(".sky-span-dur")?.textContent, "30min");
+  assert.equal(feed.querySelector(".sky-span-name")?.textContent, "E");
+  assert.match(feed.getAttribute("aria-label") ?? "", /^Amamentação · E, /);
+  assert.match(feed.getAttribute("aria-label") ?? "", /10:00 – 10:30, 30min$/);
+  // 30 minutes at 44px an hour.
+  assert.equal(feed.style.height, "22px");
+  assert.ok(container.querySelector('.sky-ev[data-entry-id="feed-1"]') === null);
+  assert.ok(container.querySelector('.sky-ev[data-entry-id="diaper-1"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a span's tap ring never covers a neighbouring span or a sleep block", () => {
+  const row = (id: string, minute: number, endMinute: number): JournalEventRow => ({
+    id,
+    kind: "breast",
+    minute,
+    atMs: minute * 60_000,
+    endMinute,
+    endMs: endMinute * 60_000,
+  });
+  // Two 10-minute feeds at 10:00 and 10:12: each 18px tall with 13px of reach, 8.8px apart.
+  const [first, second] = placeSpans([row("a", 600, 610), row("b", 612, 622)]);
+  assert.ok(first.up > 0 && second.down > 0);
+  assert.ok(first.top + first.height + first.down <= second.top - second.up + 1e-9);
+  // A feed inside a nap reaches no further than itself; one just after the nap stops at its edge.
+  const sleepTop = first.top - 10;
+  const [inside] = placeSpans([row("a", 600, 610)], [{ top: sleepTop, bottom: sleepTop + 40 }]);
+  assert.equal(inside.up, 0);
+  assert.equal(inside.down, 0);
+  const [after] = placeSpans([row("a", 600, 610)], [{ top: 0, bottom: first.top - 4 }]);
+  assert.equal(after.up, 4);
+});
+
+test("a feed past midnight counts only its part inside the day, as its clocks do", async () => {
+  const entries: DaybookEntry[] = [
+    {
+      id: "late-feed",
+      kind: "breast",
+      startedAt: new Date(2026, 8, 27, 23, 0).toISOString(),
+      endedAt: new Date(2026, 8, 28, 2, 0).toISOString(),
+      runs: [
+        {
+          side: "left",
+          startedAt: new Date(2026, 8, 27, 23, 0).toISOString(),
+          endedAt: new Date(2026, 8, 28, 2, 0).toISOString(),
+        },
+      ],
+      note: "",
+    },
+  ];
+  const { container, root } = await renderSky({ ...emptyState(), entries });
+  const back = [...container.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    /27/.test(button.textContent ?? ""),
+  );
+  assert.ok(back, "the strip shows the day before");
+  await act(async () => {
+    back.click();
+  });
+  const feed = container.querySelector<HTMLElement>('[data-entry-id="late-feed"]');
+  assert.ok(feed);
+  assert.match(feed.getAttribute("aria-label") ?? "", /23:00 – 00:00, 1h$/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("summary nouns use journal sleep and feed phrases with counts", async () => {
   const entries: DaybookEntry[] = [
     sleepEntry("s1", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
@@ -703,7 +795,7 @@ test("a timer or sleep begun seconds ago is in the journal at once, not at the n
     sleepEntry("sleep-open", new Date(2026, 8, 28, 15, 0, 20), null),
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries }, at);
-  assert.ok(container.querySelector('.sky-ev.is-open[data-entry-id="bath-open"]'));
+  assert.ok(container.querySelector('.sky-span.is-open[data-entry-id="bath-open"]'));
   assert.ok(container.querySelector('.sky-sleep.is-open[data-entry-id="sleep-open"]'));
   await act(async () => {
     root.unmount();

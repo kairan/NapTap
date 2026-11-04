@@ -1763,6 +1763,110 @@ button.sky-sleep {
   color: #d9daf2;
 }
 
+/* A timed event (a feed, a timer) sits in the sleep column, inset so the sleep or awake block it
+   falls in still shows around it, and above it. The base colour under the tint keeps the awake
+   block's dashes and label from showing through. */
+.sky-span {
+  position: absolute;
+  box-sizing: border-box;
+  left: 58px;
+  width: 104px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 3px 6px;
+  border-radius: 9px;
+  text-align: left;
+  background-color: rgba(20, 14, 44, 0.94);
+  background-image: linear-gradient(var(--bg), var(--bg));
+  border: 1px solid var(--bd);
+}
+
+button.sky-span {
+  color: var(--c);
+}
+
+.sky.sky-night .sky-span {
+  background-color: rgba(10, 15, 46, 0.94);
+}
+
+/* Shorter than 44px to look at; this ring makes up the tap area. The journal sets --span-up and
+   --span-down so the ring never covers a neighbouring span or a sleep block. */
+.sky-span::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: calc(-1px - var(--span-up, 0px));
+  bottom: calc(-1px - var(--span-down, 0px));
+}
+
+.sky-span.is-short {
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.sky-span b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--sky-fs-chip);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.sky-span-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.sky-span-ic .daybook-glyph,
+.sky-span-ic .daybook-glyph svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* The name gives way first; the length is never cut. */
+.sky-span-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sky-span-dur {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-span > span {
+  display: block;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: var(--sky-fs-chip);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sky-span.is-open {
+  background: var(--c);
+  border-color: var(--c);
+}
+
+.sky button.sky-span.is-open,
+.sky-span.is-open > span {
+  color: #2b1f4d;
+}
+
 .sky-pin {
   position: absolute;
   left: 175px;

@@ -57,6 +57,7 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **A clear waits for the writers that can undo it.** Removing a record takes the lock of every tab that writes it back after a slow call (the inbox peek holds `naptap.daybook.inbox` across its GET), one lock at a time, backup before inbox.
 - **A new session ends the old one.** Setting the session cookie deletes the session it replaces.
 - **Unproven rows expire.** A row made at request time for an address nobody has proven is removed by the cleanup.
+- **Place with the drawn box.** A block the code stacks by `top` and `height` is `box-sizing: border-box`, so padding and border do not push it into the next one.
 
 ### Review fixes become rules
 

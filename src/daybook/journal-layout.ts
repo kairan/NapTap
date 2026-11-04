@@ -33,6 +33,8 @@ export type JournalEventRow = {
   /** The instant the row starts at, for its label. */
   atMs: number;
   endMinute: number | null;
+  /** The instant a timed row ends at (now while it runs), clipped to the day; null for an instant. */
+  endMs: number | null;
   open?: boolean;
 };
 
@@ -272,7 +274,8 @@ function breastRow(
   const start = new Date(entry.startedAt);
   if (!isSameDay(start, day)) return null;
   const minute = minuteOfDay(start.getTime(), day);
-  const endMinute = Math.max(minute, minuteOfDay(entryEndMs(entry, now), day));
+  const endMs = Math.max(start.getTime(), Math.min(entryEndMs(entry, now), dayEndMs(day)));
+  const endMinute = Math.max(minute, minuteOfDay(endMs, day));
   const open =
     entry.endedAt === null && isSameDay(now, day);
   return {
@@ -281,6 +284,7 @@ function breastRow(
     minute,
     atMs: start.getTime(),
     endMinute,
+    endMs,
     ...(open ? { open: true } : {}),
   };
 }
@@ -309,6 +313,7 @@ function customTimerRow(
     minute,
     atMs: startMs,
     endMinute: Math.max(minute, minuteOfDay(endMs, day)),
+    endMs,
     ...(open ? { open: true } : {}),
   };
 }
@@ -353,6 +358,7 @@ function buildEventRows(
           minute,
           atMs: at.getTime(),
           endMinute: null,
+          endMs: null,
         },
         order,
       });
@@ -364,6 +370,7 @@ function buildEventRows(
           minute,
           atMs: at.getTime(),
           endMinute: null,
+          endMs: null,
         },
         order,
       });
