@@ -58,7 +58,7 @@ function useBabyForm({
  * The baby's details: a sheet on the page, like Registar, on the Base UI dialog so focus
  * stays inside, Escape closes it and the title names it.
  */
-function SkyBabyForm({
+function BabyForm({
   baby,
   locale,
   now,
@@ -164,7 +164,7 @@ export function BabySheet({
         <Dialog.Backdrop className="sky-sheet-bg sky-baby-bg" />
         <Dialog.Popup className="sky-sheet sky-baby">
           <div className="sky-grab" />
-          <SkyBabyForm
+          <BabyForm
             baby={store.baby}
             locale={store.locale}
             now={now}
