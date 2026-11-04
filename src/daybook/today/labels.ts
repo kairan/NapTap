@@ -1,4 +1,4 @@
-import { sideLetter, t } from "@/daybook/i18n.ts";
+import { fill, sideLetter, t } from "@/daybook/i18n.ts";
 import { activeSide, sideTotals, sleepActiveMs } from "@/daybook/domain/log.ts";
 import type { NowState } from "@/daybook/domain/now-state.ts";
 import {
@@ -37,10 +37,11 @@ export function gaugeDescription(
   hint: Extract<WakeWindowHint, { kind: "hint" }>,
   locale: Locale,
 ): string {
-  return t(locale, GAUGE_KEY[hint.place])
-    .replace("{elapsed}", formatSummaryDuration(hint.elapsedMs))
-    .replace("{min}", formatSummaryDuration(hint.bandMinMs))
-    .replace("{max}", formatSummaryDuration(hint.bandMaxMs));
+  return fill(t(locale, GAUGE_KEY[hint.place]), {
+    elapsed: formatSummaryDuration(hint.elapsedMs),
+    min: formatSummaryDuration(hint.bandMinMs),
+    max: formatSummaryDuration(hint.bandMaxMs),
+  });
 }
 
 // A timed entry reads as its span, so a finished one shows when it ended and a running one says

@@ -1,6 +1,6 @@
 import { isSameDay } from "@/lib/time.ts";
 import { eventRowTitle, sleepEntryTitle } from "@/daybook/domain/event-title.ts";
-import { sideLetter, t } from "@/daybook/i18n.ts";
+import { fill, sideLetter, t } from "@/daybook/i18n.ts";
 import type { JournalEventRow, JournalSleepBlock } from "@/daybook/domain/journal-layout.ts";
 import { formatClock, formatSummaryDuration } from "@/daybook/domain/time.ts";
 import type { DaybookEntry, EventIcon, EventType, Locale } from "@/daybook/domain/types.ts";
@@ -9,7 +9,7 @@ import { dateLine } from "@/daybook/domain/view.ts";
 
 export function sleepCountLine(locale: Locale, count: number): string {
   if (count === 1) return t(locale, "journal.sleepOne");
-  return t(locale, "journal.sleepMany").replace("{n}", String(count));
+  return fill(t(locale, "journal.sleepMany"), { n: String(count) });
 }
 
 export function feedNoun(locale: Locale, count: number): string {

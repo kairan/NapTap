@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { CloudCopy } from "../backup/use-cloud-copy.ts";
-import { t } from "../daybook/i18n.ts";
+import { fill, t } from "../daybook/i18n.ts";
 import { formatClock, formatDayStamp } from "@/daybook/domain/time.ts";
 import type { Locale } from "@/daybook/domain/types.ts";
 import { useAssistantInboxState } from "./assistant-inbox.tsx";
@@ -98,10 +98,9 @@ function Assistant({
       ) : hasKey ? (
         <>
           <p>
-            {t(locale, "assistant.hasKey").replace(
-              "{when}",
-              `${formatDayStamp(created, locale)} ${formatClock(created)}`,
-            )}
+            {fill(t(locale, "assistant.hasKey"), {
+              when: `${formatDayStamp(created, locale)} ${formatClock(created)}`,
+            })}
           </p>
           <div className="sky-assistant-actions">
             <button type="button" className="sky-btn" disabled={busy} onClick={() => void create()}>
@@ -125,17 +124,16 @@ function Assistant({
 
       {waitingNotLinked > 0 ? (
         <p role="status" data-testid="assistant-waiting">
-          {t(locale, waitingNotLinked === 1 ? "assistant.waiting.one" : "assistant.waiting.other").replace(
-            "{n}",
-            String(waitingNotLinked),
-          )}
+          {fill(t(locale, waitingNotLinked === 1 ? "assistant.waiting.one" : "assistant.waiting.other"), {
+            n: String(waitingNotLinked),
+          })}
         </p>
       ) : null}
 
       {inbox.mode === "apply"
         ? (record?.held ?? []).map((batch) => (
             <div key={batch.batchId} className="sky-assistant-batch" data-testid="assistant-batch">
-              <p>{t(locale, "assistant.batch").replace("{n}", String(batch.count))}</p>
+              <p>{fill(t(locale, "assistant.batch"), { n: String(batch.count) })}</p>
               <div className="sky-assistant-actions">
                 <button
                   type="button"

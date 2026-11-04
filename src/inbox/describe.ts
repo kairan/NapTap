@@ -1,4 +1,4 @@
-import { t, type MessageKey } from "../daybook/i18n.ts";
+import { fill, t, type MessageKey } from "../daybook/i18n.ts";
 import { formatClock, formatDayStamp } from "@/daybook/domain/time.ts";
 import type { Locale } from "@/daybook/domain/types.ts";
 import { startOfDay } from "../lib/time.ts";
@@ -62,7 +62,7 @@ export function describeOutcome(outcome: Outcome, locale: Locale, now: Date): st
 }
 
 const countText = (locale: Locale, n: number, one: MessageKey, other: MessageKey) =>
-  t(locale, n === 1 ? one : other).replace("{n}", String(n));
+  fill(t(locale, n === 1 ? one : other), { n: String(n) });
 
 /**
  * What the toast says after a pull that applied or skipped something. With anything applied it
@@ -78,16 +78,14 @@ export function toastText(
     const first = skipped[0] ? skipReasonText(skipped[0].reason, locale) : "";
     const message =
       skipped.length > 1
-        ? t(locale, "assistant.toast.noneMore")
-            .replace("{reason}", first)
-            .replace("{n}", String(skipped.length - 1))
-        : t(locale, "assistant.toast.none").replace("{reason}", first);
+        ? fill(t(locale, "assistant.toast.noneMore"), { reason: first, n: String(skipped.length - 1) })
+        : fill(t(locale, "assistant.toast.none"), { reason: first });
     return { message, canUndo: false };
   }
   const named =
     applied.length <= 2
       ? applied.map((item) => describeLabel(labelOf(item.entry), locale)).join(" · ")
-      : t(locale, "assistant.toast.many").replace("{n}", String(applied.length));
+      : fill(t(locale, "assistant.toast.many"), { n: String(applied.length) });
   const message = skipped.length
     ? `${named} · ${countText(locale, skipped.length, "assistant.toast.notAdded.one", "assistant.toast.notAdded.other")}`
     : named;

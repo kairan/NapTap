@@ -81,3 +81,145 @@ test("server code under src/backup keeps its fetch rule next to the commit rule"
   const bare = 'export const go = () => fetch("https://example.com", { method: "POST" });';
   assert.equal((await messages(SERVER_FILE, bare)).length, 1);
 });
+
+// {placeholders} are filled in one pass. no-restricted-syntax holds one list per file, so every
+// block that sets one repeats the placeholder selector: each file kind is tried below.
+const CHAINED = 'export const go = (t: string, a: string) => t.replace("{n}", a);';
+const FILLED = 'import { fill } from "./i18n.ts";\nexport const go = (t: string, a: string) => fill(t, { n: a });';
+
+test("a {placeholder} replace is refused everywhere in src, so fill() does the one pass", async () => {
+  for (const file of [
+    "src/lib/example.ts",
+    "src/daybook/example.tsx",
+    "src/backup/example.ts",
+    "src/inbox/example.tsx",
+    SERVER_FILE,
+    "src/app/api/example/route.ts",
+  ]) {
+    const found = await messages(file, CHAINED);
+    assert.equal(found.length, 1, file);
+    assert.match(found[0], /fill\(template/);
+  }
+  const template = "export const go = (t: string, a: string) => t.replaceAll(`{n}`, a);";
+  assert.equal((await messages("src/lib/example.ts", template)).length, 1);
+});
+
+test("fill() and a replace without a {placeholder} pass", async () => {
+  assert.deepEqual(await messages("src/daybook/example.ts", FILLED), []);
+  assert.deepEqual(await messages("src/lib/example.ts", 'export const go = (t: string) => t.replace(",", ".");'), []);
+  assert.deepEqual(await messages("src/lib/example.ts", "export const go = (t: string) => t.replace(/^\\//, \"\");"), []);
+});
+
+test("a {placeholder} in a regex or after an interpolation is refused too; a lone brace is not one (#147)", async () => {
+  const file = "src/lib/example.ts";
+  const regex = "export const go = (t: string, a: string) => t.replace(/\\{reason\\}/, a);";
+  const afterInterpolation = "export const go = (t: string, a: string, p: string) => t.replace(`${p}{reason}`, a);";
+  const loneBrace = 'export const go = (t: string) => t.replace("{", "");';
+  assert.equal((await messages(file, regex)).length, 1);
+  assert.equal((await messages(file, afterInterpolation)).length, 1);
+  assert.deepEqual(await messages(file, loneBrace), []);
+  for (const quantifier of ["/\\d{1,3}/", "/\\s{2,}/", "/\\p{L}+/gu", "/\\u{1F600}/u"]) {
+    assert.deepEqual(await messages(file, `export const go = (t: string) => t.replace(${quantifier}, "");`), [], quantifier);
+  }
+});
+
+test("tests may chain replace on a {placeholder}", async () => {
+  assert.deepEqual(await messages("src/lib/example.test.ts", CHAINED), []);
+});
+
+test("blocks that set no-restricted-syntax keep their own selectors next to the placeholder one", async () => {
+  const round = "export const round = (v: number) => Math.round(v * 100) / 100;";
+  const ignoresRecipe = "export const go = (commit: (r: () => number) => boolean) => commit(() => 1);";
+  const bareFetch = 'export const go = () => fetch("https://example.com");';
+  assert.equal((await messages("src/daybook/example.ts", `${round}\n${CHAINED.replace("export const go", "export const other")}`)).length, 2);
+  assert.equal((await messages("src/backup/example.ts", `${ignoresRecipe}\n${CHAINED.replace("export const go", "export const other")}`)).length, 2);
+  assert.equal((await messages(SERVER_FILE, `${bareFetch}\n${CHAINED.replace("export const go", "export const other")}`)).length, 2);
+});
+
+test("a busy flag raised in an async function is lowered in a finally (#67)", async () => {
+  const file = "src/backup/example.tsx";
+  const leaks =
+    "export async function submit(setBusy: (b: boolean) => void, send: () => Promise<void>) {\n  setBusy(true);\n  await send();\n  setBusy(false);\n}";
+  const leaksInCatch =
+    "export async function submit(setBusy: (b: boolean) => void, send: () => Promise<void>) {\n  setBusy(true);\n  try {\n    await send();\n  } catch {\n    setBusy(false);\n  }\n}";
+  const wrongFlag =
+    "export async function go(setKeyBusy: (b: boolean) => void, setBusy: (b: boolean) => void, send: () => Promise<void>) {\n  setKeyBusy(true);\n  try {\n    await send();\n  } finally {\n    setBusy(false);\n  }\n}";
+  const tryFinally =
+    "export async function submit(setBusy: (b: boolean) => void, send: () => Promise<void>) {\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    setBusy(false);\n  }\n}";
+  const promiseFinally =
+    "export async function submit(setPending: (b: boolean) => void, send: () => Promise<number>) {\n  setPending(true);\n  const result = await send().finally(() => setPending(false));\n  return result;\n}";
+  for (const code of [leaks, leaksInCatch, wrongFlag]) {
+    const found = await messages(file, code);
+    assert.equal(found.length, 1, code);
+    assert.match(found[0], /^naptap\/settle-busy: /);
+  }
+  assert.deepEqual(await messages(file, tryFinally), []);
+  assert.deepEqual(await messages(file, promiseFinally), []);
+});
+
+test("every await before the flag is lowered needs the finally, not just one of them (#147)", async () => {
+  const file = "src/backup/example.tsx";
+  const head = "export async function submit(setBusy: (b: boolean) => void, send: () => Promise<void>, cached: boolean) {\n";
+  const otherBranch = `${head}  if (cached) {\n    setBusy(true);\n    await send();\n    setBusy(false);\n    return;\n  }\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    setBusy(false);\n  }\n}`;
+  const laterRaise = `${head}  setBusy(true);\n  await send().finally(() => setBusy(false));\n  setBusy(true);\n  await send();\n}`;
+  const storedNotCalled = `${head}  setBusy(true);\n  try {\n    await send();\n  } finally {\n    const clear = () => setBusy(false);\n    void clear;\n  }\n}`;
+  const signingOut =
+    "export async function signOut(setSigningOut: (b: boolean) => void, send: () => Promise<void>) {\n  setSigningOut(true);\n  await send();\n  setSigningOut(false);\n}";
+  for (const code of [otherBranch, laterRaise, storedNotCalled, signingOut]) {
+    const found = await messages(file, code);
+    assert.equal(found.filter((m) => m.startsWith("naptap/settle-busy")).length, 1, code);
+  }
+});
+
+test("a helper that lowers the flag settles it, in a finally or as the .finally callback (#147)", async () => {
+  const file = "src/backup/example.tsx";
+  const head = "export async function submit(setBusy: (b: boolean) => void, send: () => Promise<void>) {\n  const clear = () => setBusy(false);\n";
+  const inFinally = `${head}  setBusy(true);\n  try {\n    await send();\n  } finally {\n    clear();\n  }\n}`;
+  const asCallback = `${head}  setBusy(true);\n  await send().finally(clear);\n}`;
+  assert.deepEqual(await messages(file, inFinally), []);
+  assert.deepEqual(await messages(file, asCallback), []);
+});
+
+test("settle-busy reads helpers by scope, for await, and a .finally that awaits first (#147)", async () => {
+  const file = "src/backup/example.tsx";
+  const sig = "(setBusy: (b: boolean) => void, send: () => Promise<void>, report: () => Promise<void>, items: AsyncIterable<number>)";
+  const sameNameElsewhere = `export async function first${sig} {\n  const clear = () => {};\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    clear();\n  }\n}\nexport async function second${sig} {\n  const clear = () => setBusy(false);\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    clear();\n  }\n}`;
+  const nestedInHelper = `export async function go${sig} {\n  const clear = () => {\n    const inner = () => setBusy(false);\n    void inner;\n  };\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    clear();\n  }\n}`;
+  const forAwait = `export async function go${sig} {\n  setBusy(true);\n  for await (const item of items) void item;\n  setBusy(false);\n}`;
+  const awaitsInFinally = `export async function go${sig} {\n  setBusy(true);\n  await send().finally(async () => {\n    await report();\n    setBusy(false);\n  });\n}`;
+  for (const code of [sameNameElsewhere, nestedInHelper, forAwait, awaitsInFinally]) {
+    const found = await messages(file, code);
+    assert.equal(found.filter((m) => m.startsWith("naptap/settle-busy")).length, 1, code);
+  }
+});
+
+test("settle-busy passes a flag already lowered, an await in the catch, and a .finally behind .catch (#147)", async () => {
+  const file = "src/backup/example.tsx";
+  const sig = "(setBusy: (b: boolean) => void, send: () => Promise<void>, report: (e?: unknown) => Promise<void>)";
+  const loweredByFinally = `export async function go${sig} {\n  setBusy(true);\n  await send().finally(() => setBusy(false));\n  await report();\n}`;
+  const loweredByHelper = `export async function go${sig} {\n  const clear = () => setBusy(false);\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    clear();\n  }\n  await report();\n}`;
+  const awaitInCatch = `export async function go${sig} {\n  setBusy(true);\n  try {\n    await send();\n  } catch (error) {\n    await report(error);\n  } finally {\n    setBusy(false);\n  }\n}`;
+  const finallyThenCatch = `export async function go${sig} {\n  setBusy(true);\n  await send().finally(() => setBusy(false)).catch(report);\n}`;
+  for (const code of [loweredByFinally, loweredByHelper, awaitInCatch, finallyThenCatch]) {
+    assert.deepEqual(await messages(file, code), [], code);
+  }
+});
+
+test("a busy flag in a function that never awaits is not read, and neither is another name", async () => {
+  const file = "src/backup/example.tsx";
+  assert.deepEqual(await messages(file, "export function go(setBusy: (b: boolean) => void) {\n  setBusy(true);\n}"), []);
+  assert.deepEqual(
+    await messages(file, "export async function go(setOpen: (b: boolean) => void) {\n  setOpen(true);\n  await Promise.resolve();\n}"),
+    [],
+  );
+});
+
+test("React hook warnings are errors: a missing dependency fails the lint, it does not scroll by", async () => {
+  const code =
+    'import { useEffect } from "react";\nexport function useThing(value: number, run: (v: number) => void) {\n  useEffect(() => {\n    run(value);\n  }, []);\n}';
+  const [result] = await eslint.lintText(code, { filePath: "src/lib/example.ts" });
+  assert.deepEqual(
+    result.messages.map((m) => [m.ruleId, m.severity]),
+    [["react-hooks/exhaustive-deps", 2]],
+  );
+});

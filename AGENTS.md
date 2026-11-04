@@ -55,7 +55,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 ## Review rules
 
-Findings that came back in review on the cloud backup and assistant inbox stacks (#61–#75) and that no test or lint rule can see. Check your own diff against each before pushing. What a machine can see lives in `src/guards/`, `eslint.config.mjs` and `npm run check`.
+Findings that came back in review on the cloud backup and assistant inbox stacks (#61–#75) and that no test or lint rule can see. Check your own diff against each before pushing. What a machine can see lives in `src/guards/`, `eslint.config.mjs` (own rules in `eslint-rules/`) and `npm run check`.
 
 - **Settle in `finally`.** Every `await` in a UI handler sits in a `try/finally` that resets the busy state, and a rejected action or fetch shows the failure message.
 - **Write at write time.** After an `await`, re-read what you change and change that; the copy read before the `await` is stale. Storage another tab writes goes under the same Web Lock (`src/backup/lock.ts`).
@@ -71,7 +71,7 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **A retention figure is the longest the data can live.** The kept time plus the interval of the job that removes it (a daily cron adds up to a day), not the kept time alone.
 - **A checked rule can fail.** A TLA+ invariant that names a guard must break when that guard is removed: run TLC once without it. A variable that every action leaves `UNCHANGED` proves nothing.
 - **Name the element.** `.sky button { font: inherit }` beats a bare class, so a button's font, colour and letter-spacing go on `button.sky-x` (`src/guards/button-font.test.ts` checks it).
-- **Fill placeholders in one pass.** Use `fill(template, { name, time })` from `i18n.ts`: a chain of `.replace("{a}", …).replace("{b}", …)` finds `{b}` inside a parent-typed name, and a string replacement reads `$'` or `$&` as a pattern.
+- **Fill placeholders in one pass.** Use `fill(template, { name, time })` from `i18n.ts`: a chain of `.replace("{a}", …).replace("{b}", …)` finds `{b}` inside a parent-typed name, and a string replacement reads `$'` or `$&` as a pattern. Lint refuses a `{word}` written into the `.replace` call; a pattern held in a variable it cannot see.
 - **A day is midnight to midnight.** Local days run 23 to 25 hours. Track minutes come from the wall clock (`minuteOfDay` in `journal-layout.ts`), never from elapsed ms, and only move forward: the repeated hour of a 25-hour day is held at its end, so a span can be a point on the track. Labels and lengths come from the real instants (`startMs`, `endMs`, `atMs`), never rebuilt from minutes. Test 2026-03-29 and 2026-10-25 in Europe/Lisbon, with instants in both passes of the repeated hour.
 - **A control that flips in place** (Dormir agora → Acordou, D ▶ → E ▶) ignores a different tap on the same circle within the tap window, so the bounce of a double tap does not undo the first tap; a test double-taps with a fake clock.
 - **Stamp a tap with the clock, not the tick.** `now` from `useDaybook()` stands still for up to a second; a start and a stop stamped with it in one tick store the same instant. A tap that writes a time uses `readNow()`.
