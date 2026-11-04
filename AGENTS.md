@@ -8,6 +8,32 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## How it works
+
+Everything a parent logs lives in the browser. `DaybookProvider` (`src/daybook/storage/store.tsx`) holds the **Daybook log**, loaded from `localStorage` (`naptap.daybook.v1`) by `storage/storage.ts`, whose `parseDaybook` repairs or drops what it cannot read. A screen never edits the log itself: a tap calls `commit(recipe)`, and the recipe is a pure function from `domain/log.ts` (open a sleep, stop a feed, save an entry) that returns the next log, or the same log when there is nothing to do or the change is refused. `commit` (`storage/commit.ts`) re-reads storage, runs the recipe, saves, and other tabs follow through `storage` events. Screens show views derived from the log (`domain/view.ts`, `domain/journal-layout.ts`, `domain/now-state.ts`).
+
+Two optional layers hang off the log, each off unless its build flag is on, and neither changes that path. The **cloud copy** (`src/backup`, ADR 0001) uploads a snapshot after each change and restores it on a new phone; the server keeps one snapshot per account and never merges. The **assistant inbox** (`src/inbox`, ADR 0002) pulls entries an outside assistant proposed and adds them through the same `commit`. On the server, the Route Handlers in `src/app/api` stay thin over a store (`src/backup/server`, `src/inbox/server`): Postgres in production, a JSON file in development.
+
+## Where code lives
+
+- `src/app` — Next.js routes. `page.tsx` renders the whole Daybook; `api/` holds the backup, inbox, session and cron routes.
+- `src/daybook/domain` — pure logic, no React: the types, every change to the log (`log.ts`), and the views screens read. Most bugs are fixed here, with a test beside the file.
+- `src/daybook/storage` — load, save and `commit`; the `useDaybook()` hook.
+- `src/daybook/today`, `day`, `account`, `logger`, `event-type` — one folder per screen: **Hoje** (Início), **Dia** (Diário and Semana), **Conta**, the logger pages that log or edit an entry, and the event type page. `app.tsx` and `shell.tsx` at the root wire them together with the bottom navigation.
+- `src/daybook/ui` — widgets more than one screen uses (sheets, glyphs, colours, focus).
+- `src/daybook/i18n.ts` — every string, Portuguese and English. Copy goes through `t()` and `fill()`.
+- `src/backup`, `src/inbox` — the cloud copy and the assistant inbox: phone side at the top of each folder, server side in `server/`.
+- `src/motion` — the shared animation pieces. `src/guards` — tests that check the codebase itself (copy, routes, button fonts, lint rules, the merge gate).
+- `docs/adr` — decisions and their reasons. `docs/operations` — production setup. `docs/statecharts` — the TLA+ model of a sleep.
+
+## Taste
+
+- **Pure core, dumb screens.** A decision a screen makes (what a tap does, whether a time is allowed, what a row says) belongs in a pure function under `domain/` or next to its screen, with a test. Components wire state to that function and render.
+- **Code says it in the glossary's words.** A file, component or function names the thing the glossary names (in English: `today/` for Hoje, `day/` for Dia). Do not add a new prefix or an old screen name.
+- **One file, one thing.** A screen file holds one screen; a second form or panel that grows past a screenful moves to its own file in the same folder.
+- **Comments say why.** Write one for a constraint, a quirk or an invariant the code cannot show. Do not restate the name, narrate the steps or record history; the PR carries that.
+- **Docs record decisions, not features.** The glossary defines words. It is not a list of buttons and states: the code and tests hold that. A decision that crosses files goes in an ADR.
+
 ## Agent skills
 
 ### Issue tracker

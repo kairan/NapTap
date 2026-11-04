@@ -47,8 +47,8 @@ export const LINK_REQUEST_KEPT_MS = HOUR_MS;
  * account and saving its token. The longest an address lives is this plus the interval of the job
  * that removes it: an hour plus a day (the daily cron) when every run succeeds. A run that fails
  * before it reaches this delete leaves the account for the next day's, and a link requested within
- * its 15 minutes before a run holds the account to the following run. The ADR and the README say
- * the same; src/guards/retention.test.ts pins the figure.
+ * its 15 minutes before a run holds the account to the following run. The ADR and
+ * docs/operations/cloud-backup.md say the same; src/guards/retention.test.ts pins the figure.
  */
 export const UNCONFIRMED_ACCOUNT_KEPT_MS = HOUR_MS;
 

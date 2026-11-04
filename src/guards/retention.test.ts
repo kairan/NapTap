@@ -23,7 +23,7 @@ test("the cleanup cron runs once a day", () => {
 test("an unconfirmed account lives at most a day and an hour, and the prose says so", () => {
   assert.equal(UNCONFIRMED_ACCOUNT_KEPT_MS + DAY_MS, 25 * HOUR_MS);
   assert.match(read("docs/adr/0001-optional-cloud-backup.md"), /kept for about a day and an hour/);
-  assert.match(read("README.md"), /about a day and an hour counting the daily run/);
+  assert.match(read("docs/operations/cloud-backup.md"), /about a day and an hour counting the daily run/);
   const comment = read("src/backup/server/store.ts").match(/\/\*\*\n \* How old an account that was never confirmed[\s\S]*?\*\//);
   assert.ok(comment, "the comment on UNCONFIRMED_ACCOUNT_KEPT_MS was not found");
   assert.match(comment[0], /an hour plus a day/);
