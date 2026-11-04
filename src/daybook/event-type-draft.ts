@@ -2,9 +2,16 @@
 
 import { useState } from "react";
 import type { MessageKey } from "./i18n.ts";
-import { MAX_EVENT_TYPES, addEventType, removeEventType } from "./log.ts";
+import {
+  MAX_EVENT_TYPES,
+  addEventType,
+  eventTypeUpdateCost,
+  hasRunningTimer,
+  removeEventType,
+  updateEventType,
+} from "./log.ts";
 import { useDaybook } from "./store.tsx";
-import type { EventColor, EventIcon } from "./types.ts";
+import type { EventColor, EventIcon, EventType } from "./types.ts";
 
 export const ICON_LABEL: Record<EventIcon, MessageKey> = {
   bottle: "eventType.icon.bottle",
@@ -46,28 +53,50 @@ export const ICON_LABEL: Record<EventIcon, MessageKey> = {
 };
 
 /**
- * The state and rules of defining a new event type: name, icon, colour, amount, timer, the limit and the
- * duplicate check, and the two writes. A failed write changes nothing and leaves the draft as it was.
+ * The state and rules of defining a new event type, or of changing one already defined (`editing`):
+ * name, icon, colour, amount, timer, the limit and the duplicate check, and the writes. A failed
+ * write changes nothing and leaves the draft as it was.
  */
-export function useEventTypeDraft() {
+export function useEventTypeDraft(editing: EventType | null = null) {
   const { store, commit } = useDaybook();
-  const [name, setName] = useState("");
-  const [icon, setIcon] = useState<EventIcon>("bottle");
-  const [color, setColor] = useState<EventColor>("white");
-  const [amount, setAmount] = useState(false);
-  const [timed, setTimed] = useState(false);
+  const [name, setName] = useState(editing?.name ?? "");
+  const [icon, setIcon] = useState<EventIcon>(editing?.icon ?? "bottle");
+  const [color, setColor] = useState<EventColor>(editing?.color ?? "white");
+  const [amount, setAmount] = useState(editing?.amount === true);
+  const [timed, setTimed] = useState(editing?.timed ?? false);
   const trimmed = name.trim();
-  const atLimit = store.eventTypes.length >= MAX_EVENT_TYPES;
+  const atLimit = !editing && store.eventTypes.length >= MAX_EVENT_TYPES;
   const duplicate =
     trimmed.length > 0 &&
     store.eventTypes.some(
-      (type) => type.name.localeCompare(trimmed, undefined, { sensitivity: "accent" }) === 0,
+      (type) =>
+        type.id !== editing?.id &&
+        type.name.localeCompare(trimmed, undefined, { sensitivity: "accent" }) === 0,
     );
+  const input = { name: trimmed, icon, color, amount, timed };
+  // Against what is stored now, so a change another tab made counts too.
+  const stored = editing ? store.eventTypes.find((type) => type.id === editing.id) ?? null : null;
+  const changed = editing
+    ? !stored ||
+      trimmed !== stored.name ||
+      icon !== stored.icon ||
+      color !== (stored.color ?? "white") ||
+      amount !== (stored.amount === true) ||
+      timed !== stored.timed
+    : trimmed.length > 0;
+  /** Turning the timer off while one of this type runs: refused until it is stopped. */
+  const timerRunning = Boolean(stored?.timed && !timed && hasRunningTimer(store, stored.id));
+  /** Entries a save would rewrite (a timer turned on or off, amounts dropped). */
+  const cost = editing ? eventTypeUpdateCost(store, editing.id, input) : 0;
 
-  /** Saves the draft. Only a saved draft is cleared. */
+  /** Saves the draft. Only a saved new draft is cleared; an edit with no change saves trivially. */
   function save(): boolean {
     if (!trimmed || duplicate || atLimit) return false;
-    const saved = commit((state) => addEventType(state, { name: trimmed, icon, color, amount, timed }));
+    if (editing) {
+      if (!changed) return true;
+      return commit((state) => updateEventType(state, editing.id, input));
+    }
+    const saved = commit((state) => addEventType(state, input));
     if (saved) setName("");
     return saved;
   }
@@ -90,6 +119,9 @@ export function useEventTypeDraft() {
     trimmed,
     atLimit,
     duplicate,
+    changed,
+    timerRunning,
+    cost,
     save,
     remove,
   };

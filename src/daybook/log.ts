@@ -3,6 +3,7 @@ import { isBirthDate, startOfDay } from "../lib/time.ts";
 import type {
   BabyProfile,
   BreastEntry,
+  CustomEntry,
   DaybookEntry,
   DaybookState,
   DiaperCondition,
@@ -747,6 +748,82 @@ export function addEventType(
         timed: input.timed === true,
       },
     ],
+  };
+}
+
+export type EventTypeInput = {
+  name: string;
+  icon: EventIcon;
+  color?: EventColor;
+  amount?: boolean;
+  timed?: boolean;
+};
+
+/** A timer of this type that has not been stopped. */
+export function hasRunningTimer(state: DaybookState, typeId: string): boolean {
+  return state.entries.some(
+    (entry) =>
+      entry.kind === "custom" && entry.typeId === typeId && entry.mode === "timer" && entry.endedAt === null,
+  );
+}
+
+/**
+ * How many logged entries of this type an update would rewrite: each one that changes between an
+ * instant and a timer, and each amount the type would no longer take.
+ */
+export function eventTypeUpdateCost(state: DaybookState, id: string, input: EventTypeInput): number {
+  const type = state.eventTypes.find((item) => item.id === id);
+  if (!type) return 0;
+  const retimed = type.timed !== (input.timed === true);
+  const dropsAmount = type.amount === true && input.amount !== true;
+  return state.entries.filter(
+    (entry) =>
+      entry.kind === "custom" && entry.typeId === id && (retimed || (dropsAmount && entry.amount)),
+  ).length;
+}
+
+/**
+ * Changes a type's name, icon, colour, amount and timer. Its entries follow, so none is lost when
+ * the log is read back: an instant becomes a timer that starts and ends at that moment, a timer
+ * becomes an instant at its start, and amounts go when the type stops taking them. A type with a
+ * timer still running keeps its timer: that change is refused.
+ */
+export function updateEventType(state: DaybookState, id: string, input: EventTypeInput): DaybookState {
+  const type = state.eventTypes.find((item) => item.id === id);
+  if (!type) return state;
+  const name = eventTypeName(input.name);
+  if (!name || !isEventIcon(input.icon)) return state;
+  if (input.color !== undefined && !isEventColor(input.color)) return state;
+  if (state.eventTypes.some((other) => other.id !== id && sameEventTypeName(other.name, name))) {
+    return state;
+  }
+  const timed = input.timed === true;
+  if (type.timed && !timed && hasRunningTimer(state, id)) return state;
+  const color = input.color && input.color !== "white" ? input.color : null;
+  const next: EventType = {
+    id,
+    name,
+    icon: input.icon,
+    ...(color ? { color } : {}),
+    ...(input.amount === true ? { amount: true as const } : {}),
+    timed,
+  };
+  if (JSON.stringify(next) === JSON.stringify(type)) return state;
+  const entries = state.entries.map((entry) => {
+    if (entry.kind !== "custom" || entry.typeId !== id) return entry;
+    const amount = next.amount && entry.amount ? { amount: entry.amount } : {};
+    const base = { id: entry.id, kind: "custom" as const, typeId: id, ...amount, note: entry.note };
+    const moved: CustomEntry = timed
+      ? entry.mode === "timer"
+        ? { ...base, mode: "timer", startedAt: entry.startedAt, endedAt: entry.endedAt }
+        : { ...base, mode: "timer", startedAt: entry.at, endedAt: entry.at }
+      : { ...base, mode: "instant", at: entry.mode === "timer" ? entry.startedAt : entry.at };
+    return moved;
+  });
+  return {
+    ...state,
+    eventTypes: state.eventTypes.map((item) => (item.id === id ? next : item)),
+    entries,
   };
 }
 

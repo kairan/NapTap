@@ -1,28 +1,56 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { ActivityGlyph, EVENT_ICON } from "./activity-glyph";
 import { colorClass, colorLabel } from "./event-color.ts";
 import { ICON_LABEL, useEventTypeDraft } from "./event-type-draft.ts";
-import { t } from "./i18n.ts";
+import { ConfirmSheet } from "./confirm-sheet.tsx";
+import { fill, t } from "./i18n.ts";
 import { EVENT_TYPE_NAME_MAX } from "./log.ts";
 import { Card, EditFrame } from "./sky-form.tsx";
 import { useDaybook } from "./store.tsx";
 import { PickerSheet } from "./picker-sheet.tsx";
-import { EVENT_COLORS, EVENT_ICONS, type EventColor } from "./types.ts";
+import { EVENT_COLORS, EVENT_ICONS, type EventColor, type EventType } from "./types.ts";
 
 /**
  * The Sky page for defining a new event type: a name, an icon and a colour (each chosen in a sheet),
- * whether its entries carry an amount, and whether it runs a timer.
+ * whether its entries carry an amount, and whether it runs a timer. A tap on a type in the list
+ * below opens the same form over that type, to change any of it; Voltar comes back to the new one.
  * The rules and the writes are useEventTypeDraft.
  */
 export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
   const { store } = useDaybook();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  // Removed in another tab: the page goes back to the new type.
+  const editing = store.eventTypes.find((type) => type.id === editingId) ?? null;
+  return (
+    <EventTypeForm
+      key={editing?.id ?? "new"}
+      editing={editing}
+      onClose={editing ? () => setEditingId(null) : onClose}
+      onEdit={setEditingId}
+    />
+  );
+}
+
+function EventTypeForm({
+  editing,
+  onClose,
+  onEdit,
+}: {
+  editing: EventType | null;
+  onClose: () => void;
+  onEdit: (id: string) => void;
+}) {
+  const { store } = useDaybook();
   const locale = store.locale;
-  const draft = useEventTypeDraft();
-  const { name, icon, color, amount, timed, trimmed, atLimit, duplicate } = draft;
+  const draft = useEventTypeDraft(editing);
+  const { name, icon, color, amount, timed, trimmed, atLimit, duplicate, changed, timerRunning, cost } =
+    draft;
   const [removeId, setRemoveId] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [askRewrite, setAskRewrite] = useState(false);
   const [picking, setPicking] = useState<"icon" | "color" | null>(null);
   const removing = store.eventTypes.find((type) => type.id === removeId);
 
@@ -32,9 +60,20 @@ export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
   }
 
   function save(): boolean {
+    // Rewriting logged entries is asked first; the sheet's Guardar saves.
+    if (cost > 0 && changed && !duplicate && trimmed) {
+      setAskRewrite(true);
+      return false;
+    }
     const saved = draft.save();
     if (!saved) setFailed(true);
     return saved;
+  }
+
+  function confirmRewrite() {
+    setAskRewrite(false);
+    if (draft.save()) onClose();
+    else setFailed(true);
   }
 
   function confirmRemove() {
@@ -64,21 +103,24 @@ export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
 
   const problem = duplicate
     ? t(locale, "eventType.duplicate")
-    : failed
-      ? t(locale, "notice.saveFailedRetry")
-      : null;
+    : timerRunning
+      ? t(locale, "eventType.timerRunning")
+      : failed
+        ? t(locale, "notice.saveFailedRetry")
+        : null;
 
   return (
     <EditFrame
       tone={`sky-k-custom${colorClass({ color })}`}
       glyph={<ActivityGlyph kind="custom" icon={icon} size="row" />}
-      title={t(locale, "eventType.title")}
-      dirty={trimmed.length > 0}
+      title={t(locale, editing ? "eventType.editTitle" : "eventType.title")}
+      dirty={changed}
       problem={problem}
       locale={locale}
       save={atLimit ? null : save}
-      saveDisabled={!trimmed || duplicate}
-      remove={null}
+      saveDisabled={!trimmed || duplicate || timerRunning}
+      remove={editing ? () => draft.remove(editing.id) : null}
+      removeTitle={t(locale, "eventType.removeConfirm")}
       confirmRemoveOther={
         removeId && removing
           ? {
@@ -90,7 +132,7 @@ export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
       }
       onClose={onClose}
       after={
-        store.eventTypes.length > 0 ? (
+        !editing && store.eventTypes.length > 0 ? (
           <section className="sky-et-list" aria-labelledby="sky-et-list-title">
             <h2 id="sky-et-list-title" className="sky-et-list-title">
               {t(locale, "eventType.existing")}
@@ -98,15 +140,24 @@ export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
             <ul className="sky-glass sky-ed-card">
               {store.eventTypes.map((type) => (
                 <li key={type.id} className="sky-ed-row sky-et-item">
-                  <span className={`sky-et-tile${colorClass(type)}`}>
-                    <ActivityGlyph kind="custom" icon={type.icon} size="row" />
-                  </span>
-                  <span className="sky-et-name">
-                    <span className="sky-et-title">{type.name}</span>
-                    {type.timed ? (
-                      <span className="sky-muted sky-et-sub">{t(locale, "eventType.timer")}</span>
-                    ) : null}
-                  </span>
+                  <button
+                    type="button"
+                    className="sky-et-open"
+                    data-action="event-type-edit"
+                    aria-label={`${t(locale, "eventType.edit")} ${type.name}`}
+                    onClick={() => onEdit(type.id)}
+                  >
+                    <span className={`sky-et-tile${colorClass(type)}`}>
+                      <ActivityGlyph kind="custom" icon={type.icon} size="row" />
+                    </span>
+                    <span className="sky-et-name">
+                      <span className="sky-et-title">{type.name}</span>
+                      {type.timed ? (
+                        <span className="sky-muted sky-et-sub">{t(locale, "eventType.timer")}</span>
+                      ) : null}
+                    </span>
+                    <ChevronRight className="sky-et-chev" aria-hidden="true" size={18} />
+                  </button>
                   <button
                     type="button"
                     className="sky-et-remove"
@@ -213,6 +264,18 @@ export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
             {EVENT_COLORS.map(swatch)}
           </div>
         </PickerSheet>
+      ) : null}
+      {askRewrite ? (
+        <ConfirmSheet
+          name="event-type-rewrite"
+          title={fill(t(locale, cost === 1 ? "eventType.rewrite.one" : "eventType.rewrite.other"), {
+            n: String(cost),
+          })}
+          cancel={t(locale, "eventType.rewriteBack")}
+          confirm={t(locale, "timer.save")}
+          onCancel={() => setAskRewrite(false)}
+          onConfirm={confirmRewrite}
+        />
       ) : null}
     </EditFrame>
   );

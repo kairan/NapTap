@@ -481,3 +481,113 @@ test("Guardar docks at the bottom while the types already defined scroll above i
   assert.ok(dock.querySelector(".sky-et-remove") === null);
   await unmount();
 });
+
+test("a listed type opens in the form, every field can change, and Guardar comes back to Novo", async () => {
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle, bath] });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Biberão"));
+  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
+  assert.equal((nameInput(container) as HTMLInputElement).value, "Biberão");
+  // Editing shows the type alone; the list waits for Novo.
+  assert.equal(container.querySelectorAll(".sky-et-item").length, 0);
+  await type(nameInput(container), "Leite");
+  await pick(container, "icon", "Banho");
+  await pick(container, "color", "Azul");
+  await click(container.querySelector('[data-action="event-type-amount"]'));
+  await click(byText(container, "Guardar"));
+  assert.deepEqual(getStore().eventTypes[0], {
+    id: "t1",
+    name: "Leite",
+    icon: "bath",
+    color: "blue",
+    amount: true,
+    timed: false,
+  });
+  assertSkyPage(container);
+  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
+  assert.equal((nameInput(container) as HTMLInputElement).value, "");
+  assert.ok(byLabel(container, "Editar Leite"));
+  await unmount();
+});
+
+test("editing refuses another type's name, and Voltar with no change leaves without asking", async () => {
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle, bath] });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Biberão"));
+  await type(nameInput(container), "banho");
+  assert.match(container.textContent ?? "", /Já existe um tipo com este nome/);
+  assert.ok((byText(container, "Guardar") as HTMLButtonElement).disabled);
+  await type(nameInput(container), "Biberão");
+  await click(container.querySelector('[data-action="back"]'));
+  assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
+  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
+  assert.deepEqual(getStore().eventTypes, [bottle, bath]);
+  await unmount();
+});
+
+test("turning the timer on asks first when entries would change, and Voltar writes nothing", async () => {
+  const at = new Date(nowMs - 3600_000).toISOString();
+  const entry = { id: "e1", kind: "custom" as const, mode: "instant" as const, typeId: "t1", at, note: "" };
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle], entries: [entry] });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Biberão"));
+  await click(container.querySelector('[data-action="event-type-timer"]'));
+  await click(byText(container, "Guardar"));
+  const sheet = container.querySelector('[data-action="event-type-rewrite-confirm"]');
+  assert.ok(sheet);
+  assert.match(sheet.textContent ?? "", /Isto muda 1 registo deste tipo/);
+  assert.ok(container.querySelector('[role="alert"]') === null);
+  await click(container.querySelector('[data-action="event-type-rewrite-cancel"]'));
+  assert.deepEqual(getStore().entries, [entry]);
+  await click(byText(container, "Guardar"));
+  await click(container.querySelector('[data-action="event-type-rewrite-ok"]'));
+  assert.equal(getStore().eventTypes[0]?.timed, true);
+  assert.deepEqual(getStore().entries, [
+    { id: "e1", kind: "custom", mode: "timer", typeId: "t1", startedAt: at, endedAt: at, note: "" },
+  ]);
+  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
+  await unmount();
+});
+
+test("the timer of a type that is running cannot be turned off", async () => {
+  const startedAt = new Date(nowMs - 600_000).toISOString();
+  const running = {
+    id: "e1",
+    kind: "custom" as const,
+    mode: "timer" as const,
+    typeId: "t2",
+    startedAt,
+    endedAt: null,
+    note: "",
+  };
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bath], entries: [running] });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Banho"));
+  await click(container.querySelector('[data-action="event-type-timer"]'));
+  assert.match(container.textContent ?? "", /Pare o temporizador deste tipo/);
+  assert.ok((byText(container, "Guardar") as HTMLButtonElement).disabled);
+  assert.deepEqual(getStore().eventTypes, [bath]);
+  await unmount();
+});
+
+test("a type opened to edit can be removed from the trash, and the page comes back to Novo", async () => {
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle, bath] });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Banho"));
+  await click(container.querySelector('[data-action="trash"]'));
+  assert.match(container.textContent ?? "", /Remover este tipo e os seus registos/);
+  await click(container.querySelector('[data-action="delete-remove"]'));
+  assert.deepEqual(getStore().eventTypes, [bottle]);
+  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
+  await unmount();
+});
+
+test("editing is open at the 12-type limit", async () => {
+  const { container, getStore, unmount } = await renderSky({ eventTypes: twelveTypes() });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Tipo 3"));
+  await type(nameInput(container), "Banho");
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().eventTypes[3]?.name, "Banho");
+  await unmount();
+});

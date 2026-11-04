@@ -235,6 +235,12 @@ export type MessageKey =
   | "eventType.color.silver"
   | "eventType.color.slate"
   | "eventType.existing"
+  | "eventType.editTitle"
+  | "eventType.edit"
+  | "eventType.rewrite.one"
+  | "eventType.rewrite.other"
+  | "eventType.rewriteBack"
+  | "eventType.timerRunning"
   | "eventType.icon.bottle"
   | "eventType.icon.bath"
   | "eventType.icon.baby"
@@ -543,6 +549,12 @@ const PT: Record<MessageKey, string> = {
   "eventType.color.silver": "Prata",
   "eventType.color.slate": "Ardósia",
   "eventType.existing": "Os seus tipos",
+  "eventType.editTitle": "Editar tipo de evento",
+  "eventType.edit": "Editar",
+  "eventType.rewrite.one": "Isto muda {n} registo deste tipo. Guardar?",
+  "eventType.rewrite.other": "Isto muda {n} registos deste tipo. Guardar?",
+  "eventType.rewriteBack": "Voltar",
+  "eventType.timerRunning": "Pare o temporizador deste tipo antes de o desligar.",
   "eventType.icon.bottle": "Biberão",
   "eventType.icon.bath": "Banho",
   "eventType.icon.baby": "Bebé",
@@ -851,6 +863,12 @@ const EN: Record<MessageKey, string> = {
   "eventType.color.silver": "Silver",
   "eventType.color.slate": "Slate",
   "eventType.existing": "Your types",
+  "eventType.editTitle": "Edit event type",
+  "eventType.edit": "Edit",
+  "eventType.rewrite.one": "This changes {n} entry of this type. Save?",
+  "eventType.rewrite.other": "This changes {n} entries of this type. Save?",
+  "eventType.rewriteBack": "Back",
+  "eventType.timerRunning": "Stop this type's timer before turning the timer off.",
   "eventType.icon.bottle": "Bottle",
   "eventType.icon.bath": "Bath",
   "eventType.icon.baby": "Baby",

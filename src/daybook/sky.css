@@ -612,6 +612,10 @@ button.sky-btn {
   border-color: rgba(255, 255, 255, 0.95);
 }
 
+.sky.sky-day button.sky-btn-pri {
+  color: #133063;
+}
+
 /* Night stays a tint, not a lamp: stronger than the secondary fill, still dark. */
 .sky.sky-night button.sky-btn {
   background: rgba(255, 255, 255, 0.07);
@@ -2055,6 +2059,17 @@ button.sky-fab {
   color: #d9daf2;
 }
 
+/* The day sky is blue, not violet: its sheets and their scrim are a deep navy from the same sky,
+   so a sheet reads as part of the page instead of a purple panel laid over it. */
+.sky.sky-day .sky-sheet {
+  background: #173564;
+  box-shadow: 0 -10px 40px -10px rgba(6, 18, 44, 0.45);
+}
+
+.sky.sky-day .sky-sheet-bg {
+  background: rgba(6, 18, 44, 0.45);
+}
+
 .sky-grab {
   width: 40px;
   height: 5px;
@@ -3016,6 +3031,27 @@ button.sky-ed-chip {
 
 .sky-et-item {
   min-height: 52px;
+}
+
+/* The tile, the name and a chevron: one tap target that opens the type to change it. */
+.sky button.sky-et-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sky-et-chev {
+  flex-shrink: 0;
+  margin-right: 4px;
+  opacity: 0.7;
 }
 
 .sky-et-tile {
