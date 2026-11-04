@@ -398,7 +398,8 @@ function CustomTimerNew({
       setProblem(t(locale, "form.timeFuture"));
       return false;
     }
-    if (end < start) {
+    // A span of no length is stored but drawn nowhere (Dia and Semana skip it), so it is refused.
+    if (end <= start) {
       setProblem(t(locale, "form.endBeforeStart"));
       return false;
     }

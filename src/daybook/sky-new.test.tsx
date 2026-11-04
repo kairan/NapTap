@@ -473,6 +473,18 @@ test("a past timed custom entry that ends after now is refused with a message", 
   await unmount();
 });
 
+test("a past timed custom entry that ends on the minute it starts is refused", async () => {
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bath] });
+  await click(byText(container, "Banho"));
+  await click(byText(container.querySelector('[data-testid="sky-custom-panel"]') ?? container, "Mais detalhes"));
+  await setStamp(container, "custom-timer-start", "2026-09-28T14:10");
+  await setStamp(container, "custom-timer-end", "2026-09-28T14:10");
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.querySelector(".sky-ed-problem")?.textContent ?? "", new RegExp(t("pt", "form.endBeforeStart")));
+  await unmount();
+});
+
 test("while a timed custom entry runs, Mais detalhes opens its edit page", async () => {
   const { container, unmount } = await renderSky({ eventTypes: [bath] });
   await click(byText(container, "Banho"));

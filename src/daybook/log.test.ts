@@ -843,6 +843,7 @@ test("a past timed custom entry is refused on an instant type, in the future or 
   assert.equal(createCompletedCustomTimer(state, { ...ok, typeId: instant!.id }, now), state);
   assert.equal(createCompletedCustomTimer(state, { ...ok, endedAt: "2026-09-28T13:00:00.000Z" }, now), state);
   assert.equal(createCompletedCustomTimer(state, { ...ok, endedAt: "2026-09-28T09:00:00.000Z" }, now), state);
+  assert.equal(createCompletedCustomTimer(state, { ...ok, endedAt: ok.startedAt }, now), state, "no length");
   assert.equal(
     createCompletedCustomTimer(state, { ...ok, amount: { value: 5, unit: "ml" } }, now),
     state,

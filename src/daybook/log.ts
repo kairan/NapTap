@@ -794,6 +794,8 @@ export function createCompletedCustomTimer(
   if (!type?.timed || !measureFits(type, draft.amount)) return state;
   if (!isValidStart(draft.startedAt, now, draft.endedAt)) return state;
   if (!isValidEnd(draft.endedAt, draft.startedAt, now)) return state;
+  // A span of no length would be stored but drawn nowhere: Dia and Semana skip it.
+  if (Date.parse(draft.endedAt) === Date.parse(draft.startedAt)) return state;
   return {
     ...state,
     entries: [
