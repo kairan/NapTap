@@ -2,24 +2,28 @@
 
 import { useState } from "react";
 import { ActivityGlyph, EVENT_ICON } from "./activity-glyph";
+import { colorClass, colorLabel } from "./event-color.ts";
 import { ICON_LABEL, useEventTypeDraft } from "./event-type-draft.ts";
 import { t } from "./i18n.ts";
 import { EVENT_TYPE_NAME_MAX } from "./log.ts";
 import { Card, EditFrame } from "./sky-form.tsx";
 import { useDaybook } from "./store.tsx";
-import { EVENT_ICONS } from "./types.ts";
+import { PickerSheet } from "./picker-sheet.tsx";
+import { EVENT_COLORS, EVENT_ICONS, type EventColor } from "./types.ts";
 
 /**
- * The Sky page for defining a new event type: a name, an icon and whether it runs a timer.
+ * The Sky page for defining a new event type: a name, an icon and a colour (each chosen in a sheet),
+ * whether its entries carry an amount, and whether it runs a timer.
  * The rules and the writes are useEventTypeDraft.
  */
 export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
   const { store } = useDaybook();
   const locale = store.locale;
   const draft = useEventTypeDraft();
-  const { name, icon, timed, trimmed, atLimit, duplicate } = draft;
+  const { name, icon, color, amount, timed, trimmed, atLimit, duplicate } = draft;
   const [removeId, setRemoveId] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [picking, setPicking] = useState<"icon" | "color" | null>(null);
   const removing = store.eventTypes.find((type) => type.id === removeId);
 
   function edit(change: () => void) {
@@ -39,6 +43,25 @@ export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
     setFailed(false);
   }
 
+  function swatch(choice: EventColor) {
+    return (
+      <button
+        key={choice}
+        type="button"
+        className={`sky-et-color${colorClass({ color: choice })}`}
+        data-color={choice}
+        aria-label={colorLabel(locale, choice)}
+        aria-pressed={color === choice}
+        onClick={() => {
+          edit(() => draft.setColor(choice));
+          setPicking(null);
+        }}
+      >
+        <span className="sky-et-dot" aria-hidden="true" />
+      </button>
+    );
+  }
+
   const problem = duplicate
     ? t(locale, "eventType.duplicate")
     : failed
@@ -47,7 +70,7 @@ export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <EditFrame
-      tone="sky-k-custom"
+      tone={`sky-k-custom${colorClass({ color })}`}
       glyph={<ActivityGlyph kind="custom" icon={icon} size="row" />}
       title={t(locale, "eventType.title")}
       dirty={trimmed.length > 0}
@@ -75,7 +98,7 @@ export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
             <ul className="sky-glass sky-ed-card">
               {store.eventTypes.map((type) => (
                 <li key={type.id} className="sky-ed-row sky-et-item">
-                  <span className="sky-et-tile">
+                  <span className={`sky-et-tile${colorClass(type)}`}>
                     <ActivityGlyph kind="custom" icon={type.icon} size="row" />
                   </span>
                   <span className="sky-et-name">
@@ -119,44 +142,106 @@ export function SkyEventTypeScreen({ onClose }: { onClose: () => void }) {
               onChange={(event) => edit(() => draft.setName(event.target.value))}
             />
           </div>
-          <div className="sky-et-pick">
-            <span className="sky-ed-label" id="sky-et-icon-label">
-              {t(locale, "eventType.iconLabel")}
-            </span>
-            <div className="sky-et-icons" role="group" aria-labelledby="sky-et-icon-label">
-              {EVENT_ICONS.map((choice) => {
-                const Icon = EVENT_ICON[choice];
-                return (
-                  <button
-                    key={choice}
-                    type="button"
-                    className="sky-et-icon"
-                    data-icon={choice}
-                    aria-label={t(locale, ICON_LABEL[choice])}
-                    aria-pressed={icon === choice}
-                    onClick={() => edit(() => draft.setIcon(choice))}
-                  >
-                    <Icon aria-hidden="true" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
           <button
             type="button"
-            role="switch"
-            aria-checked={timed}
-            data-action="event-type-timer"
-            className="sky-ed-row sky-et-switch"
-            onClick={() => edit(() => draft.setTimed(!timed))}
+            className="sky-ed-row sky-et-pickrow"
+            data-action="event-type-icon"
+            aria-haspopup="dialog"
+            onClick={() => setPicking("icon")}
           >
-            <span className="sky-ed-label">{t(locale, "eventType.timer")}</span>
-            <span className="sky-et-track" aria-hidden="true">
-              <span className="sky-et-thumb" />
+            <span className="sky-ed-label">{t(locale, "eventType.iconLabel")}</span>
+            <span className={`sky-et-current sky-k-custom${colorClass({ color })}`}>
+              <ActivityGlyph kind="custom" icon={icon} size="row" />
+              <span className="sr-only">{t(locale, ICON_LABEL[icon])}</span>
             </span>
           </button>
+          <button
+            type="button"
+            className="sky-ed-row sky-et-pickrow"
+            data-action="event-type-color"
+            aria-haspopup="dialog"
+            onClick={() => setPicking("color")}
+          >
+            <span className="sky-ed-label">{t(locale, "eventType.colorLabel")}</span>
+            <span className={`sky-et-current${colorClass({ color })}`}>
+              <span className="sky-et-dot" aria-hidden="true" />
+              <span className="sr-only">{colorLabel(locale, color)}</span>
+            </span>
+          </button>
+          <Switch
+            action="event-type-amount"
+            label={t(locale, "eventType.amount")}
+            on={amount}
+            onToggle={() => edit(() => draft.setAmount(!amount))}
+          />
+          <Switch
+            action="event-type-timer"
+            label={t(locale, "eventType.timer")}
+            on={timed}
+            onToggle={() => edit(() => draft.setTimed(!timed))}
+          />
         </Card>
       )}
+      {picking === "icon" ? (
+        <PickerSheet name="event-icon" title={t(locale, "eventType.iconPick")} onClose={() => setPicking(null)}>
+          <div className="sky-et-icons" role="group" aria-label={t(locale, "eventType.iconLabel")}>
+            {EVENT_ICONS.map((choice) => {
+              const Icon = EVENT_ICON[choice];
+              return (
+                <button
+                  key={choice}
+                  type="button"
+                  className={`sky-et-icon${colorClass({ color })}`}
+                  data-icon={choice}
+                  aria-label={t(locale, ICON_LABEL[choice])}
+                  aria-pressed={icon === choice}
+                  onClick={() => {
+                    edit(() => draft.setIcon(choice));
+                    setPicking(null);
+                  }}
+                >
+                  <Icon aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+        </PickerSheet>
+      ) : null}
+      {picking === "color" ? (
+        <PickerSheet name="event-color" title={t(locale, "eventType.colorPick")} onClose={() => setPicking(null)}>
+          <div className="sky-et-colors" role="group" aria-label={t(locale, "eventType.colorLabel")}>
+            {EVENT_COLORS.map(swatch)}
+          </div>
+        </PickerSheet>
+      ) : null}
     </EditFrame>
+  );
+}
+
+function Switch({
+  action,
+  label,
+  on,
+  onToggle,
+}: {
+  action: string;
+  label: string;
+  on: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      data-action={action}
+      className="sky-ed-row sky-et-switch"
+      onClick={onToggle}
+    >
+      <span className="sky-ed-label">{label}</span>
+      <span className="sky-et-track" aria-hidden="true">
+        <span className="sky-et-thumb" />
+      </span>
+    </button>
   );
 }

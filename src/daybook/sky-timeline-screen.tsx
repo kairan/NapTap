@@ -5,6 +5,7 @@ import { useRef, type ReactNode } from "react";
 import { dayKey } from "../lib/time.ts";
 import { minuteOfDay } from "./journal-layout.ts";
 import { ActivityGlyph } from "./activity-glyph";
+import { colorClass } from "./event-color.ts";
 import { DayStrip } from "./day-strip";
 import { t } from "./i18n.ts";
 import type { ActivityKind, EventType, Locale } from "./types.ts";
@@ -88,7 +89,7 @@ export function SkyTimelineScreen({
       key: customFilterKey(type),
       label: type.name,
       glyph: <ActivityGlyph kind="custom" icon={type.icon} size="row" />,
-      tone: "custom",
+      tone: `custom${colorClass(type)}`,
     })),
   ];
 

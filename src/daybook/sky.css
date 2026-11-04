@@ -136,7 +136,69 @@
 .sky .sky-k-diaper { --c: #8fe8dc; }
 .sky .sky-k-medicine { --c: #ffb08f; }
 .sky .sky-k-health { --c: #ffe08f; }
-.sky .sky-k-custom { --c: #fff; }
+.sky .sky-k-custom { --c: var(--cc, #fff); }
+
+/* An event type's chosen colour, in --cc so that white (no class) falls back per place.
+   Each hue in a light, a mid and a deep shade, none so dark it is lost on the night glass. */
+.sky-c-pearl { --cc: oklch(93% 0.025 90); }
+.sky-c-sand { --cc: oklch(85% 0.05 75); }
+.sky-c-stone { --cc: oklch(78% 0.025 60); }
+.sky-c-silver { --cc: oklch(82% 0 0); }
+.sky-c-slate { --cc: oklch(76% 0.035 250); }
+.sky-c-raspberry-light { --cc: oklch(88% 0.075 0); }
+.sky-c-raspberry { --cc: oklch(78% 0.13 0); }
+.sky-c-raspberry-deep { --cc: oklch(69% 0.16 0); }
+.sky-c-red-light { --cc: oklch(88% 0.075 20); }
+.sky-c-red { --cc: oklch(78% 0.13 20); }
+.sky-c-red-deep { --cc: oklch(69% 0.16 20); }
+.sky-c-coral-light { --cc: oklch(88% 0.075 40); }
+.sky-c-coral { --cc: oklch(78% 0.13 40); }
+.sky-c-coral-deep { --cc: oklch(69% 0.16 40); }
+.sky-c-orange-light { --cc: oklch(88% 0.075 60); }
+.sky-c-orange { --cc: oklch(78% 0.13 60); }
+.sky-c-orange-deep { --cc: oklch(69% 0.16 60); }
+.sky-c-amber-light { --cc: oklch(88% 0.075 80); }
+.sky-c-amber { --cc: oklch(78% 0.13 80); }
+.sky-c-amber-deep { --cc: oklch(69% 0.16 80); }
+.sky-c-yellow-light { --cc: oklch(88% 0.075 100); }
+.sky-c-yellow { --cc: oklch(78% 0.13 100); }
+.sky-c-yellow-deep { --cc: oklch(69% 0.16 100); }
+.sky-c-lime-light { --cc: oklch(88% 0.075 120); }
+.sky-c-lime { --cc: oklch(78% 0.13 120); }
+.sky-c-lime-deep { --cc: oklch(69% 0.16 120); }
+.sky-c-green-light { --cc: oklch(88% 0.075 140); }
+.sky-c-green { --cc: oklch(78% 0.13 140); }
+.sky-c-green-deep { --cc: oklch(69% 0.16 140); }
+.sky-c-emerald-light { --cc: oklch(88% 0.075 160); }
+.sky-c-emerald { --cc: oklch(78% 0.13 160); }
+.sky-c-emerald-deep { --cc: oklch(69% 0.16 160); }
+.sky-c-mint-light { --cc: oklch(88% 0.075 180); }
+.sky-c-mint { --cc: oklch(78% 0.13 180); }
+.sky-c-mint-deep { --cc: oklch(69% 0.16 180); }
+.sky-c-turquoise-light { --cc: oklch(88% 0.075 200); }
+.sky-c-turquoise { --cc: oklch(78% 0.13 200); }
+.sky-c-turquoise-deep { --cc: oklch(69% 0.16 200); }
+.sky-c-cyan-light { --cc: oklch(88% 0.075 220); }
+.sky-c-cyan { --cc: oklch(78% 0.13 220); }
+.sky-c-cyan-deep { --cc: oklch(69% 0.16 220); }
+.sky-c-sky-light { --cc: oklch(88% 0.075 240); }
+.sky-c-sky { --cc: oklch(78% 0.13 240); }
+.sky-c-sky-deep { --cc: oklch(69% 0.16 240); }
+.sky-c-blue-light { --cc: oklch(88% 0.075 260); }
+.sky-c-blue { --cc: oklch(78% 0.13 260); }
+.sky-c-blue-deep { --cc: oklch(69% 0.16 260); }
+.sky-c-indigo-light { --cc: oklch(88% 0.075 280); }
+.sky-c-indigo { --cc: oklch(78% 0.13 280); }
+.sky-c-indigo-deep { --cc: oklch(69% 0.16 280); }
+.sky-c-violet-light { --cc: oklch(88% 0.075 300); }
+.sky-c-violet { --cc: oklch(78% 0.13 300); }
+.sky-c-violet-deep { --cc: oklch(69% 0.16 300); }
+.sky-c-purple-light { --cc: oklch(88% 0.075 320); }
+.sky-c-purple { --cc: oklch(78% 0.13 320); }
+.sky-c-purple-deep { --cc: oklch(69% 0.16 320); }
+.sky-c-magenta-light { --cc: oklch(88% 0.075 340); }
+.sky-c-magenta { --cc: oklch(78% 0.13 340); }
+.sky-c-magenta-deep { --cc: oklch(69% 0.16 340); }
 
 .sky .sky-glass {
   border-radius: 22px;
@@ -1138,14 +1200,16 @@ button.sky-theme-opt {
 .sky-journal .sky-k-diaper { --c: #8fe8dc; --bg: rgba(143, 232, 220, 0.16); --bd: rgba(143, 232, 220, 0.36); }
 .sky-journal .sky-k-medicine { --c: #ffb08f; --bg: rgba(255, 176, 143, 0.18); --bd: rgba(255, 176, 143, 0.38); }
 .sky-journal .sky-k-health { --c: #ffe08f; --bg: rgba(255, 224, 143, 0.16); --bd: rgba(255, 224, 143, 0.36); }
-.sky-journal .sky-k-custom { --c: #fff; --bg: rgba(255, 255, 255, 0.1); --bd: rgba(255, 255, 255, 0.22); }
+.sky-journal .sky-k-custom { --c: var(--cc, #fff); --bg: rgba(255, 255, 255, 0.1); --bd: rgba(255, 255, 255, 0.22); }
+.sky-journal .sky-k-custom[class*="sky-c-"] { --bg: color-mix(in srgb, var(--cc) 17%, transparent); --bd: color-mix(in srgb, var(--cc) 37%, transparent); }
 
 .sky.sky-night .sky-journal .sky-k-sleep { --c: #cdd1f6; --bg: rgba(58, 70, 176, 0.6); --bd: rgba(205, 209, 246, 0.45); }
 .sky.sky-night .sky-journal .sky-k-breast { --c: #ffb3cf; --bg: rgba(184, 63, 99, 0.35); --bd: rgba(243, 200, 212, 0.4); }
 .sky.sky-night .sky-journal .sky-k-diaper { --c: #8fe8dc; --bg: rgba(35, 130, 124, 0.35); --bd: rgba(185, 224, 219, 0.4); }
 .sky.sky-night .sky-journal .sky-k-medicine { --c: #ffb08f; --bg: rgba(185, 80, 47, 0.35); --bd: rgba(239, 199, 184, 0.4); }
 .sky.sky-night .sky-journal .sky-k-health { --c: #ffe08f; --bg: rgba(154, 108, 18, 0.35); --bd: rgba(233, 216, 168, 0.4); }
-.sky.sky-night .sky-journal .sky-k-custom { --c: #d9daf2; --bg: rgba(255, 255, 255, 0.08); --bd: rgba(255, 255, 255, 0.14); }
+.sky.sky-night .sky-journal .sky-k-custom { --c: var(--cc, #d9daf2); --bg: rgba(255, 255, 255, 0.08); --bd: rgba(255, 255, 255, 0.14); }
+.sky.sky-night .sky-journal .sky-k-custom[class*="sky-c-"] { --bg: color-mix(in srgb, var(--cc) 14%, transparent); --bd: color-mix(in srgb, var(--cc) 32%, transparent); }
 
 /* One row: the day on the left, the baby on the right. */
 .sky-b-head {
@@ -2637,14 +2701,48 @@ button.sky-ed-chip {
 }
 
 /* New event type: icon picker, timer switch and the list of types already defined. */
-.sky-et-pick {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 0 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+/* Ícone and Cor: the label on the left, what is chosen on the right; a tap opens the sheet. */
+.sky button.sky-et-pickrow {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
 }
 
+.sky-et-current {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sky.sky-night .sky-et-current {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sky-et-current .daybook-glyph {
+  background: transparent;
+  color: var(--c);
+}
+
+.sky-et-current .daybook-glyph,
+.sky-et-current .daybook-glyph svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* In the icon sheet each icon is drawn in the colour already chosen. */
+.sky button.sky-et-icon[class*="sky-c-"]:not([aria-pressed="true"]) {
+  color: var(--cc);
+}
+
+.sky-pick-sheet .sky-et-icons,
+.sky-pick-sheet .sky-et-colors {
+  padding-bottom: 4px;
+}
 .sky-et-icons {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -2684,6 +2782,44 @@ button.sky-ed-chip {
   border-color: rgba(232, 228, 255, 0.6);
 }
 
+/* Round swatches on the same grid as the icons, so the two pickers line up. */
+.sky-et-colors {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sky button.sky-et-color {
+  box-sizing: border-box;
+  height: 48px;
+  min-width: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+}
+
+.sky.sky-night button.sky-et-color {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sky-et-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cc, #fff);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.sky button.sky-et-color[aria-pressed="true"] {
+  border-color: var(--cc, #fff);
+  background: color-mix(in srgb, var(--cc, #fff) 22%, transparent);
+}
+
+.sky-et-pickrow:focus-visible,
+.sky-et-color:focus-visible,
 .sky-et-icon:focus-visible,
 .sky-et-switch:focus-visible,
 .sky-et-remove:focus-visible {
@@ -2795,6 +2931,10 @@ button.sky-ed-chip {
 .sky-et-tile .daybook-glyph {
   background: transparent;
   color: inherit;
+}
+
+.sky-et-tile[class*="sky-c-"] .daybook-glyph {
+  color: var(--cc);
 }
 
 .sky-et-tile .daybook-glyph,

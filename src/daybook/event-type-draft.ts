@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { MessageKey } from "./i18n.ts";
 import { MAX_EVENT_TYPES, addEventType, removeEventType } from "./log.ts";
 import { useDaybook } from "./store.tsx";
-import type { EventIcon } from "./types.ts";
+import type { EventColor, EventIcon } from "./types.ts";
 
 export const ICON_LABEL: Record<EventIcon, MessageKey> = {
   bottle: "eventType.icon.bottle",
@@ -46,13 +46,15 @@ export const ICON_LABEL: Record<EventIcon, MessageKey> = {
 };
 
 /**
- * The state and rules of defining a new event type: name, icon, timer, the limit and the
+ * The state and rules of defining a new event type: name, icon, colour, amount, timer, the limit and the
  * duplicate check, and the two writes. A failed write changes nothing and leaves the draft as it was.
  */
 export function useEventTypeDraft() {
   const { store, commit } = useDaybook();
   const [name, setName] = useState("");
   const [icon, setIcon] = useState<EventIcon>("bottle");
+  const [color, setColor] = useState<EventColor>("white");
+  const [amount, setAmount] = useState(false);
   const [timed, setTimed] = useState(false);
   const trimmed = name.trim();
   const atLimit = store.eventTypes.length >= MAX_EVENT_TYPES;
@@ -65,7 +67,7 @@ export function useEventTypeDraft() {
   /** Saves the draft. Only a saved draft is cleared. */
   function save(): boolean {
     if (!trimmed || duplicate || atLimit) return false;
-    const saved = commit((state) => addEventType(state, { name: trimmed, icon, timed }));
+    const saved = commit((state) => addEventType(state, { name: trimmed, icon, color, amount, timed }));
     if (saved) setName("");
     return saved;
   }
@@ -79,6 +81,10 @@ export function useEventTypeDraft() {
     setName,
     icon,
     setIcon,
+    color,
+    setColor,
+    amount,
+    setAmount,
     timed,
     setTimed,
     trimmed,

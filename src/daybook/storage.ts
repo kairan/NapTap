@@ -10,6 +10,7 @@ import type {
   DiaperEntry,
   DoseUnit,
   EventType,
+  Measure,
   HealthEntry,
   Locale,
   MedicineEntry,
@@ -18,7 +19,7 @@ import type {
   SkyTheme,
   SleepEntry,
 } from "./types.ts";
-import { isEventIcon, SKY_THEMES } from "./types.ts";
+import { isAmountUnit, isEventColor, isEventIcon, SKY_THEMES } from "./types.ts";
 
 export const DAYBOOK_KEY = "naptap.daybook.v1";
 
@@ -125,7 +126,15 @@ function parseEventTypes(value: unknown): EventType[] {
     const name = item.name.trim().slice(0, 40);
     if (!name) continue;
     seen.add(item.id);
-    types.push({ id: item.id, name, icon: item.icon, timed: item.timed === true });
+    const color = isEventColor(item.color) && item.color !== "white" ? item.color : null;
+    types.push({
+      id: item.id,
+      name,
+      icon: item.icon,
+      ...(color ? { color } : {}),
+      ...(item.amount === true ? { amount: true as const } : {}),
+      timed: item.timed === true,
+    });
   }
   return types;
 }
@@ -252,6 +261,7 @@ function parseCustom(
       typeId: value.typeId,
       startedAt: value.startedAt,
       endedAt,
+      ...measureOf(value.amount, eventType),
       note: noteOf(value.note),
     };
   }
@@ -262,8 +272,16 @@ function parseCustom(
     mode: "instant",
     typeId: value.typeId,
     at: value.at,
+    ...measureOf(value.amount, eventType),
     note: noteOf(value.note),
   };
+}
+
+/** A stored amount, kept only on a type that takes one and only when the store can hold it. */
+function measureOf(value: unknown, eventType: EventType): { amount?: Measure } {
+  if (!eventType.amount || !isRecord(value)) return {};
+  if (!isStorableAmount(value.value) || !isAmountUnit(value.unit)) return {};
+  return { amount: { value: value.value, unit: value.unit } };
 }
 
 function parseHealth(value: Record<string, unknown>): HealthEntry | null {
