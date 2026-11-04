@@ -128,6 +128,18 @@ export interface BackupStore extends InboxStore {
    * "no consent, no account" (an address someone else typed is not kept for good).
    */
   cleanupExpired(now: number): Promise<CleanupCounts>;
+  /** Adds one to the count of `outcome` for route `name` on `day` (a UTC `YYYY-MM-DD`). */
+  countOutcome(day: string, name: string, outcome: string): Promise<void>;
+  /** The counts from `fromDay` to `toDay`, both included, ordered by day, name and outcome. */
+  outcomeCounts(fromDay: string, toDay: string): Promise<OutcomeCount[]>;
+  /** Drops the counts of every day before `day`. */
+  dropOutcomeCounts(day: string): Promise<void>;
+}
+
+export type OutcomeCount = { day: string; name: string; outcome: string; count: number };
+
+function byDayNameOutcome(a: OutcomeCount, b: OutcomeCount): number {
+  return a.day.localeCompare(b.day) || a.name.localeCompare(b.name) || a.outcome.localeCompare(b.outcome);
 }
 
 export type CleanupCounts = {
@@ -155,6 +167,7 @@ export type StoreData = InboxData & {
   backups: Record<string, Backup>;
   linkRequests: Record<string, number>;
   signInAttempts: { ip: string; at: number }[];
+  outcomeCounts: OutcomeCount[];
 };
 
 export type Persistence = {
@@ -170,6 +183,7 @@ export function emptyStoreData(): StoreData {
     backups: {},
     linkRequests: {},
     signInAttempts: [],
+    outcomeCounts: [],
     ...emptyInboxData(),
   };
 }
@@ -388,6 +402,23 @@ export function createStore(
           accounts += 1;
         }
         return { tokens, sessions, ...inbox, linkRequests, expiredNotices: 0, accounts };
+      }),
+    countOutcome: (day, name, outcome) =>
+      run((data) => {
+        const row = data.outcomeCounts.find((r) => r.day === day && r.name === name && r.outcome === outcome);
+        if (row) row.count += 1;
+        else data.outcomeCounts.push({ day, name, outcome, count: 1 });
+      }),
+    outcomeCounts: (fromDay, toDay) =>
+      run((data) =>
+        data.outcomeCounts
+          .filter((row) => row.day >= fromDay && row.day <= toDay)
+          .map((row) => ({ ...row }))
+          .sort(byDayNameOutcome),
+      ),
+    dropOutcomeCounts: (day) =>
+      run((data) => {
+        data.outcomeCounts = data.outcomeCounts.filter((row) => row.day >= day);
       }),
   };
 }

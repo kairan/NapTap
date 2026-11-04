@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, test, vi } from "vitest";
@@ -42,3 +42,12 @@ for (const file of routeFiles(API_DIR)) {
     }
   });
 }
+
+// Each route's failures reach the operator's daily report (ADR 0006): a route wraps its handlers
+// in counted(), or counts its own outcomes (sign-in verify), or is the cron that sends the report.
+test("every route counts its outcomes for the daily report", () => {
+  const silent = routeFiles(API_DIR)
+    .filter((file) => !/\bcounted\(|\brecordOutcome\(|\bcleanupRequest\b/.test(readFileSync(file, "utf8")))
+    .map((file) => relative(API_DIR, file));
+  assert.deepEqual(silent, []);
+});
