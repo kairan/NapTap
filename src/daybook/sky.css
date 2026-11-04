@@ -1768,6 +1768,7 @@ button.sky-sleep {
    block's dashes and label from showing through. */
 .sky-span {
   position: absolute;
+  box-sizing: border-box;
   left: 58px;
   width: 104px;
   z-index: 2;
@@ -1790,14 +1791,15 @@ button.sky-span {
   background-color: rgba(10, 15, 46, 0.94);
 }
 
-/* Shorter than 44px to look at; this ring makes up the tap area, as on a sleep block. */
+/* Shorter than 44px to look at; this ring makes up the tap area. The journal sets --span-up and
+   --span-down so the ring never covers a neighbouring span or a sleep block. */
 .sky-span::before {
   content: "";
   position: absolute;
   left: -1px;
   right: -1px;
-  top: calc(-1px - var(--span-reach, 0px));
-  bottom: calc(-1px - var(--span-reach, 0px));
+  top: calc(-1px - var(--span-up, 0px));
+  bottom: calc(-1px - var(--span-down, 0px));
 }
 
 .sky-span.is-short {

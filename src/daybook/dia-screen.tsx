@@ -11,7 +11,7 @@ import { dayJournal } from "./journal-layout.ts";
 import { sideLetter, t } from "./i18n.ts";
 import type { JournalEventRow } from "./journal-layout.ts";
 import type { LoggerTarget } from "./sky-logger.ts";
-import { sideTotals, sleepActiveMs } from "./log.ts";
+import { sleepActiveMs } from "./log.ts";
 import { nowState } from "./now-state.ts";
 import type { QuickAction } from "./quick-log.ts";
 import { formatClock, formatDuration, formatSummaryDuration } from "./time.ts";
@@ -126,14 +126,38 @@ function placeEvents(rows: readonly JournalEventRow[]) {
 const SPAN_MIN_H = 18;
 const SPAN_GAP = 2;
 
-function placeSpans(rows: readonly JournalEventRow[]) {
-  const placed: { row: JournalEventRow; top: number; height: number }[] = [];
+// Each span's tap area reaches past it up to 44px in all, but never over a neighbour: close spans
+// split the space between them, as event pins do, and a reach stops at a sleep block's edge (and
+// is none inside one), so the sleep stays tappable around a feed drawn over it.
+const SPAN_TAP = 44;
+
+export function placeSpans(
+  rows: readonly JournalEventRow[],
+  sleeps: readonly { top: number; bottom: number }[] = [],
+) {
+  const placed: { row: JournalEventRow; top: number; height: number; up: number; down: number }[] =
+    [];
   let lastBottom = -Infinity;
   for (const row of [...rows].sort((a, b) => a.minute - b.minute)) {
     const top = Math.max(y(row.minute), lastBottom + SPAN_GAP);
     const height = Math.max(SPAN_MIN_H, y(row.endMinute ?? row.minute) - y(row.minute));
-    placed.push({ row, top, height });
+    const reach = Math.max(0, (SPAN_TAP - height) / 2);
+    const up = Math.min(reach, (top - lastBottom) / 2);
+    const before = placed[placed.length - 1];
+    if (before) before.down = Math.min(before.down, up);
+    placed.push({ row, top, height, up, down: reach });
     lastBottom = top + height;
+  }
+  for (const span of placed) {
+    const bottom = span.top + span.height;
+    for (const sleep of sleeps) {
+      if (sleep.bottom <= span.top) span.up = Math.min(span.up, span.top - sleep.bottom);
+      else if (sleep.top >= bottom) span.down = Math.min(span.down, sleep.top - bottom);
+      else {
+        if (sleep.top < span.top) span.up = 0;
+        if (sleep.bottom > bottom) span.down = 0;
+      }
+    }
   }
   return placed;
 }
@@ -266,7 +290,13 @@ export function DiaScreen({
   }
 
   // Timed events go in the left column with the sleeps; instants stay on the right.
-  const placedSpans = placeSpans(journal.eventRows.filter((row) => row.endMs !== null));
+  const placedSpans = placeSpans(
+    journal.eventRows.filter((row) => row.endMs !== null),
+    journal.sleepBlocks.map((block) => {
+      const top = y(block.startMinute);
+      return { top, bottom: top + Math.max(16, y(block.endMinute) - top) };
+    }),
+  );
   const placedEvents = placeEvents(journal.eventRows.filter((row) => row.endMs === null));
 
   function rowTitle(row: JournalEventRow): string {
@@ -300,12 +330,20 @@ export function DiaScreen({
     return side ? sideLetter(side, locale) : title;
   }
 
-  // A feed counts its sides, so a pause is left out, as in the day's total; a timer runs straight.
+  // A feed counts its sides, so a pause is left out, as in the day's total, and only the part of
+  // each side inside the block: a feed past midnight is cut at the day's end like its clocks.
+  // A timer runs straight.
   function spanMs(row: JournalEventRow): number {
     const entry = store.entries.find((item) => item.id === row.id);
+    const endMs = row.endMs ?? row.atMs;
     if (entry?.kind === "breast") {
-      const totals = sideTotals(entry, nowDate);
-      return totals.left + totals.right;
+      let total = 0;
+      for (const run of entry.runs) {
+        const runStart = Math.max(Date.parse(run.startedAt), row.atMs);
+        const runEnd = Math.min(run.endedAt ? Date.parse(run.endedAt) : now, endMs);
+        total += Math.max(0, runEnd - runStart);
+      }
+      return total;
     }
     return Math.max(0, (row.endMs ?? row.atMs) - row.atMs);
   }
@@ -555,7 +593,7 @@ export function DiaScreen({
             );
           })}
 
-          {placedSpans.map(({ row, top, height }) => {
+          {placedSpans.map(({ row, top, height, up, down }) => {
             const start = new Date(row.atMs);
             const end = new Date(row.endMs ?? row.atMs);
             const title = rowTitle(row);
@@ -583,7 +621,8 @@ export function DiaScreen({
                   {
                     top,
                     height,
-                    "--span-reach": `${Math.max(0, (44 - height) / 2)}px`,
+                    "--span-up": `${up}px`,
+                    "--span-down": `${down}px`,
                   } as CSSProperties
                 }
                 aria-label={name}
