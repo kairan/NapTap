@@ -19,5 +19,5 @@ The pre-push hook (`scripts/pre-push-gate.sh`) already runs `npm run check` on e
 - **The gate is trust-based.** `git push --no-verify` and a hand-run `gh pr merge` skip it, as they could skip a red CI on this plan. A red run on `main` is the signal that the gate missed something.
 - **A different environment can disagree with CI.** The gate runs on the merging machine's Node version, not the one CI pins (22). The run on `main` is the check for that. Pin the same Node version locally if that bites.
 - **Store changes need a test Postgres.** The gate uses `NAPTAP_TEST_DATABASE_URL` or starts `postgres:17` through Docker, and refuses when it has neither. Pull requests that do not touch `src/backup/server`, `src/inbox/server` or `migrations/` skip that step; `main` still runs it.
-- **The review label no longer waits for CI.** `agent-review-label.yml` labels a PR when it is opened ready or marked ready.
+- **The review label no longer waits for CI.** `agent-review-label.yml` labels a PR when it is opened ready or marked ready. (Removed 2026-11-04 in #142: `/ship` now runs the review locally, in a Cursor child on Grok 4.7, and no PR is labelled.)
 - **A guard keeps the two in step.** `src/guards/merge-gate.test.ts` fails if CI runs an npm script the gate does not, if CI gains a `pull_request` trigger, or if `merge-pr.sh` stops calling the gate.
