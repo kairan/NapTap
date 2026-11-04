@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { emptyState } from "@/daybook/storage/storage.ts";
-import type { DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
+import { emptyState } from "@/naptap/storage/storage.ts";
+import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
 import { applyProposedEntry, decideProposed } from "./apply.ts";
 
 // 24 Oct 2026, 15:00 in Lisbon.
 const NOW = new Date("2026-10-24T14:00:00.000Z");
 const nowMs = NOW.getTime();
 
-const logOf = (...entries: DaybookEntry[]): DaybookState => ({
+const logOf = (...entries: LogEntry[]): LogState => ({
   ...emptyState(),
   eventTypes: [
     { id: "bottle", name: "Biberão", icon: "bottle", timed: false },
@@ -17,7 +17,7 @@ const logOf = (...entries: DaybookEntry[]): DaybookState => ({
   entries,
 });
 
-const feed = (id: string, start: string, end: string | null): DaybookEntry => ({
+const feed = (id: string, start: string, end: string | null): LogEntry => ({
   id,
   kind: "breast",
   startedAt: start,
@@ -25,21 +25,21 @@ const feed = (id: string, start: string, end: string | null): DaybookEntry => ({
   runs: [{ side: "left", startedAt: start, endedAt: end }],
   note: "",
 });
-const sleep = (id: string, start: string, end: string | null): DaybookEntry => ({
+const sleep = (id: string, start: string, end: string | null): LogEntry => ({
   id,
   kind: "sleep",
   startedAt: start,
   endedAt: end,
   note: "",
 });
-const diaper = (id: string, at: string, condition: "wet" | "dirty" | "both" = "wet"): DaybookEntry => ({
+const diaper = (id: string, at: string, condition: "wet" | "dirty" | "both" = "wet"): LogEntry => ({
   id,
   kind: "diaper",
   at,
   condition,
   note: "",
 });
-const dose = (id: string, at: string, name = "Paracetamol"): DaybookEntry => ({
+const dose = (id: string, at: string, name = "Paracetamol"): LogEntry => ({
   id,
   kind: "medicine",
   at,
@@ -49,7 +49,7 @@ const dose = (id: string, at: string, name = "Paracetamol"): DaybookEntry => ({
   note: "",
 });
 
-const kind = (state: DaybookState, entry: DaybookEntry) => decideProposed(state, entry, nowMs);
+const kind = (state: LogState, entry: LogEntry) => decideProposed(state, entry, nowMs);
 
 describe("the log already has the id", () => {
   test("skip, whatever else it holds", () => {
@@ -115,7 +115,7 @@ describe("timers", () => {
   });
 
   test("a timed custom entry competes only with its own type", () => {
-    const timer = (id: string, typeId: string, start: string, end: string | null): DaybookEntry => ({
+    const timer = (id: string, typeId: string, start: string, end: string | null): LogEntry => ({
       id,
       kind: "custom",
       mode: "timer",
@@ -152,14 +152,14 @@ describe("instants", () => {
   });
 
   test("a health title and a custom instant type tell instants apart too", () => {
-    const health = (id: string, title: string): DaybookEntry => ({
+    const health = (id: string, title: string): LogEntry => ({
       id,
       kind: "health",
       at: "2026-10-24T13:00:00.000Z",
       title,
       note: "",
     });
-    const bottle = (id: string): DaybookEntry => ({
+    const bottle = (id: string): LogEntry => ({
       id,
       kind: "custom",
       mode: "instant",
@@ -176,16 +176,16 @@ describe("instants", () => {
 
 describe("custom types", () => {
   test("a type the phone does not have is skipped; so is one of the other mode", () => {
-    const missing: DaybookEntry = { id: "c1", kind: "custom", mode: "instant", typeId: "nope", at: "2026-10-24T13:00:00.000Z", note: "" };
+    const missing: LogEntry = { id: "c1", kind: "custom", mode: "instant", typeId: "nope", at: "2026-10-24T13:00:00.000Z", note: "" };
     assert.deepEqual(kind(logOf(), missing), { kind: "skip", reason: "unknown-type" });
-    const wrongMode: DaybookEntry = { id: "c2", kind: "custom", mode: "timer", typeId: "bottle", startedAt: "2026-10-24T13:00:00.000Z", endedAt: null, note: "" };
+    const wrongMode: LogEntry = { id: "c2", kind: "custom", mode: "timer", typeId: "bottle", startedAt: "2026-10-24T13:00:00.000Z", endedAt: null, note: "" };
     assert.deepEqual(kind(logOf(), wrongMode), { kind: "skip", reason: "unknown-type" });
-    const fits: DaybookEntry = { ...missing, typeId: "bottle" };
+    const fits: LogEntry = { ...missing, typeId: "bottle" };
     assert.equal(kind(logOf(), fits).kind, "apply");
   });
 
   test("no event type is created", () => {
-    const missing: DaybookEntry = { id: "c1", kind: "custom", mode: "instant", typeId: "nope", at: "2026-10-24T13:00:00.000Z", note: "" };
+    const missing: LogEntry = { id: "c1", kind: "custom", mode: "instant", typeId: "nope", at: "2026-10-24T13:00:00.000Z", note: "" };
     const log = logOf();
     assert.equal(applyProposedEntry(log, missing, NOW), log);
   });
@@ -228,7 +228,7 @@ describe("an entry the inbox parser would refuse", () => {
 });
 
 test("an applied entry keeps the log's other fields", () => {
-  const log: DaybookState = { ...logOf(), locale: "en", baby: { name: "Lia", birthDate: "2026-05-01" } };
+  const log: LogState = { ...logOf(), locale: "en", baby: { name: "Lia", birthDate: "2026-05-01" } };
   const next = applyProposedEntry(log, diaper("d1", "2026-10-24T13:00:00.000Z"), NOW);
   assert.equal(next.locale, "en");
   assert.equal(next.baby.name, "Lia");

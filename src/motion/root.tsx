@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ensureMatchMedia, MotionPrefsProvider } from "./prefs.tsx";
 
 /**
- * One wrapper for the Daybook: reduced-motion follows the OS, and the animation
+ * One wrapper for the app: reduced-motion follows the OS, and the animation
  * features load as `domAnimation` (gestures + springs, no drag/layout) so the
  * extra bytes stay small.
  */

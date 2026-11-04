@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { emptyState } from "@/daybook/storage/storage.ts";
-import type { DaybookState } from "@/daybook/domain/types.ts";
+import { emptyState } from "@/naptap/storage/storage.ts";
+import type { LogState } from "@/naptap/domain/types.ts";
 import { clearLog, newRecord, planLink, recordForSession } from "./link.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "./snapshot.ts";
 
-const withLog: DaybookState = {
+const withLog: LogState = {
   ...emptyState(),
   locale: "en",
   skyTheme: "night",
@@ -36,12 +36,12 @@ test("signs in, the phone is empty, the server has a backup: offer Restore (a ne
 });
 
 test("signs in, both have data and no shared version: the parent chooses", () => {
-  const other: DaybookState = { ...withLog, entries: [] , baby: { name: "Outra", birthDate: null } };
+  const other: LogState = { ...withLog, entries: [] , baby: { name: "Outra", birthDate: null } };
   assert.deepEqual(planLink(other, server), { kind: "choose", server: server.summary });
 });
 
 test("a phone whose only data is an event type is not empty: it asks and it chooses", () => {
-  const typesOnly: DaybookState = {
+  const typesOnly: LogState = {
     ...emptyState(),
     eventTypes: [{ id: "t1", name: "Banho", icon: "bath", timed: false }],
   };

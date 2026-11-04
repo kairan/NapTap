@@ -1,13 +1,13 @@
-import { daybookHasUserData } from "@/daybook/domain/dev-sample.ts";
-import { emptyState } from "@/daybook/storage/storage.ts";
-import type { DaybookState } from "@/daybook/domain/types.ts";
+import { logHasUserData } from "@/naptap/domain/dev-sample.ts";
+import { emptyState } from "@/naptap/storage/storage.ts";
+import type { LogState } from "@/naptap/domain/types.ts";
 import type { BackupRecord } from "./record.ts";
 import { hashState, type SnapshotSummary } from "./snapshot.ts";
 import type { GetResult } from "./upload.ts";
 
 /** The phone has something a restore would replace: a baby, entries or event types. */
-export function phoneHasLog(state: DaybookState): boolean {
-  return daybookHasUserData(state) || state.eventTypes.length > 0;
+export function phoneHasLog(state: LogState): boolean {
+  return logHasUserData(state) || state.eventTypes.length > 0;
 }
 
 export type LinkPlan =
@@ -24,7 +24,7 @@ export type LinkPlan =
   | { kind: "choose"; server: SnapshotSummary | null };
 
 /** What to do right after signing in, from what the server holds (ADR 0001, section 6). */
-export function planLink(state: DaybookState, server: GetResult): LinkPlan | null {
+export function planLink(state: LogState, server: GetResult): LinkPlan | null {
   if (server.kind === "failed" || server.kind === "unauthorized") return null;
   if (server.kind === "none") {
     return phoneHasLog(state) ? { kind: "ask-copy" } : { kind: "link-empty" };
@@ -37,7 +37,7 @@ export function planLink(state: DaybookState, server: GetResult): LinkPlan | nul
 /** A phone is linked to an account the moment it holds a record for it. */
 export function newRecord(
   accountId: string,
-  state: DaybookState | null,
+  state: LogState | null,
   version = 0,
   uploadedAt: string | null = null,
 ): BackupRecord {
@@ -56,6 +56,6 @@ export function recordForSession(record: BackupRecord | null, accountId: string)
 }
 
 /** Start empty: the baby, types and entries go; this phone keeps its language and sky. */
-export function clearLog(state: DaybookState): DaybookState {
+export function clearLog(state: LogState): LogState {
   return { ...emptyState(), locale: state.locale, skyTheme: state.skyTheme };
 }

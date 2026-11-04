@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import "@/daybook/daybook.css";
-import "@/daybook/sky.css";
+import "@/naptap/naptap.css";
+import "@/naptap/sky.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -22,7 +22,7 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   title: {
-    default: "Daybook",
+    default: "NapTap",
     template: "%s",
   },
   description:

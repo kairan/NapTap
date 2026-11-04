@@ -11,7 +11,7 @@ import naptap from "./eslint-rules/index.mjs";
 // pattern is a {word} in a string, an escaped \{word\} in a regex (not a {1,3} quantifier),
 // or any part of a template; a lone brace is not one.
 const FILL_MESSAGE =
-  "Fill {placeholders} in one pass: fill(template, { name, time }) from src/daybook/i18n.ts. A chain of .replace() finds a placeholder inside text a parent typed.";
+  "Fill {placeholders} in one pass: fill(template, { name, time }) from src/naptap/i18n.ts. A chain of .replace() finds a placeholder inside text a parent typed.";
 const REPLACE = "CallExpression[callee.property.name=/^replace(All)?$/]";
 const FILL_PLACEHOLDERS = [
   {
@@ -102,8 +102,8 @@ const eslintConfig = defineConfig([
   },
   {
     // Math.round(x * 100) / 100 repairs an amount behind the caller's back. Refuse more than two
-    // decimals with isStorableAmount (src/daybook/domain/amount.ts) instead.
-    files: ["src/daybook/**/*.{ts,tsx}"],
+    // decimals with isStorableAmount (src/naptap/domain/amount.ts) instead.
+    files: ["src/naptap/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": [
@@ -113,7 +113,7 @@ const eslintConfig = defineConfig([
           selector:
             'BinaryExpression[operator="/"][right.value=100][left.callee.object.name="Math"][left.callee.property.name="round"]',
           message:
-            "Do not round an amount to two decimals: refuse one that has more (isStorableAmount in src/daybook/domain/amount.ts).",
+            "Do not round an amount to two decimals: refuse one that has more (isStorableAmount in src/naptap/domain/amount.ts).",
         },
       ],
     },

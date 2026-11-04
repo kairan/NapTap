@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { BreastEntry, DiaperEntry } from "@/daybook/domain/types.ts";
+import type { BreastEntry, DiaperEntry } from "@/naptap/domain/types.ts";
 import { describeLabel, describeLabelOnDay, describeOutcome, skipReasonText, toastText } from "./describe.ts";
 import { labelOf, type OutcomeLabel } from "./record.ts";
 

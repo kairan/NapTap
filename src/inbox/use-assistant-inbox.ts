@@ -5,9 +5,9 @@ import { onAccountEnded, onCopySynced } from "../backup/copy-events.ts";
 import { withLock } from "../backup/lock.ts";
 import { loadBackupRecord } from "../backup/record.ts";
 import type { CloudCopy } from "../backup/use-cloud-copy.ts";
-import { loadDaybook } from "@/daybook/storage/storage.ts";
+import { loadLog } from "@/naptap/storage/storage.ts";
 import { createAssistantKeyAction, revokeAssistantKeyAction } from "./actions.ts";
-import { useDaybook } from "@/daybook/storage/store.tsx";
+import { useLog } from "@/naptap/storage/store.tsx";
 import { assistantInboxEnabled } from "./flag.ts";
 import { inboxApi } from "./client.ts";
 import {
@@ -83,7 +83,7 @@ export type AssistantInbox = {
  * waiting. Two tabs share a Web Lock so they do not apply the same item twice.
  */
 export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
-  const { commit, recovered } = useDaybook();
+  const { commit, recovered } = useLog();
   const commitRef = useRef(commit);
   // When the saved log could not be read, the provider replaced it with an empty one before any
   // effect ran. That empty log is not the parent deleting rows, so nothing is judged by it.
@@ -121,7 +121,7 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
         : {
             api: inboxApi,
             loadState() {
-              const saved = loadDaybook();
+              const saved = loadLog();
               return saved.recovered || recoveredRef.current ? null : saved.state;
             },
             commit: (recipe, options) => commitRef.current(recipe, options),

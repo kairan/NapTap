@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, test, vi } from "vitest";
 import { HOUR_MS, ITEM_TTL_MS } from "../../inbox/limits.ts";
-import type { DaybookEntry } from "@/daybook/domain/types.ts";
+import type { LogEntry } from "@/naptap/domain/types.ts";
 import { runMigrations } from "./migrate.ts";
 import { openRealPostgres } from "./postgres-test.ts";
 import type { BackupStore } from "./store.ts";
@@ -19,7 +19,7 @@ afterAll(() => real?.close());
 
 const T0 = Date.parse("2026-10-24T14:00:00.000Z");
 
-const diaper = (id: string): DaybookEntry => ({
+const diaper = (id: string): LogEntry => ({
   id,
   kind: "diaper",
   at: "2026-10-24T13:30:00.000Z",

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { emptyState } from "@/daybook/storage/storage.ts";
-import type { DaybookState } from "@/daybook/domain/types.ts";
+import { emptyState } from "@/naptap/storage/storage.ts";
+import type { LogState } from "@/naptap/domain/types.ts";
 import { restoreInto } from "./restore.ts";
 import { snapshotJson, snapshotOf } from "./snapshot.ts";
 
-const backup: DaybookState = {
+const backup: LogState = {
   ...emptyState(),
   baby: { name: "Lia", birthDate: "2026-05-01" },
   eventTypes: [{ id: "t1", name: "Banho", icon: "bath", timed: false }],
@@ -13,7 +13,7 @@ const backup: DaybookState = {
 };
 
 test("restore keeps the device: an English phone with the night sky stays that way", () => {
-  const phone: DaybookState = { ...emptyState(), locale: "en", skyTheme: "night" };
+  const phone: LogState = { ...emptyState(), locale: "en", skyTheme: "night" };
   const restored = restoreInto(phone, snapshotJson(snapshotOf(backup)));
   assert.ok(restored !== null);
   assert.equal(restored.locale, "en");
@@ -24,7 +24,7 @@ test("restore keeps the device: an English phone with the night sky stays that w
 });
 
 test("restore replaces the phone's log, it does not merge", () => {
-  const phone: DaybookState = {
+  const phone: LogState = {
     ...emptyState(),
     baby: { name: "Outro", birthDate: null },
     entries: [{ id: "z", kind: "health", at: "2026-10-21T08:00:00.000Z", title: "Febre", note: "" }],

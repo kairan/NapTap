@@ -1,5 +1,5 @@
-import { deleteEntry } from "@/daybook/domain/log.ts";
-import type { DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
+import { deleteEntry } from "@/naptap/domain/log.ts";
+import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
 import { applyProposedEntry, decideProposed, type SkipReason } from "./apply.ts";
 import type { InboxApi } from "./client.ts";
 import { AUTO_APPLY_BATCH_MAX } from "./limits.ts";
@@ -17,12 +17,12 @@ import type { Ack, ExpiredItem, PendingItem } from "./types.ts";
 export type PullDeps = {
   api: InboxApi;
   /** The log as saved on the phone, or null when it cannot be read (nothing is judged then). */
-  loadState(): DaybookState | null;
+  loadState(): LogState | null;
   /**
    * The ordinary Save path: runs the recipe on the log and saves it. True only if it saved.
    * `quiet` keeps a failed Save from raising the save-failed notice.
    */
-  commit(recipe: (state: DaybookState) => DaybookState, options?: { quiet?: boolean }): boolean;
+  commit(recipe: (state: LogState) => LogState, options?: { quiet?: boolean }): boolean;
   loadRecord(): InboxRecord | null;
   saveRecord(record: InboxRecord): void;
   /** False once this phone is no longer linked to the account: a late answer then writes nothing. */
@@ -30,8 +30,8 @@ export type PullDeps = {
   now(): Date;
 };
 
-export type Landed = { id: string; batchId: string; entry: DaybookEntry; heard?: string };
-export type Passed = { id: string; reason: SkipReason; entry: DaybookEntry; heard?: string };
+export type Landed = { id: string; batchId: string; entry: LogEntry; heard?: string };
+export type Passed = { id: string; reason: SkipReason; entry: LogEntry; heard?: string };
 
 export type PullOutcome =
   | {
@@ -220,7 +220,7 @@ export async function runPull(
       }
       // What the recipe saw, read back after `commit` (the recipe runs inside it).
       const trace: {
-        landed: DaybookEntry | null;
+        landed: LogEntry | null;
         reason: SkipReason | null;
         typeName: (typeId: string) => string | undefined;
       } = { landed: null, reason: null, typeName: () => undefined };
@@ -305,7 +305,7 @@ export async function runPull(
  * The cloud copy now holds `synced` (an upload answered 200, or nothing was waiting): the
  * applied ids it contains may be acked. Others stay unacked until a copy holds them.
  */
-export async function ackSynced(deps: PullDeps, accountId: string, synced: DaybookState): Promise<Flush> {
+export async function ackSynced(deps: PullDeps, accountId: string, synced: LogState): Promise<Flush> {
   const store = recordOf(deps, accountId);
   const loaded = deps.loadRecord();
   if (!loaded || loaded.accountId !== accountId) return "ok";

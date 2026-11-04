@@ -1,6 +1,6 @@
-import type { DaybookState } from "@/daybook/domain/types.ts";
+import type { LogState } from "@/naptap/domain/types.ts";
 
-type Listener = (copied: DaybookState) => void;
+type Listener = (copied: LogState) => void;
 
 const listeners = new Set<Listener>();
 
@@ -9,7 +9,7 @@ const listeners = new Set<Listener>();
  * 200, or nothing was waiting. The assistant inbox acks the rows it applied once this fires
  * (ADR 0002, section 4); the upload loop knows nothing of the inbox.
  */
-export function emitCopySynced(copied: DaybookState): void {
+export function emitCopySynced(copied: LogState): void {
   for (const listener of [...listeners]) listener(copied);
 }
 

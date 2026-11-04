@@ -1,23 +1,23 @@
 import type {
   BreastEntry,
   CustomEntry,
-  DaybookEntry,
+  LogEntry,
   DiaperCondition,
   DoseUnit,
   Side,
   SideRun,
-} from "@/daybook/domain/types.ts";
-import { hasAtMostTwoDecimals } from "@/daybook/domain/amount.ts";
+} from "@/naptap/domain/types.ts";
+import { hasAtMostTwoDecimals } from "@/naptap/domain/amount.ts";
 import { allTextStorable } from "../lib/storable-text.ts";
 import { CLOCK_SKEW_MS, MAX_ITEMS_PER_POST, MAX_TEXT_CHARS } from "./limits.ts";
 import type { ProposedItem } from "./types.ts";
 
 // The inbox parser (ADR 0002, section 3). It starts from the field rules in `parseEntry`
-// (src/daybook/storage/storage.ts) and tightens them: where that parser repairs or trims, this one
+// (src/naptap/storage/storage.ts) and tightens them: where that parser repairs or trims, this one
 // refuses. It returns a normalized entry (instants as UTC ISO strings, fixed field order),
 // so the same proposed entry always has the same canonical JSON.
 
-export type EntryResult = { ok: true; entry: DaybookEntry } | { ok: false; error: string };
+export type EntryResult = { ok: true; entry: LogEntry } | { ok: false; error: string };
 
 type Fail = { ok: false; error: string };
 const fail = (error: string): Fail => ({ ok: false, error });
@@ -287,12 +287,12 @@ export function parseProposedEntry(value: unknown, nowMs: number): EntryResult {
     case "custom":
       return parseCustom(value, id, nowMs);
     default:
-      return fail("kind is not one the Daybook has");
+      return fail("kind is not one the log has");
   }
 }
 
 /** The text two proposals of the same entry share: equal entries, equal canonical JSON. */
-export function canonicalEntry(entry: DaybookEntry): string {
+export function canonicalEntry(entry: LogEntry): string {
   return JSON.stringify(entry);
 }
 

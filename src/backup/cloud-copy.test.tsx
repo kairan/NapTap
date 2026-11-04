@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { emptyState, DAYBOOK_KEY, loadDaybook } from "@/daybook/storage/storage.ts";
-import { DaybookProvider, resetDaybookMemoryForTests } from "@/daybook/storage/store.tsx";
-import type { DaybookState } from "@/daybook/domain/types.ts";
+import { emptyState, LOG_KEY, loadLog } from "@/naptap/storage/storage.ts";
+import { LogProvider, resetLogMemoryForTests } from "@/naptap/storage/store.tsx";
+import type { LogState } from "@/naptap/domain/types.ts";
 import { CloudCopyProvider, CloudCopySection } from "./cloud-copy.tsx";
 import { withLock } from "./lock.ts";
 import { loadBackupRecord, BACKUP_KEY } from "./record.ts";
@@ -27,15 +27,15 @@ vi.mock("./actions.ts", () => ({
 
 const BACKUP_LOCK = "naptap.daybook.backup";
 const INBOX_LOCK = "naptap.daybook.inbox";
-const entry = (id: string): DaybookState["entries"][number] => ({
+const entry = (id: string): LogState["entries"][number] => ({
   id,
   kind: "diaper",
   at: "2026-10-20T08:00:00.000Z",
   condition: "wet",
   note: "",
 });
-const cloudLog: DaybookState = { ...emptyState(), entries: [entry("cloud")] };
-const phoneLog: DaybookState = { ...emptyState(), entries: [entry("phone")] };
+const cloudLog: LogState = { ...emptyState(), entries: [entry("cloud")] };
+const phoneLog: LogState = { ...emptyState(), entries: [entry("phone")] };
 
 let root: Root | null;
 let container: HTMLDivElement;
@@ -51,13 +51,13 @@ let backupBody: string | null;
 const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function saveLog(state: DaybookState) {
-  localStorage.setItem(DAYBOOK_KEY, JSON.stringify({ ...state, version: 1 }));
+function storeLog(state: LogState) {
+  localStorage.setItem(LOG_KEY, JSON.stringify({ ...state, version: 1 }));
 }
 
 beforeEach(() => {
   localStorage.clear();
-  resetDaybookMemoryForTests();
+  resetLogMemoryForTests();
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   backupStatus = 200;
   sessionCalls = 0;
@@ -114,11 +114,11 @@ const settle = async () => {
 async function mount() {
   await act(async () => {
     root?.render(
-      <DaybookProvider>
+      <LogProvider>
         <CloudCopyProvider>
           <CloudCopySection />
         </CloudCopyProvider>
-      </DaybookProvider>,
+      </LogProvider>,
     );
   });
   await settle();
@@ -182,14 +182,14 @@ test("sign-in, and the cloud copy answers 401: the session is looked at again, w
 test("an empty phone restores the cloud copy by itself, once an upload in flight lets go of the lock", async () => {
   const other = holdBackupLock();
   await mount();
-  assert.deepEqual(loadDaybook().state.entries, []);
+  assert.deepEqual(loadLog().state.entries, []);
   assert.ok(localStorage.getItem(BACKUP_KEY) === null);
 
   other.release();
   await other.holding;
   await settle();
   assert.equal(loadBackupRecord()?.version, 3);
-  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["cloud"]);
+  assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["cloud"]);
   assert.ok(button("Restaurar") === undefined, "nothing to answer");
   assert.ok(container.textContent?.includes("Diário restaurado da cópia na nuvem."));
 });
@@ -200,7 +200,7 @@ test("an empty phone that another tab linked meanwhile restores nothing", async 
   other.release();
   await other.holding;
   await settle();
-  assert.deepEqual(loadDaybook().state.entries, []);
+  assert.deepEqual(loadLog().state.entries, []);
   assert.equal(localStorage.getItem(BACKUP_KEY), linkedHere);
   assert.ok(!container.textContent?.includes("Diário restaurado"));
 });
@@ -211,11 +211,11 @@ test("a log made while the copy was on its way is not replaced: it becomes the c
   const gate = new Promise<void>((resolve) => (release = resolve));
   const holding = withLock(INBOX_LOCK, () => gate);
   await mount();
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   release();
   await holding;
   await settle();
-  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["phone"]);
+  assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["phone"]);
   assert.ok(localStorage.getItem(BACKUP_KEY) === null, "not linked before the answer");
   assert.ok(button("Restaurar a cópia"));
   assert.ok(button("Manter o diário deste telemóvel"));
@@ -224,7 +224,7 @@ test("a log made while the copy was on its way is not replaced: it becomes the c
 test("a copy the phone cannot read is not restored: the offer stays, and says it did not work", async () => {
   backupBody = "{not json";
   await mount();
-  assert.deepEqual(loadDaybook().state.entries, []);
+  assert.deepEqual(loadLog().state.entries, []);
   assert.ok(localStorage.getItem(BACKUP_KEY) === null);
   assert.ok(button("Restaurar"), "the button is the retry");
   assert.ok(container.textContent?.includes("Não foi possível. Nada mudou"));
@@ -232,20 +232,20 @@ test("a copy the phone cannot read is not restored: the offer stays, and says it
   backupBody = null;
   await act(async () => button("Restaurar").click());
   await settle();
-  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["cloud"]);
+  assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["cloud"]);
   assert.equal(loadBackupRecord()?.version, 3);
 });
 
 test("a saved log gone missing does not let sign-in replace the log this tab shows", async () => {
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   const other = holdBackupLock();
   await mount();
   // The saved log disappears; this tab still shows (and commit still starts from) its log.
-  localStorage.removeItem(DAYBOOK_KEY);
+  localStorage.removeItem(LOG_KEY);
   other.release();
   await other.holding;
   await settle();
-  assert.ok(!localStorage.getItem(DAYBOOK_KEY)?.includes('"cloud"'), "the cloud copy was not saved over it");
+  assert.ok(!localStorage.getItem(LOG_KEY)?.includes('"cloud"'), "the cloud copy was not saved over it");
   assert.ok(localStorage.getItem(BACKUP_KEY) === null, "not linked before the answer");
   assert.ok(button("Restaurar a cópia"), "the parent chooses");
   assert.ok(!container.textContent?.includes("Diário restaurado"));
@@ -256,20 +256,20 @@ test("after an unreadable copy, a log made on the offer becomes the choice, and 
   await mount();
   assert.ok(button("Restaurar"));
   // The parent logs in another tab; this one follows it, and the offer becomes the choice.
-  saveLog(phoneLog);
-  await act(async () => void window.dispatchEvent(new StorageEvent("storage", { key: DAYBOOK_KEY, newValue: localStorage.getItem(DAYBOOK_KEY) })));
+  storeLog(phoneLog);
+  await act(async () => void window.dispatchEvent(new StorageEvent("storage", { key: LOG_KEY, newValue: localStorage.getItem(LOG_KEY) })));
   await settle();
   assert.ok(button("Restaurar a cópia"));
 
   backupBody = null;
   await act(async () => button("Restaurar a cópia").click());
   await settle();
-  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["cloud"]);
+  assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["cloud"]);
   assert.equal(loadBackupRecord()?.version, 3);
 });
 
 test("Keep this phone's log writes the record under the backup lock", async () => {
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   await mount();
   assert.ok(button("Manter o diário deste telemóvel"));
   const other = holdBackupLock();
@@ -285,7 +285,7 @@ test("Keep this phone's log writes the record under the backup lock", async () =
 
 test("Copy writes the record under the backup lock", async () => {
   backupStatus = 404;
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   await mount();
   const other = holdBackupLock();
   await act(async () => button("Copiar").click());
@@ -299,7 +299,7 @@ test("Copy writes the record under the backup lock", async () => {
 
 test("Start empty after another tab already linked the phone keeps the log", async () => {
   backupStatus = 404;
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   await mount();
   const other = holdBackupLock();
   await act(async () => button("Começar vazio").click());
@@ -309,7 +309,7 @@ test("Start empty after another tab already linked the phone keeps the log", asy
   other.release();
   await other.holding;
   await settle();
-  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["phone"]);
+  assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["phone"]);
 });
 
 test("a sign-out that fails says so, and the button works again", async () => {
@@ -342,7 +342,7 @@ test("a second tap on Sair while the first is out sends one sign-out", async () 
 
 test("Start empty after another tab signed into another account keeps the log and looks at who is signed in", async () => {
   backupStatus = 404;
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   await mount();
   const other = holdBackupLock();
   await act(async () => button("Começar vazio").click());
@@ -354,14 +354,14 @@ test("Start empty after another tab signed into another account keeps the log an
   other.release();
   await other.holding;
   await settle();
-  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["phone"]);
+  assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["phone"]);
   assert.equal(localStorage.getItem(BACKUP_KEY), linkedElsewhere);
   assert.ok(sessionCalls > calls, "who is signed in was asked again");
 });
 
 test("Copy after another tab signed into another account does not replace its record", async () => {
   backupStatus = 404;
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   await mount();
   const other = holdBackupLock();
   await act(async () => button("Copiar").click());
@@ -376,7 +376,7 @@ test("Copy after another tab signed into another account does not replace its re
 });
 
 test("Keep after another tab linked the phone leaves its record alone, and the choice goes", async () => {
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   await mount();
   const other = holdBackupLock();
   await act(async () => button("Manter o diário deste telemóvel").click());
@@ -390,7 +390,7 @@ test("Keep after another tab linked the phone leaves its record alone, and the c
 });
 
 test("Restore on the choice screen after another tab kept its log does not replace the phone's log", async () => {
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   await mount();
   const other = holdBackupLock();
   await act(async () => button("Restaurar a cópia").click());
@@ -399,14 +399,14 @@ test("Restore on the choice screen after another tab kept its log does not repla
   other.release();
   await other.holding;
   await settle();
-  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["phone"]);
+  assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["phone"]);
   assert.equal(localStorage.getItem(BACKUP_KEY), linkedHere);
 });
 
 test("an email with $ in it is shown as typed, on the question and on the account line", async () => {
   sessionEmail = "a$&b$'@c.co";
   backupStatus = 404;
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   await mount();
   assert.ok(container.textContent?.includes("a$&b$'@c.co"));
   await act(async () => button("Copiar").click());
@@ -417,7 +417,7 @@ test("an email with $ in it is shown as typed, on the question and on the accoun
 
 test("a choice that came from a refused upload: Restore works, and does not once another tab changed the record", async () => {
   putConflicts = true;
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: 1, ...newRecord("acc", null, 1) }));
   await mount();
   assert.ok(button("Restaurar a cópia"), "the refused upload put the choice up");
@@ -431,17 +431,17 @@ test("a choice that came from a refused upload: Restore works, and does not once
   other.release();
   await other.holding;
   await settle();
-  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["phone"]);
+  assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["phone"]);
   assert.equal(localStorage.getItem(BACKUP_KEY), kept);
 });
 
 test("a choice that came from a refused upload: Restore replaces the log when nothing changed", async () => {
   putConflicts = true;
-  saveLog(phoneLog);
+  storeLog(phoneLog);
   localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: 1, ...newRecord("acc", null, 1) }));
   await mount();
   await act(async () => button("Restaurar a cópia").click());
   await settle();
-  assert.deepEqual(loadDaybook().state.entries.map((e) => e.id), ["cloud"]);
+  assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["cloud"]);
   assert.equal(loadBackupRecord()?.version, 3);
 });

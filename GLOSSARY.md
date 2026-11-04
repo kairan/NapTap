@@ -1,6 +1,6 @@
-# Daybook
+# NapTap
 
-The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an optional account for a **cloud copy**. Parents use **Hoje**, **Dia**, and **Conta**, open **loggers** to record or edit, and everything lives in the **Daybook log** on this device. (`/sky`, `/daybook`, and the old classic app and Legacy NapTap no longer exist; the first two redirect to `/`.)
+The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an optional account for a **cloud copy**. Parents use **Hoje**, **Dia**, and **Conta**, open **loggers** to record or edit, and everything lives in the **log** on this device. (`/sky`, `/daybook`, and the old classic app and Legacy NapTap no longer exist; the first two redirect to `/`.)
 
 ## Navigation
 
@@ -28,11 +28,11 @@ The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an op
 | **Timeline filter** | One built-in or custom type at a time; clear control resets to all. Other kinds fade on strips. |
 | **Pinned day** | Date picker limits the day list to that day and earlier days in range. |
 
-## The Daybook log
+## The log
 
 | Term | Definition |
 | --- | --- |
-| **Daybook log** | Language, baby profile, event types, and all entries on this phone. |
+| **Log** | Language, baby profile, event types, and all entries on this phone. |
 | **Entry** | One saved row: sleep, breast, medicine, diaper, health, or **custom** (linked to an event type). |
 | **Note** | Optional text on an entry, trimmed, max 3 000 characters. |
 | **Save** | Persist the log on this phone. On failure, UI keeps prior data and shows the save-failed notice. Still means written on this phone: it never means “uploaded” or “copied”, and never waits for the cloud copy. |
@@ -62,7 +62,7 @@ Optional, inside the cloud copy group. An outside assistant proposes entries; th
 | **Assistant** (Assistente) | An outside program the parent trusts, such as a personal bot that turns a voice note into entries. It holds the **assistant key** and can only queue **proposed entries**. It cannot read the log, the cloud copy or what became of an entry. |
 | **Voice note** (Nota de voz) | A spoken message the parent sends to their assistant, such as “mamou 15 minutos, esquerdo”. Audio and transcript stay with the assistant: NapTap only ever receives the proposed entries (ADR 0003). Where the assistant is unsure, it asks the parent and proposes nothing for that entry. |
 | **Assistant key** (Chave do assistente) | One secret per account, made on Conta while signed in. Shown once, when it is made (it stays on screen if the parent leaves Conta and returns, until “Já guardei a chave”). Afterwards Conta says that a key exists and when it was made, with **Criar nova chave** / **Create a new key** (after a confirm, since the old key stops working) and **Revogar** / **Revoke**. It is not the sign-in session: it cannot sign out, delete the account or touch the cloud copy. |
-| **Proposed entry** | One entry the assistant sends, with the Daybook's own kinds and absolute times (Europe/Lisbon is how the assistant reads spoken times). A custom entry is only added when its event type already exists on the phone. “Queued” is all the assistant is told: the entry is in the log only once the phone adds it, which a linked phone does when the app opens, comes back to the foreground or online, about once a minute while it is open and visible, or when the parent taps **Adicionar** on a batch over ten. |
+| **Proposed entry** | One entry the assistant sends, with the log's own kinds and absolute times (Europe/Lisbon is how the assistant reads spoken times). A custom entry is only added when its event type already exists on the phone. “Queued” is all the assistant is told: the entry is in the log only once the phone adds it, which a linked phone does when the app opens, comes back to the foreground or online, about once a minute while it is open and visible, or when the parent taps **Adicionar** on a batch over ten. |
 | **Batch** | The entries of one message from the assistant. More than ten in one batch wait on Conta (“Adicionar N entradas do assistente?”, **Adicionar** or **Descartar**); ten or fewer are added at once. |
 | **Added / Not added** | What the phone does with a proposed entry: add it to the log through Save, or leave it out. Left out when the log already has it, it overlaps an entry of the same kind (two minutes for an instant with the same condition, name or type), a sleep or feed is already running, or the event type is missing. Never edits, stops or deletes an existing entry. |
 | **Assistant toast** | The short line after the phone adds or leaves out entries from the assistant: what was added (“Amamentação, 13:45–14:00”) with **Desfazer** for about eight seconds, or that nothing was added and why. The one exception to the no-toast rule for new rows, because the row did not come from a tap on this phone. |
@@ -133,7 +133,7 @@ Use the **Term** column in this file in issues, specs, and UI copy. Do not subst
 - **Entry** — not “event” for a stored row; not “activity” as a noun for one row
 - **Event type** — not for the five built-ins
 - **Built-in activity** — not “event type”
-- **Daybook** / **Daybook log** — not “database”, “sync”, or “commit” in user-facing text
+- **NapTap** for the app, **log** for what it keeps — not “database”, “sync”, or “commit” in user-facing text. The code called both “Daybook” until November 2026; ADRs and PRODUCT.md history still say “Daybook log”.
 - **Save** — not “persist” or “upload”
 - **Entries from the assistant** — not “inbox” in user-facing text; “inbox” is the implementation name (`/api/inbox`)
 - **Voice note** — not “recording” or “audio”: NapTap never holds either

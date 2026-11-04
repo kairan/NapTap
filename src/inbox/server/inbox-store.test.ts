@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { beforeEach, describe, test } from "vitest";
 import { postgresImplementations, type StoreImplementation } from "../../backup/server/postgres-test.ts";
 import { createStore, filePersistence, memoryPersistence } from "../../backup/server/store.ts";
-import type { DaybookEntry } from "@/daybook/domain/types.ts";
+import type { LogEntry } from "@/naptap/domain/types.ts";
 import { HOUR_MS, ITEM_TTL_MS, TOMBSTONE_TTL_MS } from "../limits.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "naptap-inbox-"));
@@ -20,7 +20,7 @@ const implementations: StoreImplementation[] = [
 
 const T0 = Date.parse("2026-10-24T14:00:00.000Z");
 
-const diaper = (id: string, condition: "wet" | "dirty" = "wet"): DaybookEntry => ({
+const diaper = (id: string, condition: "wet" | "dirty" = "wet"): LogEntry => ({
   id,
   kind: "diaper",
   at: "2026-10-24T13:30:00.000Z",

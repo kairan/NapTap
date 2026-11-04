@@ -10,7 +10,7 @@ import {
   type ListInboxResult,
 } from "../../inbox/server/inbox-store.ts";
 import { HOUR_MS, TOMBSTONE_TTL_MS } from "../../inbox/limits.ts";
-import type { DaybookEntry } from "@/daybook/domain/types.ts";
+import type { LogEntry } from "@/naptap/domain/types.ts";
 import { placeholders, type SqlClient, type SqlExecutor } from "./sql.ts";
 import {
   LINK_REQUEST_KEPT_MS,
@@ -32,8 +32,8 @@ function asIso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
 
-function asEntry(value: unknown): DaybookEntry {
-  return (typeof value === "string" ? JSON.parse(value) : value) as DaybookEntry;
+function asEntry(value: unknown): LogEntry {
+  return (typeof value === "string" ? JSON.parse(value) : value) as LogEntry;
 }
 
 type BackupRow = { version: unknown; body_hash: string; body: string; updated_at: Date | string };

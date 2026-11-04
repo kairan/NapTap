@@ -1,11 +1,11 @@
 "use client";
 
 import { useContext, useState, type FormEvent, type ReactNode } from "react";
-import { ConfirmSheet } from "@/daybook/ui/confirm-sheet.tsx";
-import { fill, t } from "../daybook/i18n.ts";
-import { useDaybook } from "@/daybook/storage/store.tsx";
-import { formatClock, formatDayStamp } from "@/daybook/domain/time.ts";
-import type { Locale } from "@/daybook/domain/types.ts";
+import { ConfirmSheet } from "@/naptap/ui/confirm-sheet.tsx";
+import { fill, t } from "../naptap/i18n.ts";
+import { useLog } from "@/naptap/storage/store.tsx";
+import { formatClock, formatDayStamp } from "@/naptap/domain/time.ts";
+import type { Locale } from "@/naptap/domain/types.ts";
 import { requestSignInLink, signOutAction } from "./actions.ts";
 import { AssistantSection } from "../inbox/assistant-section.tsx";
 import { CloudCopyContext } from "./cloud-copy-context.ts";
@@ -16,7 +16,7 @@ import { useCloudCopy, type CloudCopy } from "./use-cloud-copy.ts";
 
 /**
  * Runs the cloud copy for the whole app, not only while Conta is open: the uploads
- * follow the log wherever the parent is. Wrap the app once, inside DaybookProvider.
+ * follow the log wherever the parent is. Wrap the app once, inside LogProvider.
  */
 export function CloudCopyProvider({ children }: { children: ReactNode }) {
   const cloud = useCloudCopy();
@@ -35,7 +35,7 @@ export function CloudCopySection() {
 }
 
 function CloudCopyGroup({ cloud }: { cloud: CloudCopy }) {
-  const { store } = useDaybook();
+  const { store } = useLog();
   const locale = store.locale;
 
   return (

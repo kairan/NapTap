@@ -1,7 +1,7 @@
 ---- MODULE Sleep ----
 \* NapTap sleep logging, as the Sky app actually does it.
 \*
-\* Code this follows (src/daybook/):
+\* Code this follows (src/naptap/):
 \*   startSleep / stopSleep / resumeSleep / saveTimed / deleteEntry / openSleep  in domain/log.ts
 \*   quickLog start-sleep and stop-sleep                                         in domain/quick-log.ts
 \*   The Sono panel (Dormir agora / Acordou / Mais detalhes)                     in today/sleep-panel.tsx

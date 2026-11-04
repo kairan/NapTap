@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useDaybook } from "@/daybook/storage/store.tsx";
+import { useLog } from "@/naptap/storage/store.tsx";
 import {
   INBOX_LOCK_NAME,
   clearInboxRecord,
@@ -84,7 +84,7 @@ export type CloudCopy = {
 const withLock = (run: () => Promise<void>) => withWebLock(LOCK_NAME, run);
 
 export function useCloudCopy(): CloudCopy {
-  const { store, commit } = useDaybook();
+  const { store, commit } = useLog();
   const enabled = cloudBackupEnabled();
   const [session, setSession] = useState<Session | "loading" | "unreachable">(
     enabled ? "loading" : "unreachable",

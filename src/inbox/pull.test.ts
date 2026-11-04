@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "vitest";
-import { commitState } from "@/daybook/storage/commit.ts";
-import { emptyState } from "@/daybook/storage/storage.ts";
-import type { BreastEntry, DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
+import { commitState } from "@/naptap/storage/commit.ts";
+import { emptyState } from "@/naptap/storage/storage.ts";
+import type { BreastEntry, LogEntry, LogState } from "@/naptap/domain/types.ts";
 import type { AckResult, GetInboxResult, InboxApi } from "./client.ts";
 import { ackSynced, confirmBatch, discardBatch, runPull, undoApplied, type PullDeps } from "./pull.ts";
 import { forgetApplied, type InboxRecord } from "./record.ts";
@@ -11,7 +11,7 @@ import type { Ack, ExpiredItem, PendingItem } from "./types.ts";
 const NOW = new Date("2026-10-24T14:00:00.000Z");
 
 type Fake = {
-  state: DaybookState;
+  state: LogState;
   saveWorks: boolean;
   record: InboxRecord | null;
   server: PendingItem[];
@@ -74,7 +74,7 @@ function deps(): PullDeps {
 const pull = (mode: "apply" | "peek" = "apply") => runPull(deps(), "acc", mode);
 
 /** A POST as the server stores it: items that share a batch id. */
-function post(entries: DaybookEntry[], heard?: string, batchId = `batch-${(batch += 1)}`) {
+function post(entries: LogEntry[], heard?: string, batchId = `batch-${(batch += 1)}`) {
   for (const entry of entries) {
     fake.server.push({
       id: entry.id,
@@ -96,14 +96,14 @@ const feed = (id: string, startedAt: string, endedAt: string | null): BreastEntr
   note: "",
 });
 const feed15 = (id = "b1") => feed(id, "2026-10-24T13:45:00.000Z", "2026-10-24T14:00:00.000Z");
-const openSleep = (id = "s1", start = "2026-10-24T13:00:00.000Z"): DaybookEntry => ({
+const openSleep = (id = "s1", start = "2026-10-24T13:00:00.000Z"): LogEntry => ({
   id,
   kind: "sleep",
   startedAt: start,
   endedAt: null,
   note: "",
 });
-const diaper = (id: string, at: string): DaybookEntry => ({ id, kind: "diaper", at, condition: "wet", note: "" });
+const diaper = (id: string, at: string): LogEntry => ({ id, kind: "diaper", at, condition: "wet", note: "" });
 
 const ids = () => fake.state.entries.map((entry) => entry.id);
 
@@ -266,7 +266,7 @@ describe("a linked phone", () => {
     post([feed15()]);
     await pull();
     // 409, then Restore: the log is replaced and the phone forgets what it had applied.
-    const restored: DaybookState = { ...emptyState(), entries: [diaper("old", "2026-10-23T09:00:00.000Z")] };
+    const restored: LogState = { ...emptyState(), entries: [diaper("old", "2026-10-23T09:00:00.000Z")] };
     fake.state = restored;
     assert.ok(fake.record);
     fake.record = forgetApplied(fake.record);

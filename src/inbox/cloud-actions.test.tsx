@@ -6,10 +6,10 @@ import { withLock } from "../backup/lock.ts";
 import { CloudCopyProvider, CloudCopySection } from "../backup/cloud-copy.tsx";
 import { BACKUP_KEY } from "../backup/record.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "../backup/snapshot.ts";
-import { emptyState } from "@/daybook/storage/storage.ts";
-import { DAYBOOK_KEY, loadDaybook } from "@/daybook/storage/storage.ts";
-import { DaybookProvider, resetDaybookMemoryForTests } from "@/daybook/storage/store.tsx";
-import type { DaybookState } from "@/daybook/domain/types.ts";
+import { emptyState } from "@/naptap/storage/storage.ts";
+import { LOG_KEY, loadLog } from "@/naptap/storage/storage.ts";
+import { LogProvider, resetLogMemoryForTests } from "@/naptap/storage/store.tsx";
+import type { LogState } from "@/naptap/domain/types.ts";
 import { AssistantInboxProvider } from "./assistant-inbox.tsx";
 import { INBOX_KEY, INBOX_LOCK_NAME, loadInboxRecord } from "./record.ts";
 
@@ -24,7 +24,7 @@ vi.mock("../backup/actions.ts", () => ({
   deleteAccountAction: async () => ({ ok: true }),
 }));
 
-const cloudLog: DaybookState = {
+const cloudLog: LogState = {
   ...emptyState(),
   entries: [{ id: "cloud", kind: "diaper", at: "2026-10-20T08:00:00.000Z", condition: "wet", note: "" }],
 };
@@ -40,7 +40,7 @@ const respond = (body: unknown, status = 200) =>
 
 beforeEach(() => {
   localStorage.clear();
-  resetDaybookMemoryForTests();
+  resetLogMemoryForTests();
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   vi.stubEnv("NEXT_PUBLIC_ASSISTANT_INBOX", "1");
   inboxGate = null;
@@ -85,13 +85,13 @@ const settle = async () => {
 async function mount() {
   await act(async () => {
     root?.render(
-      <DaybookProvider>
+      <LogProvider>
         <CloudCopyProvider>
           <AssistantInboxProvider>
             <CloudCopySection />
           </AssistantInboxProvider>
         </CloudCopyProvider>
-      </DaybookProvider>,
+      </LogProvider>,
     );
   });
   await settle();
@@ -106,18 +106,18 @@ test("Restore waits for a pull that holds the inbox lock, so the pull cannot put
   const holding = withLock(INBOX_LOCK_NAME, () => new Promise<void>((resolve) => (release = resolve)));
   await mount();
   // The copy is restored by itself, but only once the lock is free: not yet.
-  assert.deepEqual(loadDaybook().state.entries, []);
+  assert.deepEqual(loadLog().state.entries, []);
 
   release();
   await holding;
   await settle();
-  assert.deepEqual(loadDaybook().state.entries.map((entry) => entry.id), ["cloud"]);
+  assert.deepEqual(loadLog().state.entries.map((entry) => entry.id), ["cloud"]);
 });
 
 test("after Delete account, a peek whose answer arrives later writes nothing back", async () => {
   // A phone with a log and no link: signed in, "Copiar" is asked, so the inbox only looks.
   localStorage.setItem(
-    DAYBOOK_KEY,
+    LOG_KEY,
     JSON.stringify({ ...emptyState(), version: 1, entries: [{ id: "hand", kind: "diaper", at: "2026-10-20T08:00:00.000Z", condition: "wet", note: "" }] }),
   );
   let open: () => void = () => undefined;
@@ -143,7 +143,7 @@ test("after Delete account, a peek whose answer arrives later writes nothing bac
 
 test("after Delete account, a peek in another tab that writes its record later cannot bring it back", async () => {
   localStorage.setItem(
-    DAYBOOK_KEY,
+    LOG_KEY,
     JSON.stringify({ ...emptyState(), version: 1, entries: [{ id: "hand", kind: "diaper", at: "2026-10-20T08:00:00.000Z", condition: "wet", note: "" }] }),
   );
   await mount();

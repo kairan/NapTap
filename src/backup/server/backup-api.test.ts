@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { GET, PUT } from "../../app/api/backup/route.ts";
-import { emptyState } from "@/daybook/storage/storage.ts";
-import type { DaybookState } from "@/daybook/domain/types.ts";
+import { emptyState } from "@/naptap/storage/storage.ts";
+import type { LogState } from "@/naptap/domain/types.ts";
 import { CONSENT_VERSION } from "../consent.ts";
 import { hashState, snapshotJson, snapshotOf } from "../snapshot.ts";
 import { createStore, memoryPersistence, type Account, type BackupStore } from "./store.ts";
@@ -14,7 +14,7 @@ let account: Account | null;
 vi.mock("./index.ts", () => ({ getStore: () => store }));
 vi.mock("./session.ts", () => ({ currentAccount: async () => account }));
 
-const state: DaybookState = {
+const state: LogState = {
   ...emptyState(),
   baby: { name: "Lia", birthDate: "2026-05-01" },
   entries: [
@@ -39,7 +39,7 @@ function put(
   });
 }
 
-function upload(next: DaybookState, baseVersion: number) {
+function upload(next: LogState, baseVersion: number) {
   return {
     accountId: account?.id ?? "nobody",
     baseVersion,

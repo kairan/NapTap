@@ -1,12 +1,12 @@
-import { parseDaybook } from "@/daybook/storage/storage.ts";
-import type { BabyProfile, DaybookEntry, DaybookState, EventType } from "@/daybook/domain/types.ts";
+import { parseLog } from "@/naptap/storage/storage.ts";
+import type { BabyProfile, LogEntry, LogState, EventType } from "@/naptap/domain/types.ts";
 
 // What a backup holds: the baby profile, the event types and the entries.
 // Locale and sky theme are settings of a device and stay out (ADR 0001, section 3).
 export type Snapshot = {
   baby: BabyProfile;
   eventTypes: EventType[];
-  entries: DaybookEntry[];
+  entries: LogEntry[];
 };
 
 export type SnapshotSummary = {
@@ -15,7 +15,7 @@ export type SnapshotSummary = {
   latestEntryAt: string | null;
 };
 
-export function snapshotOf(state: DaybookState): Snapshot {
+export function snapshotOf(state: LogState): Snapshot {
   return { baby: state.baby, eventTypes: state.eventTypes, entries: state.entries };
 }
 
@@ -35,9 +35,9 @@ export function snapshotJson(snapshot: Snapshot): string {
  * key order (a resumed sleep gets `pausedMs` after `note` in memory) and drops what it
  * would drop on a reload.
  */
-export function hashState(state: DaybookState): string {
+export function hashState(state: LogState): string {
   const text = snapshotJson(snapshotOf(state));
-  const canonical = parseDaybook(JSON.parse(text));
+  const canonical = parseLog(JSON.parse(text));
   return sha256Hex(canonical ? snapshotJson(snapshotOf(canonical)) : text);
 }
 

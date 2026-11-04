@@ -1,4 +1,4 @@
-import type { DaybookEntry } from "@/daybook/domain/types.ts";
+import type { LogEntry } from "@/naptap/domain/types.ts";
 import type { Ack, ExpiredItem, PendingItem } from "./types.ts";
 
 export type GetInboxResult =
@@ -25,7 +25,7 @@ function pendingOf(value: unknown): PendingItem | null {
     id: value.id,
     batchId: value.batchId,
     // The phone checks the entry again before it applies it (applyProposedEntry).
-    entry: value.entry as unknown as DaybookEntry,
+    entry: value.entry as unknown as LogEntry,
     ...(typeof value.heard === "string" ? { heard: value.heard } : {}),
     createdAt: value.createdAt,
   };
