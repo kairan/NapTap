@@ -621,3 +621,45 @@ test("editing is open at the 12-type limit", async () => {
   assert.equal(getStore().eventTypes[3]?.name, "Banho");
   await unmount();
 });
+
+test("opening a listed type while the new type has a name asks first, and Voltar keeps the draft", async () => {
+  const { container, unmount } = await renderSky({ eventTypes: [bottle] });
+  await openNovo(container);
+  await type(nameInput(container), "Passeio");
+  await click(byLabel(container, "Editar Biberão"));
+  assert.ok(container.querySelector('[data-action="event-type-open-confirm"]'));
+  await click(container.querySelector('[data-action="event-type-open-cancel"]'));
+  assert.equal((nameInput(container) as HTMLInputElement).value, "Passeio");
+  await click(byLabel(container, "Editar Biberão"));
+  await click(container.querySelector('[data-action="event-type-open-ok"]'));
+  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
+  assert.equal((nameInput(container) as HTMLInputElement).value, "Biberão");
+  await unmount();
+});
+
+test("with a timer running, the discard sheet's Guardar does not ask about amounts", async () => {
+  const startedAt = new Date(nowMs - 600_000).toISOString();
+  const withAmount: EventType = { ...bath, amount: true };
+  const running = {
+    id: "e1",
+    kind: "custom" as const,
+    mode: "timer" as const,
+    typeId: "t2",
+    startedAt,
+    endedAt: null,
+    amount: { value: 1, unit: "ml" as const },
+    note: "",
+  };
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [withAmount], entries: [running] });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Banho"));
+  await click(container.querySelector('[data-action="event-type-amount"]'));
+  await click(container.querySelector('[data-action="event-type-timer"]'));
+  await click(container.querySelector('[data-action="back"]'));
+  await click(container.querySelector('[data-action="discard-save"]'));
+  assert.ok(container.querySelector('[data-action="event-type-rewrite-confirm"]') === null);
+  assert.match(container.textContent ?? "", /Pare o temporizador deste tipo/);
+  assert.deepEqual(getStore().eventTypes, [withAmount]);
+  assert.deepEqual(getStore().entries, [running]);
+  await unmount();
+});

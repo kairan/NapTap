@@ -51,6 +51,8 @@ function EventTypeForm({
   const [removeId, setRemoveId] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [askRewrite, setAskRewrite] = useState(false);
+  // A listed type tapped while the new type has a name: opening it would drop that draft.
+  const [askOpen, setAskOpen] = useState<string | null>(null);
   const [picking, setPicking] = useState<"icon" | "color" | null>(null);
   const removing = store.eventTypes.find((type) => type.id === removeId);
 
@@ -60,6 +62,8 @@ function EventTypeForm({
   }
 
   function save(): boolean {
+    // The discard sheet's Guardar reaches here past the disabled button: the problem line says why.
+    if (timerRunning) return false;
     // Taking amounts off logged entries is asked first; the sheet's Guardar saves.
     if (cost > 0 && changed && !duplicate && trimmed) {
       setAskRewrite(true);
@@ -145,7 +149,7 @@ function EventTypeForm({
                     className="sky-et-open"
                     data-action="event-type-edit"
                     aria-label={`${t(locale, "eventType.edit")} ${type.name}`}
-                    onClick={() => onEdit(type.id)}
+                    onClick={() => (changed ? setAskOpen(type.id) : onEdit(type.id))}
                   >
                     <span className={`sky-et-tile${colorClass(type)}`}>
                       <ActivityGlyph kind="custom" icon={type.icon} size="row" />
@@ -264,6 +268,16 @@ function EventTypeForm({
             {EVENT_COLORS.map(swatch)}
           </div>
         </PickerSheet>
+      ) : null}
+      {askOpen ? (
+        <ConfirmSheet
+          name="event-type-open"
+          title={t(locale, "discard.title")}
+          cancel={t(locale, "eventType.rewriteBack")}
+          confirm={t(locale, "discard.discard")}
+          onCancel={() => setAskOpen(null)}
+          onConfirm={() => onEdit(askOpen)}
+        />
       ) : null}
       {askRewrite ? (
         <ConfirmSheet

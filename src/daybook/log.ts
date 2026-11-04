@@ -935,6 +935,8 @@ export function resumeCustomTimer(state: DaybookState, id: string): DaybookState
   const current = state.entries.find((entry) => entry.id === id);
   if (!current || current.kind !== "custom" || current.mode !== "timer") return state;
   if (current.endedAt === null) return state;
+  // A type whose timer was turned off keeps its old timers as they were, but runs no new one.
+  if (!state.eventTypes.find((type) => type.id === current.typeId)?.timed) return state;
   const alreadyOpen = state.entries.some(
     (entry) =>
       entry.kind === "custom" &&

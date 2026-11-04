@@ -750,6 +750,8 @@ function CustomTimerEdit({
   const nowDate = new Date(now);
   const form = useInterval(entry);
   const running = entry.endedAt === null;
+  // Retomar runs a timer, which a type with its timer turned off does not do any more.
+  const typeTimed = store.eventTypes.some((type) => type.id === entry.typeId && type.timed);
   const otherOpen = store.entries.some(
     (other) =>
       other.kind === "custom" &&
@@ -811,7 +813,7 @@ function CustomTimerEdit({
             label={t(locale, "timer.stop")}
             onClick={() => commit((state) => stopCustomTimer(state, entry.id, nowDate))}
           />
-        ) : otherOpen ? null : (
+        ) : otherOpen || !typeTimed ? null : (
           <ResumeButton
             label={t(locale, "timer.resume")}
             onClick={() => commit((state) => resumeCustomTimer(state, entry.id))}

@@ -1249,3 +1249,15 @@ test("updateEventType will not turn the timer off while one of the type runs", (
   const renamed = updateEventType(running, id, { name: "Volta", icon: "walk", timed: true });
   assert.equal(renamed.eventTypes[0]?.name, "Volta");
 });
+
+test("resumeCustomTimer refuses a timer whose type no longer runs one", () => {
+  const typed = addEventType(emptyState(), { name: "Passeio", icon: "walk", timed: true });
+  const id = typed.eventTypes[0]!.id;
+  const started = startCustomTimer(typed, id, now);
+  const entryId = started.entries[0]!.id;
+  const done = stopCustomTimer(started, entryId, now);
+  const untimed = updateEventType(done, id, { name: "Passeio", icon: "walk", timed: false });
+  assert.equal(untimed.eventTypes[0]?.timed, false);
+  assert.equal(resumeCustomTimer(untimed, entryId), untimed);
+  assert.notEqual(resumeCustomTimer(done, entryId), done);
+});
