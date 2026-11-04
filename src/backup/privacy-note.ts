@@ -59,6 +59,7 @@ export const PRIVACY_NOTE: { title: string; version: string; intro: string; sect
       paragraphs: [
         "O email e a cópia ficam até apagar a conta. Não apagamos contas por inatividade.",
         `A ligação de entrada vale ${minutes(LOGIN_TOKEN_TTL_MS)} minutos e só funciona uma vez. A sessão neste telemóvel vale ${days(SESSION_TTL_MS)} dias. Os contadores contra abusos guardam um resumo (hash) da rede de onde pediu a ligação, não o endereço em si. Não é anónimo: quem já conhece o endereço consegue confirmá-lo. Apagamos esses registos ao fim de um dia, numa limpeza que corre uma vez por dia, por isso podem ficar até dois dias.`,
+        "Para impedir pedidos repetidos de ligação para o mesmo email, guardamos ainda um resumo (hash) do email, que pelo mesmo motivo não é anónimo. A limpeza diária apaga-o depois de uma hora, por isso pode ficar até um dia e uma hora; apagar a conta apaga-o logo.",
       ],
     },
     {

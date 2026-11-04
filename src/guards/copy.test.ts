@@ -79,6 +79,12 @@ test("the privacy note names parental responsibility, the processors, transfers 
     /opcional/,
     /decisões automatizadas/,
     /email da conta/,
+    // Art. 13(1)(e): the processors by name, not as "fornecedores".
+    /Neon/,
+    /Vercel/,
+    /Resend/,
+    // The sign-in cooldown keeps a hash of the address too.
+    /resumo \(hash\) do email/,
   ]) {
     assert.match(text, required);
   }
