@@ -298,3 +298,38 @@ describe("send limits", () => {
     assert.ok(!stored.includes("203.0.113.7"));
   });
 });
+
+test("every request for a link is counted by how it ended, a throw as an error", async () => {
+  const counts = async () =>
+    Object.fromEntries(
+      (await store.outcomeCounts("2000-01-01", "2999-12-31"))
+        .filter((row) => row.name === "signin.request")
+        .map((row) => [row.outcome, row.count]),
+    );
+  await requestSignInLink("a@b.co", CONSENT_VERSION);
+  await requestSignInLink("a@b.co", CONSENT_VERSION);
+  await requestSignInLink("not an address", CONSENT_VERSION);
+  await requestSignInLink("c@d.co", "old");
+  canSend = false;
+  await requestSignInLink("e@f.co", CONSENT_VERSION);
+  throwOnSend = true;
+  await assert.rejects(requestSignInLink("g@h.co", CONSENT_VERSION), /mailer down/);
+  origin = null;
+  await requestSignInLink("i@j.co", CONSENT_VERSION);
+  assert.deepEqual(await counts(), {
+    sent: 1,
+    cooldown: 1,
+    "invalid-email": 1,
+    "consent-required": 1,
+    "send-failed": 1,
+    error: 1,
+    "no-public-url": 1,
+  });
+});
+
+test("the app-wide cap and a network's own limit are counted apart", async () => {
+  for (let i = 0; i < SIGN_IN_LIMITS.ipMax + 1; i += 1) await requestSignInLink(`n${i}@x.pt`, CONSENT_VERSION);
+  const outcomes = (await store.outcomeCounts("2000-01-01", "2999-12-31")).map((row) => row.outcome);
+  assert.ok(outcomes.includes("ip-limit"));
+  assert.ok(!outcomes.includes("cap-reached"));
+});

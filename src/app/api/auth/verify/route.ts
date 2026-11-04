@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { recordOutcome } from "@/alerts/record";
 import { cloudBackupEnabled } from "@/backup/flag";
 import { getStore } from "@/backup/server";
 import { sameOrigin } from "@/backup/server/backup-api";
@@ -51,10 +52,16 @@ async function endReplacedSession(cookie: string | undefined): Promise<void> {
 // 303 turns the browser's follow-up into a GET.
 export async function POST(request: NextRequest) {
   if (!cloudBackupEnabled()) return new Response(null, { status: 404 });
-  if (!fromThisSite(request)) return new Response(null, { status: 403 });
+  if (!fromThisSite(request)) {
+    await recordOutcome("signin.verify", "cross-site");
+    return new Response(null, { status: 403 });
+  }
   const form = await request.formData().catch(() => null);
   const token = form?.get("token");
-  if (typeof token !== "string" || !token) return back("/sign-in", { failed: "1" });
+  if (typeof token !== "string" || !token) {
+    await recordOutcome("signin.verify", "link-failed");
+    return back("/sign-in", { failed: "1" });
+  }
   let account;
   try {
     account = await getStore().consumeLoginToken(hashToken(token), Date.now());
@@ -62,18 +69,24 @@ export async function POST(request: NextRequest) {
     // The database (not the link) is the problem and the token was not used up: the page offers
     // the same button again, instead of a blank 500 or a wrong "link no longer valid".
     console.error("[naptap] sign-in failed", error instanceof Error ? error.message : error);
+    await recordOutcome("signin.verify", "db-error");
     return back("/sign-in", { token, error: "1" });
   }
   // A spent or unknown link goes back to the page that can say so (nothing reads a query on "/").
-  if (!account) return back("/sign-in", { failed: "1" });
+  if (!account) {
+    await recordOutcome("signin.verify", "link-failed");
+    return back("/sign-in", { failed: "1" });
+  }
   try {
     const response = back("/");
     response.cookies.set(SESSION_COOKIE, await createSession(account.id), sessionCookieOptions());
     await endReplacedSession(request.cookies.get(SESSION_COOKIE)?.value);
+    await recordOutcome("signin.verify", "signed-in");
     return response;
   } catch (error) {
     // The token is spent by now, so "try again" with it would only fail: ask for a new link.
     console.error("[naptap] sign-in failed after the link was used", error instanceof Error ? error.message : error);
+    await recordOutcome("signin.verify", "session-error");
     return back("/sign-in", { failed: "1" });
   }
 }

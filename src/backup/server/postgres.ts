@@ -639,5 +639,24 @@ export function createPostgresStore(
       }
       return { tokens, sessions, inboxItems, tombstones, linkRequests, expiredNotices, accounts };
     },
+    async countOutcome(day, name, outcome) {
+      // One statement, so overlapping requests add up instead of overwriting each other.
+      await sql.query(
+        `INSERT INTO outcome_counts (day, name, outcome, n) VALUES ($1, $2, $3, 1)
+         ON CONFLICT (day, name, outcome) DO UPDATE SET n = outcome_counts.n + 1`,
+        [day, name, outcome],
+      );
+    },
+    async outcomeCounts(fromDay, toDay) {
+      const result = await sql.query<{ day: string; name: string; outcome: string; n: unknown }>(
+        `SELECT day, name, outcome, n FROM outcome_counts WHERE day >= $1 AND day <= $2
+         ORDER BY day, name, outcome`,
+        [fromDay, toDay],
+      );
+      return result.rows.map((row) => ({ day: row.day, name: row.name, outcome: row.outcome, count: asInt(row.n) }));
+    },
+    async dropOutcomeCounts(day) {
+      await sql.query("DELETE FROM outcome_counts WHERE day < $1", [day]);
+    },
   };
 }

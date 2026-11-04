@@ -15,6 +15,7 @@ const NOT_ACCOUNT_OWNED: Record<string, string> = {
   link_requests: "sign-in cooldown for an address that may never become an account; keyed by a hash",
   signin_attempts: "send limits are counted per network (a hash of it), before any account is known",
   signin_gate: "the lock row for signin_attempts; it holds no data",
+  outcome_counts: "per-day counts of route outcomes for the operator's report; they name no one",
 };
 
 interface Table {

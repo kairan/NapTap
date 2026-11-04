@@ -10,13 +10,18 @@ vi.mock("./index.ts", () => ({ getStore: () => store }));
 
 beforeEach(() => {
   store = createStore(memoryPersistence());
+  // A Tuesday with nothing counted: the report step stays quiet.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(Date.parse("2026-11-03T04:17:00Z"));
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("CRON_SECRET", "s3cret");
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 function request(headers: Record<string, string> = {}): Request {
@@ -62,6 +67,7 @@ test("a matching bearer runs cleanup and returns counts", async () => {
     linkRequests: 0,
     expiredNotices: 0,
     accounts: 0,
+    report: "quiet",
   });
   assert.ok((await store.consumeLoginToken("t", 0)) === null);
   assert.ok((await store.accountForSession("s", 0)) === null);
@@ -75,4 +81,18 @@ test("development without a secret still runs, so a local curl can sweep", async
   const response = await GET(request());
   assert.equal(response.status, 200);
   assert.ok((await store.consumeLoginToken("t", 0)) === null);
+});
+
+test("the report goes before the sweep, and a sweep that throws is counted for tomorrow's report", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  await store.countOutcome("2026-11-02", "backup.put", "500");
+  store.cleanupExpired = async () => {
+    throw new Error("database gone");
+  };
+  await assert.rejects(GET(request({ authorization: "Bearer s3cret" })), /database gone/);
+  // Production with no Resend settings: the report was composed and not sent.
+  assert.match(String(vi.mocked(console.warn).mock.calls[0][0]), /report was not sent/);
+  assert.deepEqual(await store.outcomeCounts("2026-11-03", "2026-11-03"), [
+    { day: "2026-11-03", name: "cron.cleanup", outcome: "error", count: 1 },
+  ]);
 });

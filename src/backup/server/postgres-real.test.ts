@@ -48,6 +48,16 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
     }
   });
 
+  test("parallel outcome counts from separate stores add up, none lost to a race on the first insert", async () => {
+    const stores = [db.store(), db.store(), db.store()];
+    await Promise.all(
+      Array.from({ length: 30 }, (_, i) => stores[i % stores.length].countOutcome("2026-11-03", "backup.put", "500")),
+    );
+    assert.deepEqual(await stores[0].outcomeCounts("2026-11-03", "2026-11-03"), [
+      { day: "2026-11-03", name: "backup.put", outcome: "500", count: 30 },
+    ]);
+  });
+
   test("parallel sign-in attempts never get past the per-network or the global cap", async () => {
     const stores = [db.store(), db.store(), db.store()];
     const limits = { ipWindowMs: 60_000, ipMax: 3, hourMax: 10, dayMax: 12 };
@@ -277,8 +287,11 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
     await store.postInbox(account.id, [item("c")], T0 + ITEM_TTL_MS + 2);
     // Every table that belongs to an account has something in it before the delete. The sign-in
     // attempts are keyed by network and no account owns them: they go by age, not by deletion.
+    // The outcome counts name no one either.
     const accountRows = async () =>
-      Object.entries(await db.rowCounts()).filter(([table]) => !["signin_attempts", "signin_gate"].includes(table));
+      Object.entries(await db.rowCounts()).filter(
+        ([table]) => !["signin_attempts", "signin_gate", "outcome_counts"].includes(table),
+      );
     for (const [table, count] of await accountRows()) assert.ok(count > 0, `${table} was not seeded`);
 
     await store.deleteAccount(account.id);

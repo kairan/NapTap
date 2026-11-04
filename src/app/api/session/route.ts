@@ -1,9 +1,10 @@
+import { counted } from "@/alerts/record";
 import { cloudBackupEnabled } from "@/backup/flag";
 import { getStore } from "@/backup/server";
 import { currentAccount } from "@/backup/server/session";
 import { assistantInboxEnabled } from "@/inbox/flag";
 
-export async function GET() {
+export const GET = counted("session.get", async () => {
   if (!cloudBackupEnabled()) return new Response(null, { status: 404 });
   const account = await currentAccount();
   let body: Record<string, unknown> = { signedIn: false };
@@ -16,4 +17,4 @@ export async function GET() {
     }
   }
   return Response.json(body, { headers: { "Cache-Control": "no-store" } });
-}
+});

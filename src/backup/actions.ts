@@ -1,5 +1,7 @@
 "use server";
 
+import type { SignInOutcome } from "@/alerts/outcomes";
+import { recordOutcome } from "@/alerts/record";
 import { CONSENT_VERSION } from "./consent.ts";
 import { cloudBackupEnabled } from "./flag.ts";
 import { getStore } from "./server/index.ts";
@@ -30,16 +32,15 @@ export type SignInLinkResult =
 // link is used, so someone else typing an address records nothing for its owner. The account row
 // made below for an address that never opens its link has no consent, and the daily cleanup
 // removes it (cleanupExpired), so a stranger's typing does not keep the address for good.
-export async function requestSignInLink(email: string, consentVersion: string): Promise<SignInLinkResult> {
-  if (!cloudBackupEnabled()) return { ok: false, error: "disabled" };
-  if (consentVersion !== CONSENT_VERSION) return { ok: false, error: "consent-required" };
+async function sendSignInLink(email: string, consentVersion: string): Promise<SignInOutcome> {
+  if (consentVersion !== CONSENT_VERSION) return "consent-required";
   const address = normalizeEmail(email);
-  if (!address) return { ok: false, error: "invalid-email" };
+  if (!address) return "invalid-email";
   // Checked first, so a deploy without its public URL burns nobody's cooldown and stores no token.
   const origin = await publicOrigin();
   if (!origin) {
     console.warn("[naptap] NAPTAP_PUBLIC_URL is required in production, so no sign-in link was sent");
-    return { ok: false, error: "unavailable" };
+    return "no-public-url";
   }
   const store = getStore();
   const now = Date.now();
@@ -48,33 +49,61 @@ export async function requestSignInLink(email: string, consentVersion: string): 
   if (verdict !== "ok") {
     // The per-network refusal is the caller's own doing; the app-wide one is the operator's cue.
     if (verdict === "global") console.warn("[naptap] sign-in email cap reached, so no sign-in link was sent");
-    return { ok: false, error: "rate-limited" };
+    return verdict === "global" ? "cap-reached" : "ip-limit";
   }
-  if (await store.claimLinkRequest(address, now, LINK_REQUEST_WINDOW_MS)) {
-    // From here to the send, anything that fails (the database, the mailer) must free the claim,
-    // or the retry the screen asks for would answer "sent" for a mail that never left.
-    let tokenHash: string | null = null;
-    let sent = false;
-    try {
-      const account = await store.accountForEmail(address);
-      const token = newToken();
-      tokenHash = hashToken(token);
-      await store.saveLoginToken(account.id, tokenHash, now + LOGIN_TOKEN_TTL_MS, consentVersion);
-      const link = `${origin}/sign-in?token=${token}`;
-      // No sender, no link: say so instead of reporting a link that does not exist.
-      sent = await getMailer().sendSignInLink(address, link);
-    } finally {
-      if (!sent) {
-        // Best effort: the error that got us here is the one worth reporting. No mail left, so
-        // the slot goes back too: a mailer that is down must not lock parents out of retrying.
-        await store.releaseLinkRequest(address).catch(() => undefined);
-        await store.releaseSignInAttempt(ipKey, now).catch(() => undefined);
-        if (tokenHash) await store.deleteLoginToken(tokenHash).catch(() => undefined);
-      }
+  if (!(await store.claimLinkRequest(address, now, LINK_REQUEST_WINDOW_MS))) return "cooldown";
+  // From here to the send, anything that fails (the database, the mailer) must free the claim,
+  // or the retry the screen asks for would answer "sent" for a mail that never left.
+  let tokenHash: string | null = null;
+  let sent = false;
+  try {
+    const account = await store.accountForEmail(address);
+    const token = newToken();
+    tokenHash = hashToken(token);
+    await store.saveLoginToken(account.id, tokenHash, now + LOGIN_TOKEN_TTL_MS, consentVersion);
+    const link = `${origin}/sign-in?token=${token}`;
+    // No sender, no link: say so instead of reporting a link that does not exist.
+    sent = await getMailer().sendSignInLink(address, link);
+  } finally {
+    if (!sent) {
+      // Best effort: the error that got us here is the one worth reporting. No mail left, so
+      // the slot goes back too: a mailer that is down must not lock parents out of retrying.
+      await store.releaseLinkRequest(address).catch(() => undefined);
+      await store.releaseSignInAttempt(ipKey, now).catch(() => undefined);
+      if (tokenHash) await store.deleteLoginToken(tokenHash).catch(() => undefined);
     }
-    if (!sent) return { ok: false, error: "unavailable" };
   }
-  return { ok: true };
+  return sent ? "sent" : "send-failed";
+}
+
+function answerFor(outcome: SignInOutcome): SignInLinkResult {
+  switch (outcome) {
+    case "sent":
+    case "cooldown":
+      return { ok: true };
+    case "invalid-email":
+    case "consent-required":
+      return { ok: false, error: outcome };
+    case "ip-limit":
+    case "cap-reached":
+      return { ok: false, error: "rate-limited" };
+    case "no-public-url":
+    case "send-failed":
+    case "error":
+      return { ok: false, error: "unavailable" };
+  }
+}
+
+export async function requestSignInLink(email: string, consentVersion: string): Promise<SignInLinkResult> {
+  if (!cloudBackupEnabled()) return { ok: false, error: "disabled" };
+  // A throw (the database) is counted as "error" and still reaches the screen as a failed call.
+  let outcome: SignInOutcome = "error";
+  try {
+    outcome = await sendSignInLink(email, consentVersion);
+  } finally {
+    await recordOutcome("signin.request", outcome);
+  }
+  return answerFor(outcome);
 }
 
 export async function signOutAction(): Promise<void> {

@@ -125,6 +125,24 @@ for (const { name, make, reset } of implementations) {
       assert.equal(await store.claimLinkRequest("a@b.co", 3_000, 30_000), false);
     });
 
+    test("outcome counts add up per day, name and outcome, read by day range, and drop by day", async () => {
+      const store = make();
+      await store.countOutcome("2026-11-02", "backup.put", "409");
+      await store.countOutcome("2026-11-03", "signin.request", "sent");
+      await store.countOutcome("2026-11-03", "signin.request", "sent");
+      await store.countOutcome("2026-11-03", "backup.put", "500");
+      await store.countOutcome("2026-11-04", "signin.request", "sent");
+      assert.deepEqual(await store.outcomeCounts("2026-11-03", "2026-11-03"), [
+        { day: "2026-11-03", name: "backup.put", outcome: "500", count: 1 },
+        { day: "2026-11-03", name: "signin.request", outcome: "sent", count: 2 },
+      ]);
+      await store.dropOutcomeCounts("2026-11-03");
+      assert.deepEqual(
+        (await store.outcomeCounts("2026-01-01", "2026-12-31")).map((row) => row.day),
+        ["2026-11-03", "2026-11-03", "2026-11-04"],
+      );
+    });
+
     describe("sign-in send limits", () => {
       const HOUR = 3_600_000;
       const limits = { ipWindowMs: 60_000, ipMax: 2, hourMax: 4, dayMax: 6 };

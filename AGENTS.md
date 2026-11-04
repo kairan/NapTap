@@ -23,6 +23,7 @@ Two optional layers hang off the log, each off unless its build flag is on, and 
 - `src/naptap/ui` — widgets more than one screen uses (sheets, glyphs, colours, focus).
 - `src/naptap/i18n.ts` — every string, Portuguese and English. Copy goes through `t()` and `fill()`.
 - `src/backup`, `src/inbox` — the cloud copy and the assistant inbox: phone side at the top of each folder, server side in `server/`.
+- `src/alerts` — the server's outcome counts and the operator's daily report (ADR 0006).
 - `src/motion` — the shared animation pieces. `src/guards` — tests that check the codebase itself (copy, routes, button fonts, lint rules, the merge gate, the shape below).
 - `docs/adr` — decisions and their reasons. `docs/operations` — production setup. `docs/statecharts` — the TLA+ model of a sleep.
 
