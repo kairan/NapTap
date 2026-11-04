@@ -5,7 +5,7 @@
 \*   startSleep / stopSleep / resumeSleep / saveTimed / deleteEntry / openSleep  in domain/log.ts
 \*   quickLog start-sleep and stop-sleep                                         in domain/quick-log.ts
 \*   The Sono panel (Dormir agora / Acordou / Mais detalhes)                     in today/sleep-panel.tsx
-\*   NewSleepForm (Iniciar), SleepForm (Guardar, Retomar, Voltar, remover)      in logger/new-sleep-form.tsx, logger/sleep-form.tsx
+\*   NewSleepForm (Iniciar), SleepForm (Retomar), the frame (Guardar, Voltar, remover)  in logger/new-sleep-form.tsx, logger/sleep-form.tsx, logger/edit-frame.tsx
 \*   A feed may run during a sleep (startSide does not look at sleep)           in domain/log.ts, domain/now-state.ts
 \*   Nap vs night is the start hour: 7..18 is a soneca, otherwise a noite       in domain/journal-layout.ts
 \*
