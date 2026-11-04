@@ -65,6 +65,28 @@ test("the privacy note says what the issue asked for: what, where, how long, how
   assert.ok(text.includes(PRIVACY_CONTACT_EMAIL));
 });
 
+// The gaps a GDPR read of the note found (2026-11-04): the parent speaks for the child, the
+// processors and their US access are named, the rights list is whole, and the hash of a network is
+// not called irreversible (an unsalted hash of an IPv4 address can be checked against it).
+test("the privacy note names parental responsibility, the processors, transfers and every right", () => {
+  const text = privacyNoteText().join("\n");
+  for (const required of [
+    /responsabilidade parental/,
+    /subcontratantes/,
+    /Estados Unidos/,
+    /cláusulas contratuais-tipo/,
+    /limitação do tratamento/,
+    /opcional/,
+    /decisões automatizadas/,
+    /email da conta/,
+  ]) {
+    assert.match(text, required);
+  }
+  assert.doesNotMatch(text, /irrevers/i);
+  assert.match(t("pt", "cloud.consent"), /responsabilidade parental/);
+  assert.match(t("en", "cloud.consent"), /parental responsibility/);
+});
+
 test("the sign-in email links the privacy note on the site that sent it", () => {
   const text = signInEmailText("https://naptap.example/sign-in?token=abc");
   assert.match(text, /^https:\/\/naptap\.example\/privacidade$/m);

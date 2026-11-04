@@ -20,7 +20,7 @@ export type PrivacySection = { heading: string; paragraphs: string[] };
 
 export const PRIVACY_NOTE: { title: string; version: string; intro: string; sections: PrivacySection[] } = {
   title: "Nota de privacidade",
-  version: "30 de outubro de 2026",
+  version: "4 de novembro de 2026",
   intro:
     "Esta nota explica o que acontece aos seus dados quando liga o NapTap à cópia na nuvem. Sem a cópia na nuvem, o diário fica só neste telemóvel e nada disto se aplica.",
   sections: [
@@ -41,7 +41,8 @@ export const PRIVACY_NOTE: { title: string; version: string; intro: string; sect
       heading: "Para que serve",
       paragraphs: [
         "Só para recuperar o diário se perder ou trocar de telemóvel, e para o assistente lhe entregar registos. Não usamos os dados para publicidade e não os vendemos.",
-        "O fundamento é o seu consentimento, que dá ao aceitar esta nota antes de entrar. Pode retirá-lo quando quiser apagando a conta, como explicado abaixo.",
+        "O fundamento é o seu consentimento explícito, que dá ao aceitar esta nota antes de entrar. Ao aceitar, declara que tem responsabilidade parental pela criança cujo diário é guardado. Pode retirar o consentimento quando quiser apagando a conta, como explicado abaixo.",
+        "A cópia na nuvem é opcional: sem ela, o NapTap funciona da mesma forma neste telemóvel. Não tomamos decisões automatizadas nem definimos perfis com os seus dados.",
       ],
     },
     {
@@ -49,13 +50,15 @@ export const PRIVACY_NOTE: { title: string; version: string; intro: string; sect
       paragraphs: [
         "A cópia fica numa base de dados Neon em Frankfurt, na União Europeia, e é tratada por funções da Vercel na mesma região. O email com a ligação de entrada é enviado pela Resend, também numa região da União Europeia.",
         "A ligação de entrada vem sem rastreio: o endereço dentro do email não passa por um serviço de terceiros.",
+        "A Neon, a Vercel e a Resend são subcontratantes: tratam os dados apenas por nossa conta, ao abrigo de um acordo de tratamento de dados com cada uma.",
+        "São empresas dos Estados Unidos. Os dados ficam guardados na União Europeia, mas elas e os seus próprios subcontratantes podem aceder-lhes a partir de fora dela, por exemplo para suporte técnico. Essas transferências estão protegidas pelo Quadro de Privacidade de Dados UE-EUA ou por cláusulas contratuais-tipo aprovadas pela Comissão Europeia.",
       ],
     },
     {
       heading: "Durante quanto tempo",
       paragraphs: [
         "O email e a cópia ficam até apagar a conta. Não apagamos contas por inatividade.",
-        `A ligação de entrada vale ${minutes(LOGIN_TOKEN_TTL_MS)} minutos e só funciona uma vez. A sessão neste telemóvel vale ${days(SESSION_TTL_MS)} dias. Os contadores contra abusos guardam uma marca irreversível da rede de onde pediu a ligação. Apagamo-las ao fim de um dia, numa limpeza que corre uma vez por dia, por isso podem ficar até dois dias.`,
+        `A ligação de entrada vale ${minutes(LOGIN_TOKEN_TTL_MS)} minutos e só funciona uma vez. A sessão neste telemóvel vale ${days(SESSION_TTL_MS)} dias. Os contadores contra abusos guardam um resumo (hash) da rede de onde pediu a ligação, não o endereço em si. Não é anónimo: quem já conhece o endereço consegue confirmá-lo. Apagamos esses registos ao fim de um dia, numa limpeza que corre uma vez por dia, por isso podem ficar até dois dias.`,
       ],
     },
     {
@@ -68,7 +71,8 @@ export const PRIVACY_NOTE: { title: string; version: string; intro: string; sect
     {
       heading: "Os seus direitos",
       paragraphs: [
-        `Pode pedir acesso aos dados, a sua correção, a sua eliminação e uma cópia num formato que se possa ler, escrevendo para ${PRIVACY_CONTACT_EMAIL}. Hoje a cópia é enviada por nós, a pedido: a aplicação ainda não a exporta sozinha.`,
+        `Pode pedir acesso aos dados, a sua correção, a sua eliminação, a limitação do tratamento e uma cópia num formato que se possa ler, escrevendo para ${PRIVACY_CONTACT_EMAIL}. Hoje a cópia é enviada por nós, a pedido: a aplicação ainda não a exporta sozinha.`,
+        "Para confirmar que o pedido é seu, respondemos só para o email da conta, e pedimos que confirme o pedido a partir dele.",
         "Tem também o direito de apresentar queixa à Comissão Nacional de Proteção de Dados (CNPD).",
       ],
     },
