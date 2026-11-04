@@ -1,5 +1,5 @@
 import "server-only";
-import { parseDaybook } from "../../daybook/storage.ts";
+import { parseDaybook } from "@/daybook/storage/storage.ts";
 import { ACCOUNT_HEADER } from "../client.ts";
 import { cloudBackupEnabled } from "../flag.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "../snapshot.ts";

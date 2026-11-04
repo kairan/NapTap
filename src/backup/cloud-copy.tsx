@@ -1,11 +1,11 @@
 "use client";
 
 import { useContext, useState, type FormEvent, type ReactNode } from "react";
-import { ConfirmSheet } from "../daybook/confirm-sheet.tsx";
+import { ConfirmSheet } from "@/daybook/ui/confirm-sheet.tsx";
 import { fill, t } from "../daybook/i18n.ts";
-import { useDaybook } from "../daybook/store.tsx";
-import { formatClock, formatDayStamp } from "../daybook/time.ts";
-import type { Locale } from "../daybook/types.ts";
+import { useDaybook } from "@/daybook/storage/store.tsx";
+import { formatClock, formatDayStamp } from "@/daybook/domain/time.ts";
+import type { Locale } from "@/daybook/domain/types.ts";
 import { requestSignInLink, signOutAction } from "./actions.ts";
 import { AssistantSection } from "../inbox/assistant-section.tsx";
 import { CloudCopyContext } from "./cloud-copy-context.ts";

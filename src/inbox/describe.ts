@@ -1,6 +1,6 @@
 import { t, type MessageKey } from "../daybook/i18n.ts";
-import { formatClock, formatDayStamp } from "../daybook/time.ts";
-import type { Locale } from "../daybook/types.ts";
+import { formatClock, formatDayStamp } from "@/daybook/domain/time.ts";
+import type { Locale } from "@/daybook/domain/types.ts";
 import { startOfDay } from "../lib/time.ts";
 import type { Landed, Passed } from "./pull.ts";
 import type { Outcome, OutcomeLabel } from "./record.ts";

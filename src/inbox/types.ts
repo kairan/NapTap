@@ -1,4 +1,4 @@
-import type { DaybookEntry } from "../daybook/types.ts";
+import type { DaybookEntry } from "@/daybook/domain/types.ts";
 
 /** What the phone tells the server about an item it has dealt with. */
 export type AckStatus = "applied" | "skipped" | "discarded";

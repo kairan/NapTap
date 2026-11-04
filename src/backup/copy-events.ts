@@ -1,4 +1,4 @@
-import type { DaybookState } from "../daybook/types.ts";
+import type { DaybookState } from "@/daybook/domain/types.ts";
 
 type Listener = (copied: DaybookState) => void;
 

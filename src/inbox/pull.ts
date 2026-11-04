@@ -1,5 +1,5 @@
-import { deleteEntry } from "../daybook/log.ts";
-import type { DaybookEntry, DaybookState } from "../daybook/types.ts";
+import { deleteEntry } from "@/daybook/domain/log.ts";
+import type { DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
 import { applyProposedEntry, decideProposed, type SkipReason } from "./apply.ts";
 import type { InboxApi } from "./client.ts";
 import { AUTO_APPLY_BATCH_MAX } from "./limits.ts";

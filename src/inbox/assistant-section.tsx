@@ -3,8 +3,8 @@
 import { useState } from "react";
 import type { CloudCopy } from "../backup/use-cloud-copy.ts";
 import { t } from "../daybook/i18n.ts";
-import { formatClock, formatDayStamp } from "../daybook/time.ts";
-import type { Locale } from "../daybook/types.ts";
+import { formatClock, formatDayStamp } from "@/daybook/domain/time.ts";
+import type { Locale } from "@/daybook/domain/types.ts";
 import { useAssistantInboxState } from "./assistant-inbox.tsx";
 import { describeOutcome } from "./describe.ts";
 import { assistantInboxEnabled } from "./flag.ts";

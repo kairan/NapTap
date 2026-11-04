@@ -1,4 +1,4 @@
-import type { DaybookEntry } from "../daybook/types.ts";
+import type { DaybookEntry } from "@/daybook/domain/types.ts";
 import type { Ack, ExpiredItem, PendingItem } from "./types.ts";
 
 export type GetInboxResult =

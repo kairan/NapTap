@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { emptyState } from "../daybook/storage.ts";
-import type { DaybookState } from "../daybook/types.ts";
+import { emptyState } from "@/daybook/storage/storage.ts";
+import type { DaybookState } from "@/daybook/domain/types.ts";
 import { clearLog, newRecord, planLink, recordForSession } from "./link.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "./snapshot.ts";
 

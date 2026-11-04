@@ -1,4 +1,4 @@
-import type { DaybookEntry, DaybookState } from "../daybook/types.ts";
+import type { DaybookEntry, DaybookState } from "@/daybook/domain/types.ts";
 import { CLOCK_SKEW_MS } from "./limits.ts";
 import { parseProposedEntry } from "./parse.ts";
 

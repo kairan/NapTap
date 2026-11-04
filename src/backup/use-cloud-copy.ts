@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useDaybook } from "../daybook/store.tsx";
+import { useDaybook } from "@/daybook/storage/store.tsx";
 import {
   INBOX_LOCK_NAME,
   clearInboxRecord,

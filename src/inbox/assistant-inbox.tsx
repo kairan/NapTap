@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useCloudCopyState } from "../backup/cloud-copy-context.ts";
 import { t } from "../daybook/i18n.ts";
-import { useDaybook } from "../daybook/store.tsx";
+import { useDaybook } from "@/daybook/storage/store.tsx";
 import { toastText } from "./describe.ts";
 import { assistantInboxEnabled } from "./flag.ts";
 import { labelOf } from "./record.ts";

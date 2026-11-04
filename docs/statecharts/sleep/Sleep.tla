@@ -4,8 +4,8 @@
 \* Code this follows (src/daybook/):
 \*   startSleep / stopSleep / resumeSleep / saveTimed / deleteEntry / openSleep  in log.ts
 \*   quickLog start-sleep and stop-sleep                                         in quick-log.ts
-\*   The Sono panel (Dormir agora / Acordou / Mais detalhes)                     in inicio-screen.tsx
-\*   SleepNew (Iniciar) and SleepEdit (Guardar, Retomar, Voltar, remover)       in sky-new-screen.tsx, sky-edit-screen.tsx, sky-form.tsx
+\*   The Sono panel (Dormir agora / Acordou / Mais detalhes)                     in today-screen.tsx
+\*   SleepNew (Iniciar) and SleepEdit (Guardar, Retomar, Voltar, remover)       in new-entry-screen.tsx, edit-entry-screen.tsx, form.tsx
 \*   A feed may run during a sleep (startSide does not look at sleep)           in log.ts, now-state.ts
 \*   Nap vs night is the start hour: 7..18 is a soneca, otherwise a noite       in journal-layout.ts
 \*

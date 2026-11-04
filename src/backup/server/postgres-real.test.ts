@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, test, vi } from "vitest";
 import { HOUR_MS, ITEM_TTL_MS } from "../../inbox/limits.ts";
-import type { DaybookEntry } from "../../daybook/types.ts";
+import type { DaybookEntry } from "@/daybook/domain/types.ts";
 import { runMigrations } from "./migrate.ts";
 import { openRealPostgres } from "./postgres-test.ts";
 import type { BackupStore } from "./store.ts";

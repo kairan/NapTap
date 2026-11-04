@@ -13,8 +13,8 @@ Sync between devices or parents (per-record merging) is **out of scope** and def
 
 ### What the app does today
 
-- `src/daybook/store.tsx` holds the log in memory and exposes `commit(recipe)`. `commitState` in `src/daybook/commit.ts` saves the next state and only publishes it if the save worked. That is how the product promise "a failed save changes nothing" is kept.
-- `saveDaybook` in `src/daybook/storage.ts` writes the whole state as one JSON document under `naptap.daybook.v1`. `loadDaybook` reads it back through `parseDaybook`, which repairs or drops anything invalid.
+- `src/daybook/storage/store.tsx` holds the log in memory and exposes `commit(recipe)`. `commitState` in `src/daybook/storage/commit.ts` saves the next state and only publishes it if the save worked. That is how the product promise "a failed save changes nothing" is kept.
+- `saveDaybook` in `src/daybook/storage/storage.ts` writes the whole state as one JSON document under `naptap.daybook.v1`. `loadDaybook` reads it back through `parseDaybook`, which repairs or drops anything invalid.
 - Nothing about the log goes to a server. The server render is an empty, not-ready snapshot (`SERVER_SNAPSHOT`), so hydration can never mismatch.
 
 ### What the product docs said (before this change)
@@ -39,7 +39,7 @@ The reasons for "no account" still hold for many parents: no sign-up at 3am, and
 
 ### 1. The phone stays the source of truth
 
-- `commit(recipe)` keeps its contract: the recipe runs, `saveDaybook` writes to `localStorage`, and the change is visible only if that write worked. Nothing in the logging path awaits the network, and no recipe in `src/daybook/log.ts` changes.
+- `commit(recipe)` keeps its contract: the recipe runs, `saveDaybook` writes to `localStorage`, and the change is visible only if that write worked. Nothing in the logging path awaits the network, and no recipe in `src/daybook/domain/log.ts` changes.
 - The format of `naptap.daybook.v1` does not change. Backup bookkeeping lives under its own key, `naptap.daybook.backup.v1`. A parent who never signs in has the same bytes on disk as today.
 
 ### 2. Signing in is optional, by email magic link

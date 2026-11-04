@@ -5,9 +5,9 @@ import { onAccountEnded, onCopySynced } from "../backup/copy-events.ts";
 import { withLock } from "../backup/lock.ts";
 import { loadBackupRecord } from "../backup/record.ts";
 import type { CloudCopy } from "../backup/use-cloud-copy.ts";
-import { loadDaybook } from "../daybook/storage.ts";
+import { loadDaybook } from "@/daybook/storage/storage.ts";
 import { createAssistantKeyAction, revokeAssistantKeyAction } from "./actions.ts";
-import { useDaybook } from "../daybook/store.tsx";
+import { useDaybook } from "@/daybook/storage/store.tsx";
 import { assistantInboxEnabled } from "./flag.ts";
 import { inboxApi } from "./client.ts";
 import {

@@ -1,0 +1,484 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import type { DaybookState } from "@/daybook/domain/types.ts";
+import {
+  DAYBOOK_KEY,
+  emptyState,
+  loadDaybook,
+  parseDaybook,
+  saveDaybook,
+} from "./storage.ts";
+
+type MemoryStorage = {
+  data: Map<string, string>;
+  throwOnSet?: boolean;
+};
+
+function createStorage(initial: Record<string, string> = {}): MemoryStorage {
+  return { data: new Map(Object.entries(initial)) };
+}
+
+function storageApi(
+  memory: MemoryStorage,
+  hooks?: { getItem?: (key: string) => void; setItem?: (key: string) => void },
+) {
+  return {
+    getItem(key: string) {
+      hooks?.getItem?.(key);
+      return memory.data.has(key) ? memory.data.get(key)! : null;
+    },
+    setItem(key: string, value: string) {
+      if (memory.throwOnSet) throw new Error("quota");
+      hooks?.setItem?.(key);
+      memory.data.set(key, value);
+    },
+  };
+}
+
+test("emptyState returns Portuguese defaults", () => {
+  assert.deepEqual(emptyState(), {
+    locale: "pt",
+    skyTheme: "auto",
+    baby: { name: "", birthDate: null },
+    eventTypes: [],
+    entries: [],
+  });
+});
+
+test("loadDaybook returns an empty log when the key is missing", () => {
+  const memory = createStorage();
+  const result = loadDaybook(storageApi(memory));
+  assert.equal(result.recovered, false);
+  assert.deepEqual(result.state, emptyState());
+  assert.deepEqual(result.state.entries, []);
+  assert.equal(result.state.baby.name, "");
+});
+
+test("C5 saveDaybook omits the sample seed", () => {
+  const memory = createStorage();
+  const saved = saveDaybook(emptyState(), storageApi(memory));
+  assert.equal(saved, true);
+  const raw = memory.data.get(DAYBOOK_KEY) ?? "";
+  const parsed = JSON.parse(raw) as Record<string, unknown>;
+  assert.equal(Object.hasOwn(parsed, "seed"), false);
+  assert.equal(raw.includes("isaac-2026-09-28"), false);
+});
+
+test("C6 loadDaybook keeps a sleep saved with the sample seed", () => {
+  const memory = createStorage({
+    [DAYBOOK_KEY]: JSON.stringify({
+      version: 1,
+      seed: "isaac-2026-09-28",
+      locale: "pt",
+      baby: { name: "", birthDate: null },
+      entries: [
+        {
+          id: "sleep-1",
+          kind: "sleep",
+          startedAt: "2026-09-28T08:00:00.000Z",
+          endedAt: "2026-09-28T09:00:00.000Z",
+          note: "",
+        },
+      ],
+    }),
+  });
+  const result = loadDaybook(storageApi(memory));
+  assert.equal(result.recovered, false);
+  assert.equal(result.state.entries.length, 1);
+  assert.equal(result.state.entries[0]?.id, "sleep-1");
+  assert.equal(result.state.entries[0]?.kind, "sleep");
+});
+
+test("loadDaybook keeps a log saved without a sample seed", () => {
+  const memory = createStorage({
+    [DAYBOOK_KEY]: JSON.stringify({
+      version: 1,
+      locale: "en",
+      baby: { name: "Old", birthDate: null },
+      entries: [],
+    }),
+  });
+  const result = loadDaybook(storageApi(memory));
+  assert.equal(result.recovered, false);
+  assert.equal(result.state.baby.name, "Old");
+  assert.equal(result.state.locale, "en");
+  assert.deepEqual(result.state.entries, []);
+});
+
+test("loadDaybook returns recovered when JSON cannot be parsed", () => {
+  const memory = createStorage({ [DAYBOOK_KEY]: "{" });
+  const result = loadDaybook(storageApi(memory));
+  assert.equal(result.recovered, true);
+  assert.deepEqual(result.state, emptyState());
+});
+
+test("parseDaybook defaults missing locale to Portuguese", () => {
+  const state = parseDaybook({
+    version: 1,
+    baby: { name: "", birthDate: null },
+    entries: [],
+  });
+  assert.ok(state);
+  assert.equal(state.locale, "pt");
+});
+
+test("parseDaybook keeps a sleep's pause and drops one that is not a positive number", () => {
+  const sleepWith = (id: string, pausedMs: unknown) => ({
+    id,
+    kind: "sleep",
+    startedAt: "2026-09-28T14:00:00.000Z",
+    endedAt: "2026-09-28T15:00:00.000Z",
+    pausedMs,
+    note: "",
+  });
+  const state = parseDaybook({
+    version: 1,
+    locale: "en",
+    baby: { name: "", birthDate: null },
+    entries: [
+      sleepWith("a", 300_000),
+      sleepWith("b", -5),
+      sleepWith("c", "soon"),
+      sleepWith("d", 0),
+    ],
+  });
+  assert.ok(state);
+  const pauses = state.entries.map((entry) => (entry.kind === "sleep" ? entry.pausedMs : "n/a"));
+  assert.deepEqual(pauses, [300_000, undefined, undefined, undefined]);
+});
+
+test("parseDaybook drops unknown entry kinds", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "en",
+    baby: { name: "", birthDate: null },
+    entries: [
+      {
+        id: "sleep-1",
+        kind: "sleep",
+        startedAt: "2026-09-28T14:00:00.000Z",
+        endedAt: null,
+        note: "",
+      },
+      {
+        id: "bottle-1",
+        kind: "bottle",
+        startedAt: "2026-09-28T15:00:00.000Z",
+        endedAt: null,
+        note: "",
+      },
+    ],
+  });
+  assert.ok(state);
+  assert.equal(state.entries.length, 1);
+  assert.equal(state.entries[0]?.kind, "sleep");
+});
+
+test("parseDaybook drops duplicate ids", () => {
+  const entry = {
+    id: "sleep-1",
+    kind: "sleep",
+    startedAt: "2026-09-28T14:00:00.000Z",
+    endedAt: null,
+    note: "",
+  };
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    entries: [entry, entry],
+  });
+  assert.ok(state);
+  assert.equal(state.entries.length, 1);
+});
+
+test("parseDaybook drops a breast entry with two open runs", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    entries: [
+      {
+        id: "breast-1",
+        kind: "breast",
+        startedAt: "2026-09-28T14:00:00.000Z",
+        endedAt: null,
+        note: "",
+        runs: [
+          {
+            side: "left",
+            startedAt: "2026-09-28T14:00:00.000Z",
+            endedAt: null,
+          },
+          {
+            side: "right",
+            startedAt: "2026-09-28T14:05:00.000Z",
+            endedAt: null,
+          },
+        ],
+      },
+      {
+        id: "sleep-1",
+        kind: "sleep",
+        startedAt: "2026-09-28T16:00:00.000Z",
+        endedAt: null,
+        note: "",
+      },
+    ],
+  });
+  assert.ok(state);
+  assert.equal(state.entries.length, 1);
+  assert.equal(state.entries[0]?.kind, "sleep");
+});
+
+test("saveDaybook stores the daybook payload", () => {
+  const memory = createStorage();
+  const state: DaybookState = {
+    locale: "en",
+    skyTheme: "auto",
+    baby: { name: "Isaac", birthDate: "2026-04-22" },
+    eventTypes: [],
+    entries: [],
+  };
+  assert.equal(saveDaybook(state, storageApi(memory)), true);
+  const raw = memory.data.get(DAYBOOK_KEY);
+  assert.ok(raw);
+  assert.equal(JSON.parse(raw!).locale, "en");
+  assert.equal(JSON.parse(raw!).baby.name, "Isaac");
+});
+
+test("saveDaybook returns false when setItem throws", () => {
+  const memory = createStorage();
+  memory.throwOnSet = true;
+  assert.equal(saveDaybook(emptyState(), storageApi(memory)), false);
+  assert.equal(memory.data.has(DAYBOOK_KEY), false);
+});
+
+test("DAYBOOK_KEY is the isolated daybook storage key", () => {
+  assert.equal(DAYBOOK_KEY, "naptap.daybook.v1");
+});
+
+test("saveDaybook writes only the daybook key on success", () => {
+  const memory = createStorage();
+  const setKeys: string[] = [];
+  const state: DaybookState = {
+    locale: "en",
+    skyTheme: "auto",
+    baby: { name: "Isaac", birthDate: "2026-04-22" },
+    eventTypes: [],
+    entries: [],
+  };
+  assert.equal(saveDaybook(state, storageApi(memory, { setItem: (key) => setKeys.push(key) })), true);
+  assert.deepEqual(setKeys, [DAYBOOK_KEY]);
+  assert.equal(memory.data.has(DAYBOOK_KEY), true);
+});
+
+test("loadDaybook round-trips a saved English locale", () => {
+  const memory = createStorage();
+  const state: DaybookState = {
+    locale: "en",
+    skyTheme: "auto",
+    baby: { name: "", birthDate: null },
+    eventTypes: [],
+    entries: [],
+  };
+  assert.equal(saveDaybook(state, storageApi(memory)), true);
+  const loaded = loadDaybook(storageApi(memory));
+  assert.equal(loaded.recovered, false);
+  assert.equal(loaded.state.locale, "en");
+});
+
+test("loadDaybook reads only the Daybook key when it is missing", () => {
+  const memory = createStorage();
+  const getKeys: string[] = [];
+  loadDaybook(storageApi(memory, { getItem: (key) => getKeys.push(key) }));
+  assert.deepEqual(getKeys, [DAYBOOK_KEY]);
+});
+
+test("parseDaybook keeps a custom event type and drops an entry whose type is missing", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    eventTypes: [
+      { id: "type-bath", name: "  Banho  ", icon: "bath" },
+      { id: "type-bad", name: "Nope", icon: "rocket" },
+      { id: "type-bath", name: "Duplicate", icon: "star" },
+    ],
+    entries: [
+      {
+        id: "custom-1",
+        kind: "custom",
+        typeId: "type-bath",
+        at: "2026-09-28T16:00:00.000Z",
+        note: "warm",
+      },
+      {
+        id: "custom-2",
+        kind: "custom",
+        typeId: "missing",
+        at: "2026-09-28T17:00:00.000Z",
+        note: "",
+      },
+    ],
+  });
+  assert.ok(state);
+  assert.deepEqual(state.eventTypes, [
+    { id: "type-bath", name: "Banho", icon: "bath", timed: false },
+  ]);
+  assert.equal(state.entries.length, 1);
+  assert.equal(state.entries[0]?.kind, "custom");
+});
+
+test("parseDaybook keeps a known event type colour and drops white or an unknown one", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    eventTypes: [
+      { id: "type-a", name: "A", icon: "bath", color: "blue" },
+      { id: "type-b", name: "B", icon: "bath", color: "white" },
+      { id: "type-c", name: "C", icon: "bath", color: "#ff0000" },
+      { id: "type-d", name: "D", icon: "bath", color: "__proto__" },
+    ],
+    entries: [],
+  });
+  assert.ok(state);
+  assert.deepEqual(state.eventTypes, [
+    { id: "type-a", name: "A", icon: "bath", color: "blue", timed: false },
+    { id: "type-b", name: "B", icon: "bath", timed: false },
+    { id: "type-c", name: "C", icon: "bath", timed: false },
+    { id: "type-d", name: "D", icon: "bath", timed: false },
+  ]);
+});
+
+test("parseDaybook keeps an amount only on a type that takes one, and only one the store can hold", () => {
+  const at = "2026-09-28T16:00:00.000Z";
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    eventTypes: [
+      { id: "type-bottle", name: "Biberão", icon: "bottle", amount: true },
+      { id: "type-bath", name: "Banho", icon: "bath", amount: "yes" },
+    ],
+    entries: [
+      { id: "e1", kind: "custom", typeId: "type-bottle", at, amount: { value: 90, unit: "ml" }, note: "" },
+      { id: "e2", kind: "custom", typeId: "type-bottle", at, amount: { value: -1, unit: "ml" }, note: "" },
+      { id: "e3", kind: "custom", typeId: "type-bottle", at, amount: { value: 2, unit: "lb" }, note: "" },
+      { id: "e4", kind: "custom", typeId: "type-bath", at, amount: { value: 2, unit: "ml" }, note: "" },
+    ],
+  });
+  assert.ok(state);
+  assert.equal(state.eventTypes[0]?.amount, true);
+  assert.equal("amount" in (state.eventTypes[1] ?? {}), false);
+  const amounts = state.entries.map((entry) => (entry.kind === "custom" ? entry.amount ?? null : null));
+  assert.deepEqual(amounts, [{ value: 90, unit: "ml" }, null, null, null]);
+});
+
+test("parseDaybook keeps a custom entry of either shape, whatever the type's timer flag says now", () => {
+  const state = parseDaybook({
+    version: 1,
+    locale: "pt",
+    baby: { name: "", birthDate: null },
+    eventTypes: [
+      { id: "type-bath", name: "Banho", icon: "bath", timed: false },
+      { id: "type-walk", name: "Passeio", icon: "baby", timed: true },
+    ],
+    entries: [
+      { id: "instant-on-timed", kind: "custom", typeId: "type-walk", at: "2026-09-28T16:00:00.000Z", note: "" },
+      {
+        id: "timer-on-instant",
+        kind: "custom",
+        typeId: "type-bath",
+        startedAt: "2026-09-28T16:00:00.000Z",
+        endedAt: "2026-09-28T16:30:00.000Z",
+        note: "",
+      },
+      { id: "bad", kind: "custom", typeId: "type-walk", note: "" },
+    ],
+  });
+  assert.ok(state);
+  assert.deepEqual(
+    state.entries.map((entry) => (entry.kind === "custom" ? [entry.id, entry.mode] : null)),
+    [
+      ["instant-on-timed", "instant"],
+      ["timer-on-instant", "timer"],
+    ],
+  );
+});
+
+test("saveDaybook round-trips a custom event type", () => {
+  const memory = createStorage();
+  const state: DaybookState = {
+    locale: "pt",
+    skyTheme: "auto",
+    baby: { name: "", birthDate: null },
+    eventTypes: [{ id: "type-bath", name: "Banho", icon: "bath", timed: false }],
+    entries: [
+      {
+        id: "custom-1",
+        kind: "custom",
+        mode: "instant",
+        typeId: "type-bath",
+        at: "2026-09-28T16:00:00.000Z",
+        note: "",
+      },
+    ],
+  };
+  assert.equal(saveDaybook(state, storageApi(memory)), true);
+  const loaded = loadDaybook(storageApi(memory));
+  assert.deepEqual(loaded.state.eventTypes, state.eventTypes);
+  assert.deepEqual(loaded.state.entries, state.entries);
+});
+
+test("loadDaybook defaults to Portuguese even when the browser language is English", () => {
+  const memory = createStorage();
+  const originalNavigator = globalThis.navigator;
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { language: "en-US" },
+  });
+  try {
+    const result = loadDaybook(storageApi(memory));
+    assert.equal(result.state.locale, "pt");
+  } finally {
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: originalNavigator,
+    });
+  }
+});
+
+test("sky theme round-trips, and a missing or unknown theme loads as auto", () => {
+  const memory = createStorage();
+  const api = storageApi(memory);
+  assert.equal(saveDaybook({ ...emptyState(), skyTheme: "dusk" }, api), true);
+  assert.equal(loadDaybook(api).state.skyTheme, "dusk");
+  assert.equal(parseDaybook({ version: 1, entries: [] })?.skyTheme, "auto");
+  assert.equal(parseDaybook({ version: 1, skyTheme: "neon", entries: [] })?.skyTheme, "auto");
+});
+
+test("parseDaybook keeps a medicine amount of two decimals as stored and drops one with more", () => {
+  const med = (id: string, amount: number) => ({
+    id,
+    kind: "medicine",
+    at: "2026-03-01T09:00:00.000Z",
+    name: "Vit",
+    amount,
+    unit: "ml",
+    note: "",
+  });
+  const state = parseDaybook({
+    locale: "pt",
+    entries: [med("a", 0.29), med("b", 1.1), med("c", 1.005), med("d", 0.001), med("e", 1e-9), med("f", 1.000000005)],
+  });
+  assert.ok(state);
+  assert.deepEqual(
+    state.entries.map((entry) => [entry.id, entry.kind === "medicine" ? entry.amount : null]),
+    [
+      ["a", 0.29],
+      ["b", 1.1],
+    ],
+  );
+});

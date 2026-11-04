@@ -1,5 +1,5 @@
-import { SkyApp } from "@/daybook/sky-app";
+import { DaybookApp } from "@/daybook/app";
 
 export default function Home() {
-  return <SkyApp />;
+  return <DaybookApp />;
 }
