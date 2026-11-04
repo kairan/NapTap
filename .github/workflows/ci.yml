@@ -68,8 +68,27 @@ jobs:
           NAPTAP_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/naptap_test
         run: npm run test:postgres
 
+      # The browser download is ~30 s of a billed minute on every run. It is cached under the
+      # Playwright version, so a bump of @playwright/test fetches a new one. The system packages
+      # Chromium needs live outside the cache and are installed on every run (`install-deps`).
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: chromium-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
       - name: Install Chromium
+        if: steps.chromium-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      - name: Install Chromium system packages
+        if: steps.chromium-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       # `npm run check` above already built the app, and this build is the same one (no flags set),
       # so the smoke server starts from it instead of building a second time.
