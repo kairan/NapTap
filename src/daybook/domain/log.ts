@@ -759,12 +759,19 @@ export type EventTypeInput = {
   timed?: boolean;
 };
 
+/** The timer of this type that has not been stopped. */
+export function runningTimer(state: DaybookState, typeId: string): CustomEntry | null {
+  return (
+    state.entries.find(
+      (entry): entry is CustomEntry =>
+        entry.kind === "custom" && entry.typeId === typeId && entry.mode === "timer" && entry.endedAt === null,
+    ) ?? null
+  );
+}
+
 /** A timer of this type that has not been stopped. */
 export function hasRunningTimer(state: DaybookState, typeId: string): boolean {
-  return state.entries.some(
-    (entry) =>
-      entry.kind === "custom" && entry.typeId === typeId && entry.mode === "timer" && entry.endedAt === null,
-  );
+  return runningTimer(state, typeId) !== null;
 }
 
 /** How many logged entries of this type would lose their amount: Montante turned off. */
