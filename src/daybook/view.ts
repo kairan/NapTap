@@ -459,11 +459,8 @@ function toHomeRow(
       typeId: entry.typeId,
       open: entry.endedAt === null,
       timeLabel: end ? formatTimeRange(start, end, day, locale) : formatClock(start),
-      valueLabel: entry.endedAt
-        ? [formatDuration(end!.getTime() - start.getTime(), locale), entry.amount ? measureLabel(entry.amount, locale) : ""]
-            .filter(Boolean)
-            .join(" · ")
-        : t(locale, "timer.inProgress"),
+      // The amount is in the row's title (eventRowTitle), so the value does not repeat it.
+      valueLabel: end ? formatDuration(end.getTime() - start.getTime(), locale) : t(locale, "timer.inProgress"),
       nameLabel,
     };
   }
@@ -473,7 +470,7 @@ function toHomeRow(
     typeId: entry.typeId,
     open: false,
     timeLabel: formatClock(start),
-    valueLabel: entry.amount ? measureLabel(entry.amount, locale) : entry.note,
+    valueLabel: entry.note,
     nameLabel,
   };
 }

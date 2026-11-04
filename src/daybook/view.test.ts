@@ -12,6 +12,7 @@ import {
   startSleep,
   stopSleep,
 } from "./log.ts";
+import { eventRowTitle } from "./event-title.ts";
 import { sampleState } from "./sample.ts";
 import { emptyState } from "./storage.ts";
 import type { DaybookEntry } from "./types.ts";
@@ -488,6 +489,21 @@ test("homeRows name a custom event with its type and the week strip marks it", (
   assert.deepEqual(hidden.marks, []);
   const shown = filterStripDay(strip, [`custom:${typeId}`]);
   assert.equal(shown.marks.length, 1);
+});
+
+test("a custom row names its amount once: in the title, with the note or duration as the value", () => {
+  const at = new Date(2026, 8, 28, 15, 10, 0);
+  const withType = addEventType(emptyState(), { name: "Biberão", icon: "bottle", amount: true });
+  const typeId = withType.eventTypes[0]?.id;
+  assert.ok(typeId);
+  const state = createCustomEntry(
+    withType,
+    { typeId, at: at.toISOString(), amount: { value: 120, unit: "ml" }, note: "morno" },
+    at,
+  );
+  const row = homeRows(state.entries, at, at, "pt", state.eventTypes)[0];
+  assert.equal(row.valueLabel, "morno");
+  assert.equal(eventRowTitle(state.entries[0], "custom", typeId, "pt", state.eventTypes), "Biberão · 120 ml");
 });
 
 test("a timed custom event shows as in progress and then as a duration", () => {
