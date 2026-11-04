@@ -213,6 +213,24 @@ export type MessageKey =
   | "eventType.icon.car"
   | "eventType.icon.clothes"
   | "eventType.icon.toy"
+  | "eventType.icon.apple"
+  | "eventType.icon.carrot"
+  | "eventType.icon.water"
+  | "eventType.icon.cake"
+  | "eventType.icon.music"
+  | "eventType.icon.camera"
+  | "eventType.icon.park"
+  | "eventType.icon.swim"
+  | "eventType.icon.trophy"
+  | "eventType.icon.art"
+  | "eventType.icon.smile"
+  | "eventType.icon.cry"
+  | "eventType.icon.bandage"
+  | "eventType.icon.hospital"
+  | "eventType.icon.house"
+  | "eventType.icon.visit"
+  | "eventType.icon.plane"
+  | "eventType.icon.toothbrush"
   | "journal.nap"
   | "journal.night"
   | "summary.diapers"
@@ -463,6 +481,24 @@ const PT: Record<MessageKey, string> = {
   "eventType.icon.car": "Carro",
   "eventType.icon.clothes": "Roupa",
   "eventType.icon.toy": "Brinquedo",
+  "eventType.icon.apple": "Fruta",
+  "eventType.icon.carrot": "Legumes",
+  "eventType.icon.water": "Água",
+  "eventType.icon.cake": "Bolo",
+  "eventType.icon.music": "Música",
+  "eventType.icon.camera": "Fotografia",
+  "eventType.icon.park": "Parque",
+  "eventType.icon.swim": "Natação",
+  "eventType.icon.trophy": "Conquista",
+  "eventType.icon.art": "Pintura",
+  "eventType.icon.smile": "Sorriso",
+  "eventType.icon.cry": "Choro",
+  "eventType.icon.bandage": "Penso",
+  "eventType.icon.hospital": "Hospital",
+  "eventType.icon.house": "Casa",
+  "eventType.icon.visit": "Visita",
+  "eventType.icon.plane": "Viagem",
+  "eventType.icon.toothbrush": "Dentes",
   "journal.nap": "Soneca",
   "journal.night": "Noite",
   "summary.diapers": "fraldas",
@@ -713,6 +749,24 @@ const EN: Record<MessageKey, string> = {
   "eventType.icon.car": "Car",
   "eventType.icon.clothes": "Clothes",
   "eventType.icon.toy": "Toy",
+  "eventType.icon.apple": "Fruit",
+  "eventType.icon.carrot": "Vegetables",
+  "eventType.icon.water": "Water",
+  "eventType.icon.cake": "Cake",
+  "eventType.icon.music": "Music",
+  "eventType.icon.camera": "Photo",
+  "eventType.icon.park": "Park",
+  "eventType.icon.swim": "Swimming",
+  "eventType.icon.trophy": "Milestone",
+  "eventType.icon.art": "Painting",
+  "eventType.icon.smile": "Smile",
+  "eventType.icon.cry": "Crying",
+  "eventType.icon.bandage": "Plaster",
+  "eventType.icon.hospital": "Hospital",
+  "eventType.icon.house": "Home",
+  "eventType.icon.visit": "Visit",
+  "eventType.icon.plane": "Trip",
+  "eventType.icon.toothbrush": "Teeth",
   "journal.nap": "Nap",
   "journal.night": "Night",
   "summary.diapers": "diapers",
