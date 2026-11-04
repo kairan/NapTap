@@ -1,4 +1,4 @@
-import { t } from "@/daybook/i18n.ts";
+import { fill, t } from "@/daybook/i18n.ts";
 import type { DayJournal } from "@/daybook/domain/journal-layout.ts";
 import type { NowState } from "@/daybook/domain/now-state.ts";
 import { formatClock, formatLiveDuration } from "@/daybook/domain/time.ts";
@@ -59,10 +59,9 @@ export function SkyArc({
             ) : null}
             {showLastFeed ? (
               <span>
-                {t(locale, "state.lastFeed").replace(
-                  "{time}",
-                  formatLiveDuration(state.sinceLastFeedMs ?? 0),
-                )}
+                {fill(t(locale, "state.lastFeed"), {
+                  time: formatLiveDuration(state.sinceLastFeedMs ?? 0),
+                })}
               </span>
             ) : null}
           </p>
