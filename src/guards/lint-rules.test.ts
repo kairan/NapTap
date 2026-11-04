@@ -118,6 +118,9 @@ test("a {placeholder} in a regex or after an interpolation is refused too; a lon
   assert.equal((await messages(file, regex)).length, 1);
   assert.equal((await messages(file, afterInterpolation)).length, 1);
   assert.deepEqual(await messages(file, loneBrace), []);
+  for (const quantifier of ["/\\d{1,3}/", "/\\s{2,}/", "/\\p{L}+/gu", "/\\u{1F600}/u"]) {
+    assert.deepEqual(await messages(file, `export const go = (t: string) => t.replace(${quantifier}, "");`), [], quantifier);
+  }
 });
 
 test("tests may chain replace on a {placeholder}", async () => {
@@ -175,6 +178,31 @@ test("a helper that lowers the flag settles it, in a finally or as the .finally 
   const asCallback = `${head}  setBusy(true);\n  await send().finally(clear);\n}`;
   assert.deepEqual(await messages(file, inFinally), []);
   assert.deepEqual(await messages(file, asCallback), []);
+});
+
+test("settle-busy reads helpers by scope, for await, and a .finally that awaits first (#147)", async () => {
+  const file = "src/backup/example.tsx";
+  const sig = "(setBusy: (b: boolean) => void, send: () => Promise<void>, report: () => Promise<void>, items: AsyncIterable<number>)";
+  const sameNameElsewhere = `export async function first${sig} {\n  const clear = () => {};\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    clear();\n  }\n}\nexport async function second${sig} {\n  const clear = () => setBusy(false);\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    clear();\n  }\n}`;
+  const nestedInHelper = `export async function go${sig} {\n  const clear = () => {\n    const inner = () => setBusy(false);\n    void inner;\n  };\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    clear();\n  }\n}`;
+  const forAwait = `export async function go${sig} {\n  setBusy(true);\n  for await (const item of items) void item;\n  setBusy(false);\n}`;
+  const awaitsInFinally = `export async function go${sig} {\n  setBusy(true);\n  await send().finally(async () => {\n    await report();\n    setBusy(false);\n  });\n}`;
+  for (const code of [sameNameElsewhere, nestedInHelper, forAwait, awaitsInFinally]) {
+    const found = await messages(file, code);
+    assert.equal(found.filter((m) => m.startsWith("naptap/settle-busy")).length, 1, code);
+  }
+});
+
+test("settle-busy passes a flag already lowered, an await in the catch, and a .finally behind .catch (#147)", async () => {
+  const file = "src/backup/example.tsx";
+  const sig = "(setBusy: (b: boolean) => void, send: () => Promise<void>, report: (e?: unknown) => Promise<void>)";
+  const loweredByFinally = `export async function go${sig} {\n  setBusy(true);\n  await send().finally(() => setBusy(false));\n  await report();\n}`;
+  const loweredByHelper = `export async function go${sig} {\n  const clear = () => setBusy(false);\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    clear();\n  }\n  await report();\n}`;
+  const awaitInCatch = `export async function go${sig} {\n  setBusy(true);\n  try {\n    await send();\n  } catch (error) {\n    await report(error);\n  } finally {\n    setBusy(false);\n  }\n}`;
+  const finallyThenCatch = `export async function go${sig} {\n  setBusy(true);\n  await send().finally(() => setBusy(false)).catch(report);\n}`;
+  for (const code of [loweredByFinally, loweredByHelper, awaitInCatch, finallyThenCatch]) {
+    assert.deepEqual(await messages(file, code), [], code);
+  }
 });
 
 test("a busy flag in a function that never awaits is not read, and neither is another name", async () => {

@@ -8,13 +8,14 @@ import naptap from "./eslint-rules/index.mjs";
 // are named here and spread into each block's list.
 // `.replace("{a}", x).replace("{b}", y)` finds `{b}` inside a parent-typed name from the first
 // pass, and a string replacement reads `$&` or `$'` as a pattern. fill() does one pass. The
-// pattern is a {word} in a string, a regex or any part of a template; a lone brace is not one.
+// pattern is a {word} in a string, an escaped \{word\} in a regex (not a {1,3} quantifier),
+// or any part of a template; a lone brace is not one.
 const FILL_MESSAGE =
   "Fill {placeholders} in one pass: fill(template, { name, time }) from src/daybook/i18n.ts. A chain of .replace() finds a placeholder inside text a parent typed.";
 const REPLACE = "CallExpression[callee.property.name=/^replace(All)?$/]";
 const FILL_PLACEHOLDERS = [
   {
-    selector: `${REPLACE}:matches([arguments.0.type="Literal"][arguments.0.value=/[{]\\w+[}]/], [arguments.0.regex.pattern=/[{]\\w/])`,
+    selector: `${REPLACE}:matches([arguments.0.type="Literal"][arguments.0.value=/[{]\\w+[}]/], [arguments.0.regex.pattern=/\\\\[{]\\w+\\\\?[}]/])`,
     message: FILL_MESSAGE,
   },
   {

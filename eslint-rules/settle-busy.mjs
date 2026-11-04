@@ -2,7 +2,7 @@
 // must lower it in a `finally` on every await before it lowers it: a try/finally around the await,
 // or `await x.finally(...)`. Otherwise a rejected call leaves the button off.
 // Read as written: the setter is a plain identifier called with the literal `true`, and the
-// lowering is a direct `setX(false)` or a call to a local function whose body does it.
+// lowering is a direct `setX(false)` or a call to a local function that makes it.
 const SETTER = /^set\w*(Busy|Working|Pending|Loading|Sending|Saving|Submitting|SigningIn|SigningOut|Deleting|Restoring)$/;
 
 const isFunction = (node) =>
@@ -10,7 +10,6 @@ const isFunction = (node) =>
 
 function setterCall(node, value) {
   return (
-    node.type === "CallExpression" &&
     node.callee.type === "Identifier" &&
     SETTER.test(node.callee.name) &&
     node.arguments.length === 1 &&
@@ -20,6 +19,8 @@ function setterCall(node, value) {
 }
 
 const inside = (node, outer) => node.range[0] >= outer.range[0] && node.range[1] <= outer.range[1];
+const memberName = (callee) =>
+  callee.type === "MemberExpression" && !callee.computed && callee.property.type === "Identifier" ? callee.property.name : null;
 
 const rule = {
   meta: {
@@ -31,76 +32,113 @@ const rule = {
     },
   },
   create(context) {
+    const { sourceCode } = context;
     const raises = [];
     const lowers = [];
-    const awaits = [];
+    const waits = [];
     const calls = [];
-    // Local helpers: function name -> body node, so `finally { clear(); }` counts when clear lowers.
-    const helpers = new Map();
+    const finallyCalls = [];
 
-    const nearestFunction = (node) => context.sourceCode.getAncestors(node).findLast(isFunction);
+    const nearestFunction = (node) => sourceCode.getAncestors(node).findLast(isFunction);
+
+    // The function a name refers to here, if it is a local function (not a parameter or import).
+    function resolveFunction(identifier) {
+      for (let scope = sourceCode.getScope(identifier); scope; scope = scope.upper) {
+        const variable = scope.set.get(identifier.name);
+        if (!variable) continue;
+        const def = variable.defs[0];
+        if (def?.type === "FunctionName") return def.node;
+        if (def?.type === "Variable" && def.node.init && isFunction(def.node.init)) return def.node.init;
+        return null;
+      }
+      return null;
+    }
+
+    // Running `fn` lowers `name` before anything in it can reject: a direct call in its own body
+    // (not in a function it only defines), and for an async fn no await before that call.
+    function functionLowers(fn, name, seen = new Set()) {
+      if (seen.has(fn)) return false;
+      seen.add(fn);
+      const own = lowers.filter((l) => l.name === name && l.fn === fn);
+      const viaHelper = calls.filter((c) => c.fn === fn && c.lowers(name, seen));
+      const first = Math.min(...[...own, ...viaHelper].map((c) => c.node.range[0]));
+      if (first === Infinity) return false;
+      return !fn.async || !waits.some((w) => w.fn === fn && w.node.range[0] < first);
+    }
+
+    function lowersIn(block, owner, name) {
+      return (
+        lowers.some((l) => l.name === name && l.fn === owner && inside(l.node, block)) ||
+        calls.some((c) => c.fn === owner && inside(c.node, block) && c.lowers(name))
+      );
+    }
+
+    function callbackLowers(call, name) {
+      const callback = call.arguments[0];
+      if (!callback) return false;
+      if (isFunction(callback)) return functionLowers(callback, name);
+      if (callback.type !== "Identifier") return false;
+      const helper = resolveFunction(callback);
+      return helper !== null && functionLowers(helper, name);
+    }
+
+    function covered(wait, name) {
+      const chain = [...wait.ancestors, wait.node];
+      const inTry = chain.some((ancestor, index) => {
+        const child = chain[index + 1];
+        if (ancestor.type !== "TryStatement" || !child || !ancestor.finalizer) return false;
+        if (ancestor.block !== child && ancestor.handler !== child) return false;
+        return lowersIn(ancestor.finalizer, wait.fn, name);
+      });
+      if (inTry || wait.node.type !== "AwaitExpression") return inTry;
+      // await x.finally(lower), also behind ?. and a later .then/.catch.
+      let expression = wait.node.argument;
+      for (;;) {
+        if (expression.type === "ChainExpression") expression = expression.expression;
+        if (expression.type !== "CallExpression") return false;
+        const method = memberName(expression.callee);
+        if (method === "finally" && callbackLowers(expression, name)) return true;
+        if (method !== "finally" && method !== "then" && method !== "catch") return false;
+        expression = expression.callee.object;
+      }
+    }
+
+    const wait = (node) => waits.push({ node, fn: nearestFunction(node), ancestors: sourceCode.getAncestors(node) });
 
     return {
-      FunctionDeclaration(node) {
-        if (node.id) helpers.set(node.id.name, node.body);
-      },
-      VariableDeclarator(node) {
-        if (node.id.type === "Identifier" && node.init && isFunction(node.init)) helpers.set(node.id.name, node.init.body);
-      },
-      AwaitExpression(node) {
-        awaits.push({ node, fn: nearestFunction(node), ancestors: context.sourceCode.getAncestors(node) });
-      },
+      AwaitExpression: wait,
+      "ForOfStatement[await=true]": wait,
       CallExpression(node) {
         const fn = nearestFunction(node);
         if (setterCall(node, true)) {
-          if (fn?.async) raises.push({ node, fn });
+          if (fn?.async) raises.push({ node, fn, name: node.callee.name });
         } else if (setterCall(node, false)) {
-          lowers.push({ node, fn });
+          lowers.push({ node, fn, name: node.callee.name });
         } else if (node.callee.type === "Identifier") {
-          calls.push({ node, fn });
+          const callee = node.callee;
+          calls.push({
+            node,
+            fn,
+            lowers(name, seen) {
+              const helper = resolveFunction(callee);
+              return helper !== null && helper !== fn && functionLowers(helper, name, seen);
+            },
+          });
         }
+        if (memberName(node.callee) === "finally") finallyCalls.push({ node, fn });
       },
       "Program:exit"() {
-        // Does running `scope` (a finally block or a .finally callback) lower `name`? Only calls
-        // that run in it count, not ones in a function it merely defines.
-        const lowersIn = (scope, owner, name) => {
-          const direct = lowers.some((l) => l.node.callee.name === name && l.fn === owner && inside(l.node, scope));
-          if (direct) return true;
-          return calls.some((c) => {
-            if (c.fn !== owner || !inside(c.node, scope)) return false;
-            return helperLowers(c.node.callee.name, name);
-          });
-        };
-        const helperLowers = (helper, name) => {
-          const body = helpers.get(helper);
-          return body !== undefined && lowers.some((l) => l.node.callee.name === name && inside(l.node, body));
-        };
-        const finallyCallback = (call, name) => {
-          const callback = call.arguments[0];
-          if (!callback) return false;
-          if (isFunction(callback)) return lowersIn(callback.body, callback, name);
-          return callback.type === "Identifier" && helperLowers(callback.name, name);
-        };
-        const covered = (wait, name) =>
-          wait.ancestors.some((ancestor, index) => {
-            const child = wait.ancestors[index + 1] ?? wait.node;
-            if (ancestor.type === "TryStatement" && ancestor.block === child && ancestor.finalizer) {
-              return lowersIn(ancestor.finalizer, wait.fn, name);
-            }
-            return false;
-          }) ||
-          (wait.node.argument.type === "CallExpression" &&
-            wait.node.argument.callee.type === "MemberExpression" &&
-            wait.node.argument.callee.property.name === "finally" &&
-            finallyCallback(wait.node.argument, name));
-
-        for (const { node, fn } of raises) {
-          const name = node.callee.name;
-          // The window runs to the next lowering or the next raise of the same flag.
-          const end = [...lowers, ...raises]
-            .filter((c) => c.node !== node && c.node.callee.name === name && c.fn === fn && c.node.range[0] > node.range[1])
-            .reduce((at, c) => Math.min(at, c.node.range[0]), fn.range[1]);
-          const open = awaits.filter(
+        for (const { node, fn, name } of raises) {
+          // The window runs to the first place the flag is lowered, or raised again.
+          const after = (c) => c.fn === fn && c.node !== node && c.node.range[0] > node.range[1];
+          const ends = [
+            ...lowers.filter((l) => l.name === name && after(l)),
+            ...raises.filter((r) => r.name === name && after(r)),
+            ...calls.filter((c) => after(c) && c.lowers(name)),
+            ...finallyCalls.filter((f) => after(f) && callbackLowers(f.node, name)),
+          ];
+          const end = ends.reduce((at, c) => Math.min(at, c.node.range[0]), fn.range[1]);
+          const open = waits.filter(
             (w) => w.fn === fn && w.node.range[0] > node.range[1] && w.node.range[0] < end && !covered(w, name),
           );
           if (open.length > 0) context.report({ node, messageId: "unsettled", data: { name } });
