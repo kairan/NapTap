@@ -29,7 +29,11 @@ export function PickerSheet({
   });
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") closeRef.current();
+      if (event.key !== "Escape") return;
+      // The edit page under the sheet listens on window and reads Escape as Back. This
+      // Escape answers the sheet only, so it stops here, on document, before window.
+      event.stopPropagation();
+      closeRef.current();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

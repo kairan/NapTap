@@ -388,6 +388,11 @@ test("a type with Montante asks for an amount, refuses a bad one, and shows it o
   await click(byText(container, "Guardar"));
   assert.match(container.querySelector(".sky-ed-problem")?.textContent ?? "", /montante acima de 0/);
   assert.equal(getStore().entries.length, 0);
+  // Too large is refused too, and the message names the limit it broke.
+  await type(amount, "15000");
+  await click(byText(container, "Guardar"));
+  assert.match(container.querySelector(".sky-ed-problem")?.textContent ?? "", /até 10 000/);
+  assert.equal(getStore().entries.length, 0);
   await type(amount, "120,5");
   await click(byText(container, "Guardar"));
   const [saved] = getStore().entries;

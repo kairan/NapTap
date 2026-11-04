@@ -224,6 +224,36 @@ test("a new type is saved with its name, icon and timer, and the page closes", a
   await unmount();
 });
 
+test("Escape on the Ícone or Cor sheet closes the sheet and leaves the page and its name alone", async () => {
+  const { container, unmount } = await renderSky();
+  await openNovo(container);
+  const escape = async () => {
+    const target = document.activeElement ?? document.body;
+    await act(async () => {
+      target.dispatchEvent(
+        new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }) as unknown as Event,
+      );
+    });
+  };
+  // An empty name: Back would close the page.
+  await click(container.querySelector('[data-action="event-type-icon"]'));
+  await escape();
+  assert.ok(container.querySelector('[data-action="event-icon-sheet"]') === null);
+  assertSkyPage(container);
+  // A typed name: Back would ask to discard it.
+  await type(nameInput(container), "Passeio");
+  await click(container.querySelector('[data-action="event-type-color"]'));
+  await escape();
+  assert.ok(container.querySelector('[data-action="event-color-sheet"]') === null);
+  assert.ok(container.querySelector('[role="alertdialog"]') === null);
+  assertSkyPage(container);
+  assert.equal((nameInput(container) as HTMLInputElement | null)?.value, "Passeio");
+  // With no sheet open, Escape is Back again.
+  await escape();
+  assert.ok(container.querySelector('[role="alertdialog"]'));
+  await unmount();
+});
+
 test("a chosen colour is saved with the type and tints the page, Início and Dia", async () => {
   const { container, getStore, unmount } = await renderSky();
   await openNovo(container);
