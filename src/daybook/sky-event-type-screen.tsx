@@ -60,7 +60,7 @@ function EventTypeForm({
   }
 
   function save(): boolean {
-    // Rewriting logged entries is asked first; the sheet's Guardar saves.
+    // Taking amounts off logged entries is asked first; the sheet's Guardar saves.
     if (cost > 0 && changed && !duplicate && trimmed) {
       setAskRewrite(true);
       return false;

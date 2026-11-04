@@ -86,7 +86,7 @@ export function useEventTypeDraft(editing: EventType | null = null) {
     : trimmed.length > 0;
   /** Turning the timer off while one of this type runs: refused until it is stopped. */
   const timerRunning = Boolean(stored?.timed && !timed && hasRunningTimer(store, stored.id));
-  /** Entries a save would rewrite (a timer turned on or off, amounts dropped). */
+  /** Entries a save would take the amount from (Montante turned off). */
   const cost = editing ? eventTypeUpdateCost(store, editing.id, input) : 0;
 
   /** Saves the draft. Only a saved new draft is cleared; an edit with no change saves trivially. */

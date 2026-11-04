@@ -767,26 +767,19 @@ export function hasRunningTimer(state: DaybookState, typeId: string): boolean {
   );
 }
 
-/**
- * How many logged entries of this type an update would rewrite: each one that changes between an
- * instant and a timer, and each amount the type would no longer take.
- */
+/** How many logged entries of this type would lose their amount: Montante turned off. */
 export function eventTypeUpdateCost(state: DaybookState, id: string, input: EventTypeInput): number {
   const type = state.eventTypes.find((item) => item.id === id);
-  if (!type) return 0;
-  const retimed = type.timed !== (input.timed === true);
-  const dropsAmount = type.amount === true && input.amount !== true;
-  return state.entries.filter(
-    (entry) =>
-      entry.kind === "custom" && entry.typeId === id && (retimed || (dropsAmount && entry.amount)),
-  ).length;
+  if (!type || type.amount !== true || input.amount === true) return 0;
+  return state.entries.filter((entry) => entry.kind === "custom" && entry.typeId === id && entry.amount)
+    .length;
 }
 
 /**
- * Changes a type's name, icon, colour, amount and timer. Its entries follow, so none is lost when
- * the log is read back: an instant becomes a timer that starts and ends at that moment, a timer
- * becomes an instant at its start, and amounts go when the type stops taking them. A type with a
- * timer still running keeps its timer: that change is refused.
+ * Changes a type's name, icon, colour, amount and timer. The timer only decides how new entries
+ * are logged: each logged entry keeps its shape (an instant stays a point, a timer keeps its start
+ * and end), so turning it off and on loses nothing. Amounts go when the type stops taking them.
+ * A type with a timer still running keeps its timer: that change is refused.
  */
 export function updateEventType(state: DaybookState, id: string, input: EventTypeInput): DaybookState {
   const type = state.eventTypes.find((item) => item.id === id);
@@ -809,17 +802,14 @@ export function updateEventType(state: DaybookState, id: string, input: EventTyp
     timed,
   };
   if (JSON.stringify(next) === JSON.stringify(type)) return state;
-  const entries = state.entries.map((entry) => {
-    if (entry.kind !== "custom" || entry.typeId !== id) return entry;
-    const amount = next.amount && entry.amount ? { amount: entry.amount } : {};
-    const base = { id: entry.id, kind: "custom" as const, typeId: id, ...amount, note: entry.note };
-    const moved: CustomEntry = timed
-      ? entry.mode === "timer"
-        ? { ...base, mode: "timer", startedAt: entry.startedAt, endedAt: entry.endedAt }
-        : { ...base, mode: "timer", startedAt: entry.at, endedAt: entry.at }
-      : { ...base, mode: "instant", at: entry.mode === "timer" ? entry.startedAt : entry.at };
-    return moved;
-  });
+  const entries = next.amount
+    ? state.entries
+    : state.entries.map((entry) => {
+        if (entry.kind !== "custom" || entry.typeId !== id || !entry.amount) return entry;
+        const kept: CustomEntry = { ...entry };
+        delete kept.amount;
+        return kept;
+      });
   return {
     ...state,
     eventTypes: state.eventTypes.map((item) => (item.id === id ? next : item)),

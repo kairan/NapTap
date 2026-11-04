@@ -40,7 +40,11 @@ export function ConfirmSheet({
   });
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") cancelRef.current();
+      if (event.key !== "Escape") return;
+      // A page under the sheet may read Escape on window as Back (EditFrame). This Escape
+      // answers the sheet only, so it stops here, on document, before window.
+      event.stopPropagation();
+      cancelRef.current();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

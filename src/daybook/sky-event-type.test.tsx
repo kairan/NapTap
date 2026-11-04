@@ -525,7 +525,7 @@ test("editing refuses another type's name, and Voltar with no change leaves with
   await unmount();
 });
 
-test("turning the timer on asks first when entries would change, and Voltar writes nothing", async () => {
+test("turning the timer on keeps the logged entries as they are, without asking", async () => {
   const at = new Date(nowMs - 3600_000).toISOString();
   const entry = { id: "e1", kind: "custom" as const, mode: "instant" as const, typeId: "t1", at, note: "" };
   const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle], entries: [entry] });
@@ -533,18 +533,48 @@ test("turning the timer on asks first when entries would change, and Voltar writ
   await click(byLabel(container, "Editar Biberão"));
   await click(container.querySelector('[data-action="event-type-timer"]'));
   await click(byText(container, "Guardar"));
+  assert.ok(container.querySelector('[data-action="event-type-rewrite-confirm"]') === null);
+  assert.equal(getStore().eventTypes[0]?.timed, true);
+  assert.deepEqual(getStore().entries, [entry]);
+  await unmount();
+});
+
+test("turning Montante off asks first when entries carry an amount; Voltar and Escape write nothing", async () => {
+  const at = new Date(nowMs - 3600_000).toISOString();
+  const withAmount: EventType = { ...bottle, amount: true };
+  const entry = {
+    id: "e1",
+    kind: "custom" as const,
+    mode: "instant" as const,
+    typeId: "t1",
+    at,
+    amount: { value: 90, unit: "ml" as const },
+    note: "",
+  };
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [withAmount], entries: [entry] });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Biberão"));
+  await click(container.querySelector('[data-action="event-type-amount"]'));
+  await click(byText(container, "Guardar"));
   const sheet = container.querySelector('[data-action="event-type-rewrite-confirm"]');
   assert.ok(sheet);
-  assert.match(sheet.textContent ?? "", /Isto muda 1 registo deste tipo/);
+  assert.match(sheet.textContent ?? "", /Guardar e apagar o montante de 1 registo deste tipo/);
   assert.ok(container.querySelector('[role="alert"]') === null);
   await click(container.querySelector('[data-action="event-type-rewrite-cancel"]'));
   assert.deepEqual(getStore().entries, [entry]);
+  // Escape answers the sheet only: the form under it stays, with no discard question.
+  await click(byText(container, "Guardar"));
+  await act(async () => {
+    document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }) as unknown as Event);
+  });
+  assert.ok(container.querySelector('[data-action="event-type-rewrite-confirm"]') === null);
+  assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
+  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
   await click(byText(container, "Guardar"));
   await click(container.querySelector('[data-action="event-type-rewrite-ok"]'));
-  assert.equal(getStore().eventTypes[0]?.timed, true);
-  assert.deepEqual(getStore().entries, [
-    { id: "e1", kind: "custom", mode: "timer", typeId: "t1", startedAt: at, endedAt: at, note: "" },
-  ]);
+  assert.equal("amount" in (getStore().eventTypes[0] ?? {}), false);
+  const [saved] = getStore().entries;
+  assert.ok(saved && !("amount" in saved));
   assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
   await unmount();
 });

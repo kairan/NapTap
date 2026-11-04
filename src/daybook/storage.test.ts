@@ -376,7 +376,7 @@ test("parseDaybook keeps an amount only on a type that takes one, and only one t
   assert.deepEqual(amounts, [{ value: 90, unit: "ml" }, null, null, null]);
 });
 
-test("parseDaybook drops custom entries whose shape disagrees with the type timer flag", () => {
+test("parseDaybook keeps a custom entry of either shape, whatever the type's timer flag says now", () => {
   const state = parseDaybook({
     version: 1,
     locale: "pt",
@@ -386,13 +386,7 @@ test("parseDaybook drops custom entries whose shape disagrees with the type time
       { id: "type-walk", name: "Passeio", icon: "baby", timed: true },
     ],
     entries: [
-      {
-        id: "instant-on-timed",
-        kind: "custom",
-        typeId: "type-walk",
-        at: "2026-09-28T16:00:00.000Z",
-        note: "",
-      },
+      { id: "instant-on-timed", kind: "custom", typeId: "type-walk", at: "2026-09-28T16:00:00.000Z", note: "" },
       {
         id: "timer-on-instant",
         kind: "custom",
@@ -401,19 +395,17 @@ test("parseDaybook drops custom entries whose shape disagrees with the type time
         endedAt: "2026-09-28T16:30:00.000Z",
         note: "",
       },
-      {
-        id: "timer-ok",
-        kind: "custom",
-        typeId: "type-walk",
-        startedAt: "2026-09-28T17:00:00.000Z",
-        endedAt: null,
-        note: "",
-      },
+      { id: "bad", kind: "custom", typeId: "type-walk", note: "" },
     ],
   });
   assert.ok(state);
-  assert.equal(state.entries.length, 1);
-  assert.equal(state.entries[0]?.id, "timer-ok");
+  assert.deepEqual(
+    state.entries.map((entry) => (entry.kind === "custom" ? [entry.id, entry.mode] : null)),
+    [
+      ["instant-on-timed", "instant"],
+      ["timer-on-instant", "timer"],
+    ],
+  );
 });
 
 test("saveDaybook round-trips a custom event type", () => {

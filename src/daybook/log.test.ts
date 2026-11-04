@@ -1215,7 +1215,7 @@ test("updateEventType refuses a name another type has, keeps its own, and return
   assert.equal(renamed.eventTypes[0]?.name, "banho");
 });
 
-test("updateEventType moves entries between instant and timer, and drops amounts the type no longer takes", () => {
+test("updateEventType keeps each entry's shape when the timer flips, and drops amounts only with Montante", () => {
   const at = "2026-09-28T11:00:00.000Z";
   const typed = addEventType(emptyState(), { name: "Biberão", icon: "bottle", amount: true });
   const id = typed.eventTypes[0]!.id;
@@ -1225,20 +1225,18 @@ test("updateEventType moves entries between instant and timer, and drops amounts
     now,
   );
   const input = { name: "Biberão", icon: "bottle" as const, amount: true, timed: true };
-  assert.equal(eventTypeUpdateCost(logged, id, input), 1);
-  assert.equal(eventTypeUpdateCost(logged, id, { ...input, timed: false }), 0);
+  assert.equal(eventTypeUpdateCost(logged, id, input), 0);
   const timed = updateEventType(logged, id, input);
-  const [entry] = timed.entries;
-  assert.equal(entry?.kind === "custom" && entry.mode, "timer");
-  assert.ok(entry?.kind === "custom" && entry.mode === "timer");
-  assert.equal(entry.startedAt, at);
-  assert.equal(entry.endedAt, at);
-  assert.deepEqual(entry.amount, { value: 120, unit: "ml" });
-  assert.equal(entry.note, "n");
-  const back = updateEventType(timed, id, { ...input, timed: false, amount: false });
-  const [instant] = back.entries;
+  assert.equal(timed.eventTypes[0]?.timed, true);
+  assert.equal(timed.entries, logged.entries);
+  const back = updateEventType(timed, id, { ...input, timed: false });
+  assert.deepEqual(back.entries, logged.entries);
+  assert.equal(eventTypeUpdateCost(logged, id, { ...input, amount: false }), 1);
+  const plain = updateEventType(logged, id, { ...input, timed: false, amount: false });
+  const [instant] = plain.entries;
   assert.ok(instant?.kind === "custom" && instant.mode === "instant");
   assert.equal(instant.at, at);
+  assert.equal(instant.note, "n");
   assert.equal("amount" in instant, false);
 });
 
