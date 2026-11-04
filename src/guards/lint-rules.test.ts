@@ -110,6 +110,16 @@ test("fill() and a replace without a {placeholder} pass", async () => {
   assert.deepEqual(await messages("src/lib/example.ts", "export const go = (t: string) => t.replace(/^\\//, \"\");"), []);
 });
 
+test("a {placeholder} in a regex or after an interpolation is refused too; a lone brace is not one (#147)", async () => {
+  const file = "src/lib/example.ts";
+  const regex = "export const go = (t: string, a: string) => t.replace(/\\{reason\\}/, a);";
+  const afterInterpolation = "export const go = (t: string, a: string, p: string) => t.replace(`${p}{reason}`, a);";
+  const loneBrace = 'export const go = (t: string) => t.replace("{", "");';
+  assert.equal((await messages(file, regex)).length, 1);
+  assert.equal((await messages(file, afterInterpolation)).length, 1);
+  assert.deepEqual(await messages(file, loneBrace), []);
+});
+
 test("tests may chain replace on a {placeholder}", async () => {
   assert.deepEqual(await messages("src/lib/example.test.ts", CHAINED), []);
 });
@@ -142,6 +152,29 @@ test("a busy flag raised in an async function is lowered in a finally (#67)", as
   }
   assert.deepEqual(await messages(file, tryFinally), []);
   assert.deepEqual(await messages(file, promiseFinally), []);
+});
+
+test("every await before the flag is lowered needs the finally, not just one of them (#147)", async () => {
+  const file = "src/backup/example.tsx";
+  const head = "export async function submit(setBusy: (b: boolean) => void, send: () => Promise<void>, cached: boolean) {\n";
+  const otherBranch = `${head}  if (cached) {\n    setBusy(true);\n    await send();\n    setBusy(false);\n    return;\n  }\n  setBusy(true);\n  try {\n    await send();\n  } finally {\n    setBusy(false);\n  }\n}`;
+  const laterRaise = `${head}  setBusy(true);\n  await send().finally(() => setBusy(false));\n  setBusy(true);\n  await send();\n}`;
+  const storedNotCalled = `${head}  setBusy(true);\n  try {\n    await send();\n  } finally {\n    const clear = () => setBusy(false);\n    void clear;\n  }\n}`;
+  const signingOut =
+    "export async function signOut(setSigningOut: (b: boolean) => void, send: () => Promise<void>) {\n  setSigningOut(true);\n  await send();\n  setSigningOut(false);\n}";
+  for (const code of [otherBranch, laterRaise, storedNotCalled, signingOut]) {
+    const found = await messages(file, code);
+    assert.equal(found.filter((m) => m.startsWith("naptap/settle-busy")).length, 1, code);
+  }
+});
+
+test("a helper that lowers the flag settles it, in a finally or as the .finally callback (#147)", async () => {
+  const file = "src/backup/example.tsx";
+  const head = "export async function submit(setBusy: (b: boolean) => void, send: () => Promise<void>) {\n  const clear = () => setBusy(false);\n";
+  const inFinally = `${head}  setBusy(true);\n  try {\n    await send();\n  } finally {\n    clear();\n  }\n}`;
+  const asCallback = `${head}  setBusy(true);\n  await send().finally(clear);\n}`;
+  assert.deepEqual(await messages(file, inFinally), []);
+  assert.deepEqual(await messages(file, asCallback), []);
 });
 
 test("a busy flag in a function that never awaits is not read, and neither is another name", async () => {

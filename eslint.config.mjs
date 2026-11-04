@@ -6,14 +6,22 @@ import naptap from "./eslint-rules/index.mjs";
 // no-restricted-syntax takes one list per file, and a later block that matches the same files
 // replaces an earlier block's list rather than adding to it. Selectors every source file shares
 // are named here and spread into each block's list.
-const FILL_PLACEHOLDERS = {
-  // `.replace("{a}", x).replace("{b}", y)` finds `{b}` inside a parent-typed name from the first
-  // pass, and a string replacement reads `$&` or `$'` as a pattern. fill() does one pass.
-  selector:
-    'CallExpression[callee.property.name=/^replace(All)?$/]:matches([arguments.0.type="Literal"][arguments.0.value=/[{]/], [arguments.0.type="TemplateLiteral"][arguments.0.quasis.0.value.raw=/[{]/])',
-  message:
-    "Fill {placeholders} in one pass: fill(template, { name, time }) from src/daybook/i18n.ts. A chain of .replace() finds a placeholder inside text a parent typed.",
-};
+// `.replace("{a}", x).replace("{b}", y)` finds `{b}` inside a parent-typed name from the first
+// pass, and a string replacement reads `$&` or `$'` as a pattern. fill() does one pass. The
+// pattern is a {word} in a string, a regex or any part of a template; a lone brace is not one.
+const FILL_MESSAGE =
+  "Fill {placeholders} in one pass: fill(template, { name, time }) from src/daybook/i18n.ts. A chain of .replace() finds a placeholder inside text a parent typed.";
+const REPLACE = "CallExpression[callee.property.name=/^replace(All)?$/]";
+const FILL_PLACEHOLDERS = [
+  {
+    selector: `${REPLACE}:matches([arguments.0.type="Literal"][arguments.0.value=/[{]\\w+[}]/], [arguments.0.regex.pattern=/[{]\\w/])`,
+    message: FILL_MESSAGE,
+  },
+  {
+    selector: `${REPLACE} > TemplateLiteral.arguments:first-child > TemplateElement[value.raw=/[{]\\w+[}]/]`,
+    message: FILL_MESSAGE,
+  },
+];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -56,7 +64,7 @@ const eslintConfig = defineConfig([
     // because their list replaces this one.
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", FILL_PLACEHOLDERS] },
+    rules: { "no-restricted-syntax": ["error", ...FILL_PLACEHOLDERS] },
   },
   {
     // A busy flag raised before an await and lowered after it stays raised when the call
@@ -82,7 +90,7 @@ const eslintConfig = defineConfig([
       "no-console": ["error", { allow: ["warn", "error"] }],
       "no-restricted-syntax": [
         "error",
-        FILL_PLACEHOLDERS,
+        ...FILL_PLACEHOLDERS,
         {
           selector: 'CallExpression[callee.name="fetch"]:not(:has(ObjectExpression > Property[key.name="signal"]))',
           message:
@@ -99,7 +107,7 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-syntax": [
         "error",
-        FILL_PLACEHOLDERS,
+        ...FILL_PLACEHOLDERS,
         {
           selector:
             'BinaryExpression[operator="/"][right.value=100][left.callee.object.name="Math"][left.callee.property.name="round"]',
@@ -119,7 +127,7 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-syntax": [
         "error",
-        FILL_PLACEHOLDERS,
+        ...FILL_PLACEHOLDERS,
         {
           selector:
             'CallExpression:matches([callee.name="commit"], [callee.property.name="commit"]) > ArrowFunctionExpression[params.length=0]',
