@@ -14,7 +14,7 @@ The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an op
 | **Hoje** / **Início** | The first tab (`today/`): the sky arc with the baby's wake window, and the **activity circles** that log with one tap or open a panel. |
 | **Dia** | The second tab (`day/`). A round switch (beside the avatar on Diário, beside the date on Semana) flips between the day journal, **Diário** (so it never shares a name with the Dia tab), and the multi-day **Timeline** (**Semana**). Dia keeps its view while the parent visits another tab. |
 | **Conta** | See **Account** (`account/`). |
-| **Edit page** | The logger page for one entry (`logger/`): back, remove and **Guardar**. Tapping an entry opens it on that entry; **Mais detalhes**, Dia's add sheet, or a circle with nothing to repeat open it in create mode (the other circles open a panel under the row) (timers show **Iniciar** first, instants open empty). |
+| **Edit page** | The logger page for one entry (`logger/`): back, remove and **Guardar**. Tapping an entry opens it on that entry, and so does **Mais detalhes** while that sleep, feed or timer runs. Otherwise **Mais detalhes**, Dia's add sheet, and the **Remédio**, **Saúde** or instant custom circle with nothing logged yet open it in create mode (timers show **Iniciar** first, instants open empty). |
 | **Event type page** | The logger page for a type (`event-type/`): **Novo tipo** opens it empty, a type in its list opens **Editar tipo de evento**. |
 | **Sky** | The app's background, which follows the hour (**Pela hora do dia**) unless the parent pins one on Conta. |
 
@@ -22,7 +22,7 @@ The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an op
 
 | Term | Definition |
 | --- | --- |
-| **Activity circle** | Opens a panel under the row, or the form when there is nothing to repeat. Built-ins show live duration or “time since last”; custom types show only the type name. |
+| **Activity circle** | Opens a panel under the row. **Remédio**, **Saúde** and an instant custom type open the form instead while they have nothing to repeat. Built-ins show live duration or “time since last”; custom types show only the type name. |
 | **Add event type** | **Novo tipo**, a plus circle apart from the loggers: define a new type (≤12 types, unique names ≤40 characters). |
 | **Day strip** | 24-hour bar: sleep bars split at midnight; timed-custom spans on each day they touch; **breastfeeding only on the session start day**; instant entries as points; “now” line on today only. |
 | **Timeline filter** | One built-in or custom type at a time; clear control resets to all. Other kinds fade on strips. |
