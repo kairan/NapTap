@@ -16,7 +16,7 @@ import { fill, sideLetter, t } from "./i18n.ts";
 import { activeSide, openBreast, openSleep, sideTotals, sleepActiveMs } from "./log.ts";
 import { nowState, type NowState } from "./now-state.ts";
 import { nextBreastSide } from "./next-side.ts";
-import { latestCustomInstantAtOrBefore,
+import { hasCustomEntryAtOrBefore,
   latestHealthAtOrBefore,
   latestMedicineAtOrBefore,
   type QuickAction } from "./quick-log.ts";
@@ -328,11 +328,11 @@ export function InicioScreen({
   const customLast = customType ? lastCustomAgo(store.entries, customType.id, nowDate, locale) : null;
 
   const opensForm = (type: EventType) =>
-    !type.timed && !latestCustomInstantAtOrBefore(store, type.id, nowDate);
+    !type.timed && !hasCustomEntryAtOrBefore(store, type.id, nowDate);
 
   // An instant type with an earlier entry opens a panel to repeat it; with none, its form.
   function toggleCustomPanel(type: EventType) {
-    if (!type.timed && !latestCustomInstantAtOrBefore(store, type.id, nowDate)) {
+    if (!type.timed && !hasCustomEntryAtOrBefore(store, type.id, nowDate)) {
       onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
       return;
     }

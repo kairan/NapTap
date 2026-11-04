@@ -64,8 +64,10 @@ function EventTypeForm({
   function save(): boolean {
     // The discard sheet's Guardar reaches here past the disabled button: the problem line says why.
     if (timerRunning) return false;
+    // Nothing to save yet (no name, or another type's): Guardar is disabled for the same reason.
+    if (!trimmed || duplicate) return false;
     // Taking amounts off logged entries is asked first; the sheet's Guardar saves.
-    if (cost > 0 && changed && !duplicate && trimmed) {
+    if (cost > 0 && changed) {
       setAskRewrite(true);
       return false;
     }

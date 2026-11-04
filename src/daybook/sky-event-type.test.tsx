@@ -663,3 +663,16 @@ test("with a timer running, the discard sheet's Guardar does not ask about amoun
   assert.deepEqual(getStore().entries, [running]);
   await unmount();
 });
+
+test("the discard sheet's Guardar with an empty name raises no save-failed notice", async () => {
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle] });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Biberão"));
+  await type(nameInput(container), "");
+  await click(container.querySelector('[data-action="back"]'));
+  await click(container.querySelector('[data-action="discard-save"]'));
+  assert.ok(container.querySelector('[role="alert"]') === null);
+  assert.deepEqual(getStore().eventTypes, [bottle]);
+  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
+  await unmount();
+});
