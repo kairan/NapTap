@@ -10,6 +10,7 @@ import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "../lib/ti
 import {
   breastTimesProblem,
   createCompletedBreast,
+  createCompletedCustomTimer,
   createCompletedSleep,
   openBreast,
   openSleep,
@@ -22,6 +23,7 @@ import {
   CustomInstantForm,
   InstantForm,
   SkyEditScreen,
+  useMeasureField,
 } from "./sky-edit-screen";
 import { Card, DurationRow, EditFrame, EndRow, NoteRow, Row, StampRow } from "./sky-form.tsx";
 import type { LoggerTarget } from "./sky-logger.ts";
@@ -351,7 +353,7 @@ function CustomTimerNew({
   eventType: EventType;
   onClose: () => void;
 }) {
-  const { store, now, commit } = useDaybook();
+  const { store, now, readNow, commit } = useDaybook();
   const locale = store.locale;
   const open = store.entries.find(
     (entry): entry is TimerCustom =>
@@ -361,26 +363,111 @@ function CustomTimerNew({
       entry.endedAt === null,
   );
   const startedId = useStartedId(open?.id);
+  // Like a sleep: one that already happened is typed into the card and saved with Guardar,
+  // Iniciar starts one now. The card opens on the hour before now; Guardar waits for a change.
+  const [initial] = useState(() => {
+    const startIso = new Date(now - 60 * 60_000).toISOString();
+    const endIso = new Date(now).toISOString();
+    return {
+      startIso,
+      endIso,
+      start: toDatetimeLocal(new Date(startIso)),
+      end: toDatetimeLocal(new Date(endIso)),
+    };
+  });
+  const [startLocal, setStartLocal] = useState(initial.start);
+  const [endLocal, setEndLocal] = useState(initial.end);
+  const [note, setNote] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const measure = useMeasureField(null, eventType.id, eventType.amount === true, locale);
+  const dirty =
+    startLocal !== initial.start || endLocal !== initial.end || note !== "" || measure.dirty;
 
   if (startedId) return <SkyEditScreen entryId={startedId} onClose={onClose} />;
+
+  function edit(set: (value: string) => void, value: string) {
+    set(value);
+    setProblem(null);
+  }
+
+  function save(): boolean {
+    const nowDate = new Date(readNow ? readNow() : now);
+    const start = fromDatetimeLocal(startLocal) && new Date(keepStoredInstant(startLocal, initial.startIso));
+    const end = fromDatetimeLocal(endLocal) && new Date(keepStoredInstant(endLocal, initial.endIso));
+    if (!start || !end || start > nowDate || end > nowDate) {
+      setProblem(t(locale, "form.timeFuture"));
+      return false;
+    }
+    // A span of no length is stored but drawn nowhere (Dia and Semana skip it), so it is refused.
+    if (end <= start) {
+      setProblem(t(locale, "form.endBeforeStart"));
+      return false;
+    }
+    const amount = measure.read();
+    if (amount === "refused") {
+      setProblem(t(locale, "form.amount"));
+      return false;
+    }
+    const saved = commit((state) =>
+      createCompletedCustomTimer(
+        state,
+        {
+          typeId: eventType.id,
+          startedAt: start.toISOString(),
+          endedAt: end.toISOString(),
+          amount,
+          note,
+        },
+        nowDate,
+      ),
+    );
+    if (!saved) setProblem(t(locale, "notice.saveFailedRetry"));
+    return saved;
+  }
 
   return (
     <EditFrame
       tone={`sky-k-custom${colorClass(eventType)}`}
       glyph={<ActivityGlyph kind="custom" icon={eventType.icon} size="row" />}
       title={eventType.name}
-      dirty={false}
+      dirty={dirty}
+      problem={problem}
       locale={locale}
-      save={null}
+      save={save}
+      quietSave
+      saveDisabled={!dirty}
       remove={null}
       onClose={onClose}
       actions={
         <StartButton
           label={t(locale, "timer.start")}
           action="start-custom-timer"
-          onClick={() => commit((state) => startCustomTimer(state, eventType.id, new Date(now)))}
+          onClick={() =>
+            commit((state) =>
+              startCustomTimer(state, eventType.id, new Date(readNow ? readNow() : now)),
+            )
+          }
         />
       }
-    />
+    >
+      <Card>
+        <StampRow
+          id="custom-timer-start"
+          label={t(locale, "card.started")}
+          value={startLocal}
+          locale={locale}
+          onChange={(value) => edit(setStartLocal, value)}
+        />
+        <StampRow
+          id="custom-timer-end"
+          label={t(locale, "card.ended")}
+          value={endLocal}
+          locale={locale}
+          onChange={(value) => edit(setEndLocal, value)}
+        />
+        {measure.row(() => setProblem(null))}
+        <NoteRow locale={locale} value={note} onChange={(value) => edit(setNote, value)} />
+      </Card>
+    </EditFrame>
   );
 }

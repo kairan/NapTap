@@ -784,6 +784,36 @@ export function createCustomEntry(
   };
 }
 
+/** A timed custom entry that already happened, typed in with its start and end. */
+export function createCompletedCustomTimer(
+  state: DaybookState,
+  draft: { typeId: string; startedAt: string; endedAt: string; amount?: Measure | null; note: string },
+  now: Date,
+): DaybookState {
+  const type = state.eventTypes.find((item) => item.id === draft.typeId);
+  if (!type?.timed || !measureFits(type, draft.amount)) return state;
+  if (!isValidStart(draft.startedAt, now, draft.endedAt)) return state;
+  if (!isValidEnd(draft.endedAt, draft.startedAt, now)) return state;
+  // A span of no length would be stored but drawn nowhere: Dia and Semana skip it.
+  if (Date.parse(draft.endedAt) === Date.parse(draft.startedAt)) return state;
+  return {
+    ...state,
+    entries: [
+      ...state.entries,
+      {
+        id: newId(),
+        kind: "custom",
+        mode: "timer",
+        typeId: draft.typeId,
+        startedAt: draft.startedAt,
+        endedAt: draft.endedAt,
+        ...(draft.amount ? { amount: { value: draft.amount.value, unit: draft.amount.unit } } : {}),
+        note: trimNote(draft.note),
+      },
+    ],
+  };
+}
+
 export function startCustomTimer(
   state: DaybookState,
   typeId: string,
