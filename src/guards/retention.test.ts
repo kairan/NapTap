@@ -33,5 +33,7 @@ test("an unconfirmed account lives at most a day and an hour, and the prose says
 
 test("the sign-in cooldown's hash of the address lives at most a day and an hour, and the note says so", () => {
   assert.equal(LINK_REQUEST_KEPT_MS + DAY_MS, 25 * HOUR_MS);
-  assert.match(privacyNoteText().join("\n"), /resumo \(hash\) do email[^.]*\.[^.]*até um dia e uma hora/);
+  assert.match(privacyNoteText().join("\n"), /resumo \(hash\) do email[^.]*\. A limpeza diária apaga-o depois de uma hora, por isso pode ficar até um dia e uma hora/);
+  // The hour the note names is the constant's, not a figure that can drift from it.
+  assert.equal(LINK_REQUEST_KEPT_MS, HOUR_MS);
 });
