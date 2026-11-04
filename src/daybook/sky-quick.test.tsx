@@ -575,3 +575,34 @@ test("an instant custom type with no entry yet opens its form, and a timed one s
     root.unmount();
   });
 });
+
+test("an untimed type whose only entries are kept timers opens its panel, with when the last one ended", async () => {
+  const ended: DaybookEntry = {
+    id: "t-1",
+    kind: "custom",
+    mode: "timer",
+    typeId: "bottle",
+    startedAt: new Date(2026, 8, 28, 9, 0, 0).toISOString(),
+    endedAt: new Date(2026, 8, 28, 9, 30, 0).toISOString(),
+    note: "",
+  };
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    eventTypes: [bottleType],
+    entries: [ended],
+  });
+  await openInicio(container);
+  const orb = [...container.querySelectorAll(".sky-quick .sky-q")].find(
+    (o) => o.querySelector(".sky-q-label")?.textContent === "Biberão",
+  ) as HTMLElement;
+  await act(async () => {
+    orb.click();
+  });
+  const panel = container.querySelector('[data-testid="sky-custom-panel"]');
+  assert.ok(panel);
+  assert.match(panel.textContent ?? "", /Biberão\s*há 2h 30min/);
+  assert.ok(container.querySelector('[data-testid="sky-custom-confirm"]'));
+  await act(async () => {
+    root.unmount();
+  });
+});

@@ -33,7 +33,9 @@ import {
   stopBreast,
   stopSleep,
   updateCustomEntry,
+  updateEventType,
   updateInstant,
+  eventTypeUpdateCost,
 } from "./log.ts";
 import type { BreastEntry, MedicineEntry, SleepEntry } from "./types.ts";
 
@@ -1180,4 +1182,82 @@ test("createCompletedBreast changes nothing while a feed is going", () => {
     now,
   );
   assert.equal(next, state);
+});
+
+test("updateEventType changes every field and keeps the id", () => {
+  const state = addEventType(emptyState(), { name: "Banho", icon: "bath" });
+  const id = state.eventTypes[0]!.id;
+  const next = updateEventType(state, id, {
+    name: "  Passeio ",
+    icon: "walk",
+    color: "blue",
+    amount: true,
+    timed: true,
+  });
+  assert.deepEqual(next.eventTypes, [
+    { id, name: "Passeio", icon: "walk", color: "blue", amount: true, timed: true },
+  ]);
+  const white = updateEventType(next, id, { name: "Passeio", icon: "walk", color: "white" });
+  assert.deepEqual(white.eventTypes, [{ id, name: "Passeio", icon: "walk", timed: false }]);
+});
+
+test("updateEventType refuses a name another type has, keeps its own, and returns state unchanged when nothing changes", () => {
+  const state = addEventType(addEventType(emptyState(), { name: "Banho", icon: "bath" }), {
+    name: "Passeio",
+    icon: "walk",
+  });
+  const [bath] = state.eventTypes;
+  assert.equal(updateEventType(state, bath!.id, { name: "passeio", icon: "bath" }), state);
+  assert.equal(updateEventType(state, bath!.id, { name: "Banho", icon: "bath" }), state);
+  assert.equal(updateEventType(state, bath!.id, { name: " ", icon: "bath" }), state);
+  assert.equal(updateEventType(state, "missing", { name: "X", icon: "bath" }), state);
+  const renamed = updateEventType(state, bath!.id, { name: "banho", icon: "bath" });
+  assert.equal(renamed.eventTypes[0]?.name, "banho");
+});
+
+test("updateEventType keeps each entry's shape when the timer flips, and drops amounts only with Montante", () => {
+  const at = "2026-09-28T11:00:00.000Z";
+  const typed = addEventType(emptyState(), { name: "Biberão", icon: "bottle", amount: true });
+  const id = typed.eventTypes[0]!.id;
+  const logged = createCustomEntry(
+    typed,
+    { typeId: id, at, amount: { value: 120, unit: "ml" }, note: "n" },
+    now,
+  );
+  const input = { name: "Biberão", icon: "bottle" as const, amount: true, timed: true };
+  assert.equal(eventTypeUpdateCost(logged, id, input), 0);
+  const timed = updateEventType(logged, id, input);
+  assert.equal(timed.eventTypes[0]?.timed, true);
+  assert.equal(timed.entries, logged.entries);
+  const back = updateEventType(timed, id, { ...input, timed: false });
+  assert.deepEqual(back.entries, logged.entries);
+  assert.equal(eventTypeUpdateCost(logged, id, { ...input, amount: false }), 1);
+  const plain = updateEventType(logged, id, { ...input, timed: false, amount: false });
+  const [instant] = plain.entries;
+  assert.ok(instant?.kind === "custom" && instant.mode === "instant");
+  assert.equal(instant.at, at);
+  assert.equal(instant.note, "n");
+  assert.equal("amount" in instant, false);
+});
+
+test("updateEventType will not turn the timer off while one of the type runs", () => {
+  const typed = addEventType(emptyState(), { name: "Passeio", icon: "walk", timed: true });
+  const id = typed.eventTypes[0]!.id;
+  const running = startCustomTimer(typed, id, now);
+  assert.notEqual(running, typed);
+  assert.equal(updateEventType(running, id, { name: "Passeio", icon: "walk", timed: false }), running);
+  const renamed = updateEventType(running, id, { name: "Volta", icon: "walk", timed: true });
+  assert.equal(renamed.eventTypes[0]?.name, "Volta");
+});
+
+test("resumeCustomTimer refuses a timer whose type no longer runs one", () => {
+  const typed = addEventType(emptyState(), { name: "Passeio", icon: "walk", timed: true });
+  const id = typed.eventTypes[0]!.id;
+  const started = startCustomTimer(typed, id, now);
+  const entryId = started.entries[0]!.id;
+  const done = stopCustomTimer(started, entryId, now);
+  const untimed = updateEventType(done, id, { name: "Passeio", icon: "walk", timed: false });
+  assert.equal(untimed.eventTypes[0]?.timed, false);
+  assert.equal(resumeCustomTimer(untimed, entryId), untimed);
+  assert.notEqual(resumeCustomTimer(done, entryId), done);
 });

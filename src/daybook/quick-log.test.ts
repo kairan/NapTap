@@ -122,6 +122,29 @@ test("a custom instant repeats the type at now with an empty note; with none it 
   assert.deepEqual([entry.typeId, entry.note, entry.at], ["bottle", "", day(12, 0).toISOString()]);
 });
 
+test("a custom instant repeats on a type whose only earlier entry is a kept timer", () => {
+  const types = [{ id: "bath", name: "Banho", icon: "bath" as const, timed: false }];
+  const state = {
+    ...emptyState(),
+    eventTypes: types,
+    entries: [
+      {
+        id: "t-1",
+        kind: "custom" as const,
+        mode: "timer" as const,
+        typeId: "bath",
+        startedAt: day(8, 0).toISOString(),
+        endedAt: day(8, 30).toISOString(),
+        note: "",
+      },
+    ],
+  };
+  const result = quickLog(state, { type: "custom-instant", typeId: "bath" }, day(12, 0));
+  assert.equal(result.state.entries.length, 2);
+  const later = quickLog(state, { type: "custom-instant", typeId: "bath" }, day(7, 0));
+  assert.equal(later.state.entries.length, 1);
+});
+
 test("start-sleep adds one open sleep; second start-sleep does not add another", () => {
   const now = day(9, 0);
   const first = quickLog(emptyState(), { type: "start-sleep" }, now);

@@ -631,6 +631,26 @@ test("a finished timed custom entry resumes from its edit page", async () => {
   });
 });
 
+test("a timer of a type whose timer was turned off has no Retomar, and keeps its times", async () => {
+  const custom: DaybookEntry = {
+    id: "c2",
+    kind: "custom",
+    mode: "timer",
+    typeId: "t2",
+    startedAt: at(14, 30),
+    endedAt: at(14, 45),
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([custom], {
+    eventTypes: [{ id: "t2", name: "Banho", icon: "bath", timed: false }],
+  });
+  assert.ok(button(container, "Retomar") === null);
+  assert.deepEqual(getStore().entries, [custom]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("Parar on a running side ends the mamada, and only a paused one shows Terminar", async () => {
   const breast: DaybookEntry = {
     id: "b1",

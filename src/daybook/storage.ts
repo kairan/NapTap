@@ -247,8 +247,9 @@ function parseCustom(
   if (!isId(value.id) || !isId(value.typeId)) return null;
   const eventType = typesById.get(value.typeId);
   if (!eventType) return null;
+  // The type's timer setting decides how new entries are logged, not how old ones are read:
+  // turning it on or off keeps every entry as it was logged (updateEventType).
   if (isIso(value.startedAt)) {
-    if (!eventType.timed) return null;
     if (value.endedAt !== null && value.endedAt !== undefined && !isIso(value.endedAt)) {
       return null;
     }
@@ -265,7 +266,7 @@ function parseCustom(
       note: noteOf(value.note),
     };
   }
-  if (eventType.timed || !isIso(value.at)) return null;
+  if (!isIso(value.at)) return null;
   return {
     id: value.id,
     kind: "custom",
