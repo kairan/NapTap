@@ -16,7 +16,7 @@ Ship the current changes. Do each step without asking, and stop only where this 
    - Do not edit, commit, push or comment. Only read and run read-only commands.
    - Answer with the findings, most severe first. Each one gets a severity, `file:line`, a one-sentence defect, and a concrete failure scenario. Answer "No findings." when there are none.
 
-   If the provider or model is unavailable, say so to the user and stop. Do not switch to another reviewer. Then call `watch_pull_request` and end the turn. Follow the child's `next`; do not poll it.
+   If the provider or model is unavailable, say so to the user and stop. Do not switch to another reviewer. Then call `watch_pull_request` and end the turn. Follow the child's `next`; do not poll it. Two things wake this thread: the child finishing (step 7) and the PR changing (step 8).
 7. **When the review returns:**
    - Check each finding against the code. Fix every real one, and say why for any you skip. Ask of each fix what `AGENTS.md` asks under "Review fixes become rules". Commit and push.
    - Post one PR comment (`gh pr comment <n>`) that lists the findings, each with the commit that fixed it or the reason it was skipped.

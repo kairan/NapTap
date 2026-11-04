@@ -37,14 +37,20 @@ function ReactiveSky({
   initial: DaybookState;
   failWrites?: boolean;
   failCommitCount?: number;
-  onStore: (read: () => DaybookState) => void;
+  onStore: (read: () => DaybookState, write: (next: DaybookState) => void) => void;
 }) {
   const storeRef = useRef(initial);
   const [store, setStore] = useState(initial);
   const [saveError, setSaveError] = useState(false);
   const [commitsLeftToFail, setCommitsLeftToFail] = useState(failCommitCount);
   useEffect(() => {
-    onStore(() => storeRef.current);
+    onStore(
+      () => storeRef.current,
+      (next) => {
+        storeRef.current = next;
+        setStore(next);
+      },
+    );
   }, [onStore]);
   const api: DaybookApi = {
     now: nowMs,
@@ -81,14 +87,16 @@ async function renderSky(
   document.body.appendChild(container);
   const root: Root = createRoot(container);
   let getStore: () => DaybookState = () => emptyState();
+  let setStoreFromOtherTab: (next: DaybookState) => void = () => {};
   await act(async () => {
     root.render(
       <ReactiveSky
         initial={{ ...emptyState(), ...state }}
         failWrites={failWrites}
         failCommitCount={failCommitCount}
-        onStore={(read) => {
+        onStore={(read, write) => {
           getStore = read;
+          setStoreFromOtherTab = write;
         }}
       />,
     );
@@ -96,6 +104,11 @@ async function renderSky(
   return {
     container,
     getStore: () => getStore(),
+    /** A save made in another tab: the store changes under the open page. */
+    otherTab: (change: (state: DaybookState) => DaybookState) =>
+      act(async () => {
+        setStoreFromOtherTab(change(getStore()));
+      }),
     unmount: () =>
       act(async () => {
         root.unmount();
@@ -674,5 +687,29 @@ test("the discard sheet's Guardar with an empty name raises no save-failed notic
   assert.ok(container.querySelector('[role="alert"]') === null);
   assert.deepEqual(getStore().eventTypes, [bottle]);
   assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
+  await unmount();
+});
+
+test("another tab's rename is not written back by an edit that left the name alone", async () => {
+  const { container, getStore, otherTab, unmount } = await renderSky({ eventTypes: [bottle, bath] });
+  await openNovo(container);
+  await click(byLabel(container, "Editar Biberão"));
+  await otherTab((state) => ({
+    ...state,
+    eventTypes: state.eventTypes.map((item) => (item.id === "t1" ? { ...item, name: "Leite" } : item)),
+  }));
+  // Nothing changed here, so Voltar leaves without asking and writes nothing.
+  await click(container.querySelector('[data-action="back"]'));
+  assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
+  assert.equal(getStore().eventTypes[0]?.name, "Leite");
+  // A change here (the icon) goes over the stored name, not the one the form opened with.
+  await click(byLabel(container, "Editar Leite"));
+  await otherTab((state) => ({
+    ...state,
+    eventTypes: state.eventTypes.map((item) => (item.id === "t1" ? { ...item, name: "Leite 2" } : item)),
+  }));
+  await pick(container, "icon", "Banho");
+  await click(byText(container, "Guardar"));
+  assert.deepEqual(getStore().eventTypes[0], { id: "t1", name: "Leite 2", icon: "bath", timed: false });
   await unmount();
 });

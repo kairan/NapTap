@@ -9,6 +9,7 @@ import {
   hasRunningTimer,
   removeEventType,
   updateEventType,
+  type EventTypeInput,
 } from "./log.ts";
 import { useDaybook } from "./store.tsx";
 import type { EventColor, EventIcon, EventType } from "./types.ts";
@@ -64,37 +65,59 @@ export function useEventTypeDraft(editing: EventType | null = null) {
   const [color, setColor] = useState<EventColor>(editing?.color ?? "white");
   const [amount, setAmount] = useState(editing?.amount === true);
   const [timed, setTimed] = useState(editing?.timed ?? false);
+  // The type as it was when the form opened. A field differs from it only when the parent changed
+  // it here; the others follow what is stored, so another tab's change is not written back.
+  const [original] = useState(editing);
   const trimmed = name.trim();
   const atLimit = !editing && store.eventTypes.length >= MAX_EVENT_TYPES;
+  const edited = original
+    ? {
+        name: trimmed !== original.name,
+        icon: icon !== original.icon,
+        color: color !== (original.color ?? "white"),
+        amount: amount !== (original.amount === true),
+        timed: timed !== original.timed,
+      }
+    : null;
+  /** This form's changes over a type as stored: the fields it did not touch keep their value. */
+  function over(current: EventType): EventTypeInput {
+    return {
+      name: edited?.name ? trimmed : current.name,
+      icon: edited?.icon ? icon : current.icon,
+      color: edited?.color ? color : current.color ?? "white",
+      amount: edited?.amount ? amount : current.amount === true,
+      timed: edited?.timed ? timed : current.timed,
+    };
+  }
+  const stored = editing ? store.eventTypes.find((type) => type.id === editing.id) ?? null : null;
+  const input: EventTypeInput = stored
+    ? over(stored)
+    : { name: trimmed, icon, color, amount, timed };
   const duplicate =
-    trimmed.length > 0 &&
+    input.name.length > 0 &&
     store.eventTypes.some(
       (type) =>
         type.id !== editing?.id &&
-        type.name.localeCompare(trimmed, undefined, { sensitivity: "accent" }) === 0,
+        type.name.localeCompare(input.name, undefined, { sensitivity: "accent" }) === 0,
     );
-  const input = { name: trimmed, icon, color, amount, timed };
-  // Against what is stored now, so a change another tab made counts too.
-  const stored = editing ? store.eventTypes.find((type) => type.id === editing.id) ?? null : null;
-  const changed = editing
-    ? !stored ||
-      trimmed !== stored.name ||
-      icon !== stored.icon ||
-      color !== (stored.color ?? "white") ||
-      amount !== (stored.amount === true) ||
-      timed !== stored.timed
-    : trimmed.length > 0;
+  const changed = edited ? Object.values(edited).some(Boolean) : trimmed.length > 0;
   /** Turning the timer off while one of this type runs: refused until it is stopped. */
-  const timerRunning = Boolean(stored?.timed && !timed && hasRunningTimer(store, stored.id));
+  const timerRunning = Boolean(stored?.timed && !input.timed && hasRunningTimer(store, stored.id));
   /** Entries a save would take the amount from (Montante turned off). */
-  const cost = editing ? eventTypeUpdateCost(store, editing.id, input) : 0;
+  const cost = stored ? eventTypeUpdateCost(store, stored.id, input) : 0;
 
-  /** Saves the draft. Only a saved new draft is cleared; an edit with no change saves trivially. */
+  /** Saves the draft. Only a saved new draft is cleared; an edit with nothing to change saves trivially. */
   function save(): boolean {
-    if (!trimmed || duplicate || atLimit) return false;
+    if (!input.name || duplicate || atLimit) return false;
     if (editing) {
-      if (!changed) return true;
-      return commit((state) => updateEventType(state, editing.id, input));
+      if (!changed || !stored) return true;
+      // Already as stored (another tab made the same change): nothing to write.
+      if (updateEventType(store, editing.id, input) === store) return true;
+      // Over the type as stored at write time, not as this render saw it.
+      return commit((state) => {
+        const current = state.eventTypes.find((type) => type.id === editing.id);
+        return current ? updateEventType(state, editing.id, over(current)) : state;
+      });
     }
     const saved = commit((state) => addEventType(state, input));
     if (saved) setName("");
