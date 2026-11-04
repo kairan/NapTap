@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { basename, dirname } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "vitest";
 
 // The shape AGENTS.md asks for under Taste, checked, so the code cannot drift back to one folder
 // of 75 files with 1,000-line screens and names from a redesign nobody remembers (#143–#148).
 // Each budget has an escape hatch: list the path with the reason, and the reviewer sees both.
 
-const SOURCE = execFileSync("git", ["ls-files", "src"], { encoding: "utf8" })
-  .split("\n")
+// The files on disk, not `git ls-files`: the pre-push hook checks a commit in a temporary
+// worktree with the pusher's GIT_DIR still set, and git would list the other checkout.
+const SOURCE = (readdirSync("src", { recursive: true }) as string[])
+  .map((path) => join("src", path).split("\\").join("/"))
   .filter((path) => /\.(ts|tsx)$/.test(path) && !/\.test\.(ts|tsx)$/.test(path));
 
 // A component file holds one screen, form or panel. Past this, a second thing has grown inside
@@ -22,16 +23,45 @@ const LONG_ON_PURPOSE = new Map<string, string>();
 const FOLDER_MAX_FILES = 30;
 const CROWDED_ON_PURPOSE = new Map<string, string>();
 
-// Names #143 and #148 retired. "Sky" alone stays: it is the background that follows the hour.
-const RETIRED_FILE = /^(inicio-|dia-|sky-(app|shell|form|drum|logger|nav)\b|sky-[\w-]*-(screen|dialog|switch)\b)|daybook/;
-const RETIRED_FILE_ON_PURPOSE = new Map<string, string>([
+// Names #143 and #148 retired, in file and folder names and in code. "Sky" alone stays: it is the
+// background that follows the hour (SkyTheme, sky-arc.tsx, the sky-* CSS classes).
+const RETIRED_PATH_PART =
+  /^(inicio-|dia-)|^sky-(app|shell|form|drum|logger|nav|[\w-]+-(screen|dialog|switch))(\.|$)|daybook/;
+const RETIRED_PATH_ON_PURPOSE = new Map<string, string>([
   ["src/lib/daybook-redirects.ts", "it redirects the old /daybook URL, which stays for old links"],
 ]);
-const RETIRED_NAME = /\b(Daybook[A-Z]\w*|useDaybook|Inicio[A-Z]\w*|Dia[A-Z]\w*Screen|Sky[A-Z]\w*(Screen|App|Shell|Form|Dialog|Switch))\b/;
+const RETIRED_NAME = new RegExp(
+  "\\b(" +
+    [
+      "SkyApp", "SkyShell", "InicioScreen", "DiaScreen", "DiaView", "SkyTimelineScreen", "SkyEditScreen",
+      "SkyNewScreen", "SkyEventTypeScreen", "SkyDiaSwitch", "SkyBabyDialog", "SkyBabyForm",
+      "Daybook[A-Z]\\w*", "useDaybook\\w*", "Inicio[A-Z]\\w*", "Sky\\w*(Screen|Shell|Dialog|Switch)",
+    ].join("|") +
+    ")(Props)?\\b",
+);
+// A comment may name the old names: it is how a reader learns why a key kept one.
+const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
+
+function lineCount(text: string): number {
+  const lines = text.split("\n").length;
+  return text.endsWith("\n") ? lines - 1 : lines;
+}
+
+function retiredPath(path: string): boolean {
+  return !RETIRED_PATH_ON_PURPOSE.has(path) && path.split("/").some((part) => RETIRED_PATH_PART.test(part));
+}
+
+function retiredNames(path: string, text: string): string[] {
+  return text.split("\n").flatMap((line, index) => {
+    if (COMMENT_LINE.test(line)) return [];
+    const found = line.match(RETIRED_NAME);
+    return found ? [`${path}:${index + 1}: ${found[0]}`] : [];
+  });
+}
 
 test(`component files stay under ${TSX_MAX_LINES} lines`, () => {
   const long = SOURCE.filter((path) => path.endsWith(".tsx") && !LONG_ON_PURPOSE.has(path)).flatMap((path) => {
-    const lines = readFileSync(path, "utf8").split("\n").length;
+    const lines = lineCount(readFileSync(path, "utf8"));
     return lines > TSX_MAX_LINES ? [`${path}: ${lines} lines`] : [];
   });
   assert.deepEqual(long, []);
@@ -46,15 +76,25 @@ test(`no folder holds more than ${FOLDER_MAX_FILES} source files`, () => {
   assert.deepEqual(crowded, []);
 });
 
-test("no file or identifier uses a retired name", () => {
-  const files = SOURCE.filter((path) => RETIRED_FILE.test(basename(path)) && !RETIRED_FILE_ON_PURPOSE.has(path));
-  const names = SOURCE.flatMap((path) =>
-    readFileSync(path, "utf8")
-      .split("\n")
-      .flatMap((line, index) => {
-        const found = line.match(RETIRED_NAME);
-        return found ? [`${path}:${index + 1}: ${found[0]}`] : [];
-      }),
-  );
-  assert.deepEqual([...files, ...names], []);
+test("no file, folder or identifier uses a retired name", () => {
+  const paths = SOURCE.filter(retiredPath);
+  const names = SOURCE.flatMap((path) => retiredNames(path, readFileSync(path, "utf8")));
+  assert.deepEqual([...paths, ...names], []);
+});
+
+test("the retired-name checks catch the old names and pass the live ones (#150)", () => {
+  for (const path of ["src/naptap/logger/sky-edit-screen.tsx", "src/daybook/shell.tsx", "src/naptap/sky-app.tsx", "src/naptap/inicio-screen.tsx"]) {
+    assert.ok(retiredPath(path), path);
+  }
+  for (const path of ["src/naptap/today/sky-arc.tsx", "src/naptap/ui/sky-form-link.tsx", "src/naptap/ui/sky-drum-body.tsx", "src/lib/daybook-redirects.ts", "src/naptap/day/dial.tsx"]) {
+    assert.ok(!retiredPath(path), path);
+  }
+  for (const code of ["export function SkyShell() {}", "export function SkyApp() {}", "export function DiaScreen() {}", "type DiaScreenProps = {};", "const x = useDaybook();", "type T = DaybookState;", "export function SkyFooScreen() {}"]) {
+    assert.equal(retiredNames("x.tsx", code).length, 1, code);
+  }
+  for (const code of ["type T = SkyTheme;", "skyAppearance(now);", "<SkyArc />", "<Dialog />", "<DiaperPanel />", "// The app was called Daybook; useDaybook read this key.", " * DaybookProvider was the old name."]) {
+    assert.deepEqual(retiredNames("x.tsx", code), [], code);
+  }
+  assert.equal(lineCount("a\n".repeat(400)), 400);
+  assert.equal(lineCount("a\n".repeat(400) + "a"), 401);
 });
