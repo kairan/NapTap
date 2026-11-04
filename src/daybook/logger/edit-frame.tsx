@@ -8,7 +8,7 @@ import { useModalFocus } from "@/daybook/ui/use-modal-focus.ts";
 import type { Locale } from "@/daybook/domain/types.ts";
 
 /**
- * The Sky page around a form for one entry: the frame, its dock and its confirms.
+ * The page around a form for one entry: the frame, its dock and its confirms.
  * Editing an entry (edit-entry-screen.tsx) and starting one (new-entry-screen.tsx) share it.
  */
 

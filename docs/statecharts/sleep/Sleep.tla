@@ -2,12 +2,12 @@
 \* NapTap sleep logging, as the Sky app actually does it.
 \*
 \* Code this follows (src/daybook/):
-\*   startSleep / stopSleep / resumeSleep / saveTimed / deleteEntry / openSleep  in log.ts
-\*   quickLog start-sleep and stop-sleep                                         in quick-log.ts
-\*   The Sono panel (Dormir agora / Acordou / Mais detalhes)                     in today-screen.tsx
-\*   SleepNew (Iniciar) and SleepEdit (Guardar, Retomar, Voltar, remover)       in new-entry-screen.tsx, edit-entry-screen.tsx, form.tsx
-\*   A feed may run during a sleep (startSide does not look at sleep)           in log.ts, now-state.ts
-\*   Nap vs night is the start hour: 7..18 is a soneca, otherwise a noite       in journal-layout.ts
+\*   startSleep / stopSleep / resumeSleep / saveTimed / deleteEntry / openSleep  in domain/log.ts
+\*   quickLog start-sleep and stop-sleep                                         in domain/quick-log.ts
+\*   The Sono panel (Dormir agora / Acordou / Mais detalhes)                     in today/sleep-panel.tsx
+\*   NewSleepForm (Iniciar), SleepForm (Retomar), the frame (Guardar, Voltar, remover)  in logger/new-sleep-form.tsx, logger/sleep-form.tsx, logger/edit-frame.tsx
+\*   A feed may run during a sleep (startSide does not look at sleep)           in domain/log.ts, domain/now-state.ts
+\*   Nap vs night is the start hour: 7..18 is a soneca, otherwise a noite       in domain/journal-layout.ts
 \*
 \* The model keeps at most two sleeps and two hours (0 night, 8 nap).
 \* A third sleep, notes, a failed save, and the form while a feed is already running are left out.

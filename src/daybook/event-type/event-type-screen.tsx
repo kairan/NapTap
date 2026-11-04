@@ -15,7 +15,7 @@ import { PickerSheet } from "@/daybook/ui/picker-sheet.tsx";
 import { EVENT_COLORS, EVENT_ICONS, type EventColor, type EventType } from "@/daybook/domain/types.ts";
 
 /**
- * The Sky page for defining a new event type: a name, an icon and a colour (each chosen in a sheet),
+ * The page for defining a new event type: a name, an icon and a colour (each chosen in a sheet),
  * whether its entries carry an amount, and whether it runs a timer. A tap on a type in the list
  * below opens the same form over that type, to change any of it; Voltar comes back to the new one.
  * The rules and the writes are useEventTypeDraft.

@@ -150,7 +150,7 @@ export function AppShell() {
   const viewSwitch = <DayViewSwitch locale={locale} view={dayView} onView={setDayView} />;
 
   function renderBody() {
-    // Every entry, existing or new, and defining a new event type, is a Sky page.
+    // Every entry, existing or new, and defining a new event type, is a logger page.
     if (logger?.kind === "new-type") {
       return <EventTypeScreen onClose={closeLogger} />;
     }

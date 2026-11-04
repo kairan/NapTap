@@ -2218,7 +2218,7 @@ button.sky-qcard {
   outline-offset: 2px;
 }
 
-/* Edit page: the Sky form for one entry, existing or new (form.tsx). */
+/* Edit page: one form per entry, existing or new (logger/edit-frame.tsx). */
 .sky-edit {
   position: relative;
   display: flex;
@@ -3182,7 +3182,7 @@ button.sky-view-btn {
   min-width: 0;
 }
 
-/* Week view: the multi-day list with the Sky look (timeline-screen.tsx). */
+/* Week view: the multi-day list (timeline-screen.tsx). */
 .sky-wk {
   display: flex;
   min-height: 0;

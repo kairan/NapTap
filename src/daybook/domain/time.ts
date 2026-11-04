@@ -91,7 +91,7 @@ export function secondsUnit(locale: Locale): string {
   return locale === "pt" ? "s" : "sec";
 }
 
-// A running timer on the Sky screens: whole minutes only ("12min", "1h 12min"), and "<1min"
+// A running timer on the screens: whole minutes only ("12min", "1h 12min"), and "<1min"
 // before the first minute is up. It changes once a minute, so a sleeping parent is not
 // watching, or hearing, seconds go by. Stored times keep their seconds; only the label rounds.
 export function formatLiveDuration(ms: number): string {
