@@ -39,5 +39,6 @@ node -e '
 pnpm exec lhci collect --config="$rc" || pnpm exec lhci collect --config="$rc"
 status=0
 pnpm exec lhci assert --config="$rc" || status=$?
-pnpm exec lhci upload --config="$rc"
+# As in autorun, reports that cannot be written are a warning, not a failed step.
+pnpm exec lhci upload --config="$rc" || echo "warning: lhci could not write the Lighthouse reports" >&2
 exit "$status"
