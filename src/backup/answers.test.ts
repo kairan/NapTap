@@ -5,6 +5,7 @@ import type { LogState } from "@/naptap/domain/types.ts";
 import {
   afterRestore,
   answerStands,
+  askedVersionOf,
   copyRecord,
   keepAnswer,
   recordForPlan,
@@ -125,11 +126,21 @@ test("the screen follows the session, then the plan, then the link", () => {
   assert.equal(phaseOf({ ...base, session: "unreachable" }), "unreachable");
   assert.equal(phaseOf({ ...base, session: { signedIn: false } }), "signed-out");
   assert.equal(phaseOf({ ...base, plan: { kind: "choose", server: null, version: 0 } }), "choose");
-  const offer = { kind: "offer-restore", server: server.summary } as const;
+  const offer = { kind: "offer-restore", server: server.summary, version: server.version } as const;
   assert.equal(phaseOf({ ...base, plan: offer }), "offer-restore");
   assert.equal(phaseOf({ ...base, plan: offer, phoneHasLog: true }), "choose");
   assert.equal(phaseOf({ ...base, linked: true }), "linked");
   assert.equal(phaseOf({ ...base, planFailed: true }), "unreachable");
   assert.equal(phaseOf({ ...base, plan: { kind: "ask-copy" } }), "ask-copy");
   assert.equal(phaseOf(base), "loading");
+});
+
+test("Keep from an offer that became the choice is asked against the offer's version", () => {
+  // The parent logged on an empty phone while the offer to restore was up: the screen is the
+  // choice now, and Keep must not read the unchanged copy as one that moved.
+  const offer = { kind: "offer-restore", server: server.summary, version: server.version } as const;
+  assert.equal(askedVersionOf(offer), 3);
+  assert.equal(keepAnswer("acct", askedVersionOf(offer), server).kind, "write");
+  assert.equal(askedVersionOf(null), 0);
+  assert.equal(askedVersionOf({ kind: "ask-copy" }), 0);
 });

@@ -16,6 +16,7 @@ import { phaseOf, type CloudPhase } from "./phase.ts";
 import {
   afterRestore,
   answerStands,
+  askedVersionOf,
   copyRecord,
   emptiedLog,
   keepAnswer,
@@ -383,7 +384,7 @@ export function useCloudCopy(): CloudCopy {
     [accountId, applyRestore, exclusive, offered, stillAsked],
   );
 
-  const askedVersion = plan?.kind === "choose" ? plan.version : 0;
+  const askedVersion = askedVersionOf(plan);
   const keepPhone = useCallback(
     () =>
       exclusive(() =>

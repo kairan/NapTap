@@ -1,0 +1,67 @@
+---
+title: "Cloud copy: two phones, one account"
+---
+stateDiagram-v2
+  direction LR
+  state "Legend" as legend {
+    lg0: Ok
+  }
+  class lg0 teal
+  state "At the same time" as all {
+    state "Phone A" as r0 {
+      s0: Copied
+      s1: Changes waiting
+      s2: Upload on its way
+      s3: Answer lost
+      s4: Choice screen
+      [*] --> s0
+      s0 --> s1: the parent logs [unless Choice screen, copy moved since]
+      s1 --> s2: the upload starts
+      s2 --> s3: the connection drops
+      s3 --> s1: the lost upload is settled [unless Choice screen, copy moved since]
+      s2 --> s0: 200: copied
+      s3 --> s0: the lost upload is settled
+      s2 --> s4: 409: another phone uploaded [when Answer lost or Copied or Upload on its way]
+      s3 --> s4: the cloud copy moved on: choice [when Answer lost or Copied or Upload on its way]
+      s4 --> s1: taps Manter este telemóvel
+      s4 --> s0: taps Restaurar
+    }
+    --
+    state "Phone B" as r1 {
+      s5: Signed in, not linked
+      s6: Choice screen
+      s7: Copied
+      s8: Changes waiting
+      s9: Upload on its way
+      s10: Choice screen, copy moved since
+      s11: Answer lost
+      [*] --> s5
+      s5 --> s6: the phone reads the cloud copy [phone has its own log]
+      s5 --> s7: the phone reads the cloud copy [phone empty: restored]
+      s6 --> s7: taps Restaurar
+      s6 --> s8: taps Manter este telemóvel
+      s7 --> s8: the parent logs [unless Choice screen]
+      s8 --> s9: the upload starts
+      s6 --> s10: the server stores it [when Upload on its way]
+      s9 --> s11: the connection drops
+      s10 --> s6: taps Manter: asked again
+      s10 --> s7: taps Restaurar
+      s11 --> s8: the lost upload is settled [unless Choice screen]
+      s9 --> s7: 200: copied
+      s11 --> s7: the lost upload is settled
+      s9 --> s6: 409: another phone uploaded [unless Changes waiting or Choice screen]
+      s11 --> s6: the cloud copy moved on: choice [unless Changes waiting or Choice screen]
+    }
+  }
+  class s0 teal
+  class s1 teal
+  class s2 teal
+  class s3 teal
+  class s4 teal
+  class s5 teal
+  class s6 teal
+  class s7 teal
+  class s8 teal
+  class s9 teal
+  class s10 teal
+  class s11 teal

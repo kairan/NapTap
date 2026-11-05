@@ -38,6 +38,14 @@ export type KeepAnswer =
   | { kind: "write"; record: BackupRecord };
 
 /**
+ * The cloud copy's version the screen describes. An offer to restore turns into the choice
+ * screen once the parent logs something, so it answers for Keep as much as a choice does.
+ */
+export function askedVersionOf(plan: LinkPlan | null): number {
+  return plan?.kind === "choose" || plan?.kind === "offer-restore" ? plan.version : 0;
+}
+
+/**
  * Keep: what to do once the cloud copy has been read again. `askedVersion` is the version the
  * choice screen described.
  */

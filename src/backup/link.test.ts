@@ -32,6 +32,7 @@ test("signs in, the phone is empty, the server has a backup: offer Restore (a ne
   assert.deepEqual(planLink(emptyState(), server), {
     kind: "offer-restore",
     server: server.summary,
+    version: 3,
   });
 });
 
