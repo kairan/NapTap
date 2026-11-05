@@ -79,6 +79,7 @@ export type MessageKey =
   | "cloud.noEntries"
   | "cloud.entries.one"
   | "cloud.entries.other"
+  | "cloud.copyMoved"
   | "cloud.keepPhone"
   | "cloud.restoreCopy"
   | "cloud.keepPhoneConfirm"
@@ -393,6 +394,7 @@ const PT: Record<MessageKey, string> = {
   "cloud.noEntries": "Sem registos",
   "cloud.entries.one": "{n} registo",
   "cloud.entries.other": "{n} registos",
+  "cloud.copyMoved": "A cópia na nuvem mudou entretanto. Veja o que tem agora e escolha outra vez.",
   "cloud.keepPhone": "Manter o diário deste telemóvel",
   "cloud.restoreCopy": "Restaurar a cópia",
   "cloud.keepPhoneConfirm": "A cópia na nuvem vai ser substituída pelo diário deste telemóvel. Continuar?",
@@ -707,6 +709,7 @@ const EN: Record<MessageKey, string> = {
   "cloud.noEntries": "No entries",
   "cloud.entries.one": "{n} entry",
   "cloud.entries.other": "{n} entries",
+  "cloud.copyMoved": "The cloud copy changed in the meantime. Have a look at what it holds now and choose again.",
   "cloud.keepPhone": "Keep this phone's log",
   "cloud.restoreCopy": "Restore the copy",
   "cloud.keepPhoneConfirm": "The cloud copy will be replaced by this phone's log. Continue?",

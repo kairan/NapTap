@@ -84,7 +84,7 @@ GET /api/backup               the current snapshot, its version, its hash and a 
 
 The phone and the server never merge. When both have a log and they do not share a lineage, the parent chooses, on a screen that shows each side's entry count and latest entry date:
 
-- **Keep this phone's log**: replace the backup with it (needs a confirm that the backup will be overwritten).
+- **Keep this phone's log**: replace the backup with it (needs a confirm that the backup will be overwritten). The choice screen remembers the backup's version it described; if the backup has moved on by the time of the tap (another device uploaded), nothing is replaced, and the screen is shown again with the newer backup and a notice.
 - **Restore the backup**: replace this phone's log with it (needs a confirm that the phone's log will be replaced).
 
 The cases:

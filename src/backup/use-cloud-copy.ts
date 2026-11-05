@@ -12,7 +12,22 @@ import {
 import { deleteAccountAction } from "./actions.ts";
 import { backupApi, fetchSession, type Session } from "./client.ts";
 import { cloudBackupEnabled } from "./flag.ts";
-import { clearLog, newRecord, phoneHasLog, planLink, type LinkPlan } from "./link.ts";
+import { phaseOf, type CloudPhase } from "./phase.ts";
+import {
+  afterRestore,
+  answerStands,
+  askedVersionOf,
+  copyRecord,
+  emptiedLog,
+  keepAnswer,
+  recordForPlan,
+  restoreOutcome,
+  restoreStep,
+  startEmptyRecord,
+  type RestoreOutcome,
+  type RestoreStep,
+} from "./answers.ts";
+import { newRecord, phoneHasLog, planLink, type LinkPlan } from "./link.ts";
 import {
   BACKUP_KEY,
   backupRecordSnapshot,
@@ -24,22 +39,13 @@ import {
 } from "./record.ts";
 import { emitAccountEnded, emitCopySynced } from "./copy-events.ts";
 import { withLock as withWebLock } from "./lock.ts";
-import { restoreInto } from "./restore.ts";
 import { createUploadScheduler } from "./scheduler.ts";
 import { hashState, snapshotOf, summarizeSnapshot, type SnapshotSummary } from "./snapshot.ts";
 import { loadSavedState, runUpload, type GetResult } from "./upload.ts";
 
 const LOCK_NAME = "naptap.daybook.backup";
 
-export type CloudPhase =
-  | "off"
-  | "loading"
-  | "unreachable"
-  | "signed-out"
-  | "ask-copy"
-  | "offer-restore"
-  | "choose"
-  | "linked";
+export type { CloudPhase };
 
 export type CloudCopy = {
   phase: CloudPhase;
@@ -60,6 +66,8 @@ export type CloudCopy = {
   autoRestored: boolean;
   /** A restore or a keep is in progress; the choice buttons are off until it ends. */
   working: boolean;
+  /** Keep found the cloud copy changed since the choice screen was put, and asked again. */
+  copyMoved: boolean;
   /** Deleting the account did not work; the account and the cloud copy are still there. */
   deleteFailed: boolean;
   /** What the cloud copy holds, on the offer and choice screens. */
@@ -92,6 +100,9 @@ export function useCloudCopy(): CloudCopy {
   const recordText = useSyncExternalStore(subscribeBackupRecord, backupRecordSnapshot, () => null);
   const record = useMemo(() => recordFromSnapshot(recordText), [recordText]);
   const [plan, setPlan] = useState<LinkPlan | null>(null);
+  // The choice screen Keep put again because the cloud copy moved. The notice shows while that
+  // is still the plan, so any other plan, or the next answer, takes it away.
+  const [movedPlan, setMovedPlan] = useState<LinkPlan | null>(null);
   // Asking the cloud copy what to do after sign-in did not work; the parent can try again.
   const [planFailed, setPlanFailed] = useState(false);
   // Bumped to run the plan again after a failure.
@@ -152,25 +163,21 @@ export function useCloudCopy(): CloudCopy {
       account: string,
       server: Extract<GetResult, { kind: "ok" }>,
       onlyIfEmpty: boolean,
-    ): Promise<"restored" | "phone-has-log" | "failed"> => {
-      let outcome: "restored" | "phone-has-log" | "failed" = "failed";
+    ): Promise<RestoreOutcome> => {
+      let outcome: RestoreOutcome = "failed";
       await withWebLock(INBOX_LOCK_NAME, async () => {
-        let restored: ReturnType<typeof restoreInto> = null;
+        const taken: { step: RestoreStep | null } = { step: null };
         const saved = commit((current) => {
-          if (onlyIfEmpty && phoneHasLog(current)) {
-            outcome = "phone-has-log";
-            return current;
-          }
-          restored = restoreInto(current, server.body);
-          return restored ?? current;
+          taken.step = restoreStep(current, server.body, onlyIfEmpty);
+          return taken.step.kind === "restored" ? taken.step.next : current;
         });
-        if (!saved || !restored) return;
-        saveBackupRecord(newRecord(account, restored, server.version, new Date().toISOString()));
+        outcome = restoreOutcome(taken.step, saved);
+        if (taken.step?.kind !== "restored" || !saved) return;
+        saveBackupRecord(newRecord(account, taken.step.next, server.version, new Date().toISOString()));
         // The rows the assistant inbox applied are gone with the old log, and the server
         // still holds them: forget them here so the next pull applies them again.
         const inbox = loadInboxRecord();
         if (inbox?.accountId === account) saveInboxRecord(forgetApplied(inbox));
-        outcome = "restored";
       });
       return outcome;
     },
@@ -205,23 +212,21 @@ export function useCloudCopy(): CloudCopy {
         if (server.kind === "unauthorized") refreshSession();
         return;
       }
-      if (next.kind === "link-empty") saveBackupRecord(newRecord(accountId, loadSavedState()));
-      if (next.kind === "link-same") {
-        saveBackupRecord(newRecord(accountId, loadSavedState(), next.version, new Date().toISOString()));
-      }
+      const linkedNow = recordForPlan(accountId, loadSavedState(), next, new Date().toISOString());
+      if (linkedNow) saveBackupRecord(linkedNow);
       setPlanFailed(false);
       if (next.kind === "offer-restore" && server.kind === "ok") {
         const outcome = await applyRestoreRef.current(accountId, server, true);
         if (cancelled) return;
-        if (outcome === "restored") {
+        const after = afterRestore(outcome, server);
+        if (after.kind === "done") {
           setAutoRestored(true);
           setPlan(null);
           return;
         }
-        // The parent logged something while the copy was on its way: theirs to choose.
-        if (outcome === "phone-has-log") {
+        if (after.kind === "choose") {
           askedAgainst.current = backupRecordSnapshot();
-          setPlan({ kind: "choose", server: server.summary });
+          setPlan(after.plan);
           return;
         }
         // The copy could not be put on the phone: the offer stays, its button is the retry.
@@ -264,7 +269,7 @@ export function useCloudCopy(): CloudCopy {
         // "superseded": another tab wrote the record while the request was out; its write stands.
         if (outcome.kind === "choice") {
           askedAgainst.current = backupRecordSnapshot();
-          setPlan({ kind: "choose", server: outcome.server });
+          setPlan({ kind: "choose", server: outcome.server, version: outcome.version });
         }
       }),
     );
@@ -308,7 +313,7 @@ export function useCloudCopy(): CloudCopy {
   // asked against, nothing is written, the screen follows what is stored, and the parent sees
   // where things stand. True when the answer may go ahead.
   const stillAsked = useCallback((): boolean => {
-    if (backupRecordSnapshot() === askedAgainst.current) return true;
+    if (answerStands(askedAgainst.current, backupRecordSnapshot())) return true;
     setPlan(null);
     // Linked here by the other tab: the linked screen is the answer. Otherwise (another
     // account, or unlinked) who is signed in and what to ask are worked out again.
@@ -320,7 +325,7 @@ export function useCloudCopy(): CloudCopy {
     if (!accountId) return;
     void withWebLock(LOCK_NAME, async () => {
       if (!stillAsked()) return;
-      saveBackupRecord(newRecord(accountId, null));
+      saveBackupRecord(copyRecord(accountId));
       setPlan(null);
     });
   }, [accountId, stillAsked]);
@@ -331,9 +336,9 @@ export function useCloudCopy(): CloudCopy {
       // Clearing the log is not undone: only if nobody has answered since the question.
       if (!stillAsked()) return;
       let cleared = loadSavedState();
-      const saved = commit((current) => (cleared = clearLog(current)));
+      const saved = commit((current) => (cleared = emptiedLog(current)));
       if (!saved) return;
-      saveBackupRecord(newRecord(accountId, cleared));
+      saveBackupRecord(startEmptyRecord(accountId, cleared));
       setPlan(null);
     });
   }, [accountId, commit, stillAsked]);
@@ -345,6 +350,7 @@ export function useCloudCopy(): CloudCopy {
     workingRef.current = true;
     setWorking(true);
     setRestoreFailed(false);
+    setMovedPlan(null);
     try {
       await action();
     } finally {
@@ -369,38 +375,38 @@ export function useCloudCopy(): CloudCopy {
           if (!stillAsked()) return;
           // The offer was made to an empty phone. If the parent logged something since,
           // restoring would throw it away unasked: it becomes the choice screen.
-          const outcome = await applyRestore(accountId, server, offered);
-          if (outcome === "phone-has-log") {
-            setPlan({ kind: "choose", server: server.summary });
-            return;
-          }
-          if (outcome === "failed") {
-            setRestoreFailed(true);
-            return;
-          }
-          setPlan(null);
+          const after = afterRestore(await applyRestore(accountId, server, offered), server);
+          if (after.kind === "choose") setPlan(after.plan);
+          else if (after.kind === "failed") setRestoreFailed(true);
+          else setPlan(null);
         }),
       ),
     [accountId, applyRestore, exclusive, offered, stillAsked],
   );
 
+  const askedVersion = askedVersionOf(plan);
   const keepPhone = useCallback(
     () =>
       exclusive(() =>
         withWebLock(LOCK_NAME, async () => {
           if (!accountId) return;
           const server = await backupApi.get(accountId);
-          if (server.kind !== "ok" && server.kind !== "none") {
+          const answer = keepAnswer(accountId, askedVersion, server);
+          if (answer.kind === "failed") {
             setRestoreFailed(true);
             return;
           }
           if (!stillAsked()) return;
-          // The next upload starts from the backup's current version, so it replaces it.
-          saveBackupRecord(newRecord(accountId, null, server.kind === "ok" ? server.version : 0));
+          if (answer.kind === "ask-again") {
+            setPlan(answer.plan);
+            setMovedPlan(answer.plan);
+            return;
+          }
+          saveBackupRecord(answer.record);
           setPlan(null);
         }),
       ),
-    [accountId, exclusive, stillAsked],
+    [accountId, askedVersion, exclusive, stillAsked],
   );
 
   // Through `exclusive`, so it cannot run while a restore or keep is writing the record.
@@ -442,18 +448,14 @@ export function useCloudCopy(): CloudCopy {
     return () => window.removeEventListener("storage", onStorage);
   }, [refresh]);
 
-  let phase: CloudPhase;
-  if (!enabled) phase = "off";
-  else if (session === "loading") phase = "loading";
-  else if (session === "unreachable") phase = "unreachable";
-  else if (!session.signedIn) phase = "signed-out";
-  else if (plan?.kind === "choose") phase = "choose";
-  // The offer is for an empty phone: once the parent logs something, it is a choice.
-  else if (plan?.kind === "offer-restore") phase = phoneHasLog(store) ? "choose" : "offer-restore";
-  else if (linked) phase = "linked";
-  else if (planFailed) phase = "unreachable";
-  else if (plan?.kind === "ask-copy") phase = "ask-copy";
-  else phase = "loading";
+  const phase = phaseOf({
+    enabled,
+    session,
+    plan,
+    phoneHasLog: phoneHasLog(store),
+    linked,
+    planFailed,
+  });
 
   return {
     phase,
@@ -466,6 +468,7 @@ export function useCloudCopy(): CloudCopy {
     restoreFailed,
     autoRestored,
     working,
+    copyMoved: plan !== null && plan === movedPlan,
     deleteFailed,
     server: plan?.kind === "choose" || plan?.kind === "offer-restore" ? plan.server : null,
     phone: summarizeSnapshot(snapshotOf(store)),
