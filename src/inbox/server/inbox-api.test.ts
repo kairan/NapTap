@@ -11,9 +11,15 @@ import { MAX_BODY_BYTES } from "../limits.ts";
 let store: BackupStore;
 // The signed-in parent's session; null is a caller with no cookie, such as the assistant.
 let session: Account | null;
+let sessionFailure: Error | null = null;
 
 vi.mock("../../backup/server/index.ts", () => ({ getStore: () => store }));
-vi.mock("../../backup/server/session.ts", () => ({ currentAccount: async () => session }));
+vi.mock("../../backup/server/session.ts", () => ({
+  currentAccount: async () => {
+    if (sessionFailure) throw sessionFailure;
+    return session;
+  },
+}));
 
 let account: Account;
 let key: string;
@@ -52,6 +58,7 @@ beforeEach(async () => {
   store = createStore(memoryPersistence());
   account = await store.accountForEmail("a@b.co");
   session = null;
+  sessionFailure = null;
   key = newToken();
   await store.createInboxKey(account.id, hashToken(key), Date.now());
 });
@@ -236,4 +243,91 @@ test("the phone says which expiry notices it recorded, and only then are they fo
   assert.equal(done.status, 200);
   const last = (await (await GET()).json()) as { expired: unknown[] };
   assert.deepEqual(last.expired, []);
+});
+
+test("a 409 names the id that clashed", async () => {
+  await POST(post({ items: [diaper("a")] }));
+  const clash = await POST(post({ items: [diaper("n"), diaper("a", { condition: "dirty" })] }));
+  assert.deepEqual(await clash.json(), { id: "a" });
+});
+
+test("a 429 is not cached", async () => {
+  vi.spyOn(store, "postInbox").mockResolvedValue({ ok: false, reason: "rate", retryAfterMs: 1500 });
+  const limited = await POST(post({ items: [diaper("a")] }));
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "2");
+  assert.equal(limited.headers.get("cache-control"), "no-store");
+});
+
+test("POST is 413 when the inbox is full, and 401 when the store no longer has the account", async () => {
+  vi.spyOn(store, "postInbox").mockResolvedValueOnce({ ok: false, reason: "full" });
+  const full = await POST(post({ items: [diaper("a")] }));
+  assert.equal(full.status, 413);
+  assert.deepEqual(await full.json(), {});
+  vi.spyOn(store, "postInbox").mockResolvedValueOnce({ ok: false, reason: "no-account" });
+  const gone = await POST(post({ items: [diaper("a")] }));
+  assert.equal(gone.status, 401);
+  assert.deepEqual(await gone.json(), {});
+});
+
+test("an ack over the size cap is 413", async () => {
+  session = account;
+  const big = { acks: [{ id: "a", status: "applied" }], pad: "x".repeat(MAX_BODY_BYTES) };
+  assert.equal((await ACK(ack(big))).status, 413);
+});
+
+// A call the route makes that throws is not one of its answers: the route rejects with that same
+// error, so Next sends a 500 and `counted` records "error". Each call gets its own case, with
+// every call before it succeeding.
+const throws = (failure: Error) => (error: unknown) => error === failure;
+const unreadable = (request: Request, failure: Error) =>
+  Object.assign(request, { text: async () => Promise.reject(failure) });
+
+test("POST rejects with the error accountForInboxKey throws", async () => {
+  const failure = new Error("connection lost");
+  vi.spyOn(store, "accountForInboxKey").mockRejectedValue(failure);
+  await assert.rejects(POST(post({ items: [diaper("a")] })), throws(failure));
+});
+
+test("POST rejects with the error reading the body throws", async () => {
+  const failure = new Error("client went away");
+  await assert.rejects(POST(unreadable(post({ items: [diaper("a")] }), failure)), throws(failure));
+});
+
+test("POST rejects with the error postInbox throws", async () => {
+  const failure = new Error("connection lost");
+  vi.spyOn(store, "postInbox").mockRejectedValue(failure);
+  await assert.rejects(POST(post({ items: [diaper("a")] })), throws(failure));
+});
+
+test("GET rejects with the error currentAccount throws", async () => {
+  const failure = new Error("session store down");
+  sessionFailure = failure;
+  await assert.rejects(GET(), throws(failure));
+});
+
+test("GET rejects with the error listInbox throws", async () => {
+  const failure = new Error("connection lost");
+  session = account;
+  vi.spyOn(store, "listInbox").mockRejectedValue(failure);
+  await assert.rejects(GET(), throws(failure));
+});
+
+test("ack rejects with the error currentAccount throws", async () => {
+  const failure = new Error("session store down");
+  sessionFailure = failure;
+  await assert.rejects(ACK(ack({ acks: [{ id: "a", status: "applied" }] })), throws(failure));
+});
+
+test("ack rejects with the error reading the body throws", async () => {
+  const failure = new Error("client went away");
+  session = account;
+  await assert.rejects(ACK(unreadable(ack({ acks: [{ id: "a", status: "applied" }] }), failure)), throws(failure));
+});
+
+test("ack rejects with the error ackInbox throws", async () => {
+  const failure = new Error("connection lost");
+  session = account;
+  vi.spyOn(store, "ackInbox").mockRejectedValue(failure);
+  await assert.rejects(ACK(ack({ acks: [{ id: "a", status: "applied" }] })), throws(failure));
 });

@@ -96,3 +96,8 @@ test("the report goes before the sweep, and a sweep that throws is counted for t
     { day: "2026-11-03", name: "cron.cleanup", outcome: "error", count: 1 },
   ]);
 });
+
+test("the counts are not cached", async () => {
+  const response = await GET(request({ authorization: "Bearer s3cret" }));
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});

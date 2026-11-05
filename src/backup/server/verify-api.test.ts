@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { POST } from "../../app/api/auth/verify/route.ts";
+import { dayOf } from "@/alerts/outcomes.ts";
 import { hashToken } from "./tokens.ts";
 import { createStore, memoryPersistence, type BackupStore } from "./store.ts";
 
@@ -188,4 +189,31 @@ test("a sign-in with no cookie ends no session", async () => {
 test("the POST answers 404 while the cloud flag is off", async () => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
   assert.equal((await POST(post("x"))).status, 404);
+});
+
+test("each way a sign-in ends is counted once, under its own outcome", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await POST(post("x", { "sec-fetch-site": "cross-site" }));
+  await POST(post(null));
+  await POST(post("never-issued"));
+  vi.spyOn(store, "consumeLoginToken").mockRejectedValueOnce(new Error("connection refused"));
+  await POST(post("a-token"));
+  sessionFails = true;
+  await POST(post(await issueToken()));
+  sessionFails = false;
+  await POST(post(await issueToken()));
+  log.mockRestore();
+  const today = dayOf(Date.now());
+  const counts = Object.fromEntries(
+    (await store.outcomeCounts(today, today))
+      .filter((row) => row.name === "signin.verify")
+      .map((row) => [row.outcome, row.count]),
+  );
+  assert.deepEqual(counts, {
+    "cross-site": 1,
+    "link-failed": 2,
+    "db-error": 1,
+    "session-error": 1,
+    "signed-in": 1,
+  });
 });
