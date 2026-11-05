@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-push gate: run `npm run check` on every commit being pushed.
+# Pre-push gate: run `pnpm run check` on every commit being pushed.
 #
 # Git passes "<local ref> <local sha> <remote ref> <remote sha>" lines on stdin.
 # The check has to certify those commits, not the working tree: a red commit
@@ -56,13 +56,13 @@ check_elsewhere() {
   # so clone it instead. --reflink makes this ~1s on btrfs; elsewhere it copies.
   # Only when the commit has the same lockfile: otherwise the clone is missing
   # (or has extra) dependencies, so install from the commit's own lockfile.
-  if [ -d "$root/node_modules" ] && git diff --quiet "$sha" -- package-lock.json \
+  if [ -d "$root/node_modules" ] && git diff --quiet "$sha" -- pnpm-lock.yaml \
     && cp -a --reflink=auto "$root/node_modules" "$tmp/wt/node_modules" 2>/dev/null; then
     :
   else
-    (cd "$tmp/wt" && npm ci --prefer-offline --no-audit --no-fund)
+    (cd "$tmp/wt" && pnpm install --frozen-lockfile --prefer-offline)
   fi
-  (cd "$tmp/wt" && npm run check)
+  (cd "$tmp/wt" && pnpm run check)
   cleanup
   tmp=""
 }
@@ -70,14 +70,14 @@ check_elsewhere() {
 for sha in "${shas[@]}"; do
   tree=$(git rev-parse "$sha^{tree}")
   if [ -e "$passed_dir/$tree" ]; then
-    echo "pre-push: ${sha:0:7} already passed npm run check"
+    echo "pre-push: ${sha:0:7} already passed pnpm run check"
     continue
   fi
   if [ "$sha" = "$head" ] && [ "$clean" = true ]; then
-    echo "pre-push: running npm run check on ${sha:0:7} (bypass in an emergency: git push --no-verify)"
-    npm run check
+    echo "pre-push: running pnpm run check on ${sha:0:7} (bypass in an emergency: git push --no-verify)"
+    pnpm run check
   else
-    echo "pre-push: ${sha:0:7} is not a clean HEAD here; running npm run check on it in a temporary worktree"
+    echo "pre-push: ${sha:0:7} is not a clean HEAD here; running pnpm run check on it in a temporary worktree"
     check_elsewhere "$sha"
   fi
   touch "$passed_dir/$tree"

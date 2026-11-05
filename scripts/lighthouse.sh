@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Lighthouse CI on the production build of `/` (mobile preset, 3 runs, median per category).
-# Budgets live in lighthouserc.json. Run it with `npm run lighthouse`.
+# Budgets live in lighthouserc.json. Run it with `pnpm run lighthouse`.
 # Builds first, so a local run measures the current source and not an old `.next`. CI builds
-# once in `npm run check` and sets LIGHTHOUSE_REUSE_BUILD (as Playwright does with E2E_REUSE_BUILD).
+# once in `pnpm run check` and sets LIGHTHOUSE_REUSE_BUILD (as Playwright does with E2E_REUSE_BUILD).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -13,6 +13,6 @@ if [ -z "${CHROME_PATH:-}" ]; then
   export CHROME_PATH
 fi
 
-[ -n "${LIGHTHOUSE_REUSE_BUILD:-}" ] || npm run build
+[ -n "${LIGHTHOUSE_REUSE_BUILD:-}" ] || pnpm run build
 
-npx lhci autorun
+pnpm exec lhci autorun

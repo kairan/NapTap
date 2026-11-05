@@ -75,7 +75,7 @@ const eslintConfig = defineConfig([
     rules: { "naptap/settle-busy": "error" },
   },
   {
-    // Warnings scroll past in `npm run lint` and sit there. The tree has none; keep it so.
+    // Warnings scroll past in `pnpm run lint` and sit there. The tree has none; keep it so.
     rules: {
       "react-hooks/exhaustive-deps": "error",
       "react-hooks/incompatible-library": "error",

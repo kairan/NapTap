@@ -17,11 +17,11 @@ test("CI runs on pushes to main only", () => {
   assert.doesNotMatch(on, /pull_request/, "a pull_request trigger bills every push to every branch");
 });
 
-test("every npm script CI runs is also run by the merge gate", () => {
-  const scripts = [...ci.matchAll(/run: npm run ([\w:-]+)/g)].map((m) => m[1]);
+test("every package script CI runs is also run by the merge gate", () => {
+  const scripts = [...ci.matchAll(/run: pnpm run ([\w:-]+)/g)].map((m) => m[1]);
   assert.ok(scripts.includes("check") && scripts.includes("e2e"), "CI should run check and e2e");
   for (const name of scripts) {
-    assert.match(gate, new RegExp(`npm run ${name}\\b`), `merge-gate.sh does not run npm run ${name}`);
+    assert.match(gate, new RegExp(`pnpm run ${name}\\b`), `merge-gate.sh does not run pnpm run ${name}`);
   }
 });
 
@@ -32,7 +32,7 @@ test("merge-pr.sh runs the gate on the head it will merge, and does not wait for
 
 test("the gate runs the store tests when the branch touches the store, and refuses without a database", () => {
   assert.match(gate, /src\/backup\/server\/\|src\/inbox\/server\/\|migrations\//);
-  assert.match(gate, /npm run test:postgres/);
+  assert.match(gate, /pnpm run test:postgres/);
   assert.match(gate, /die "this branch changes the store/);
 });
 
@@ -43,6 +43,6 @@ test("the gate reuses a build only when it made one in this run, and never reuse
     assert.ok(at > 0, `${variable} is not set anywhere`);
     assert.match(lines[at - 1], /\[ "\$fresh_build" = 1 \]/, `${variable} must follow a fresh_build check`);
   }
-  assert.match(gate, /CI=1 E2E_REUSE_BUILD=1 npm run e2e/);
-  assert.match(gate, /CI=1 npm run e2e/, "outside CI, Playwright reuses a server it finds on 43124");
+  assert.match(gate, /CI=1 E2E_REUSE_BUILD=1 pnpm run e2e/);
+  assert.match(gate, /CI=1 pnpm run e2e/, "outside CI, Playwright reuses a server it finds on 43124");
 });

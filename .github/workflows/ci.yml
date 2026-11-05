@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 # One job, not three. A private repo is billed per job, rounded up to the minute, and every job
-# paid for its own `npm ci` (40-65 s) and runner start. The Postgres store tests are 12 s of work;
+# paid for its own `npm ci` (40-65 s, before pnpm) and runner start. The Postgres store tests are 12 s of work;
 # on their own they billed 2 minutes. Steps run in order and stop at the first failure, so a red
 # lint no longer pays for a browser install.
 jobs:
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # `npm ci` runs the husky prepare script; there is nothing to hook in CI.
+      # `pnpm install` runs the husky prepare script; there is nothing to hook in CI.
       HUSKY: "0"
     services:
       postgres:
@@ -41,29 +41,34 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # pnpm goes on the PATH before setup-node, which asks for it when it restores the store cache.
+      # The version is the one `packageManager` in package.json names.
+      - name: Install pnpm
+        run: npm install --global "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Check (lint, typecheck, test, build)
-        run: npm run check
+        run: pnpm run check
 
       # The store and inbox suites on the real server, plus the concurrency tests (parallel
       # claims, same-base uploads, a post against the cleanup, double acks, account deletion).
       # NAPTAP_REQUIRE_POSTGRES makes a missing or unreachable server a failure, not a skip.
-      # The variable is set on this step only, not the job: `npm run check` must not run these
+      # The variable is set on this step only, not the job: `pnpm run check` must not run these
       # suites a second time. It is not DATABASE_URL: the store tests must never be able to reach
       # the app's database. The tests also refuse any host but localhost and any database not
       # named *_test.
       - name: Store tests on a real Postgres
         env:
           NAPTAP_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/naptap_test
-        run: npm run test:postgres
+        run: pnpm run test:postgres
 
       # The browser download is ~30 s of a billed minute on every run. It is cached under the
       # Playwright version, so a bump of @playwright/test fetches a new one. The system packages
@@ -81,24 +86,24 @@ jobs:
 
       - name: Install Chromium
         if: steps.chromium-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Install Chromium system packages
         if: steps.chromium-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: pnpm exec playwright install-deps chromium
 
-      # `npm run check` above already built the app, and this build is the same one (no flags set),
+      # `pnpm run check` above already built the app, and this build is the same one (no flags set),
       # so the smoke server starts from it instead of building a second time.
       - name: Playwright smoke tests
         env:
           E2E_REUSE_BUILD: "1"
-        run: npm run e2e
+        run: pnpm run e2e
 
       # Performance, accessibility and best-practices budgets for `/` on mobile (lighthouserc.json),
       # on the same build and the Chromium installed above. Median of 3 runs: one slow run on a
       # shared runner does not fail it.
       - name: Lighthouse
-        run: npm run lighthouse
+        run: pnpm run lighthouse
         env:
           LIGHTHOUSE_REUSE_BUILD: "1"
 

@@ -95,7 +95,7 @@ Find the instruction files that govern the changed code: the user-level
 of a changed file (a directory's file only applies to files at or below it).
 Read each one that exists, then check the diff for clear violations of the rules
 they state. In this repo `AGENTS.md` is the main one: it holds the gates
-(`npm run check`, `npm run e2e` for routes, storage or hydration, screenshots
+(`pnpm run check`, `pnpm run e2e` for routes, storage or hydration, screenshots
 for UI changes) and points to `GLOSSARY.md` and `docs/adr/`.
 
 Only flag a violation when you can quote the exact rule and the exact line

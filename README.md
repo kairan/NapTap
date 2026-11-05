@@ -6,9 +6,11 @@ NapTap is a local-first baby care log in one Next.js app at [`/`](http://localho
 
 ## Run locally
 
+Needs [pnpm](https://pnpm.io) (the version is in `packageManager` in `package.json`).
+
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 Open [http://localhost:43123](http://localhost:43123). The dev server listens on `0.0.0.0:43123`.
@@ -25,16 +27,16 @@ Setting it up, in development and in production (Vercel, Neon, Resend, EU reside
 
 ## Scripts
 
-- `npm run dev` — development server on port 43123
-- `npm run check` — the quality gate: lint, typecheck, tests, then build, stopping at the first failure. Run it before calling work done; the pre-push hook, the merge gate and the CI run on `main` all run the same command. Uses `test:safe` when `systemd-run` is available and `CI` is unset, otherwise `test`. `next build` writes to `.next`, `next dev` to `.next/dev`, so it is safe to run while the dev server is up.
-- `npm run lint` — ESLint
-- `npm run typecheck` — generate Next.js route types, then `tsc --noEmit`
-- `npm run prepare` — runs on `npm install`; installs the Husky git hooks. `.husky/pre-push` runs `npm run check` on each commit being pushed, in a temporary worktree when that commit is not your clean `HEAD` (`git push --no-verify` skips it). Claude Code also runs it through a Stop hook (`.claude/settings.json`, `scripts/claude-stop-gate.sh`) before finishing a turn that changed files. Run `npm install` once in each new git worktree so its hooks exist.
+- `pnpm run dev` — development server on port 43123
+- `pnpm run check` — the quality gate: lint, typecheck, tests, then build, stopping at the first failure. Run it before calling work done; the pre-push hook, the merge gate and the CI run on `main` all run the same command. Uses `test:safe` when `systemd-run` is available and `CI` is unset, otherwise `test`. `next build` writes to `.next`, `next dev` to `.next/dev`, so it is safe to run while the dev server is up.
+- `pnpm run lint` — ESLint
+- `pnpm run typecheck` — generate Next.js route types, then `tsc --noEmit`
+- `pnpm run prepare` — runs on `pnpm install`; installs the Husky git hooks. `.husky/pre-push` runs `pnpm run check` on each commit being pushed, in a temporary worktree when that commit is not your clean `HEAD` (`git push --no-verify` skips it). Claude Code also runs it through a Stop hook (`.claude/settings.json`, `scripts/claude-stop-gate.sh`) before finishing a turn that changed files. Run `pnpm install` once in each new git worktree so its hooks exist.
 - `scripts/merge-pr.sh <pr-number>` — the only way to merge a PR: refuses non-`main` bases, drafts and conflicts, runs `scripts/merge-gate.sh` on the PR head in this checkout (check, store tests when the branch touches the store, e2e, Lighthouse), then squash-merges and verifies the result (`--dry-run` stops before the merge). GitHub cannot enforce this on a private repo on the free plan.
-- `npm run test` — Vitest once
-- `npm run test:safe` — the same, inside a 6 GB memory limit (Linux with systemd). A test that prints a whole DOM when an assertion fails can eat all the RAM; this kills it at the limit instead of freezing the machine.
-- `npm run test:watch` — Vitest in watch mode
-- `npm run build` — production build
-- `npm run migrate` — apply `migrations/*.sql` to the database in `DATABASE_URL_UNPOOLED` (or `DATABASE_URL`), which you pass explicitly (see [docs/operations/cloud-backup.md](docs/operations/cloud-backup.md), Production, step 4). Exits with an error if neither is set (the JSON dev store needs no schema).
-- `npm run test:postgres` — the store and inbox suites plus the concurrency tests on a real Postgres. Needs `NAPTAP_TEST_DATABASE_URL` (a local server, or a database named `*_test`; never `DATABASE_URL`). The merge gate starts a `postgres:17` container itself when the branch touches the store (it needs `NAPTAP_TEST_DATABASE_URL` or a working Docker), and CI on `main` runs it on a service container. Plain `npm test` runs the same suites on pg-mem only and skips the concurrency tests.
-- `npm run e2e` — Playwright smoke tests in Chromium against a production build (`next build` + `next start` on port 43124): each route loads without console errors, and a Sky entry survives a reload. First run: `npx playwright install chromium`.
+- `pnpm run test` — Vitest once
+- `pnpm run test:safe` — the same, inside a 6 GB memory limit (Linux with systemd). A test that prints a whole DOM when an assertion fails can eat all the RAM; this kills it at the limit instead of freezing the machine.
+- `pnpm run test:watch` — Vitest in watch mode
+- `pnpm run build` — production build
+- `pnpm run migrate` — apply `migrations/*.sql` to the database in `DATABASE_URL_UNPOOLED` (or `DATABASE_URL`), which you pass explicitly (see [docs/operations/cloud-backup.md](docs/operations/cloud-backup.md), Production, step 4). Exits with an error if neither is set (the JSON dev store needs no schema).
+- `pnpm run test:postgres` — the store and inbox suites plus the concurrency tests on a real Postgres. Needs `NAPTAP_TEST_DATABASE_URL` (a local server, or a database named `*_test`; never `DATABASE_URL`). The merge gate starts a `postgres:17` container itself when the branch touches the store (it needs `NAPTAP_TEST_DATABASE_URL` or a working Docker), and CI on `main` runs it on a service container. Plain `pnpm test` runs the same suites on pg-mem only and skips the concurrency tests.
+- `pnpm run e2e` — Playwright smoke tests in Chromium against a production build (`next build` + `next start` on port 43124): each route loads without console errors, and a Sky entry survives a reload. First run: `pnpm exec playwright install chromium`.

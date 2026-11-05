@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The quality gate: lint, typecheck, tests and build, in that order.
-# Stops at the first failure. Run it with `npm run check`.
+# Stops at the first failure. Run it with `pnpm run check`.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -10,10 +10,10 @@ step() {
 }
 
 step "lint"
-npm run lint
+pnpm run lint
 
 step "typecheck"
-npm run typecheck
+pnpm run typecheck
 
 # test:safe caps memory with systemd-run; CI and machines without a working user
 # service manager use plain vitest. The probe matters: in containers and agent
@@ -21,13 +21,13 @@ npm run typecheck
 if [ -z "${CI:-}" ] && command -v systemd-run >/dev/null 2>&1 \
   && systemd-run --user --scope -q true >/dev/null 2>&1; then
   step "tests (memory-capped)"
-  npm run test:safe
+  pnpm run test:safe
 else
   step "tests"
-  npm run test
+  pnpm run test
 fi
 
 step "build"
-npm run build
+pnpm run build
 
 printf '\n==> check: all steps passed\n'

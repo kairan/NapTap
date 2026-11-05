@@ -3,7 +3,7 @@ import { ESLint } from "eslint";
 import { beforeAll, test } from "vitest";
 
 // The project's own lint rules (eslint.config.mjs), pinned by example so that dropping one fails
-// `npm run check`. Each came out of a review finding.
+// `pnpm run check`. Each came out of a review finding.
 let eslint: ESLint;
 
 beforeAll(() => {

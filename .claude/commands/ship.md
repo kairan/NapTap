@@ -1,5 +1,5 @@
 ---
-allowed-tools: Bash(git:*), Bash(gh:*), Bash(npm run check), Bash(npm install), Read, Edit, Grep, Glob, Skill, mcp__t3-code__link_pull_request, mcp__t3-code__list_thread_pull_requests, mcp__t3-code__watch_pull_request, mcp__t3-code__unwatch_pull_request, mcp__t3-code__orchestrator_capabilities, mcp__t3-code__delegate_task, mcp__t3-code__task_cancel
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(pnpm run check), Bash(pnpm install), Read, Edit, Grep, Glob, Skill, mcp__t3-code__link_pull_request, mcp__t3-code__list_thread_pull_requests, mcp__t3-code__watch_pull_request, mcp__t3-code__unwatch_pull_request, mcp__t3-code__orchestrator_capabilities, mcp__t3-code__delegate_task, mcp__t3-code__task_cancel
 description: Take the current changes from the working tree to a reviewed, green PR (stops before merge)
 argument-hint: "[short branch name]"
 ---
@@ -8,7 +8,7 @@ Ship the current changes. Do each step without asking, and stop only where this 
 
 1. **Branch.** If on `main`, create a branch from the change (use `$ARGUMENTS` if given, otherwise a short kebab-case name). If already on a feature branch, keep it. Never commit to `main`.
 2. **Commit.** Stage only files that belong to this change. Skip untracked tooling folders (`.humanlayer/`, `.claude/commands/`) unless they are the change. Write the message in the repo's style (`git log --oneline -5`), and end it with the attribution line from the session reminder.
-3. **Push.** `git push -u origin <branch>`. The husky pre-push hook runs `npm run check`. Never use `--no-verify`. If it fails, fix the cause and push again. If `node_modules` is missing something, run `npm install` once.
+3. **Push.** `git push -u origin <branch>`. The husky pre-push hook runs `pnpm run check`. Never use `--no-verify`. If it fails, fix the cause and push again. If `node_modules` is missing something, run `pnpm install` once.
 4. **PR.** If the branch has no PR, create one against `main` with the `visual-pr` skill's description template. End the body with the PR attribution line from the session reminder. For a UI change, look at the running app first (`AGENTS.md` asks for it), and say in the description whether a screenshot is attached. `gh` cannot upload images.
 5. **Link.** `link_pull_request` with the PR URL. CI does not run on pull requests.
 6. **Review.** The review runs here, in a Cursor child on this checkout. Call `orchestrator_capabilities` once if this thread has not. Then `delegate_task` with `role: "review"`, `mode: "async"`, `target: { providerInstanceId: "cursor", model: "composer-2.5" }` and a task that says:

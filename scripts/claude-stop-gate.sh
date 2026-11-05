@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code Stop hook: do not let the agent stop while `npm run check` fails.
+# Claude Code Stop hook: do not let the agent stop while `pnpm run check` fails.
 #
 # Contract (https://code.claude.com/docs/en/hooks, "Stop"):
 #   stdin  JSON with session_id, cwd, stop_hook_active, last_assistant_message, ...
@@ -55,7 +55,7 @@ fi
 
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
-NO_COLOR=1 npm run check >"$log" 2>&1
+NO_COLOR=1 pnpm run check >"$log" 2>&1
 status=$?
 
 if [ "$status" -eq 0 ]; then
@@ -70,13 +70,13 @@ case "$blocks" in '' | *[!0-9]*) blocks=0 ;; esac
 if [ "$blocks" -ge "$MAX_BLOCKS" ]; then
   # The agent could not fix it. Let it stop and tell the user instead of looping.
   rm -f "$blocks_file"
-  printf '{"systemMessage":"npm run check still fails after %s blocked stops; letting Claude stop. Fix it before pushing."}\n' "$MAX_BLOCKS"
+  printf '{"systemMessage":"pnpm run check still fails after %s blocked stops; letting Claude stop. Fix it before pushing."}\n' "$MAX_BLOCKS"
   exit 0
 fi
 
 printf '%s\n' "$((blocks + 1))" >"$blocks_file"
 {
-  echo "npm run check FAILED (exit $status). Fix it before finishing; do not stop with a red check."
+  echo "pnpm run check FAILED (exit $status). Fix it before finishing; do not stop with a red check."
   echo "Block $((blocks + 1)) of $MAX_BLOCKS$([ "$retry" = true ] && echo ', still failing after your last attempt')."
   echo "--- last $TAIL_LINES lines of output ---"
   sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log" | tail -n "$TAIL_LINES"

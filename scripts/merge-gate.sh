@@ -8,13 +8,13 @@
 # Refuses unless this checkout is clean and at <commit-sha> (a gate that tested some other tree
 # proves nothing). Then, stopping at the first failure:
 #
-#   1. npm run check            lint, typecheck, tests, build. Skipped when the pre-push hook
+#   1. pnpm run check            lint, typecheck, tests, build. Skipped when the pre-push hook
 #                               already passed this tree (it leaves a marker in the shared git dir).
-#   2. npm run test:postgres    only when the branch touches the store (src/backup/server,
+#   2. pnpm run test:postgres    only when the branch touches the store (src/backup/server,
 #                               src/inbox/server, migrations/). Uses NAPTAP_TEST_DATABASE_URL if
 #                               set, else starts a postgres:17 container, else refuses.
-#   3. npm run e2e              Playwright smoke tests on the production build.
-#   4. npm run lighthouse       performance, accessibility and best-practices budgets.
+#   3. pnpm run e2e              Playwright smoke tests on the production build.
+#   4. pnpm run lighthouse       performance, accessibility and best-practices budgets.
 #
 # The build from step 1 is reused by steps 3 and 4 only when step 1 ran in this process; otherwise
 # they build first, so an old .next never certifies new source (see src/guards/reuse-build.test.ts).
@@ -83,10 +83,10 @@ step() { printf '\n==> merge-gate: %s\n' "$1"; }
 
 fresh_build=0
 if [ -e "$check_marker" ]; then
-  echo "merge-gate: ${head:0:7} already passed npm run check (pre-push); not repeating it."
+  echo "merge-gate: ${head:0:7} already passed pnpm run check (pre-push); not repeating it."
 else
-  step "npm run check"
-  npm run check
+  step "pnpm run check"
+  pnpm run check
   touch "$check_marker"
   fresh_build=1
 fi
@@ -100,7 +100,7 @@ cleanup() {
 trap cleanup EXIT
 
 if [ "$needs_postgres" = 1 ]; then
-  step "npm run test:postgres (this branch touches the store)"
+  step "pnpm run test:postgres (this branch touches the store)"
   if [ -n "${NAPTAP_TEST_DATABASE_URL:-}" ]; then
     echo "merge-gate: using NAPTAP_TEST_DATABASE_URL."
   elif docker info >/dev/null 2>&1; then
@@ -121,22 +121,22 @@ if [ "$needs_postgres" = 1 ]; then
   else
     die "this branch changes the store, so the real-Postgres tests must run, and there is no test database. Either set NAPTAP_TEST_DATABASE_URL to a local server's *_test database, or let your user run Docker (the gate then starts postgres:17 itself): docker info must work."
   fi
-  npm run test:postgres
+  pnpm run test:postgres
 fi
 
 # CI=1 makes Playwright start its own server on 43124 instead of reusing whatever answers there.
-step "npm run e2e"
+step "pnpm run e2e"
 if [ "$fresh_build" = 1 ]; then
-  CI=1 E2E_REUSE_BUILD=1 npm run e2e
+  CI=1 E2E_REUSE_BUILD=1 pnpm run e2e
 else
-  CI=1 npm run e2e
+  CI=1 pnpm run e2e
 fi
 
-step "npm run lighthouse"
+step "pnpm run lighthouse"
 if [ "$fresh_build" = 1 ]; then
-  LIGHTHOUSE_REUSE_BUILD=1 npm run lighthouse
+  LIGHTHOUSE_REUSE_BUILD=1 pnpm run lighthouse
 else
-  npm run lighthouse
+  pnpm run lighthouse
 fi
 
 if [ "$needs_postgres" = 1 ]; then
