@@ -2,6 +2,10 @@
 
 A statechart of the sleep log as the app actually writes it. The words on the arrows are the ones on the screen (pt-PT). TLC found one broken rule. This note reports it. It does not change the app.
 
+## Decision (5 November 2026): allow it, warn only
+
+The product owner chose to keep overlapping sleeps allowed. NapTap saves what the parent typed, exactly as before, and the sleep edit page (and the new-sleep page) shows a quiet line, "Sobrepõe-se a outro sono (10:18 – 10:52).", while the times on the form run over another sleep. Nothing is refused, clamped, trimmed or confirmed, no other sleep changes, and the day's sleep total still counts each sleep in full. The ways in below stay open on purpose, so `NoOverlappingSleeps` is a known, accepted break of the model. The warning is `overlappingSleeps` in `src/naptap/domain/log/sleep.ts`.
+
 ## What the boxes are
 
 | Box | What the parent is looking at |

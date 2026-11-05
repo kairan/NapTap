@@ -8,6 +8,7 @@ import { useLog } from "@/naptap/storage/store.tsx";
 import { StartButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
 import { EditEntryScreen } from "./edit-entry-screen.tsx";
+import { SleepOverlapNote } from "./sleep-overlap-note.tsx";
 import { Card, NoteRow, StampRow } from "./rows.tsx";
 import { hourBefore, typedSpan } from "./time-rules.ts";
 import { useFormProblem } from "./use-form-problem.ts";
@@ -27,6 +28,9 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
   const dirty = startLocal !== initial.start || endLocal !== initial.end || note !== "";
 
   if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
+
+  const typed = typedSpan({ start: startLocal, end: endLocal }, initial, new Date(now), true);
+  const overlapSpan = "problem" in typed ? null : { startedAt: typed.startedAt, endedAt: typed.endedAt };
 
   function save(): boolean {
     const nowDate = new Date(readNow ? readNow() : now);
@@ -76,6 +80,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
         />
         <NoteRow locale={locale} value={note} onChange={(value) => problem.edit(setNote, value)} />
       </Card>
+      <SleepOverlapNote locale={locale} selfId={null} span={overlapSpan} now={now} />
     </EditFrame>
   );
 }

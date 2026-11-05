@@ -2768,6 +2768,15 @@ button.sky-ed-chip {
   color: #e9e7ff;
 }
 
+.sky-ed-overlap {
+  margin: 8px 4px 0;
+  text-align: center;
+}
+
+.sky-ed-overlap:empty {
+  display: none;
+}
+
 .sky-ed-problem {
   align-self: center;
   margin: 0;

@@ -85,7 +85,7 @@ Optional, inside the cloud copy group. An outside assistant proposes entries; th
 
 | Term | Definition |
 | --- | --- |
-| **Sleep** | Timer entry for one sleep period. |
+| **Sleep** | Timer entry for one sleep period. Two sleeps may overlap after an edit or **Retomar**; the page that sets the times says so and saves them as typed. |
 | **Breastfeeding session** | One breast timer entry from first side start through completion (one or more side runs). |
 | **Side run** | One continuous left or right stint inside a session. |
 | **Pause** | Gap between side runs; not in session duration; editable on breast logger when no side runs. |

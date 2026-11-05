@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import { createCompletedSleep, openSleep, resumeSleep, sleepActiveMs, startSleep, stopSleep } from "./sleep.ts";
-import type { SleepEntry } from "../types.ts";
+import { createCompletedSleep, openSleep, overlappingSleeps, resumeSleep, sleepActiveMs, startSleep, stopSleep } from "./sleep.ts";
+import type { LogEntry, SleepEntry } from "../types.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
 
@@ -174,4 +174,51 @@ test("createCompletedSleep returns the same state when the end is after now", ()
     now,
   );
   assert.equal(next, state);
+});
+
+function done(id: string, startHour: number, endHour: number | null): SleepEntry {
+  const at = (hour: number) => new Date(2026, 8, 28, hour, 0, 0).toISOString();
+  return { id, kind: "sleep", startedAt: at(startHour), endedAt: endHour === null ? null : at(endHour), note: "" };
+}
+
+const hourAt = (hour: number) => new Date(2026, 8, 28, hour, 0, 0).toISOString();
+const logOf = (...entries: LogEntry[]) => ({ ...emptyState(), entries });
+
+test("overlappingSleeps finds a sleep whose start was moved back over an earlier one", () => {
+  const state = logOf(done("early", 8, 10), done("late", 12, 13));
+  const found = overlappingSleeps(state, "late", hourAt(9), hourAt(13), now);
+  assert.deepEqual(found.map((entry) => entry.id), ["early"]);
+});
+
+test("overlappingSleeps finds a sleep whose end was moved over the next one", () => {
+  const state = logOf(done("first", 8, 9), done("next", 10, 11));
+  const found = overlappingSleeps(state, "first", hourAt(8), hourAt(10).replace(":00:00", ":30:00"), now);
+  assert.deepEqual(found.map((entry) => entry.id), ["next"]);
+});
+
+test("overlappingSleeps treats an open sleep as running to now", () => {
+  const state = logOf(done("early", 8, 9), done("later", 11, 12));
+  assert.deepEqual(
+    overlappingSleeps(state, "early", hourAt(8), null, now).map((entry) => entry.id),
+    ["later"],
+  );
+  const open = logOf(done("open", 13, null));
+  assert.equal(overlappingSleeps(open, null, hourAt(12), hourAt(14), now).length, 1);
+  assert.equal(overlappingSleeps(open, null, hourAt(12), hourAt(13), now).length, 0);
+});
+
+test("overlappingSleeps does not count spans that touch", () => {
+  const state = logOf(done("a", 8, 9), done("b", 10, 11));
+  assert.deepEqual(overlappingSleeps(state, null, hourAt(9), hourAt(10), now), []);
+});
+
+test("overlappingSleeps leaves out the sleep itself, other entries and unreadable times, and lists by start", () => {
+  const unreadable: SleepEntry = { id: "bad", kind: "sleep", startedAt: "nope", endedAt: null, note: "" };
+  const feed: LogEntry = { id: "f", kind: "breast", startedAt: hourAt(8), endedAt: hourAt(9), note: "", segments: [] } as unknown as LogEntry;
+  const state = logOf(done("b", 9, 11), done("self", 8, 12), done("a", 8, 9), unreadable, feed);
+  assert.deepEqual(
+    overlappingSleeps(state, "self", hourAt(8), hourAt(12), now).map((entry) => entry.id),
+    ["a", "b"],
+  );
+  assert.deepEqual(overlappingSleeps(state, null, "nope", null, now), []);
 });
