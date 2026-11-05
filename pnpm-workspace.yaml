@@ -1,3 +1,10 @@
 allowBuilds:
   esbuild: true
   unrs-resolver: true
+
+# Security fixes for transitive dev tools that their parents have not picked up yet
+# (Dependabot #13, #15, #16). Drop an entry once the parent depends on a fixed version.
+overrides:
+  basic-ftp@<6.2.1: ^6.2.1
+  glob@>=9.0.0 <14.0.2: ^14.0.2
+  minimatch@>=7.0.0 <11.0.1: ^11.0.1
