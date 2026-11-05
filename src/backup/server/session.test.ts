@@ -52,3 +52,37 @@ test("development falls back to the request's host", async () => {
   vi.stubEnv("NAPTAP_PUBLIC_URL", "");
   assert.equal(await publicOrigin(), "https://evil.example");
 });
+
+test("a Vercel Preview without it uses its branch's own address, never the request's", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("NAPTAP_PUBLIC_URL", "");
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("VERCEL_BRANCH_URL", "naptap-git-some-branch-kairans-projects.vercel.app");
+  assert.equal(await publicOrigin(), "https://naptap-git-some-branch-kairans-projects.vercel.app");
+});
+
+test("NAPTAP_PUBLIC_URL still wins on a Preview", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("NAPTAP_PUBLIC_URL", "https://naptap.example");
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("VERCEL_BRANCH_URL", "naptap-git-some-branch-kairans-projects.vercel.app");
+  assert.equal(await publicOrigin(), "https://naptap.example");
+});
+
+test("Vercel Production never falls back to the branch address: it fails closed", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("NAPTAP_PUBLIC_URL", "");
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("VERCEL_BRANCH_URL", "naptap-git-main-kairans-projects.vercel.app");
+  assert.ok((await publicOrigin()) === null);
+});
+
+test("a Preview branch address that is not a bare vercel.app host is no origin", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("NAPTAP_PUBLIC_URL", "");
+  vi.stubEnv("VERCEL_ENV", "preview");
+  for (const bad of ["", "https://x.vercel.app", "x.vercel.app/path", "evil.example", "x.vercel.app.evil.example"]) {
+    vi.stubEnv("VERCEL_BRANCH_URL", bad);
+    assert.ok((await publicOrigin()) === null, bad);
+  }
+});

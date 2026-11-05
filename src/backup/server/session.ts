@@ -42,6 +42,11 @@ export async function endSession(): Promise<void> {
  * request. In production it is null without NAPTAP_PUBLIC_URL, or when that is not an `https://`
  * origin: a link that is emailed must not be built from a request header, and a value with no
  * scheme would put a relative link in the mail.
+ *
+ * A Vercel Preview runs with NODE_ENV=production but has one address per branch, so one
+ * NAPTAP_PUBLIC_URL for every Preview would send each sign-in to the wrong branch, where the
+ * session cookie is not. There, and only there, the branch's own address is used: the platform
+ * sets VERCEL_BRANCH_URL at build and run time, so it is not read from the request.
  */
 export async function publicOrigin(): Promise<string | null> {
   const configured = process.env.NAPTAP_PUBLIC_URL?.trim().replace(/\/+$/, "");
@@ -49,11 +54,17 @@ export async function publicOrigin(): Promise<string | null> {
   if (configured) {
     return (production ? /^https:\/\/[^/\s]+$/ : /^https?:\/\/[^/\s]+$/).test(configured) ? configured : null;
   }
-  if (production) return null;
+  if (production) return previewBranchOrigin();
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost";
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
   return `${protocol}://${host}`;
+}
+
+function previewBranchOrigin(): string | null {
+  if (process.env.VERCEL_ENV !== "preview") return null;
+  const host = process.env.VERCEL_BRANCH_URL?.trim();
+  return host && /^[a-z0-9.-]+\.vercel\.app$/.test(host) ? `https://${host}` : null;
 }
 
 /** The network of this request, for the sign-in limit (client-ip.ts says which headers it trusts). */
