@@ -1,24 +1,27 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { GET, PUT } from "../../app/api/backup/route.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
 import { CONSENT_VERSION } from "../consent.ts";
 import { hashState, snapshotJson, snapshotOf } from "../snapshot.ts";
+import { backupRoutes } from "./backup-api.ts";
+import { servicesOver } from "./services.ts";
 import { createStore, memoryPersistence, type Account, type BackupStore } from "./store.ts";
 
 let store: BackupStore;
 let account: Account | null;
 let sessionFailure: Error | null;
 
-vi.mock("./index.ts", () => ({ getStore: () => store }));
-vi.mock("./session.ts", () => ({
-  currentAccount: async () => {
-    if (sessionFailure) throw sessionFailure;
-    return account;
-  },
-}));
+const { GET, PUT } = backupRoutes(
+  servicesOver(
+    () => store,
+    async () => {
+      if (sessionFailure) throw sessionFailure;
+      return account;
+    },
+  ),
+);
 
 const state: LogState = {
   ...emptyState(),

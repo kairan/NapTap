@@ -1,5 +1,6 @@
 import "server-only";
 import { getStore } from "@/backup/server";
+import type { BackupStore } from "@/backup/server/store";
 import { DAY_MS } from "@/inbox/limits";
 import { OUTCOME_DAYS_KEPT, composeReport, dayOf, type Report } from "./outcomes.ts";
 
@@ -42,11 +43,12 @@ async function sendReport(report: Report, key: string): Promise<ReportStatus> {
 /**
  * The cron's report step: reads the last seven days of counts, emails what composeReport says,
  * and drops the days past OUTCOME_DAYS_KEPT. It never throws, so the cleanup after it still runs;
- * a report that fails is in the log, and the Monday summary not arriving says the same.
+ * a report that fails is in the log, and the Monday summary not arriving says the same. The cron
+ * passes the store it runs on.
  */
-export async function runDailyReport(now: number): Promise<ReportStatus> {
+export async function runDailyReport(now: number, given?: BackupStore): Promise<ReportStatus> {
   try {
-    const store = getStore();
+    const store = given ?? getStore();
     const rows = await store.outcomeCounts(dayOf(now - 7 * DAY_MS), dayOf(now - DAY_MS));
     await store.dropOutcomeCounts(dayOf(now - OUTCOME_DAYS_KEPT * DAY_MS));
     const report = composeReport(now, rows);

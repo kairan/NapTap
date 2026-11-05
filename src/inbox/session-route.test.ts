@@ -1,20 +1,23 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { GET } from "../app/api/session/route.ts";
+import { servicesOver } from "../backup/server/services.ts";
+import { sessionRoute } from "../backup/server/session-api.ts";
 import { createStore, memoryPersistence, type Account, type BackupStore } from "../backup/server/store.ts";
 
 let store: BackupStore;
 let account: Account | null;
 let sessionFailure: Error | null = null;
 
-vi.mock("../backup/server/index.ts", () => ({ getStore: () => store }));
-vi.mock("../backup/server/session.ts", () => ({
-  currentAccount: async () => {
-    if (sessionFailure) throw sessionFailure;
-    return account;
-  },
-}));
+const GET = sessionRoute(
+  servicesOver(
+    () => store,
+    async () => {
+      if (sessionFailure) throw sessionFailure;
+      return account;
+    },
+  ),
+);
 
 beforeEach(async () => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");

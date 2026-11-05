@@ -1,5 +1,8 @@
 import { counted } from "@/alerts/record";
-import { getInboxRequest, postInboxRequest } from "@/inbox/server/inbox-api";
+import { ServerLive } from "@/backup/server/services";
+import { inboxRoutes } from "@/inbox/server/inbox-api";
 
-export const GET = counted("inbox.get", getInboxRequest);
-export const POST = counted("inbox.post", postInboxRequest);
+const inbox = inboxRoutes(ServerLive);
+
+export const GET = counted("inbox.get", inbox.GET);
+export const POST = counted("inbox.post", inbox.POST);

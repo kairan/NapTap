@@ -1,17 +1,23 @@
 import "server-only";
 import { cloudBackupEnabled } from "@/backup/flag";
 import { getStore } from "@/backup/server";
+import type { BackupStore } from "@/backup/server/store";
 import { dayOf, type CountedName } from "./outcomes.ts";
 
 /**
  * Counts one outcome for today. It never throws and never fails the request it counts: a count
  * that cannot be stored (the database is the thing that broke) is logged and lost. With the cloud
- * flag off there is no store to count in.
+ * flag off there is no store to count in. A route program passes the store it runs on.
  */
-export async function recordOutcome(name: CountedName, outcome: string, now = Date.now()): Promise<void> {
+export async function recordOutcome(
+  name: CountedName,
+  outcome: string,
+  now = Date.now(),
+  store?: BackupStore,
+): Promise<void> {
   if (!cloudBackupEnabled()) return;
   try {
-    await getStore().countOutcome(dayOf(now), name, outcome);
+    await (store ?? getStore()).countOutcome(dayOf(now), name, outcome);
   } catch (error) {
     console.error(`[naptap] could not count ${name} ${outcome}:`, error instanceof Error ? error.message : error);
   }
