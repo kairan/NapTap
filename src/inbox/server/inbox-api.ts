@@ -1,6 +1,8 @@
 import "server-only";
+import { Data, Effect } from "effect";
 import { json, sameOrigin } from "../../backup/server/http.ts";
 import { getStore } from "../../backup/server/index.ts";
+import { respond, type Answers } from "../../backup/server/respond.ts";
 import { currentAccount } from "../../backup/server/session.ts";
 import { hashToken } from "../../backup/server/tokens.ts";
 import { allTextStorable } from "../../lib/storable-text.ts";
@@ -12,22 +14,103 @@ import type { Ack } from "../types.ts";
 // Nothing in this file logs a request body, a `heard` phrase or the raw key (ADR 0002,
 // section 9).
 
+// One tagged error per way an inbox route ends without success, and one answer for each. The
+// table is typed over the whole union: a tag added here without an answer fails tsc. Store and
+// session calls go through Effect.promise, so a throw stays a defect and Next answers 500.
+class FlagOff extends Data.TaggedError("FlagOff") {}
+class NoKey extends Data.TaggedError("NoKey") {}
+class NoSession extends Data.TaggedError("NoSession") {}
+class CrossOrigin extends Data.TaggedError("CrossOrigin") {}
+class UnsupportedMedia extends Data.TaggedError("UnsupportedMedia") {}
+class TooLarge extends Data.TaggedError("TooLarge") {}
+class TooManyItems extends Data.TaggedError("TooManyItems") {}
+class BadRequest extends Data.TaggedError("BadRequest") {}
+class Conflict extends Data.TaggedError("Conflict")<{ id: string }> {}
+class Full extends Data.TaggedError("Full") {}
+class NoAccount extends Data.TaggedError("NoAccount") {}
+class RateLimited extends Data.TaggedError("RateLimited")<{ retryAfterMs: number }> {}
+
+type InboxFailure =
+  | FlagOff
+  | NoKey
+  | NoSession
+  | CrossOrigin
+  | UnsupportedMedia
+  | TooLarge
+  | TooManyItems
+  | BadRequest
+  | Conflict
+  | Full
+  | NoAccount
+  | RateLimited;
+
+const answers: Answers<InboxFailure> = {
+  FlagOff: () => new Response(null, { status: 404 }),
+  // The same 401 for a missing, wrong or revoked key, for a deleted account and for no session.
+  NoKey: () => json({}, 401),
+  NoSession: () => json({}, 401),
+  CrossOrigin: () => json({}, 403),
+  UnsupportedMedia: () => json({}, 415),
+  TooLarge: () => json({}, 413),
+  TooManyItems: () => json({}, 413),
+  BadRequest: () => json({}, 400),
+  Conflict: ({ id }) => json({ id }, 409),
+  Full: () => json({}, 413),
+  NoAccount: () => json({}, 401),
+  RateLimited: ({ retryAfterMs }) =>
+    Response.json(
+      {},
+      {
+        status: 429,
+        headers: { "Cache-Control": "no-store", "Retry-After": String(Math.ceil(retryAfterMs / 1000)) },
+      },
+    ),
+};
+
 function isJson(request: Request): boolean {
   return request.headers.get("content-type")?.toLowerCase().startsWith("application/json") ?? false;
 }
 
-/** The body text, or null when it is over the cap. */
-async function boundedText(request: Request): Promise<string | null> {
-  const length = Number(request.headers.get("content-length") ?? 0);
-  if (length > MAX_BODY_BYTES) return null;
-  const text = await request.text();
-  return new TextEncoder().encode(text).length > MAX_BODY_BYTES ? null : text;
-}
+/** The body text, or TooLarge when it is over the cap. */
+const boundedText = (request: Request) =>
+  Effect.gen(function* () {
+    const length = Number(request.headers.get("content-length") ?? 0);
+    if (length > MAX_BODY_BYTES) return yield* Effect.fail(new TooLarge());
+    const text = yield* Effect.promise(() => request.text());
+    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return yield* Effect.fail(new TooLarge());
+    return text;
+  });
 
 function bearerKey(request: Request): string | null {
   const match = /^Bearer ([A-Za-z0-9_-]{1,200})$/i.exec(request.headers.get("authorization") ?? "");
   return match ? match[1] : null;
 }
+
+const post = (request: Request) =>
+  Effect.gen(function* () {
+    if (!assistantInboxEnabled()) return yield* Effect.fail(new FlagOff());
+    const key = bearerKey(request);
+    if (!key) return yield* Effect.fail(new NoKey());
+    const account = yield* Effect.promise(() => getStore().accountForInboxKey(hashToken(key)));
+    if (!account) return yield* Effect.fail(new NoKey());
+    if (!isJson(request)) return yield* Effect.fail(new UnsupportedMedia());
+    const text = yield* boundedText(request);
+    const body = parsePostBody(text, Date.now());
+    if (!body.ok) return yield* Effect.fail(body.status === 413 ? new TooManyItems() : new BadRequest());
+
+    const result = yield* Effect.promise(() => getStore().postInbox(account.id, body.items, Date.now()));
+    if (result.ok) return json({ items: result.results });
+    switch (result.reason) {
+      case "conflict":
+        return yield* Effect.fail(new Conflict({ id: result.id }));
+      case "full":
+        return yield* Effect.fail(new Full());
+      case "no-account":
+        return yield* Effect.fail(new NoAccount());
+      case "rate":
+        return yield* Effect.fail(new RateLimited({ retryAfterMs: result.retryAfterMs }));
+    }
+  });
 
 /**
  * POST /api/inbox  Authorization: Bearer <assistant key>  { items: [{ id, entry, heard? }] }
@@ -35,51 +118,24 @@ function bearerKey(request: Request): string | null {
  * queued for the phone, not in the log. There is no Origin check and no CORS: the caller is a
  * server, not a browser on this site.
  */
-export async function postInboxRequest(request: Request): Promise<Response> {
-  if (!assistantInboxEnabled()) return new Response(null, { status: 404 });
-  const key = bearerKey(request);
-  // The same 401 for a missing, wrong or revoked key, and for a deleted account.
-  const account = key ? await getStore().accountForInboxKey(hashToken(key)) : null;
-  if (!account) return json({}, 401);
-  if (!isJson(request)) return json({}, 415);
-  const text = await boundedText(request);
-  if (text === null) return json({}, 413);
-  const body = parsePostBody(text, Date.now());
-  if (!body.ok) return json({}, body.status);
-
-  const result = await getStore().postInbox(account.id, body.items, Date.now());
-  if (result.ok) return json({ items: result.results });
-  switch (result.reason) {
-    case "conflict":
-      return json({ id: result.id }, 409);
-    case "full":
-      return json({}, 413);
-    case "no-account":
-      return json({}, 401);
-    case "rate":
-      return Response.json(
-        {},
-        {
-          status: 429,
-          headers: {
-            "Cache-Control": "no-store",
-            "Retry-After": String(Math.ceil(result.retryAfterMs / 1000)),
-          },
-        },
-      );
-  }
+export function postInboxRequest(request: Request): Promise<Response> {
+  return respond(post(request), answers);
 }
+
+const list = Effect.gen(function* () {
+  if (!assistantInboxEnabled()) return yield* Effect.fail(new FlagOff());
+  const account = yield* Effect.promise(() => currentAccount());
+  if (!account) return yield* Effect.fail(new NoSession());
+  return json(yield* Effect.promise(() => getStore().listInbox(account.id, Date.now())));
+});
 
 /**
  * GET /api/inbox: the pending items and the items that expired since the last read. It is
  * protected like GET /api/backup, by the session cookie and SameSite=Lax. It checks no
  * Origin: a browser sends none on a same-origin GET.
  */
-export async function getInboxRequest(): Promise<Response> {
-  if (!assistantInboxEnabled()) return new Response(null, { status: 404 });
-  const account = await currentAccount();
-  if (!account) return json({}, 401);
-  return json(await getStore().listInbox(account.id, Date.now()));
+export function getInboxRequest(): Promise<Response> {
+  return respond(list, answers);
 }
 
 type AckBody = { acks: Ack[]; expired: string[] };
@@ -120,21 +176,26 @@ function parseAcks(text: string): AckBody | null {
   return { acks, expired };
 }
 
+const acknowledge = (request: Request) =>
+  Effect.gen(function* () {
+    if (!assistantInboxEnabled()) return yield* Effect.fail(new FlagOff());
+    const account = yield* Effect.promise(() => currentAccount());
+    if (!account) return yield* Effect.fail(new NoSession());
+    if (!sameOrigin(request)) return yield* Effect.fail(new CrossOrigin());
+    if (!isJson(request)) return yield* Effect.fail(new UnsupportedMedia());
+    const text = yield* boundedText(request);
+    const body = parseAcks(text);
+    if (!body) return yield* Effect.fail(new BadRequest());
+    const acked = yield* Effect.promise(() => getStore().ackInbox(account.id, body.acks, Date.now(), body.expired));
+    return json({ acked });
+  });
+
 /**
  * POST /api/inbox/ack  { acks: [{ id, status }], expired?: [id] }
  * `expired` lists the expiry notices the phone has recorded, which the server then forgets.
  * A cookie write, so unlike the GET it checks Origin against Host and wants JSON, like
  * PUT /api/backup. An id the inbox no longer holds is not an error: a retry is a no-op.
  */
-export async function ackInboxRequest(request: Request): Promise<Response> {
-  if (!assistantInboxEnabled()) return new Response(null, { status: 404 });
-  const account = await currentAccount();
-  if (!account) return json({}, 401);
-  if (!sameOrigin(request)) return json({}, 403);
-  if (!isJson(request)) return json({}, 415);
-  const text = await boundedText(request);
-  if (text === null) return json({}, 413);
-  const body = parseAcks(text);
-  if (!body) return json({}, 400);
-  return json({ acked: await getStore().ackInbox(account.id, body.acks, Date.now(), body.expired) });
+export function ackInboxRequest(request: Request): Promise<Response> {
+  return respond(acknowledge(request), answers);
 }
