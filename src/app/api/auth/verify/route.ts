@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { recordOutcome } from "@/alerts/record";
 import { cloudBackupEnabled } from "@/backup/flag";
 import { getStore } from "@/backup/server";
-import { sameOrigin } from "@/backup/server/backup-api";
+import { sameOrigin } from "@/backup/server/http";
 import { SESSION_COOKIE, createSession, sessionCookieOptions } from "@/backup/server/session";
 import { hashToken } from "@/backup/server/tokens";
 

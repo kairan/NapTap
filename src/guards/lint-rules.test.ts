@@ -42,6 +42,17 @@ test("fetch in server code needs a signal, so a stalled host cannot hold the req
   assert.deepEqual(await messages(SERVER_FILE, bounded), []);
 });
 
+test("Effect.tryPromise and UnknownError are refused in server code: a throw stays a defect (ADR 0004)", async () => {
+  const file = "src/backup/server/backup-api.ts";
+  const bare = 'import { Effect } from "effect";\nexport const go = () => Effect.tryPromise(() => fetch("/x", { signal: AbortSignal.timeout(1) }));';
+  const handled = 'import { Cause } from "effect";\nexport const is = (e: unknown) => Cause.isUnknownError(e) || e instanceof Cause.UnknownError;';
+  assert.equal((await messages(file, bare)).length, 1);
+  assert.equal((await messages(file, handled)).length, 1);
+  assert.deepEqual(await messages(file, 'import { Effect } from "effect";\nexport const go = () => Effect.promise(async () => 1);'), []);
+  // The block that holds these selectors also holds the fetch one: a second block would drop it.
+  assert.equal((await messages(file, 'export const go = () => fetch("https://example.com");')).length, 1);
+});
+
 test("fetch in client code is not restricted", async () => {
   assert.deepEqual(await messages("src/backup/client.ts", 'export const go = () => fetch("/api/session");'), []);
 });

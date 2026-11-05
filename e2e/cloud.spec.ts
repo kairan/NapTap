@@ -90,7 +90,14 @@ test("sign in, log, then a fresh phone gets the log by itself", async ({ browser
   const email = `mae-${Date.now()}@example.com`;
 
   const first = await freshPhone(browser);
+  // Linking checks the server for a copy as soon as the parent is signed in. An entry logged
+  // before that answer comes back is a log to copy or discard, which asks a question instead of
+  // uploading; the first request after a restart also compiles the route in dev, so wait for it.
+  const linkCheck = first.page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/backup" && response.request().method() === "GET",
+  );
   await signIn(first.page, email);
+  await linkCheck;
   await first.page.getByText("Hoje", { exact: true }).click();
   await first.page.getByRole("button", { name: "Fralda", exact: true }).click();
   await first.page.getByRole("button", { name: "Molhada", exact: true }).click();

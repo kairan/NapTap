@@ -97,6 +97,16 @@ const eslintConfig = defineConfig([
           message:
             "Give server fetch a signal: fetch(url, { signal: AbortSignal.timeout(ms) }). A stalled host would hold the request until the platform kills it.",
         },
+        {
+          selector: 'CallExpression[callee.object.name="Effect"][callee.property.name="tryPromise"]',
+          message:
+            "Wrap a store or session call in Effect.promise, not Effect.tryPromise: a throw must stay a defect so the route fails as a 500 (ADR 0004), not join the typed errors.",
+        },
+        {
+          selector: "Identifier[name=/^UnknownError$/]",
+          message:
+            "Do not handle UnknownError: it exists to answer a throw from a wrapped call, and a production throw (the JSON store, a lost connection) must reach Next as a 500 (ADR 0004).",
+        },
       ],
     },
   },

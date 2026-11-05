@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: trial built, awaiting the follow-up decision
 date: 2026-11-01
 ---
 
@@ -100,6 +100,16 @@ The server is small, the tests enumerate every status, and the review rules work
 - **Agents and reviewers need to read Effect.** The trial PR should be readable by someone who knows TypeScript and not Effect; if it is not, that is a finding for the follow-up.
 - **Upgrades.** Effect's minor releases break APIs (4.1 changed crypto, child processes, persistence and SQL). The trial uses none of those, but a wider adoption would mean reading each release's breaking changes, as for Next.
 - **No change for parents.** No route, status, body, storage key or UI changes. A parent who never signs in runs no server code at all.
+
+## Trial results
+
+The trial is `putBackupRequest` in `src/backup/server/backup-api.ts`, with `effect` 4.1.2. Figures are from `next build` on `main` and on the trial branch.
+
+- **Contract.** `backup-api.test.ts` passes with no existing case edited; four cases were added, one per wrapped call (`currentAccount`, `consentVersion`, `request.text`, `putBackup`), each checking that the route rejects with the very error thrown.
+- **Diff.** The function grows by about 50 lines: ten one-line error classes, an `answers` table of one line each, and the program, which reads like the old early returns with `yield* Effect.fail(new X())` in place of `return json(...)`. The `Effect.catch` at the edge needs one cast, from the mapped table to a function of the union.
+- **The compiler.** Deleting one entry of `answers` fails `tsc` (`Property 'TooLarge' is missing`), so a new outcome with no status cannot ship. During the trial no status went unmapped before the compiler saw it, so the count of bugs it caught that tests had not is zero; what it adds is that the check no longer depends on a test listing the case.
+- **Bundle and cold start.** Server JS under `.next/server` goes from 1 831 KB to 1 904 KB (+73 KB). Only the backup route references the chunk that holds `effect`; `/api/auth/verify` and `/api/inbox` do not. Loading each built route module in a fresh Node process takes the same time before and after (median of seven: backup 76.8 ms to 77.1 ms, verify 78.0 ms to 76.5 ms, inbox 77.2 ms to 74.8 ms). This measures module load on a laptop, not a serverless host, so the host question below stays open.
+- **Cost.** `getBackupRequest` in the same file is still plain `async`, and the route file now holds two styles.
 
 ## Open questions
 

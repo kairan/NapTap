@@ -1,17 +1,15 @@
 import "server-only";
+import { Data, Effect } from "effect";
 import { parseLog } from "@/naptap/storage/storage.ts";
 import { ACCOUNT_HEADER } from "../client.ts";
 import { cloudBackupEnabled } from "../flag.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "../snapshot.ts";
+import { json, sameOrigin } from "./http.ts";
 import { getStore } from "./index.ts";
 import { currentAccount } from "./session.ts";
 import type { Backup } from "./store.ts";
 
 const MAX_BODY_CHARS = 4 * 1024 * 1024;
-
-export function json(body: unknown, status = 200): Response {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-}
 
 function summaryOf(body: string) {
   const state = parseLog(JSON.parse(body));
@@ -23,18 +21,6 @@ function conflict(version: number, backup: Backup | null): Response {
     { version, hash: backup?.bodyHash ?? null, summary: backup ? summaryOf(backup.body) : null },
     409,
   );
-}
-
-// The request must come from this site: a Route Handler gets no Origin check from Next.
-export function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  const host = request.headers.get("host") ?? new URL(request.url).host;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
 }
 
 // Which account the phone believes it is linked to. The session cookie can change under a
@@ -64,6 +50,91 @@ function parsePutBody(text: string): PutBody | null {
   return { accountId, baseVersion, hash, body };
 }
 
+// One tagged error per way a PUT can end without storing. `answers` maps every tag to its
+// Response, typed over the whole union: a tag added here without an answer fails tsc.
+class FlagOff extends Data.TaggedError("FlagOff") {}
+class NoSession extends Data.TaggedError("NoSession") {}
+class CrossOrigin extends Data.TaggedError("CrossOrigin") {}
+class ConsentRequired extends Data.TaggedError("ConsentRequired") {}
+class UnsupportedMedia extends Data.TaggedError("UnsupportedMedia") {}
+class TooLarge extends Data.TaggedError("TooLarge") {}
+class BadRequest extends Data.TaggedError("BadRequest") {}
+class WrongAccount extends Data.TaggedError("WrongAccount") {}
+class NoAccount extends Data.TaggedError("NoAccount") {}
+class Conflict extends Data.TaggedError("Conflict")<{ version: number; backup: Backup | null }> {}
+
+type PutFailure =
+  | FlagOff
+  | NoSession
+  | CrossOrigin
+  | ConsentRequired
+  | UnsupportedMedia
+  | TooLarge
+  | BadRequest
+  | WrongAccount
+  | NoAccount
+  | Conflict;
+
+const answers: { [F in PutFailure as F["_tag"]]: (failure: F) => Response } = {
+  FlagOff: () => new Response(null, { status: 404 }),
+  NoSession: () => json({}, 401),
+  CrossOrigin: () => json({}, 403),
+  ConsentRequired: () => json({ error: "consent-required" }, 403),
+  UnsupportedMedia: () => json({}, 415),
+  TooLarge: () => json({}, 413),
+  BadRequest: () => json({}, 400),
+  WrongAccount: () => wrongAccount(),
+  NoAccount: () => json({}, 401),
+  Conflict: ({ version, backup }) => conflict(version, backup),
+};
+
+// A store or session call is wrapped with Effect.promise, never Effect.tryPromise: a throw (the
+// JSON store in production, a lost connection) is a defect, so runPromise rejects with it and
+// Next answers 500 as before. tryPromise would put it in the typed channel next to the tags.
+const put = (request: Request) =>
+  Effect.gen(function* () {
+    if (!cloudBackupEnabled()) return yield* Effect.fail(new FlagOff());
+    const account = yield* Effect.promise(() => currentAccount());
+    if (!account) return yield* Effect.fail(new NoSession());
+    if (!sameOrigin(request)) return yield* Effect.fail(new CrossOrigin());
+    // Nothing is stored for an account that has not agreed to the privacy note, whatever the phone
+    // sends: the screen asks before the link, and this is the check that does not depend on it.
+    if (!(yield* Effect.promise(() => getStore().consentVersion(account.id)))) {
+      return yield* Effect.fail(new ConsentRequired());
+    }
+    if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+      return yield* Effect.fail(new UnsupportedMedia());
+    }
+    const length = Number(request.headers.get("content-length") ?? 0);
+    if (length > MAX_BODY_CHARS) return yield* Effect.fail(new TooLarge());
+    const text = yield* Effect.promise(() => request.text());
+    if (text.length > MAX_BODY_CHARS) return yield* Effect.fail(new TooLarge());
+    const body = parsePutBody(text);
+    if (!body) return yield* Effect.fail(new BadRequest());
+    if (body.accountId !== account.id) return yield* Effect.fail(new WrongAccount());
+
+    let state;
+    try {
+      state = parseLog(JSON.parse(body.body));
+    } catch {
+      return yield* Effect.fail(new BadRequest());
+    }
+    if (!state || hashState(state) !== body.hash) return yield* Effect.fail(new BadRequest());
+
+    const result = yield* Effect.promise(() =>
+      getStore().putBackup(
+        account.id,
+        body.baseVersion,
+        body.hash,
+        snapshotJson(snapshotOf(state)),
+        Date.now(),
+      ),
+    );
+    if (result.ok) return json({ version: result.version });
+    if ("noAccount" in result) return yield* Effect.fail(new NoAccount());
+    return yield* Effect.fail(new Conflict({ version: result.version, backup: result.backup }));
+  });
+
 /**
  * PUT /api/backup  { accountId, baseVersion, hash, body }
  * `accountId` is the account the phone is linked to: 401 `wrong-account` when the session is
@@ -71,43 +142,14 @@ function parsePutBody(text: string): PutBody | null {
  * `baseVersion` is the version the phone last uploaded or restored; 0 when the account
  * has no backup yet. `body` is the snapshot text (snapshotJson) and `hash` is its hashState.
  */
-export async function putBackupRequest(request: Request): Promise<Response> {
-  if (!cloudBackupEnabled()) return new Response(null, { status: 404 });
-  const account = await currentAccount();
-  if (!account) return json({}, 401);
-  if (!sameOrigin(request)) return json({}, 403);
-  // Nothing is stored for an account that has not agreed to the privacy note, whatever the phone
-  // sends: the screen asks before the link, and this is the check that does not depend on it.
-  if (!(await getStore().consentVersion(account.id))) return json({ error: "consent-required" }, 403);
-  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
-    return json({}, 415);
-  }
-  const length = Number(request.headers.get("content-length") ?? 0);
-  if (length > MAX_BODY_CHARS) return json({}, 413);
-  const text = await request.text();
-  if (text.length > MAX_BODY_CHARS) return json({}, 413);
-  const put = parsePutBody(text);
-  if (!put) return json({}, 400);
-  if (put.accountId !== account.id) return wrongAccount();
-
-  let state;
-  try {
-    state = parseLog(JSON.parse(put.body));
-  } catch {
-    return json({}, 400);
-  }
-  if (!state || hashState(state) !== put.hash) return json({}, 400);
-
-  const result = await getStore().putBackup(
-    account.id,
-    put.baseVersion,
-    put.hash,
-    snapshotJson(snapshotOf(state)),
-    Date.now(),
+export function putBackupRequest(request: Request): Promise<Response> {
+  return Effect.runPromise(
+    put(request).pipe(
+      Effect.catch((failure: PutFailure) =>
+        Effect.succeed((answers[failure._tag] as (failure: PutFailure) => Response)(failure)),
+      ),
+    ),
   );
-  if (result.ok) return json({ version: result.version });
-  if ("noAccount" in result) return json({}, 401);
-  return conflict(result.version, result.backup);
 }
 
 /**
