@@ -6,6 +6,7 @@ import { cloudBackupEnabled } from "../flag.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "../snapshot.ts";
 import { json, sameOrigin } from "./http.ts";
 import { getStore } from "./index.ts";
+import { respond, type Answers } from "./respond.ts";
 import { currentAccount } from "./session.ts";
 import type { Backup } from "./store.ts";
 
@@ -50,7 +51,7 @@ function parsePutBody(text: string): PutBody | null {
   return { accountId, baseVersion, hash, body };
 }
 
-// One tagged error per way a PUT can end without storing. `answers` maps every tag to its
+// One tagged error per way a backup route ends without success. `answers` maps every tag to its
 // Response, typed over the whole union: a tag added here without an answer fails tsc.
 class FlagOff extends Data.TaggedError("FlagOff") {}
 class NoSession extends Data.TaggedError("NoSession") {}
@@ -62,8 +63,9 @@ class BadRequest extends Data.TaggedError("BadRequest") {}
 class WrongAccount extends Data.TaggedError("WrongAccount") {}
 class NoAccount extends Data.TaggedError("NoAccount") {}
 class Conflict extends Data.TaggedError("Conflict")<{ version: number; backup: Backup | null }> {}
+class NoBackup extends Data.TaggedError("NoBackup") {}
 
-type PutFailure =
+type BackupFailure =
   | FlagOff
   | NoSession
   | CrossOrigin
@@ -73,9 +75,10 @@ type PutFailure =
   | BadRequest
   | WrongAccount
   | NoAccount
-  | Conflict;
+  | Conflict
+  | NoBackup;
 
-const answers: { [F in PutFailure as F["_tag"]]: (failure: F) => Response } = {
+const answers: Answers<BackupFailure> = {
   FlagOff: () => new Response(null, { status: 404 }),
   NoSession: () => json({}, 401),
   CrossOrigin: () => json({}, 403),
@@ -86,6 +89,7 @@ const answers: { [F in PutFailure as F["_tag"]]: (failure: F) => Response } = {
   WrongAccount: () => wrongAccount(),
   NoAccount: () => json({}, 401),
   Conflict: ({ version, backup }) => conflict(version, backup),
+  NoBackup: () => json({}, 404),
 };
 
 // A store or session call is wrapped with Effect.promise, never Effect.tryPromise: a throw (the
@@ -143,35 +147,34 @@ const put = (request: Request) =>
  * has no backup yet. `body` is the snapshot text (snapshotJson) and `hash` is its hashState.
  */
 export function putBackupRequest(request: Request): Promise<Response> {
-  return Effect.runPromise(
-    put(request).pipe(
-      Effect.catch((failure: PutFailure) =>
-        Effect.succeed((answers[failure._tag] as (failure: PutFailure) => Response)(failure)),
-      ),
-    ),
-  );
+  return respond(put(request), answers);
 }
+
+const read = (request?: Request) =>
+  Effect.gen(function* () {
+    if (!cloudBackupEnabled()) return yield* Effect.fail(new FlagOff());
+    const account = yield* Effect.promise(() => currentAccount());
+    if (!account) return yield* Effect.fail(new NoSession());
+    const expected = request?.headers.get(ACCOUNT_HEADER) ?? null;
+    if (expected !== null) {
+      if (expected === "") return yield* Effect.fail(new BadRequest());
+      if (expected !== account.id) return yield* Effect.fail(new WrongAccount());
+    }
+    const backup = yield* Effect.promise(() => getStore().getBackup(account.id));
+    if (!backup) return yield* Effect.fail(new NoBackup());
+    return json({
+      version: backup.version,
+      hash: backup.bodyHash,
+      body: backup.body,
+      summary: summaryOf(backup.body),
+    });
+  });
 
 /**
  * GET /api/backup: the current snapshot, or 404 when the account has none yet. The phone sends
  * the account it is linked to in `x-naptap-account`; when it is there, it must be the session's
  * (401 `wrong-account`, no snapshot) and not empty (400).
  */
-export async function getBackupRequest(request?: Request): Promise<Response> {
-  if (!cloudBackupEnabled()) return new Response(null, { status: 404 });
-  const account = await currentAccount();
-  if (!account) return json({}, 401);
-  const expected = request?.headers.get(ACCOUNT_HEADER) ?? null;
-  if (expected !== null) {
-    if (expected === "") return json({}, 400);
-    if (expected !== account.id) return wrongAccount();
-  }
-  const backup = await getStore().getBackup(account.id);
-  if (!backup) return json({}, 404);
-  return json({
-    version: backup.version,
-    hash: backup.bodyHash,
-    body: backup.body,
-    summary: summaryOf(backup.body),
-  });
+export function getBackupRequest(request?: Request): Promise<Response> {
+  return respond(read(request), answers);
 }

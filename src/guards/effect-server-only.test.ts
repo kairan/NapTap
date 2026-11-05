@@ -8,7 +8,9 @@ import { test } from "vitest";
 // from client modules. A file joins the list in the PR that says which routes then load `effect`.
 const ALLOWED = [
   "src/backup/server/backup-api.ts",
+  "src/backup/server/cleanup.ts",
   "src/backup/server/respond.ts",
+  "src/backup/server/session-api.ts",
   "src/inbox/server/inbox-api.ts",
 ];
 const SRC = join(process.cwd(), "src");
