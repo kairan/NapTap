@@ -231,3 +231,15 @@ test("PUT rejects with the error putBackup throws, and answers nothing", async (
   vi.spyOn(store, "putBackup").mockRejectedValue(failure);
   await assert.rejects(PUT(put(upload(state, 0))), (error) => error === failure);
 });
+
+test("GET rejects with the error currentAccount throws", async () => {
+  const failure = new Error("session store down");
+  sessionFailure = failure;
+  await assert.rejects(GET(get(account?.id ?? "")), (error) => error === failure);
+});
+
+test("GET rejects with the error getBackup throws", async () => {
+  const failure = new Error("connection lost");
+  vi.spyOn(store, "getBackup").mockRejectedValue(failure);
+  await assert.rejects(GET(get(account?.id ?? "")), (error) => error === failure);
+});

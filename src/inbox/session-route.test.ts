@@ -6,15 +6,22 @@ import { createStore, memoryPersistence, type Account, type BackupStore } from "
 
 let store: BackupStore;
 let account: Account | null;
+let sessionFailure: Error | null = null;
 
 vi.mock("../backup/server/index.ts", () => ({ getStore: () => store }));
-vi.mock("../backup/server/session.ts", () => ({ currentAccount: async () => account }));
+vi.mock("../backup/server/session.ts", () => ({
+  currentAccount: async () => {
+    if (sessionFailure) throw sessionFailure;
+    return account;
+  },
+}));
 
 beforeEach(async () => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   vi.stubEnv("NEXT_PUBLIC_ASSISTANT_INBOX", "1");
   store = createStore(memoryPersistence());
   account = await store.accountForEmail("a@b.co");
+  sessionFailure = null;
 });
 
 afterEach(() => {
@@ -41,4 +48,33 @@ test("with the inbox flag off the session has no assistantKey field", async () =
   const body = (await (await GET()).json()) as Record<string, unknown>;
   assert.equal("assistantKey" in body, false);
   assert.equal(body.signedIn, true);
+});
+
+test("with the cloud flag off the route is a 404", async () => {
+  vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
+  assert.equal((await GET()).status, 404);
+});
+
+test("signed in names the account, and no answer is cached", async () => {
+  assert.ok(account);
+  const response = await GET();
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const body = (await response.json()) as Record<string, unknown>;
+  assert.equal(body.accountId, account.id);
+  assert.equal(body.email, "a@b.co");
+  account = null;
+  assert.equal((await GET()).headers.get("cache-control"), "no-store");
+});
+
+// A call the route makes that throws is not an answer: the route rejects with that same error.
+test("GET rejects with the error currentAccount throws", async () => {
+  const failure = new Error("session store down");
+  sessionFailure = failure;
+  await assert.rejects(GET(), (error) => error === failure);
+});
+
+test("GET rejects with the error inboxKeyCreatedAt throws", async () => {
+  const failure = new Error("connection lost");
+  vi.spyOn(store, "inboxKeyCreatedAt").mockRejectedValue(failure);
+  await assert.rejects(GET(), (error) => error === failure);
 });

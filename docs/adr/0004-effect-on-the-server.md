@@ -1,5 +1,5 @@
 ---
-status: trial built, awaiting the follow-up decision
+status: rollout in progress (step 1)
 date: 2026-11-01
 ---
 
@@ -110,6 +110,10 @@ The trial is `putBackupRequest` in `src/backup/server/backup-api.ts`, with `effe
 - **The compiler.** Deleting one entry of `answers` fails `tsc` (`Property 'TooLarge' is missing`), so a new outcome with no status cannot ship. During the trial no status went unmapped before the compiler saw it, so the count of bugs it caught that tests had not is zero; what it adds is that the check no longer depends on a test listing the case.
 - **Bundle and cold start.** Server JS under `.next/server` goes from 1 831 KB to 1 904 KB (+73 KB). Only the backup route references the chunk that holds `effect`; `/api/auth/verify` and `/api/inbox` do not. Loading each built route module in a fresh Node process takes the same time before and after (median of seven: backup 76.8 ms to 77.1 ms, verify 78.0 ms to 76.5 ms, inbox 77.2 ms to 74.8 ms). This measures module load on a laptop, not a serverless host, so the host question below stays open.
 - **Cost.** `getBackupRequest` in the same file is still plain `async`, and the route file now holds two styles.
+
+## Follow-up decision
+
+2026-11-05: go for the rest of the routes, in the trial's pattern, and judge them against the trial's figures before anything else moves. The fail-closed check as a layer and the stores each wait on the result of the step before. Tests for the outcomes no test enumerated, and for each awaited call throwing, land first, against the plain `async` routes, so the conversion edits no test.
 
 ## Open questions
 
