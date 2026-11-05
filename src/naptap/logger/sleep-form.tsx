@@ -11,6 +11,7 @@ import { useLog } from "@/naptap/storage/store.tsx";
 import type { Locale, SleepEntry } from "@/naptap/domain/types.ts";
 import { ResumeButton, StopButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
+import { SleepOverlapNote } from "./sleep-overlap-note.tsx";
 import { Card, DurationRow, NoteRow, StampRow } from "./rows.tsx";
 import { durationLabel, runningSubtitle } from "./timer-labels.ts";
 import { elapsedMs, intervalProblem } from "./time-rules.ts";
@@ -39,6 +40,11 @@ export function SleepForm({
   // The pause is part of the sleep, so it can be no longer than the sleep so far.
   const spanMs = elapsedMs(entry, form.startedAt, form.endedAt, now);
   const pauseMs = Math.min(pauseEdit ?? storedPauseMs, spanMs);
+
+  const timesProblem = intervalProblem(entry, form.startedAt, form.endedAt, now);
+  const overlapSpan = timesProblem
+    ? null
+    : { startedAt: form.startedAt, endedAt: running ? null : (form.endedAt ?? entry.endedAt) };
 
   function save(): boolean {
     const refused = intervalProblem(entry, form.startedAt, form.endedAt, now);
@@ -115,6 +121,7 @@ export function SleepForm({
         />
         <NoteRow locale={locale} value={form.note} onChange={(value) => problem.edit(form.setNote, value)} />
       </Card>
+      <SleepOverlapNote locale={locale} selfId={entry.id} span={overlapSpan} now={now} />
     </EditFrame>
   );
 }

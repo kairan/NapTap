@@ -185,6 +185,7 @@ export type MessageKey =
   | "form.diaper"
   | "form.timeFuture"
   | "form.endBeforeStart"
+  | "form.sleepOverlap"
   | "form.breastStart"
   | "form.breastEmpty"
   | "form.breastEndFuture"
@@ -500,6 +501,7 @@ const PT: Record<MessageKey, string> = {
   "form.diaper": "Escolhe Molhada, Suja ou Ambas.",
   "form.timeFuture": "A hora não pode ser no futuro.",
   "form.endBeforeStart": "O fim tem de ser depois do início.",
+  "form.sleepOverlap": "Sobrepõe-se a outro sono ({span}).",
   "form.breastStart": "O início não pode ser depois do fim do primeiro lado.",
   "form.breastEmpty": "Indica o tempo de pelo menos um lado.",
   "form.breastEndFuture": "Com estes tempos, a amamentação acabaria depois de agora.",
@@ -815,6 +817,7 @@ const EN: Record<MessageKey, string> = {
   "form.diaper": "Choose Wet, Dirty, or Both.",
   "form.timeFuture": "The time can't be in the future.",
   "form.endBeforeStart": "The end must be after the start.",
+  "form.sleepOverlap": "Overlaps another sleep ({span}).",
   "form.breastStart": "The start can't be after the end of the first side.",
   "form.breastEmpty": "Enter the time on at least one side.",
   "form.breastEndFuture": "With these times, the feed would end after now.",

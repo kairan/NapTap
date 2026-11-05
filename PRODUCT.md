@@ -67,6 +67,8 @@ Confirmed on 24 October 2026 (ADR 0002): an optional **assistant inbox**, behind
 
 Confirmed on 25 October 2026: the Sky app is the home page. The classic Daybook screens and Legacy NapTap (`/legacy`) are removed, so there is one app at `/`. `/sky` and `/daybook` redirect to `/`; `/legacy` is a 404. A log that Legacy NapTap saved under `naptap.v1` stays in the browser's storage but nothing reads it, and the banner that pointed at `/legacy` is gone. The cloud copy and the assistant inbox, which lived on `/sky`, are now on the home page.
 
+Confirmed on 5 November 2026: two sleeps may overlap after an edit (a start moved back over an earlier sleep, an end moved later over the next) or after **Retomar** on an earlier sleep. NapTap saves what the parent typed and warns on the edit page and the new-sleep page; it refuses, trims and confirms nothing, and changes no other sleep. The day's sleep total counts each sleep in full, so an overlap counts twice.
+
 Undecided, and out of this redesign: a second baby, a second parent, and sync between phones or parents.
 
 ## Brand Commitments

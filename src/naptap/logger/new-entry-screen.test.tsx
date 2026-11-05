@@ -701,3 +701,24 @@ test("a new sleep left on its default times stores the hour before now, even in 
     currentNow = nowMs;
   }
 });
+
+test("a past sleep typed over another sleep warns and still saves as typed", async () => {
+  const earlier: LogEntry = {
+    id: "e1",
+    kind: "sleep",
+    startedAt: new Date(2026, 8, 28, 12, 0).toISOString(),
+    endedAt: new Date(2026, 8, 28, 13, 0).toISOString(),
+    note: "",
+  };
+  const { container, getStore, unmount } = await renderSky({ entries: [earlier] });
+  await openForm(container, "sleep");
+  await setStamp(container, "sleep-start", "2026-09-28T12:30");
+  await setStamp(container, "sleep-end", "2026-09-28T13:30");
+  assert.equal(
+    container.querySelector(".sky-ed-overlap")?.textContent,
+    "Sobrepõe-se a outro sono (12:00 – 13:00).",
+  );
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 2);
+  await unmount();
+});

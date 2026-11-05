@@ -234,3 +234,14 @@ test("React hook warnings are errors: a missing dependency fails the lint, it do
     [["react-hooks/exhaustive-deps", 2]],
   );
 });
+
+test("lint skips what the merge gate leaves in the checkout, so the next check there stays green", async () => {
+  for (const path of [
+    "playwright-report/trace/sw.bundle.js",
+    "test-results/smoke/trace.js",
+    ".lighthouseci/report.js",
+  ]) {
+    assert.ok(await eslint.isPathIgnored(path), path);
+  }
+  assert.equal(await eslint.isPathIgnored("src/naptap/app.tsx"), false);
+});

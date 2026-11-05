@@ -1451,3 +1451,73 @@ test("a note saved on an instant stored ahead of the clock keeps its time and cl
     });
   }
 });
+
+function span(id: string, from: [number, number], to: [number, number] | null): LogEntry {
+  return {
+    id,
+    kind: "sleep",
+    startedAt: at(...from),
+    endedAt: to && at(...to),
+    note: "",
+  };
+}
+
+function overlapNote(container: ParentNode): string {
+  return container.querySelector(".sky-ed-overlap")?.textContent ?? "";
+}
+
+test("moving the start over another sleep warns, and Guardar saves the typed times", async () => {
+  const { container, root, getStore } = await openEntry([
+    sleep("s1", at(11)),
+    span("early", [8, 0], [9, 0]),
+  ]);
+  assert.equal(container.querySelector(".sky-ed-overlap")?.getAttribute("role"), "status");
+  assert.equal(overlapNote(container), "");
+  await openDrum(container, "sleep-start-time");
+  await pickOnWheel(container, "sleep-start-hour", 8);
+  await pickOnWheel(container, "sleep-start-minute", 30);
+  assert.equal(overlapNote(container), "Sobrepõe-se a outro sono (08:00 – 09:00).");
+  assert.equal(alertText(container), "");
+  await click(button(container, "Guardar"));
+  const saved = getStore().entries[0];
+  assert.equal(saved.kind === "sleep" && saved.startedAt, at(8, 30));
+  const other = getStore().entries[1];
+  assert.equal(other.kind === "sleep" && other.endedAt, at(9));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a start that only touches another sleep's end does not warn", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11)), span("early", [8, 0], [9, 0])]);
+  await openDrum(container, "sleep-start-time");
+  await pickOnWheel(container, "sleep-start-hour", 9);
+  await pickOnWheel(container, "sleep-start-minute", 0);
+  assert.equal(overlapNote(container), "");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Retomar over a later sleep shows the warning", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11)), span("later", [12, 0], [13, 0])]);
+  assert.equal(overlapNote(container), "");
+  await click(button(container, "Retomar"));
+  assert.ok(button(container, "Parar"));
+  assert.equal(overlapNote(container), "Sobrepõe-se a outro sono (12:00 – 13:00).");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the warning names the first overlapped sleep by start time", async () => {
+  const { container, root } = await openEntry([
+    span("s1", [10, 0], [14, 0]),
+    span("b", [12, 0], [13, 0]),
+    span("a", [11, 0], [11, 30]),
+  ]);
+  assert.equal(overlapNote(container), "Sobrepõe-se a outro sono (11:00 – 11:30).");
+  await act(async () => {
+    root.unmount();
+  });
+});

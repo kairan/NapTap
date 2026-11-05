@@ -2768,6 +2768,16 @@ button.sky-ed-chip {
   color: #e9e7ff;
 }
 
+.sky-ed-overlap {
+  margin: 8px 4px 0;
+  text-align: center;
+}
+
+/* Not display: none. A live region that was hidden is often not announced when it fills. */
+.sky-ed-overlap:empty {
+  margin: 0;
+}
+
 .sky-ed-problem {
   align-self: center;
   margin: 0;

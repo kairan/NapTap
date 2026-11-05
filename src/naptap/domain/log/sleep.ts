@@ -86,3 +86,28 @@ export function saveSleepTimes(entry: SleepEntry, input: TimedInput, note: strin
   else delete saved.pausedMs;
   return saved;
 }
+
+/**
+ * The other sleeps a sleep from `startedAt` to `endedAt` (null while open) would overlap, by start.
+ * An open sleep runs to `now`. Touching spans (one ends where the next starts) do not overlap.
+ * Overlap is allowed (PRODUCT.md, 5 November 2026); this is what the edit page warns about.
+ */
+export function overlappingSleeps(
+  state: LogState,
+  selfId: string | null,
+  startedAt: string,
+  endedAt: string | null,
+  now: Date,
+): SleepEntry[] {
+  const start = Date.parse(startedAt);
+  const end = endedAt === null ? now.getTime() : Date.parse(endedAt);
+  if (Number.isNaN(start) || Number.isNaN(end)) return [];
+  return state.entries
+    .filter((other): other is SleepEntry => other.kind === "sleep" && other.id !== selfId)
+    .filter((other) => {
+      const otherStart = Date.parse(other.startedAt);
+      const otherEnd = other.endedAt === null ? now.getTime() : Date.parse(other.endedAt);
+      return otherStart < end && start < otherEnd;
+    })
+    .sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
+}

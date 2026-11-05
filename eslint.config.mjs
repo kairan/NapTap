@@ -34,6 +34,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // What the merge gate's e2e and Lighthouse steps leave in the checkout. The Playwright report
+    // bundles minified trace-viewer scripts, and linting them failed the next check in that
+    // checkout (the next layer's merge gate, the Stop hook).
+    "playwright-report/**",
+    "test-results/**",
+    ".lighthouseci/**",
   ]),
   {
     // A variable built and never used is how a test ends up not checking what its name says.
