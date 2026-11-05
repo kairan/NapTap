@@ -47,14 +47,27 @@ test("Copy links without a hash; Start empty links with the cleared log's hash",
   assert.equal(startEmptyRecord("acc", emptyState()).uploadedHash, hashState(emptyState()));
 });
 
-test("Keep links at the cloud copy's current version, or at 0 when it has none", () => {
-  assert.deepEqual(keepAnswer("acc", server), { kind: "write", record: newRecord("acc", null, 3) });
-  assert.deepEqual(keepAnswer("acc", { kind: "none" }), { kind: "write", record: newRecord("acc", null, 0) });
+test("Keep links at the version the screen described, or at 0 when it had none", () => {
+  assert.deepEqual(keepAnswer("acc", 3, server), { kind: "write", record: newRecord("acc", null, 3) });
+  assert.deepEqual(keepAnswer("acc", 0, { kind: "none" }), { kind: "write", record: newRecord("acc", null, 0) });
+});
+
+test("Keep asks again, and writes nothing, when the cloud copy moved since the screen", () => {
+  assert.deepEqual(keepAnswer("acc", 2, server), {
+    kind: "ask-again",
+    plan: { kind: "choose", server: server.summary, version: 3 },
+  });
+  // A copy that was there and is gone, and one that was not and now is.
+  assert.deepEqual(keepAnswer("acc", 2, { kind: "none" }), {
+    kind: "ask-again",
+    plan: { kind: "choose", server: null, version: 0 },
+  });
+  assert.equal(keepAnswer("acc", 0, server).kind, "ask-again");
 });
 
 test("Keep writes nothing when the cloud copy could not be read", () => {
-  assert.deepEqual(keepAnswer("acc", { kind: "failed" }), { kind: "failed" });
-  assert.deepEqual(keepAnswer("acc", { kind: "unauthorized" }), { kind: "failed" });
+  assert.deepEqual(keepAnswer("acc", 3, { kind: "failed" }), { kind: "failed" });
+  assert.deepEqual(keepAnswer("acc", 3, { kind: "unauthorized" }), { kind: "failed" });
 });
 
 test("a restore only to an empty phone leaves a phone with a log alone", () => {
@@ -82,7 +95,7 @@ test("after a restore: done, the choice for a phone that got a log, or a failure
   assert.deepEqual(afterRestore("restored", server), { kind: "done" });
   assert.deepEqual(afterRestore("phone-has-log", server), {
     kind: "choose",
-    plan: { kind: "choose", server: server.summary },
+    plan: { kind: "choose", server: server.summary, version: 3 },
   });
   assert.deepEqual(afterRestore("failed", server), { kind: "failed" });
 });
@@ -95,7 +108,7 @@ test("a plan that needs no answer links at once; the others wait", () => {
     newRecord("acc", phoneLog, 4, now),
   );
   assert.ok(recordForPlan("acc", phoneLog, { kind: "ask-copy" }, now) === null);
-  assert.ok(recordForPlan("acc", phoneLog, { kind: "choose", server: null }, now) === null);
+  assert.ok(recordForPlan("acc", phoneLog, { kind: "choose", server: null, version: 0 }, now) === null);
 });
 
 test("the screen follows the session, then the plan, then the link", () => {
@@ -111,7 +124,7 @@ test("the screen follows the session, then the plan, then the link", () => {
   assert.equal(phaseOf({ ...base, session: "loading" }), "loading");
   assert.equal(phaseOf({ ...base, session: "unreachable" }), "unreachable");
   assert.equal(phaseOf({ ...base, session: { signedIn: false } }), "signed-out");
-  assert.equal(phaseOf({ ...base, plan: { kind: "choose", server: null } }), "choose");
+  assert.equal(phaseOf({ ...base, plan: { kind: "choose", server: null, version: 0 } }), "choose");
   const offer = { kind: "offer-restore", server: server.summary } as const;
   assert.equal(phaseOf({ ...base, plan: offer }), "offer-restore");
   assert.equal(phaseOf({ ...base, plan: offer, phoneHasLog: true }), "choose");

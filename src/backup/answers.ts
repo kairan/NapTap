@@ -29,13 +29,26 @@ export function startEmptyRecord(accountId: string, cleared: LogState): BackupRe
 /** The log Start empty leaves on the phone. */
 export const emptiedLog = clearLog;
 
-export type KeepAnswer = { kind: "failed" } | { kind: "write"; record: BackupRecord };
+export type KeepAnswer =
+  | { kind: "failed" }
+  // Another phone uploaded since the screen was put: replacing the copy now would drop a
+  // version the parent never saw (ADR 0001, section 6). Nothing is written; the screen asks
+  // again about the copy as it is now.
+  | { kind: "ask-again"; plan: Extract<LinkPlan, { kind: "choose" }> }
+  | { kind: "write"; record: BackupRecord };
 
-/** Keep: what to do once the cloud copy has been read again. */
-export function keepAnswer(accountId: string, server: GetResult): KeepAnswer {
+/**
+ * Keep: what to do once the cloud copy has been read again. `askedVersion` is the version the
+ * choice screen described.
+ */
+export function keepAnswer(accountId: string, askedVersion: number, server: GetResult): KeepAnswer {
   if (server.kind !== "ok" && server.kind !== "none") return { kind: "failed" };
+  const version = server.kind === "ok" ? server.version : 0;
+  if (version !== askedVersion) {
+    return { kind: "ask-again", plan: { kind: "choose", server: server.kind === "ok" ? server.summary : null, version } };
+  }
   // Linked at the cloud copy's current version, so the next upload replaces it.
-  return { kind: "write", record: newRecord(accountId, null, server.kind === "ok" ? server.version : 0) };
+  return { kind: "write", record: newRecord(accountId, null, version) };
 }
 
 export type RestoreStep =
@@ -72,7 +85,7 @@ export function afterRestore(
   server: Extract<GetResult, { kind: "ok" }>,
 ): AfterRestore {
   if (outcome === "restored") return { kind: "done" };
-  if (outcome === "phone-has-log") return { kind: "choose", plan: { kind: "choose", server: server.summary } };
+  if (outcome === "phone-has-log") return { kind: "choose", plan: { kind: "choose", server: server.summary, version: server.version } };
   return { kind: "failed" };
 }
 

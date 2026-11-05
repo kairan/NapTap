@@ -65,6 +65,8 @@ export type CloudCopy = {
   autoRestored: boolean;
   /** A restore or a keep is in progress; the choice buttons are off until it ends. */
   working: boolean;
+  /** Keep found the cloud copy changed since the choice screen was put, and asked again. */
+  copyMoved: boolean;
   /** Deleting the account did not work; the account and the cloud copy are still there. */
   deleteFailed: boolean;
   /** What the cloud copy holds, on the offer and choice screens. */
@@ -97,6 +99,9 @@ export function useCloudCopy(): CloudCopy {
   const recordText = useSyncExternalStore(subscribeBackupRecord, backupRecordSnapshot, () => null);
   const record = useMemo(() => recordFromSnapshot(recordText), [recordText]);
   const [plan, setPlan] = useState<LinkPlan | null>(null);
+  // The choice screen Keep put again because the cloud copy moved. The notice shows while that
+  // is still the plan, so any other plan, or the next answer, takes it away.
+  const [movedPlan, setMovedPlan] = useState<LinkPlan | null>(null);
   // Asking the cloud copy what to do after sign-in did not work; the parent can try again.
   const [planFailed, setPlanFailed] = useState(false);
   // Bumped to run the plan again after a failure.
@@ -263,7 +268,7 @@ export function useCloudCopy(): CloudCopy {
         // "superseded": another tab wrote the record while the request was out; its write stands.
         if (outcome.kind === "choice") {
           askedAgainst.current = backupRecordSnapshot();
-          setPlan({ kind: "choose", server: outcome.server });
+          setPlan({ kind: "choose", server: outcome.server, version: outcome.version });
         }
       }),
     );
@@ -344,6 +349,7 @@ export function useCloudCopy(): CloudCopy {
     workingRef.current = true;
     setWorking(true);
     setRestoreFailed(false);
+    setMovedPlan(null);
     try {
       await action();
     } finally {
@@ -377,23 +383,29 @@ export function useCloudCopy(): CloudCopy {
     [accountId, applyRestore, exclusive, offered, stillAsked],
   );
 
+  const askedVersion = plan?.kind === "choose" ? plan.version : 0;
   const keepPhone = useCallback(
     () =>
       exclusive(() =>
         withWebLock(LOCK_NAME, async () => {
           if (!accountId) return;
           const server = await backupApi.get(accountId);
-          const answer = keepAnswer(accountId, server);
+          const answer = keepAnswer(accountId, askedVersion, server);
           if (answer.kind === "failed") {
             setRestoreFailed(true);
             return;
           }
           if (!stillAsked()) return;
+          if (answer.kind === "ask-again") {
+            setPlan(answer.plan);
+            setMovedPlan(answer.plan);
+            return;
+          }
           saveBackupRecord(answer.record);
           setPlan(null);
         }),
       ),
-    [accountId, exclusive, stillAsked],
+    [accountId, askedVersion, exclusive, stillAsked],
   );
 
   // Through `exclusive`, so it cannot run while a restore or keep is writing the record.
@@ -455,6 +467,7 @@ export function useCloudCopy(): CloudCopy {
     restoreFailed,
     autoRestored,
     working,
+    copyMoved: plan !== null && plan === movedPlan,
     deleteFailed,
     server: plan?.kind === "choose" || plan?.kind === "offer-restore" ? plan.server : null,
     phone: summarizeSnapshot(snapshotOf(store)),

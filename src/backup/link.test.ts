@@ -37,7 +37,7 @@ test("signs in, the phone is empty, the server has a backup: offer Restore (a ne
 
 test("signs in, both have data and no shared version: the parent chooses", () => {
   const other: LogState = { ...withLog, entries: [] , baby: { name: "Outra", birthDate: null } };
-  assert.deepEqual(planLink(other, server), { kind: "choose", server: server.summary });
+  assert.deepEqual(planLink(other, server), { kind: "choose", server: server.summary, version: 3 });
 });
 
 test("a phone whose only data is an event type is not empty: it asks and it chooses", () => {
@@ -46,7 +46,7 @@ test("a phone whose only data is an event type is not empty: it asks and it choo
     eventTypes: [{ id: "t1", name: "Banho", icon: "bath", timed: false }],
   };
   assert.deepEqual(planLink(typesOnly, { kind: "none" }), { kind: "ask-copy" });
-  assert.deepEqual(planLink(typesOnly, server), { kind: "choose", server: server.summary });
+  assert.deepEqual(planLink(typesOnly, server), { kind: "choose", server: server.summary, version: 3 });
 });
 
 test("signs in, the backup is already this phone's log: link without asking", () => {

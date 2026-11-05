@@ -20,8 +20,10 @@ export type LinkPlan =
   // The phone is empty and the server has a backup: offer Restore (a new phone).
   | { kind: "offer-restore"; server: SnapshotSummary }
   // Both have a log and they do not share a lineage: the parent chooses. Also the
-  // answer to a 409 or an unsettled upload, where `server` may be unknown.
-  | { kind: "choose"; server: SnapshotSummary | null };
+  // answer to a 409 or an unsettled upload, where `server` may be unknown. `version` is the
+  // cloud copy's version the screen describes (0: none or unknown), so Keep can tell that the
+  // copy has moved since the parent read it.
+  | { kind: "choose"; server: SnapshotSummary | null; version: number };
 
 /** What to do right after signing in, from what the server holds (ADR 0001, section 6). */
 export function planLink(state: LogState, server: GetResult): LinkPlan | null {
@@ -31,7 +33,7 @@ export function planLink(state: LogState, server: GetResult): LinkPlan | null {
   }
   if (server.hash === hashState(state)) return { kind: "link-same", version: server.version };
   if (!phoneHasLog(state)) return { kind: "offer-restore", server: server.summary };
-  return { kind: "choose", server: server.summary };
+  return { kind: "choose", server: server.summary, version: server.version };
 }
 
 /** A phone is linked to an account the moment it holds a record for it. */

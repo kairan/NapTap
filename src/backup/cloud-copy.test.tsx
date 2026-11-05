@@ -45,6 +45,9 @@ let backupGets: number;
 let sessionAccount: string;
 let sessionEmail: string;
 let putConflicts: boolean;
+// What GET /api/backup holds; a test moves it as another phone's upload would.
+let serverVersion: number;
+let serverLog: LogState;
 // When set, GET /api/backup answers this body (one the phone cannot read, say).
 let backupBody: string | null;
 
@@ -65,6 +68,8 @@ beforeEach(() => {
   sessionAccount = "acc";
   sessionEmail = "a@b.co";
   putConflicts = false;
+  serverVersion = 3;
+  serverLog = cloudLog;
   backupBody = null;
   actions.signOutAction.mockReset().mockResolvedValue(undefined);
   actions.deleteAccountAction.mockReset().mockResolvedValue({ ok: true });
@@ -85,10 +90,10 @@ beforeEach(() => {
         backupGets += 1;
         if (backupStatus !== 200) return respond({}, backupStatus);
         return respond({
-          version: 3,
-          hash: hashState(cloudLog),
-          body: backupBody ?? snapshotJson(snapshotOf(cloudLog)),
-          summary: summarizeSnapshot(snapshotOf(cloudLog)),
+          version: serverVersion,
+          hash: hashState(serverLog),
+          body: backupBody ?? snapshotJson(snapshotOf(serverLog)),
+          summary: summarizeSnapshot(snapshotOf(serverLog)),
         });
       }
       return respond({}, 404);
@@ -281,6 +286,41 @@ test("Keep this phone's log writes the record under the backup lock", async () =
   await other.holding;
   await settle();
   assert.equal(loadBackupRecord()?.version, 3);
+});
+
+test("Keep after another phone uploaded asks again about the newer copy, and writes nothing", async () => {
+  storeLog(phoneLog);
+  await mount();
+  assert.ok(container.textContent?.includes("1 registo"));
+  assert.ok(!container.textContent?.includes("mudou entretanto"));
+
+  // Another phone uploads version 4 while this one shows the choice against version 3.
+  serverVersion = 4;
+  serverLog = { ...emptyState(), entries: [entry("cloud"), entry("newer"), entry("newest")] };
+  await act(async () => button("Manter o diário deste telemóvel").click());
+  await settle();
+  assert.ok(localStorage.getItem(BACKUP_KEY) === null, "the newer copy is not replaced unseen");
+  assert.ok(container.textContent?.includes("3 registos"), "the screen describes the newer copy");
+  assert.ok(container.textContent?.includes("A cópia na nuvem mudou entretanto"));
+
+  // The parent has now seen it: the same answer goes through, against version 4.
+  await act(async () => button("Manter o diário deste telemóvel").click());
+  await settle();
+  assert.equal(loadBackupRecord()?.version, 4);
+  assert.ok(!container.textContent?.includes("mudou entretanto"));
+});
+
+test("the notice that the cloud copy moved goes when the parent restores instead", async () => {
+  storeLog(phoneLog);
+  await mount();
+  serverVersion = 4;
+  await act(async () => button("Manter o diário deste telemóvel").click());
+  await settle();
+  assert.ok(container.textContent?.includes("mudou entretanto"));
+  await act(async () => button("Restaurar a cópia").click());
+  await settle();
+  assert.ok(!container.textContent?.includes("mudou entretanto"));
+  assert.equal(loadBackupRecord()?.version, 4);
 });
 
 test("Copy writes the record under the backup lock", async () => {

@@ -46,7 +46,7 @@ export type UploadOutcome =
   | { kind: "nothing-waiting" }
   | { kind: "uploaded"; version: number }
   // The backup moved for a reason other than this phone: the parent chooses.
-  | { kind: "choice"; server: SnapshotSummary | null }
+  | { kind: "choice"; server: SnapshotSummary | null; version: number }
   | { kind: "signed-out" }
   // The record changed while the request was out (another tab restored, kept or unlinked): the
   // answer is dropped and the next trigger starts from what is stored now.
@@ -107,7 +107,7 @@ export async function runUpload(rawDeps: UploadDeps, accountId: string): Promise
       return { kind: "uploaded", version: result.version };
     case "conflict":
       if (!deps.saveRecord({ ...record, pending: null })) return { kind: "superseded" };
-      return { kind: "choice", server: result.summary };
+      return { kind: "choice", server: result.summary, version: result.version };
     case "unauthorized":
       deps.saveRecord({ ...record, pending: null });
       return { kind: "signed-out" };
@@ -151,7 +151,7 @@ async function settlePending(
   if (server.kind === "unauthorized") return { kind: "signed-out" };
   if (server.kind === "failed") return { kind: "failed" };
   if (server.kind === "none") {
-    if (pending.baseVersion !== 0) return { kind: "choice", server: null };
+    if (pending.baseVersion !== 0) return { kind: "choice", server: null, version: 0 };
     return clear(deps, record);
   }
   if (server.hash === pending.hash) {
@@ -167,7 +167,7 @@ async function settlePending(
     return { kind: "settled", record: adopted };
   }
   if (server.version === pending.baseVersion) return clear(deps, record);
-  return { kind: "choice", server: server.summary };
+  return { kind: "choice", server: server.summary, version: server.version };
 }
 
 function clear(deps: GuardedDeps, record: BackupRecord): Settled | Stopped {

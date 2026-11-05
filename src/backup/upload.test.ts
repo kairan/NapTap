@@ -128,6 +128,7 @@ test("a 409 clears pending and asks the parent to choose", async () => {
   };
   const outcome = await run();
   assert.equal(outcome.kind, "choice");
+  assert.equal(outcome.kind === "choice" && outcome.version, 4);
   assert.ok(fake.record?.pending === null);
   assert.equal(fake.record?.version, 0);
 });
@@ -202,7 +203,14 @@ test("lost response, but the backup moved on to another log: the parent chooses"
   fake.get = serverHas(logOf("elsewhere"), 5);
   const outcome = await run();
   assert.equal(outcome.kind, "choice");
+  assert.equal(outcome.kind === "choice" && outcome.version, 5);
   assert.equal(fake.puts.length, 0);
+});
+
+test("lost response and the backup is gone: the choice has no summary and version 0", async () => {
+  fake.record = { ...newRecord("acc", null, 2), pending: { hash: hashState(fake.state), baseVersion: 2 } };
+  fake.get = { kind: "none" };
+  assert.deepEqual(await run(), { kind: "choice", server: null, version: 0 });
 });
 
 test("a network failure while settling stops without sending", async () => {

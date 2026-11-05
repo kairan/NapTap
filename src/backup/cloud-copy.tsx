@@ -356,6 +356,11 @@ function Choose({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
           <dd>{describeSide(cloud.server, locale)}</dd>
         </div>
       </dl>
+      {cloud.copyMoved ? (
+        <p className="sky-muted" role="status">
+          {t(locale, "cloud.copyMoved")}
+        </p>
+      ) : null}
       <button type="button" className="sky-btn sky-btn-pri" disabled={cloud.working} onClick={keepPhone}>
         {t(locale, "cloud.keepPhone")}
       </button>
