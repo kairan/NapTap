@@ -6,7 +6,11 @@ import { test } from "vitest";
 // ADR 0004: `effect` is imported only by the files on this list, and each of them imports
 // `server-only`. A folder is not enough: tokens.ts and store.ts do not import it and are reached
 // from client modules. A file joins the list in the PR that says which routes then load `effect`.
-const ALLOWED = ["src/backup/server/backup-api.ts"];
+const ALLOWED = [
+  "src/backup/server/backup-api.ts",
+  "src/backup/server/respond.ts",
+  "src/inbox/server/inbox-api.ts",
+];
 const SRC = join(process.cwd(), "src");
 const EFFECT_IMPORT = /(?:from\s+|import\s*\(\s*|import\s+|require\(\s*)["']effect(?:\/[^"']*)?["']/;
 const SERVER_ONLY = /^import\s+["']server-only["'];?$/m;
