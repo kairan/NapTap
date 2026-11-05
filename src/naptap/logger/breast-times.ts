@@ -1,13 +1,5 @@
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "@/lib/time.ts";
-import {
-  activeSide,
-  breastTimesProblem,
-  canStartBreastAt,
-  pauseDurationMs,
-  planBreast,
-  sideTotals,
-  type BreastTimes,
-} from "@/naptap/domain/log.ts";
+import { activeSide, breastTimesProblem, canStartBreastAt, pauseDurationMs, planBreast, sideTotals, type BreastTimes } from "@/naptap/domain/log/breast.ts";
 import type { MessageKey } from "@/naptap/i18n.ts";
 import type { BreastEntry } from "@/naptap/domain/types.ts";
 

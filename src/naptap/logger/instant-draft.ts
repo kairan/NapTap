@@ -1,5 +1,5 @@
 import { parseAmount } from "@/naptap/domain/amount.ts";
-import type { InstantDraft } from "@/naptap/domain/log.ts";
+import type { InstantDraft } from "@/naptap/domain/log/instant.ts";
 import type { MessageKey } from "@/naptap/i18n.ts";
 import type { DiaperCondition, DoseUnit } from "@/naptap/domain/types.ts";
 import { instantTime } from "./time-rules.ts";

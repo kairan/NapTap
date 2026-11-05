@@ -6,13 +6,7 @@ import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { t } from "@/naptap/i18n.ts";
 import { nextBreastSide } from "@/naptap/domain/next-side.ts";
 import { toDatetimeLocal } from "@/lib/time.ts";
-import {
-  breastTimesProblem,
-  createCompletedBreast,
-  openBreast,
-  planBreast,
-  startSide,
-} from "@/naptap/domain/log.ts";
+import { breastTimesProblem, createCompletedBreast, openBreast, planBreast, startSide } from "@/naptap/domain/log/breast.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import type { Side } from "@/naptap/domain/types.ts";
 import { newBreastStartedAt } from "./breast-times.ts";

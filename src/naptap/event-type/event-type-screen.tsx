@@ -7,7 +7,7 @@ import { colorClass, colorLabel } from "@/naptap/ui/event-color.ts";
 import { ICON_LABEL, useEventTypeDraft } from "./event-type-draft.ts";
 import { ConfirmSheet } from "@/naptap/ui/confirm-sheet.tsx";
 import { fill, t } from "@/naptap/i18n.ts";
-import { EVENT_TYPE_NAME_MAX } from "@/naptap/domain/log.ts";
+import { EVENT_TYPE_NAME_MAX } from "@/naptap/domain/log/event-types.ts";
 import { EditFrame } from "@/naptap/logger/edit-frame.tsx";
 import { Card } from "@/naptap/logger/rows.tsx";
 import { useLog } from "@/naptap/storage/store.tsx";

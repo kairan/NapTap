@@ -1,17 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import {
-  addEventType,
-  createCustomEntry,
-  startCustomTimer,
-  stopCustomTimer,
-  createInstant,
-  pauseBreast,
-  saveTimed,
-  startSide,
-  startSleep,
-  stopSleep,
-} from "./log.ts";
+import { pauseBreast, startSide } from "./log/breast.ts";
+import { createCustomEntry, startCustomTimer, stopCustomTimer } from "./log/custom.ts";
+import { addEventType } from "./log/event-types.ts";
+import { createInstant } from "./log/instant.ts";
+import { startSleep, stopSleep } from "./log/sleep.ts";
+import { saveTimed } from "./log/timed.ts";
 import { eventRowTitle } from "./event-title.ts";
 import { sampleState } from "./sample.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";

@@ -1,16 +1,7 @@
-import {
-  createCustomEntry,
-  createInstant,
-  openBreast,
-  openSleep,
-  pauseBreast,
-  startCustomTimer,
-  startSide,
-  startSleep,
-  stopBreast,
-  stopCustomTimer,
-  stopSleep,
-} from "./log.ts";
+import { openBreast, pauseBreast, startSide, stopBreast } from "./log/breast.ts";
+import { createCustomEntry, startCustomTimer, stopCustomTimer } from "./log/custom.ts";
+import { createInstant } from "./log/instant.ts";
+import { openSleep, startSleep, stopSleep } from "./log/sleep.ts";
 import type { LogState, HealthEntry, MedicineEntry } from "./types.ts";
 
 export type QuickAction =

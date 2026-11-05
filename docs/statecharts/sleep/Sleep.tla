@@ -2,11 +2,11 @@
 \* NapTap sleep logging, as the Sky app actually does it.
 \*
 \* Code this follows (src/naptap/):
-\*   startSleep / stopSleep / resumeSleep / saveTimed / deleteEntry / openSleep  in domain/log.ts
+\*   startSleep / stopSleep / resumeSleep / saveTimed / deleteEntry / openSleep  in domain/log/sleep.ts, log/timed.ts, log/entries.ts
 \*   quickLog start-sleep and stop-sleep                                         in domain/quick-log.ts
 \*   The Sono panel (Dormir agora / Acordou / Mais detalhes)                     in today/sleep-panel.tsx
 \*   NewSleepForm (Iniciar), SleepForm (Retomar), the frame (Guardar, Voltar, remover)  in logger/new-sleep-form.tsx, logger/sleep-form.tsx, logger/edit-frame.tsx
-\*   A feed may run during a sleep (startSide does not look at sleep)           in domain/log.ts, domain/now-state.ts
+\*   A feed may run during a sleep (startSide does not look at sleep)           in domain/log/breast.ts, domain/now-state.ts
 \*   Nap vs night is the start hour: 7..18 is a soneca, otherwise a noite       in domain/journal-layout.ts
 \*
 \* The model keeps at most two sleeps and two hours (0 night, 8 nap).

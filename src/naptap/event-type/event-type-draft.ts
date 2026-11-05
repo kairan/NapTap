@@ -2,15 +2,8 @@
 
 import { useState } from "react";
 import type { MessageKey } from "@/naptap/i18n.ts";
-import {
-  MAX_EVENT_TYPES,
-  addEventType,
-  eventTypeUpdateCost,
-  hasRunningTimer,
-  removeEventType,
-  updateEventType,
-  type EventTypeInput,
-} from "@/naptap/domain/log.ts";
+import { hasRunningTimer } from "@/naptap/domain/log/custom.ts";
+import { MAX_EVENT_TYPES, addEventType, eventTypeUpdateCost, removeEventType, updateEventType, type EventTypeInput } from "@/naptap/domain/log/event-types.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import type { EventColor, EventIcon, EventType } from "@/naptap/domain/types.ts";
 

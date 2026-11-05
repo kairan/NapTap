@@ -7,7 +7,7 @@ import { babyInitial } from "@/naptap/domain/baby-initial.ts";
 import { t } from "@/naptap/i18n.ts";
 import { confirmDevSampleOverwrite, logHasUserData } from "@/naptap/domain/dev-sample.ts";
 import { sampleStateForNow } from "@/naptap/domain/sample.ts";
-import { setLocale, setSkyTheme } from "@/naptap/domain/log.ts";
+import { setLocale, setSkyTheme } from "@/naptap/domain/log/settings.ts";
 import { SKY_THEMES, type Locale } from "@/naptap/domain/types.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { ageLineLong } from "@/naptap/domain/view.ts";

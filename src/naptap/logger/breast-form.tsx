@@ -6,14 +6,9 @@ import { toDatetimeLocal } from "@/lib/time.ts";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
-import {
-  continueSide,
-  deleteEntry,
-  openBreast,
-  rewriteBreast,
-  saveTimed,
-  stopBreast,
-} from "@/naptap/domain/log.ts";
+import { continueSide, openBreast, rewriteBreast, stopBreast } from "@/naptap/domain/log/breast.ts";
+import { deleteEntry } from "@/naptap/domain/log/entries.ts";
+import { saveTimed } from "@/naptap/domain/log/timed.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { formatAgo } from "@/naptap/domain/time.ts";
 import type { BreastEntry, Locale, Side } from "@/naptap/domain/types.ts";

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { t } from "@/naptap/i18n.ts";
-import { createCompletedCustomTimer, startCustomTimer } from "@/naptap/domain/log.ts";
+import { createCompletedCustomTimer, startCustomTimer } from "@/naptap/domain/log/custom.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import type { CustomEntry, EventType } from "@/naptap/domain/types.ts";
 import { StartButton } from "./buttons.tsx";

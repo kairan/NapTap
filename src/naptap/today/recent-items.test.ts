@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { dayJournal } from "@/naptap/domain/journal-layout.ts";
-import { addEventType, createInstant, startCustomTimer, startSleep } from "@/naptap/domain/log.ts";
+import { startCustomTimer } from "@/naptap/domain/log/custom.ts";
+import { addEventType } from "@/naptap/domain/log/event-types.ts";
+import { createInstant } from "@/naptap/domain/log/instant.ts";
+import { startSleep } from "@/naptap/domain/log/sleep.ts";
 import { t } from "@/naptap/i18n.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { recentItems } from "./recent-items.ts";

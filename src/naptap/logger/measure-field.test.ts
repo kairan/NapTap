@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { addEventType, createCustomEntry } from "@/naptap/domain/log.ts";
+import { createCustomEntry } from "@/naptap/domain/log/custom.ts";
+import { addEventType } from "@/naptap/domain/log/event-types.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { lastMeasureUnit, measureToSave } from "./measure-field.ts";
 

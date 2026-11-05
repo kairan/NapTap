@@ -4,7 +4,9 @@ import { useMemo } from "react";
 import { startOfDay } from "@/lib/time.ts";
 import { babyInitial } from "@/naptap/domain/baby-initial.ts";
 import { dayJournal } from "@/naptap/domain/journal-layout.ts";
-import { openBreast, openSleep, runningTimer } from "@/naptap/domain/log.ts";
+import { openBreast } from "@/naptap/domain/log/breast.ts";
+import { runningTimer } from "@/naptap/domain/log/custom.ts";
+import { openSleep } from "@/naptap/domain/log/sleep.ts";
 import { isAsleep, nowState } from "@/naptap/domain/now-state.ts";
 import { nextBreastSide } from "@/naptap/domain/next-side.ts";
 import {

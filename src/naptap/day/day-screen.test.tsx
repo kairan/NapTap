@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { startSleep } from "@/naptap/domain/log.ts";
+import { startSleep } from "@/naptap/domain/log/sleep.ts";
 import { nowScrollTop, placeSpans } from "./journal-placement";
 import type { JournalEventRow } from "@/naptap/domain/journal-layout.ts";
 import { AppShell } from "@/naptap/shell";
