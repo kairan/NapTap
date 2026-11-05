@@ -47,16 +47,16 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 ## Gates
 
-- Run `npm run check` (lint, typecheck, tests, build) before calling work done. Fix failures; never report done on a red check.
-- `git push` runs it through the husky pre-push hook, and Claude Code runs it in a Stop hook. Do not bypass with `--no-verify`. Run `npm install` once in a new worktree so the hook exists.
-- Merge only with `scripts/merge-pr.sh <pr-number>`. GitHub cannot block red merges on this plan, so the script refuses non-`main` bases, drafts and conflicts, then runs the gate itself (`scripts/merge-gate.sh`) on the PR head in your checkout: `npm run check`, `npm run test:postgres` when the branch touches `src/backup/server`, `src/inbox/server` or `migrations/`, `npm run e2e` and `npm run lighthouse`. It stops at the first failure and merges nothing. Check out the PR head first (`gh pr checkout <n>`) with a clean tree; the Postgres step needs `NAPTAP_TEST_DATABASE_URL` or a working Docker. Stacked PRs: retarget to `main` (`gh pr edit <n> --base main`) before merging.
+- Run `pnpm run check` (lint, typecheck, tests, build) before calling work done. Fix failures; never report done on a red check.
+- `git push` runs it through the husky pre-push hook, and Claude Code runs it in a Stop hook. Do not bypass with `--no-verify`. Run `pnpm install` once in a new worktree so the hook exists.
+- Merge only with `scripts/merge-pr.sh <pr-number>`. GitHub cannot block red merges on this plan, so the script refuses non-`main` bases, drafts and conflicts, then runs the gate itself (`scripts/merge-gate.sh`) on the PR head in your checkout: `pnpm run check`, `pnpm run test:postgres` when the branch touches `src/backup/server`, `src/inbox/server` or `migrations/`, `pnpm run e2e` and `pnpm run lighthouse`. It stops at the first failure and merges nothing. Check out the PR head first (`gh pr checkout <n>`) with a clean tree; the Postgres step needs `NAPTAP_TEST_DATABASE_URL` or a working Docker. Stacked PRs: retarget to `main` (`gh pr edit <n> --base main`) before merging.
 - CI does not run on pull requests (a private repo is billed per minute, and every push paid for a full run). It runs once on `main` after each merge, as a backstop with the same steps. A red run on `main` is a bug in the gate: fix it and say what the gate missed.
-- The e2e smoke tests (`npm run e2e`: `/` loads without console errors, `/sky` and `/daybook` redirect to it, `/legacy` is a 404; an entry survives a reload) are part of the merge gate. Run them yourself when you touch routes, storage or hydration, before the merge asks for them.
-- `npm run check` does not look at UI. For UI changes, run the app, look at it, and attach screenshots to the PR.
+- The e2e smoke tests (`pnpm run e2e`: `/` loads without console errors, `/sky` and `/daybook` redirect to it, `/legacy` is a 404; an entry survives a reload) are part of the merge gate. Run them yourself when you touch routes, storage or hydration, before the merge asks for them.
+- `pnpm run check` does not look at UI. For UI changes, run the app, look at it, and attach screenshots to the PR.
 
 ## Review rules
 
-Findings that came back in review on the cloud backup and assistant inbox stacks (#61–#75) and that no test or lint rule can see. Check your own diff against each before pushing. What a machine can see lives in `src/guards/`, `eslint.config.mjs` (own rules in `eslint-rules/`) and `npm run check`.
+Findings that came back in review on the cloud backup and assistant inbox stacks (#61–#75) and that no test or lint rule can see. Check your own diff against each before pushing. What a machine can see lives in `src/guards/`, `eslint.config.mjs` (own rules in `eslint-rules/`) and `pnpm run check`.
 
 - **Settle in `finally`.** Every `await` in a UI handler sits in a `try/finally` that resets the busy state, and a rejected action or fetch shows the failure message.
 - **Write at write time.** After an `await`, re-read what you change and change that; the copy read before the `await` is stale. Storage another tab writes goes under the same Web Lock (`src/backup/lock.ts`).
@@ -67,7 +67,7 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **Fail closed in production.** A development fallback (JSON store, console mailer, missing secret) throws or answers "unavailable" when `NODE_ENV=production`.
 - **Untrusted keys.** An id from outside never keys a plain object (`__proto__` sets the prototype): prefix it or use a `Map`.
 - **Refuse, do not repair.** Input the store cannot hold (NUL, lone surrogates, an instant before 1970, more than two decimals) is a 400. No rounding or clamping behind the caller's back.
-- **Real Postgres.** pg-mem has no transactions, row locks or concurrency. A store change gets a case in `postgres-real.test.ts`, run with `npm run test:postgres`.
+- **Real Postgres.** pg-mem has no transactions, row locks or concurrency. A store change gets a case in `postgres-real.test.ts`, run with `pnpm run test:postgres`.
 - **Clear the last attempt's notices first.** A form clears every notice from the attempt before at the top of its handler, before any early return, so a refusal never sits under an old "sent".
 - **A retention figure is the longest the data can live.** The kept time plus the interval of the job that removes it (a daily cron adds up to a day), not the kept time alone.
 - **A checked rule can fail.** A TLA+ invariant that names a guard must break when that guard is removed: run TLC once without it. A variable that every action leaves `UNCHANGED` proves nothing.
@@ -94,5 +94,5 @@ When you fix a review finding, ask whether a test or a lint rule can see it. Put
 
 ## Cursor Cloud specific instructions
 
-- The environment `start` command runs `npm run dev` on `0.0.0.0:43123` when that port is not already responding. Reuse the running server.
-- Chromium for `npm run e2e` is installed by the environment install (`npx playwright install --with-deps chromium`). Those smoke tests serve a production build on port 43124, so they can run while the dev server is up.
+- The environment `start` command runs `pnpm run dev` on `0.0.0.0:43123` when that port is not already responding. Reuse the running server.
+- Chromium for `pnpm run e2e` is installed by the environment install (`pnpm exec playwright install --with-deps chromium`). Those smoke tests serve a production build on port 43124, so they can run while the dev server is up.

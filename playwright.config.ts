@@ -40,15 +40,15 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // CI builds once in `npm run check` and sets E2E_REUSE_BUILD; anywhere else the server
+      // CI builds once in `pnpm run check` and sets E2E_REUSE_BUILD; anywhere else the server
       // starts from a fresh build, so a stale .next can never be what the tests ran against.
-      command: `${process.env.E2E_REUSE_BUILD ? "" : "npm run build && "}npx next start --port ${PORT}`,
+      command: `${process.env.E2E_REUSE_BUILD ? "" : "pnpm run build && "}pnpm exec next start --port ${PORT}`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
     },
     {
-      command: `mkdir -p .data && rm -f .data/e2e-* && npx next dev --hostname 0.0.0.0 --port ${CLOUD_PORT}`,
+      command: `mkdir -p .data && rm -f .data/e2e-* && pnpm exec next dev --hostname 0.0.0.0 --port ${CLOUD_PORT}`,
       url: `http://localhost:${CLOUD_PORT}`,
       reuseExistingServer: false,
       timeout: 180_000,

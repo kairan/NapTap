@@ -92,7 +92,7 @@ const STATEMENT_TIMEOUT_MS = 15_000;
 
 /**
  * Neon WebSocket pool. Node 22 has `WebSocket`; older runtimes need a polyfill.
- * `timeouts: false` is for a script (npm run migrate): a migration may wait on a lock or build an
+ * `timeouts: false` is for a script (pnpm run migrate): a migration may wait on a lock or build an
  * index for longer than a request is allowed to.
  */
 export function connectPostgres(databaseUrl: string, { timeouts = true }: { timeouts?: boolean } = {}): SqlExecutor {

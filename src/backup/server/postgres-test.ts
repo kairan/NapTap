@@ -17,7 +17,7 @@ import type { BackupStore } from "./store.ts";
 // In CI neither layer may skip: a layer that cannot start fails the file.
 
 const migrationsDirectory = join(dirname(fileURLToPath(import.meta.url)), "../../../migrations");
-// Every migration, in name order: the schema `npm run migrate` builds.
+// Every migration, in name order: the schema `pnpm run migrate` builds.
 const initSql = readdirSync(migrationsDirectory)
   .filter((name) => /^\d+.*\.sql$/.test(name))
   .sort()

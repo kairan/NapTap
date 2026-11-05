@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "startServerCommand": "npx next start --port 43126",
+      "startServerCommand": "pnpm exec next start --port 43126",
       "startServerReadyPattern": "Ready",
       "url": ["http://localhost:43126/"],
       "numberOfRuns": 3,
