@@ -10,9 +10,15 @@ import { createStore, memoryPersistence, type Account, type BackupStore } from "
 
 let store: BackupStore;
 let account: Account | null;
+let sessionFailure: Error | null;
 
 vi.mock("./index.ts", () => ({ getStore: () => store }));
-vi.mock("./session.ts", () => ({ currentAccount: async () => account }));
+vi.mock("./session.ts", () => ({
+  currentAccount: async () => {
+    if (sessionFailure) throw sessionFailure;
+    return account;
+  },
+}));
 
 const state: LogState = {
   ...emptyState(),
@@ -61,6 +67,7 @@ async function agree(who: Account) {
 }
 
 beforeEach(async () => {
+  sessionFailure = null;
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   store = createStore(memoryPersistence());
   account = await store.accountForEmail("a@b.co");
@@ -194,4 +201,33 @@ test("GET is 404 before any upload, then returns the snapshot", async () => {
     body: snapshotJson(snapshotOf(state)),
     summary: { entryCount: 1, latestEntryAt: "2026-10-20T08:00:00.000Z" },
   });
+});
+
+// PUT runs in Effect (ADR 0004). A call it wraps that throws is a defect, not one of the typed
+// answers: the route rejects with that same error, so Next sends a 500 and `counted` records
+// "error". The session is read first, and reading it already calls getStore() when a cookie is
+// there, so each wrapped call gets its own case, with every call before it succeeding.
+test("PUT rejects with the error currentAccount throws", async () => {
+  const failure = new Error("session store down");
+  sessionFailure = failure;
+  await assert.rejects(PUT(put(upload(state, 0))), (error) => error === failure);
+});
+
+test("PUT rejects with the error consentVersion throws", async () => {
+  const failure = new Error("consent read failed");
+  vi.spyOn(store, "consentVersion").mockRejectedValue(failure);
+  await assert.rejects(PUT(put(upload(state, 0))), (error) => error === failure);
+});
+
+test("PUT rejects with the error reading the body throws", async () => {
+  const failure = new Error("client went away");
+  const request = put(upload(state, 0));
+  Object.assign(request, { text: async () => Promise.reject(failure) });
+  await assert.rejects(PUT(request), (error) => error === failure);
+});
+
+test("PUT rejects with the error putBackup throws, and answers nothing", async () => {
+  const failure = new Error("connection lost");
+  vi.spyOn(store, "putBackup").mockRejectedValue(failure);
+  await assert.rejects(PUT(put(upload(state, 0))), (error) => error === failure);
 });
