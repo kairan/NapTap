@@ -1,5 +1,5 @@
 ---
-status: rollout in progress (step 1)
+status: accepted, as a bet on learning and growth, checked again after step 2
 date: 2026-11-01
 ---
 
@@ -114,6 +114,20 @@ The trial is `putBackupRequest` in `src/backup/server/backup-api.ts`, with `effe
 ## Follow-up decision
 
 2026-11-05: go for the rest of the routes, in the trial's pattern, and judge them against the trial's figures before anything else moves. The fail-closed check as a layer and the stores each wait on the result of the step before. Tests for the outcomes no test enumerated, and for each awaited call throwing, land first, against the plain `async` routes, so the conversion edits no test.
+
+## Rollout results (step 1)
+
+Step 1 moved the other routes to Effect: the inbox (POST, GET, ack), `GET /api/backup`, `GET /api/session`, the cleanup cron and sign-in verify (#158 to #161). Figures are from `next build` on `main` (f9363eb) and on each layer, measured the same way as the trial.
+
+- **Contract.** Tests for the outcomes no test enumerated, and one case per awaited call that throws, landed first (#158) and passed against the plain routes. The conversions then edited and added no route test. One guard changed: `routes.test.ts` reads each `route.ts` for its outcome counts, and sign-in's counts moved out with its handler into `verify-api.ts`.
+- **The compiler.** Deleting any entry of an `answers` table fails `tsc`, for all 32 tags in five files, and so does failing with a tag the union does not list. But adding a store outcome with no case also fails `tsc` on the plain route (TS2366, "Function lacks ending return statement"): each early return already wrote its status inline. What Effect adds at the route edge is a named tag per outcome and one table per file, not a check the plain code lacked.
+- **Bugs found.** None.
+- **Size of the code.** Non-test lines of the converted files go from 443 to 595 (+34%, including the shared edge `respond.ts`): inbox +43%, cleanup +38%, session +68%, sign-in +46%, backup +1%.
+- **Two styles.** None by the rule's definition. `cleanup.ts` keeps one plain `async` helper and `verify-api.ts` keeps three, because those catches answer or count a throw, which must not happen inside Effect.
+- **Server cost.** Each route that newly loads Effect loads about 72 KB more (inbox 386 to 458 KB), as at the trial. Turbopack writes one copy of the runtime chunk per route group, so total server JS on disk goes from 1 934 to 2 717 KB; no route loads more than one. Cold module load goes up 2 to 3 ms (about 3%) on those routes, inside the 5 ms budget.
+- **Tests.** No setup or mock changed for the conversions.
+
+**Verdict.** On these figures alone, step 1 is no clear difference: the compiler already forced an answer per outcome, the code is a third longer, nothing was found, and each route pays 72 KB and a few milliseconds. Effect is kept anyway, as a deliberate bet: the maintainer wants to learn it on real code, and the server is expected to grow, which is where services, Layers, scoped transactions and retries would pay for themselves. The routes add little more, so the bet is spent on step 2 (the production check as a Layer, test Layers in place of `vi.mock`) and then the stores. It is checked again after step 2, against figures that can fail: fewer mocks in the tests it touches, and added code that reads better than plain `async` would have. If it does not pay there, the revert path above still applies.
 
 ## Open questions
 
