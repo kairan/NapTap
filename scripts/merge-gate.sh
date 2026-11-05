@@ -133,6 +133,8 @@ else
 fi
 
 step "pnpm run lighthouse"
+# The strict budget is the gate's: a LIGHTHOUSE_SHARED_RUNNER left in the shell must not soften it.
+unset LIGHTHOUSE_SHARED_RUNNER
 if [ "$fresh_build" = 1 ]; then
   LIGHTHOUSE_REUSE_BUILD=1 pnpm run lighthouse
 else

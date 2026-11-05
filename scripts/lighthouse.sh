@@ -23,15 +23,21 @@ fi
 
 # On a GitHub runner the performance of an unchanged `/` has scored 0.76 and 0.84 against the 0.85
 # budget, and a run that fails to load (CHROME_INTERSTITIAL_ERROR) fails the step whatever the
-# median. The budget holds where it is steady: the merge gate runs this script without the variable
-# on the machine that merges. After the merge, CI only warns on performance and runs once more when
-# the whole run fails; accessibility and best practices still fail it. The config is derived here,
-# not kept as a second file: lhci's autorun reads the URL before it applies `extends`.
-rc=$(mktemp --suffix=.json)
-trap 'rm -f "$rc"' EXIT
+# median. The budget holds where it is steady: the merge gate runs this script with the variable
+# unset, on the machine that merges. After the merge, CI only warns on performance, and collects
+# once more when a run fails to load; the assertions run once, on one set of runs, so a score that
+# fails accessibility or best practices still fails it. The config is derived here, not kept as a
+# second file: lhci's autorun reads the URL before it applies `extends`.
+rc_dir=$(mktemp -d)
+trap 'rm -rf "$rc_dir"' EXIT
+rc="$rc_dir/lighthouserc.json"
 node -e '
   const rc = require("./lighthouserc.json");
   rc.ci.assert.assertions["categories:performance"][0] = "warn";
   process.stdout.write(JSON.stringify(rc));
 ' > "$rc"
-pnpm exec lhci autorun --config="$rc" || pnpm exec lhci autorun --config="$rc"
+pnpm exec lhci collect --config="$rc" || pnpm exec lhci collect --config="$rc"
+status=0
+pnpm exec lhci assert --config="$rc" || status=$?
+pnpm exec lhci upload --config="$rc"
+exit "$status"

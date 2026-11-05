@@ -46,3 +46,10 @@ test("the gate reuses a build only when it made one in this run, and never reuse
   assert.match(gate, /CI=1 E2E_REUSE_BUILD=1 pnpm run e2e/);
   assert.match(gate, /CI=1 pnpm run e2e/, "outside CI, Playwright reuses a server it finds on 43124");
 });
+
+test("the gate holds Lighthouse to the strict budget: it unsets the CI runner's softer mode first", () => {
+  const unset = gate.indexOf("unset LIGHTHOUSE_SHARED_RUNNER");
+  assert.ok(unset > 0, "merge-gate.sh does not unset LIGHTHOUSE_SHARED_RUNNER");
+  assert.ok(unset < gate.indexOf("pnpm run lighthouse\n"), "the unset must come before the Lighthouse step");
+  assert.doesNotMatch(gate, /LIGHTHOUSE_SHARED_RUNNER=/, "the gate must never set the softer mode");
+});
