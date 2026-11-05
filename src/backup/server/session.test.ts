@@ -1,6 +1,6 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
-import { afterEach, test, vi } from "vitest";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import { publicOrigin } from "./session.ts";
 
 const requestHeaders = new Map([
@@ -14,6 +14,12 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined, delete: () => undefined }),
 }));
 vi.mock("./index.ts", () => ({ getStore: () => ({}) }));
+
+// The machine running the tests may itself be a Vercel Preview; each test sets these when it means to.
+beforeEach(() => {
+  vi.stubEnv("VERCEL_ENV", "");
+  vi.stubEnv("VERCEL_BRANCH_URL", "");
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();

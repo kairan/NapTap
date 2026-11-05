@@ -39,7 +39,9 @@ async function sendSignInLink(email: string, consentVersion: string): Promise<Si
   // Checked first, so a deploy without its public URL burns nobody's cooldown and stores no token.
   const origin = await publicOrigin();
   if (!origin) {
-    console.warn("[naptap] NAPTAP_PUBLIC_URL is required in production, so no sign-in link was sent");
+    console.warn(
+      "[naptap] NAPTAP_PUBLIC_URL is required in production (on a Vercel Preview, a *.vercel.app VERCEL_BRANCH_URL will do), so no sign-in link was sent",
+    );
     return "no-public-url";
   }
   const store = getStore();

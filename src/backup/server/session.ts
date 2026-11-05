@@ -39,9 +39,9 @@ export async function endSession(): Promise<void> {
 
 /**
  * Where a magic link points: NAPTAP_PUBLIC_URL, else (outside production) the host of this
- * request. In production it is null without NAPTAP_PUBLIC_URL, or when that is not an `https://`
- * origin: a link that is emailed must not be built from a request header, and a value with no
- * scheme would put a relative link in the mail.
+ * request. In production it is null without NAPTAP_PUBLIC_URL (a Vercel Preview aside, below), or
+ * when that is not an `https://` origin: a link that is emailed must not be built from a request
+ * header, and a value with no scheme would put a relative link in the mail.
  *
  * A Vercel Preview runs with NODE_ENV=production but has one address per branch, so one
  * NAPTAP_PUBLIC_URL for every Preview would send each sign-in to the wrong branch, where the
