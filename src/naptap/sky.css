@@ -2773,8 +2773,9 @@ button.sky-ed-chip {
   text-align: center;
 }
 
+/* Not display: none. A live region that was hidden is often not announced when it fills. */
 .sky-ed-overlap:empty {
-  display: none;
+  margin: 0;
 }
 
 .sky-ed-problem {
