@@ -1,10 +1,14 @@
 import "server-only";
+import { Data, Effect } from "effect";
 import { NextResponse, type NextRequest } from "next/server";
+import type { VerifyOutcome } from "@/alerts/outcomes";
 import { recordOutcome } from "@/alerts/record";
 import { cloudBackupEnabled } from "../flag.ts";
 import { sameOrigin } from "./http.ts";
 import { getStore } from "./index.ts";
+import { respond, type Answers } from "./respond.ts";
 import { SESSION_COOKIE, createSession, sessionCookieOptions } from "./session.ts";
+import type { Account } from "./store.ts";
 import { hashToken } from "./tokens.ts";
 
 // The emailed link opens /sign-in, which has no side effects (mail scanners such as Safe Links,
@@ -49,45 +53,84 @@ async function endReplacedSession(cookie: string | undefined): Promise<void> {
   }
 }
 
-// The token is used up here, a session cookie is set, and the parent lands back in the app.
-// 303 turns the browser's follow-up into a GET.
-export async function verifyRequest(request: NextRequest): Promise<Response> {
-  if (!cloudBackupEnabled()) return new Response(null, { status: 404 });
-  if (!fromThisSite(request)) {
-    await recordOutcome("signin.verify", "cross-site");
-    return new Response(null, { status: 403 });
-  }
-  const form = await request.formData().catch(() => null);
-  const token = form?.get("token");
-  if (typeof token !== "string" || !token) {
-    await recordOutcome("signin.verify", "link-failed");
-    return back("/sign-in", { failed: "1" });
-  }
-  let account;
+// The database (not the link) is the problem and the token was not used up: the page offers the
+// same button again, instead of a blank 500 or a wrong "link no longer valid". Plain async on
+// purpose (ADR 0004): this throw has an answer, and Effect here only lets a throw be a 500.
+async function useToken(token: string): Promise<Account | null | "db-error"> {
   try {
-    account = await getStore().consumeLoginToken(hashToken(token), Date.now());
+    return await getStore().consumeLoginToken(hashToken(token), Date.now());
   } catch (error) {
-    // The database (not the link) is the problem and the token was not used up: the page offers
-    // the same button again, instead of a blank 500 or a wrong "link no longer valid".
     console.error("[naptap] sign-in failed", error instanceof Error ? error.message : error);
-    await recordOutcome("signin.verify", "db-error");
-    return back("/sign-in", { token, error: "1" });
+    return "db-error";
   }
-  // A spent or unknown link goes back to the page that can say so (nothing reads a query on "/").
-  if (!account) {
-    await recordOutcome("signin.verify", "link-failed");
-    return back("/sign-in", { failed: "1" });
-  }
+}
+
+// The redirect home with the new session cookie, or null when the session could not be made. The
+// token is spent by then, so the page asks for a new link rather than offering a retry.
+async function signIn(accountId: string, replaced: string | undefined): Promise<NextResponse | null> {
   try {
     const response = back("/");
-    response.cookies.set(SESSION_COOKIE, await createSession(account.id), sessionCookieOptions());
-    await endReplacedSession(request.cookies.get(SESSION_COOKIE)?.value);
-    await recordOutcome("signin.verify", "signed-in");
+    response.cookies.set(SESSION_COOKIE, await createSession(accountId), sessionCookieOptions());
+    await endReplacedSession(replaced);
     return response;
   } catch (error) {
-    // The token is spent by now, so "try again" with it would only fail: ask for a new link.
     console.error("[naptap] sign-in failed after the link was used", error instanceof Error ? error.message : error);
-    await recordOutcome("signin.verify", "session-error");
-    return back("/sign-in", { failed: "1" });
+    return null;
   }
+}
+
+class FlagOff extends Data.TaggedError("FlagOff") {}
+class CrossSite extends Data.TaggedError("CrossSite") {}
+class LinkFailed extends Data.TaggedError("LinkFailed") {}
+class DatabaseDown extends Data.TaggedError("DatabaseDown")<{ token: string }> {}
+class SessionFailed extends Data.TaggedError("SessionFailed") {}
+
+type VerifyFailure = FlagOff | CrossSite | LinkFailed | DatabaseDown | SessionFailed;
+
+const answers: Answers<VerifyFailure> = {
+  FlagOff: () => new Response(null, { status: 404 }),
+  CrossSite: () => new Response(null, { status: 403 }),
+  // A spent or unknown link goes back to the page that can say so (nothing reads a query on "/").
+  LinkFailed: () => back("/sign-in", { failed: "1" }),
+  DatabaseDown: ({ token }) => back("/sign-in", { token, error: "1" }),
+  SessionFailed: () => back("/sign-in", { failed: "1" }),
+};
+
+const count = (outcome: VerifyOutcome) => Effect.promise(() => recordOutcome("signin.verify", outcome));
+
+const verify = (request: NextRequest) =>
+  Effect.gen(function* () {
+    if (!cloudBackupEnabled()) return yield* Effect.fail(new FlagOff());
+    if (!fromThisSite(request)) {
+      yield* count("cross-site");
+      return yield* Effect.fail(new CrossSite());
+    }
+    const form = yield* Effect.promise(() => request.formData().catch(() => null));
+    const token = form?.get("token");
+    if (typeof token !== "string" || !token) {
+      yield* count("link-failed");
+      return yield* Effect.fail(new LinkFailed());
+    }
+    const account = yield* Effect.promise(() => useToken(token));
+    if (account === "db-error") {
+      yield* count("db-error");
+      return yield* Effect.fail(new DatabaseDown({ token }));
+    }
+    if (!account) {
+      yield* count("link-failed");
+      return yield* Effect.fail(new LinkFailed());
+    }
+    const response = yield* Effect.promise(() => signIn(account.id, request.cookies.get(SESSION_COOKIE)?.value));
+    if (!response) {
+      yield* count("session-error");
+      return yield* Effect.fail(new SessionFailed());
+    }
+    yield* count("signed-in");
+    return response;
+  });
+
+// The token is used up here, a session cookie is set, and the parent lands back in the app.
+// 303 turns the browser's follow-up into a GET.
+export function verifyRequest(request: NextRequest): Promise<Response> {
+  return respond(verify(request), answers);
 }

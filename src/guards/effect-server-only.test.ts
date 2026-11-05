@@ -11,6 +11,7 @@ const ALLOWED = [
   "src/backup/server/cleanup.ts",
   "src/backup/server/respond.ts",
   "src/backup/server/session-api.ts",
+  "src/backup/server/verify-api.ts",
   "src/inbox/server/inbox-api.ts",
 ];
 const SRC = join(process.cwd(), "src");
