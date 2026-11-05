@@ -5,7 +5,7 @@ date: 2026-11-04
 
 # The merge gate runs on the merging machine; CI runs on main only
 
-**Decision.** A pull request is no longer checked by GitHub Actions. `scripts/merge-pr.sh` runs `scripts/merge-gate.sh` on the PR's head commit, in the checkout that merges it: `npm run check`, `npm run test:postgres` when the branch touches the store, `npm run e2e` and `npm run lighthouse`. It stops at the first failure and merges nothing. CI (`ci.yml`) runs the same steps once per push to `main`, as a backstop.
+**Decision.** A pull request is no longer checked by GitHub Actions. `scripts/merge-pr.sh` runs `scripts/merge-gate.sh` on the PR's head commit, in the checkout that merges it: `npm run check`, `npm run test:postgres` when the branch touches the store, `npm run e2e` and `npm run lighthouse`. It stops at the first failure and merges nothing. CI (`ci.yml`) runs the same steps once per push to `main`, as a backstop. One budget is softer there (2026-11-05, #162): a shared runner scored an unchanged `/` at 0.76 and 0.84 against the 0.85 performance budget, so CI only warns on performance and collects again when a run fails to load. The gate keeps every budget strict.
 
 ## Context
 
