@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { useState, type FormEvent, type RefObject } from "react";
 import { dayKey, startOfDay } from "@/lib/time.ts";
 import { t } from "@/naptap/i18n.ts";
-import { saveBaby } from "@/naptap/domain/log.ts";
+import { saveBaby } from "@/naptap/domain/log/baby.ts";
 import { ageParts, formatDayStamp } from "@/naptap/domain/time.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { ageLineLong, parseDayKey } from "@/naptap/domain/view.ts";

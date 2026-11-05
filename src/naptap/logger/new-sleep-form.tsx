@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { t } from "@/naptap/i18n.ts";
-import { createCompletedSleep, openSleep, startSleep } from "@/naptap/domain/log.ts";
+import { createCompletedSleep, openSleep, startSleep } from "@/naptap/domain/log/sleep.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { StartButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";

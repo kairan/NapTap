@@ -18,7 +18,7 @@ import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { t } from "@/naptap/i18n.ts";
-import { openBreast } from "@/naptap/domain/log.ts";
+import { openBreast } from "@/naptap/domain/log/breast.ts";
 import { AppShell } from "@/naptap/shell";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";

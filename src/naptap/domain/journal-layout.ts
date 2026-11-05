@@ -1,5 +1,5 @@
 import { dayKey, isSameDay, startOfDay } from "@/lib/time.ts";
-import { sideTotals } from "./log.ts";
+import { sideTotals } from "./log/breast.ts";
 import type { BreastEntry, LogEntry } from "./types.ts";
 
 export type JournalSleepLabel = "soneca" | "noite";

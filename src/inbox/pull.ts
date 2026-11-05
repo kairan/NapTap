@@ -1,4 +1,4 @@
-import { deleteEntry } from "@/naptap/domain/log.ts";
+import { deleteEntry } from "@/naptap/domain/log/entries.ts";
 import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
 import { applyProposedEntry, decideProposed, type SkipReason } from "./apply.ts";
 import type { InboxApi } from "./client.ts";

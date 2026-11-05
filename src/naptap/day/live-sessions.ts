@@ -1,5 +1,5 @@
 import { t } from "@/naptap/i18n.ts";
-import { sleepActiveMs } from "@/naptap/domain/log.ts";
+import { sleepActiveMs } from "@/naptap/domain/log/sleep.ts";
 import type { NowState } from "@/naptap/domain/now-state.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import { formatClock, formatDuration } from "@/naptap/domain/time.ts";

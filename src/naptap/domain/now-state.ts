@@ -1,4 +1,4 @@
-import { sleepActiveMs } from "./log.ts";
+import { sleepActiveMs } from "./log/sleep.ts";
 import type { BreastEntry, LogEntry, SleepEntry } from "./types.ts";
 
 export type NowState =

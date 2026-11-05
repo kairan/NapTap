@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { activeSide, openBreast, openSleep } from "./log.ts";
+import { activeSide, openBreast } from "./log/breast.ts";
+import { openSleep } from "./log/sleep.ts";
 import { quickLog } from "./quick-log.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import type { BreastEntry, DiaperEntry, EventType, MedicineEntry, SleepEntry } from "./types.ts";

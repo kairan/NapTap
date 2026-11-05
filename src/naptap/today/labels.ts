@@ -1,5 +1,6 @@
 import { fill, sideLetter, t } from "@/naptap/i18n.ts";
-import { activeSide, sideTotals, sleepActiveMs } from "@/naptap/domain/log.ts";
+import { activeSide, sideTotals } from "@/naptap/domain/log/breast.ts";
+import { sleepActiveMs } from "@/naptap/domain/log/sleep.ts";
 import type { NowState } from "@/naptap/domain/now-state.ts";
 import {
   formatClock,

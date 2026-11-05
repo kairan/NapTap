@@ -1,6 +1,6 @@
 import { LogButton } from "@/motion/log-button.tsx";
 import { fill, t } from "@/naptap/i18n.ts";
-import { sleepActiveMs } from "@/naptap/domain/log.ts";
+import { sleepActiveMs } from "@/naptap/domain/log/sleep.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import { formatClock, formatLiveDuration } from "@/naptap/domain/time.ts";
 import type { Locale, SleepEntry } from "@/naptap/domain/types.ts";
