@@ -2,7 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { clientIpBucket } from "./client-ip.ts";
 import { getStore } from "./index.ts";
-import type { Account } from "./store.ts";
+import type { Account, BackupStore } from "./store.ts";
 import { SESSION_TTL_MS, hashToken, newToken } from "./tokens.ts";
 
 export const SESSION_COOKIE = "naptap_session";
@@ -18,16 +18,16 @@ export function sessionCookieOptions() {
 }
 
 /** Stores a new session for the account and returns the cookie value to send. */
-export async function createSession(accountId: string, now = Date.now()): Promise<string> {
+export async function createSession(store: BackupStore, accountId: string, now = Date.now()): Promise<string> {
   const token = newToken();
-  await getStore().createSession(accountId, hashToken(token), now + SESSION_TTL_MS);
+  await store.createSession(accountId, hashToken(token), now + SESSION_TTL_MS);
   return token;
 }
 
-export async function currentAccount(): Promise<Account | null> {
+export async function currentAccount(store = getStore()): Promise<Account | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  return getStore().accountForSession(hashToken(token), Date.now());
+  return store.accountForSession(hashToken(token), Date.now());
 }
 
 export async function endSession(): Promise<void> {

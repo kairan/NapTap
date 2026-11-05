@@ -1,12 +1,14 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
+import { Layer } from "effect";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { GET } from "../../app/api/cron/cleanup/route.ts";
+import { cleanupRoute } from "./cleanup.ts";
+import { Store } from "./services.ts";
 import { createStore, memoryPersistence, type BackupStore } from "./store.ts";
 
 let store: BackupStore;
 
-vi.mock("./index.ts", () => ({ getStore: () => store }));
+const GET = cleanupRoute(Layer.sync(Store, () => store));
 
 beforeEach(() => {
   store = createStore(memoryPersistence());

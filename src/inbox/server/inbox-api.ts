@@ -1,9 +1,8 @@
 import "server-only";
-import { Data, Effect } from "effect";
+import { Data, Effect, type Layer } from "effect";
 import { json, sameOrigin } from "../../backup/server/http.ts";
-import { getStore } from "../../backup/server/index.ts";
 import { respond, type Answers } from "../../backup/server/respond.ts";
-import { currentAccount } from "../../backup/server/session.ts";
+import { Store, signedInAccount, type Session } from "../../backup/server/services.ts";
 import { hashToken } from "../../backup/server/tokens.ts";
 import { allTextStorable } from "../../lib/storable-text.ts";
 import { assistantInboxEnabled } from "../flag.ts";
@@ -17,7 +16,6 @@ import type { Ack } from "../types.ts";
 // One tagged error per way an inbox route ends without success, and one answer for each. The
 // table is typed over the whole union: a tag added here without an answer fails tsc. Store and
 // session calls go through Effect.promise, so a throw stays a defect and Next answers 500.
-class FlagOff extends Data.TaggedError("FlagOff") {}
 class NoKey extends Data.TaggedError("NoKey") {}
 class NoSession extends Data.TaggedError("NoSession") {}
 class CrossOrigin extends Data.TaggedError("CrossOrigin") {}
@@ -31,7 +29,6 @@ class NoAccount extends Data.TaggedError("NoAccount") {}
 class RateLimited extends Data.TaggedError("RateLimited")<{ retryAfterMs: number }> {}
 
 type InboxFailure =
-  | FlagOff
   | NoKey
   | NoSession
   | CrossOrigin
@@ -45,7 +42,6 @@ type InboxFailure =
   | RateLimited;
 
 const answers: Answers<InboxFailure> = {
-  FlagOff: () => new Response(null, { status: 404 }),
   // The same 401 for a missing, wrong or revoked key, for a deleted account and for no session.
   NoKey: () => json({}, 401),
   NoSession: () => json({}, 401),
@@ -88,17 +84,17 @@ function bearerKey(request: Request): string | null {
 
 const post = (request: Request) =>
   Effect.gen(function* () {
-    if (!assistantInboxEnabled()) return yield* Effect.fail(new FlagOff());
+    const store = yield* Store;
     const key = bearerKey(request);
     if (!key) return yield* Effect.fail(new NoKey());
-    const account = yield* Effect.promise(() => getStore().accountForInboxKey(hashToken(key)));
+    const account = yield* Effect.promise(() => store.accountForInboxKey(hashToken(key)));
     if (!account) return yield* Effect.fail(new NoKey());
     if (!isJson(request)) return yield* Effect.fail(new UnsupportedMedia());
     const text = yield* boundedText(request);
     const body = parsePostBody(text, Date.now());
     if (!body.ok) return yield* Effect.fail(body.status === 413 ? new TooManyItems() : new BadRequest());
 
-    const result = yield* Effect.promise(() => getStore().postInbox(account.id, body.items, Date.now()));
+    const result = yield* Effect.promise(() => store.postInbox(account.id, body.items, Date.now()));
     if (result.ok) return json({ items: result.results });
     switch (result.reason) {
       case "conflict":
@@ -112,31 +108,12 @@ const post = (request: Request) =>
     }
   });
 
-/**
- * POST /api/inbox  Authorization: Bearer <assistant key>  { items: [{ id, entry, heard? }] }
- * The assistant's only door. It answers 200 { items: [{ id, status }] } where `stored` means
- * queued for the phone, not in the log. There is no Origin check and no CORS: the caller is a
- * server, not a browser on this site.
- */
-export function postInboxRequest(request: Request): Promise<Response> {
-  return respond(post(request), answers);
-}
-
 const list = Effect.gen(function* () {
-  if (!assistantInboxEnabled()) return yield* Effect.fail(new FlagOff());
-  const account = yield* Effect.promise(() => currentAccount());
+  const account = yield* signedInAccount;
   if (!account) return yield* Effect.fail(new NoSession());
-  return json(yield* Effect.promise(() => getStore().listInbox(account.id, Date.now())));
+  const store = yield* Store;
+  return json(yield* Effect.promise(() => store.listInbox(account.id, Date.now())));
 });
-
-/**
- * GET /api/inbox: the pending items and the items that expired since the last read. It is
- * protected like GET /api/backup, by the session cookie and SameSite=Lax. It checks no
- * Origin: a browser sends none on a same-origin GET.
- */
-export function getInboxRequest(): Promise<Response> {
-  return respond(list, answers);
-}
 
 type AckBody = { acks: Ack[]; expired: string[] };
 
@@ -178,24 +155,41 @@ function parseAcks(text: string): AckBody | null {
 
 const acknowledge = (request: Request) =>
   Effect.gen(function* () {
-    if (!assistantInboxEnabled()) return yield* Effect.fail(new FlagOff());
-    const account = yield* Effect.promise(() => currentAccount());
+    const account = yield* signedInAccount;
     if (!account) return yield* Effect.fail(new NoSession());
     if (!sameOrigin(request)) return yield* Effect.fail(new CrossOrigin());
     if (!isJson(request)) return yield* Effect.fail(new UnsupportedMedia());
     const text = yield* boundedText(request);
     const body = parseAcks(text);
     if (!body) return yield* Effect.fail(new BadRequest());
-    const acked = yield* Effect.promise(() => getStore().ackInbox(account.id, body.acks, Date.now(), body.expired));
+    const store = yield* Store;
+    const acked = yield* Effect.promise(() => store.ackInbox(account.id, body.acks, Date.now(), body.expired));
     return json({ acked });
   });
 
-/**
- * POST /api/inbox/ack  { acks: [{ id, status }], expired?: [id] }
- * `expired` lists the expiry notices the phone has recorded, which the server then forgets.
- * A cookie write, so unlike the GET it checks Origin against Host and wants JSON, like
- * PUT /api/backup. An id the inbox no longer holds is not an error: a retry is a no-op.
- */
-export function ackInboxRequest(request: Request): Promise<Response> {
-  return respond(acknowledge(request), answers);
+/** /api/inbox and /api/inbox/ack over the given services: ServerLive in route.ts, a test store in the tests. */
+export function inboxRoutes(services: Layer.Layer<Store | Session>) {
+  const route = { enabled: assistantInboxEnabled, services };
+  return {
+    /**
+     * POST /api/inbox  Authorization: Bearer <assistant key>  { items: [{ id, entry, heard? }] }
+     * The assistant's only door. It answers 200 { items: [{ id, status }] } where `stored` means
+     * queued for the phone, not in the log. There is no Origin check and no CORS: the caller is a
+     * server, not a browser on this site.
+     */
+    POST: (request: Request) => respond(route, post(request), answers),
+    /**
+     * GET /api/inbox: the pending items and the items that expired since the last read. It is
+     * protected like GET /api/backup, by the session cookie and SameSite=Lax. It checks no
+     * Origin: a browser sends none on a same-origin GET.
+     */
+    GET: () => respond(route, list, answers),
+    /**
+     * POST /api/inbox/ack  { acks: [{ id, status }], expired?: [id] }
+     * `expired` lists the expiry notices the phone has recorded, which the server then forgets.
+     * A cookie write, so unlike the GET it checks Origin against Host and wants JSON, like
+     * PUT /api/backup. An id the inbox no longer holds is not an error: a retry is a no-op.
+     */
+    ACK: (request: Request) => respond(route, acknowledge(request), answers),
+  };
 }

@@ -1,5 +1,8 @@
 import { counted } from "@/alerts/record";
-import { getBackupRequest, putBackupRequest } from "@/backup/server/backup-api";
+import { backupRoutes } from "@/backup/server/backup-api";
+import { ServerLive } from "@/backup/server/services";
 
-export const GET = counted("backup.get", getBackupRequest);
-export const PUT = counted("backup.put", putBackupRequest);
+const backup = backupRoutes(ServerLive);
+
+export const GET = counted("backup.get", backup.GET);
+export const PUT = counted("backup.put", backup.PUT);

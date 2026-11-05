@@ -10,6 +10,7 @@ const ALLOWED = [
   "src/backup/server/backup-api.ts",
   "src/backup/server/cleanup.ts",
   "src/backup/server/respond.ts",
+  "src/backup/server/services.ts",
   "src/backup/server/session-api.ts",
   "src/backup/server/verify-api.ts",
   "src/inbox/server/inbox-api.ts",

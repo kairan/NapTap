@@ -1,29 +1,28 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
+import { Layer } from "effect";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { POST } from "../../app/api/auth/verify/route.ts";
 import { dayOf } from "@/alerts/outcomes.ts";
 import { hashToken } from "./tokens.ts";
-import { createStore, memoryPersistence, type BackupStore } from "./store.ts";
+import { Store } from "./services.ts";
+import { createStore, memoryPersistence, type Account, type BackupStore } from "./store.ts";
+import { verifyRoute } from "./verify-api.ts";
 
 let store: BackupStore;
-
-vi.mock("./index.ts", () => ({ getStore: () => store }));
 let sessionFails = false;
-vi.mock("./session.ts", () => ({
-  SESSION_COOKIE: "naptap_session",
-  createSession: async (accountId: string) => {
-    if (sessionFails) throw new Error("session write failed");
-    return `session-for-${accountId}`;
-  },
-  sessionCookieOptions: () => ({ httpOnly: true, path: "/" }),
-}));
+
+const POST = verifyRoute(Layer.sync(Store, () => store));
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   store = createStore(memoryPersistence());
   sessionFails = false;
+  const createSession = store.createSession;
+  store.createSession = async (...args) => {
+    if (sessionFails) throw new Error("session write failed");
+    return createSession(...args);
+  };
 });
 
 afterEach(() => {
@@ -34,6 +33,12 @@ async function issueToken(): Promise<string> {
   const account = await store.accountForEmail("a@b.co");
   await store.saveLoginToken(account.id, hashToken("secret-token"), Date.now() + 60_000);
   return "secret-token";
+}
+
+// The account the session cookie set by the response opens, or null when it sets none.
+async function sessionOf(response: Response): Promise<Account | null> {
+  const token = /naptap_session=([^;]+)/.exec(response.headers.get("set-cookie") ?? "")?.[1];
+  return token ? store.accountForSession(hashToken(token), Date.now()) : null;
 }
 
 // Where a redirect points, resolved the way the browser does against the page that posted.
@@ -53,7 +58,7 @@ test("the POST signs in with a 303 and uses the token up", async () => {
   const response = await POST(post(token));
   assert.equal(response.status, 303);
   assert.equal(where(response).search, "");
-  assert.match(response.headers.get("set-cookie") ?? "", /naptap_session=session-for-/);
+  assert.equal((await sessionOf(response))?.email, "a@b.co");
   assert.equal(response.headers.get("cache-control"), "no-store");
 
   const again = await POST(post(token));
@@ -95,13 +100,13 @@ test("a POST from another site is refused and leaves the token usable", async ()
     assert.ok(response.headers.get("set-cookie") === null);
   }
   const ok = await POST(post(token));
-  assert.match(ok.headers.get("set-cookie") ?? "", /naptap_session=session-for-/);
+  assert.equal((await sessionOf(ok))?.email, "a@b.co");
 });
 
 test("without Sec-Fetch-Site, an Origin on this host is accepted", async () => {
   const token = await issueToken();
   const response = await POST(post(token, { origin: "http://naptap.test", host: "naptap.test" }));
-  assert.match(response.headers.get("set-cookie") ?? "", /naptap_session=session-for-/);
+  assert.equal((await sessionOf(response))?.email, "a@b.co");
 });
 
 test("a failure keeps the response out of caches", async () => {
@@ -146,7 +151,7 @@ test("signing in ends the session of the cookie it replaces, even one of another
   await store.createSession(other.id, hashToken("old-cookie"), Date.now() + 60_000);
   const token = await issueToken();
   const response = await POST(post(token, { "sec-fetch-site": "same-origin", cookie: "naptap_session=old-cookie" }));
-  assert.match(response.headers.get("set-cookie") ?? "", /naptap_session=session-for-/);
+  assert.equal((await sessionOf(response))?.email, "a@b.co");
   // The old bearer token no longer opens anything.
   assert.ok((await store.accountForSession(hashToken("old-cookie"), Date.now())) === null);
 });
@@ -170,7 +175,7 @@ test("a session that cannot be ended is logged and does not block the sign-in", 
   const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const response = await POST(post(token, { "sec-fetch-site": "same-origin", cookie: "naptap_session=old-cookie" }));
   assert.equal(where(response).pathname, "/");
-  assert.match(response.headers.get("set-cookie") ?? "", /naptap_session=session-for-/);
+  assert.equal((await sessionOf(response))?.email, "a@b.co");
   assert.equal(log.mock.calls.length, 1);
   assert.match(String(log.mock.calls[0][0]), /previous session/);
   assert.ok(!JSON.stringify(log.mock.calls).includes("old-cookie"));

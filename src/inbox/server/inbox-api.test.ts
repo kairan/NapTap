@@ -1,25 +1,27 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { GET as getBackup } from "../../app/api/backup/route.ts";
-import { GET, POST } from "../../app/api/inbox/route.ts";
-import { POST as ACK } from "../../app/api/inbox/ack/route.ts";
+import { backupRoutes } from "../../backup/server/backup-api.ts";
+import { servicesOver } from "../../backup/server/services.ts";
 import { hashToken, newToken } from "../../backup/server/tokens.ts";
 import { createStore, memoryPersistence, type Account, type BackupStore } from "../../backup/server/store.ts";
 import { MAX_BODY_BYTES } from "../limits.ts";
+import { inboxRoutes } from "./inbox-api.ts";
 
 let store: BackupStore;
 // The signed-in parent's session; null is a caller with no cookie, such as the assistant.
 let session: Account | null;
 let sessionFailure: Error | null = null;
 
-vi.mock("../../backup/server/index.ts", () => ({ getStore: () => store }));
-vi.mock("../../backup/server/session.ts", () => ({
-  currentAccount: async () => {
+const services = servicesOver(
+  () => store,
+  async () => {
     if (sessionFailure) throw sessionFailure;
     return session;
   },
-}));
+);
+const { GET, POST, ACK } = inboxRoutes(services);
+const getBackup = backupRoutes(services).GET;
 
 let account: Account;
 let key: string;
