@@ -44,9 +44,18 @@ test("a phone that never used the cloud copy moves only its log", () => {
 });
 
 test("a key that is already there wins: a tab from before the update does not overwrite it", () => {
-  const storage = memoryStorage({ [LOG[0]]: "stale", [LOG[1]]: "current" });
+  const storage = memoryStorage({ [LOG[0]]: '{"n":"stale"}', [LOG[1]]: '{"n":"current"}' });
   moveLegacyKeys(storage);
-  assert.deepEqual([...storage.data], [[LOG[1], "current"]]);
+  assert.deepEqual([...storage.data], [[LOG[1], '{"n":"current"}']]);
+});
+
+test("a new key that does not parse does not cost the old one: nothing is removed or overwritten", () => {
+  const storage = memoryStorage({ [LOG[0]]: '{"version":1}', [LOG[1]]: "{" });
+  moveLegacyKeys(storage);
+  assert.deepEqual([...storage.data], [
+    [LOG[0], '{"version":1}'],
+    [LOG[1], "{"],
+  ]);
 });
 
 test("running it again changes nothing", () => {
