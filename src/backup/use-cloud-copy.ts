@@ -291,7 +291,7 @@ export function useCloudCopy(): CloudCopy {
     };
   }, [linked, accountId, choosing, refresh]);
 
-  // The hash covers the baby, types and entries only, so a language change is not "waiting".
+  // The hash covers the types and entries only, so a language change or a new baby name is not "waiting".
   const hash = useMemo(
     () => (linked ? hashState(store) : null),
     [linked, store],

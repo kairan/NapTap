@@ -31,6 +31,14 @@ const state: LogState = {
   ],
 };
 
+const extra: LogState["entries"][number] = {
+  id: "b",
+  kind: "diaper",
+  at: "2026-10-20T09:00:00.000Z",
+  condition: "dirty",
+  note: "",
+};
+
 function put(
   payload: unknown,
   headers: Record<string, string> = {},
@@ -166,9 +174,20 @@ test("PUT stores the first snapshot as version 1, then moves it forward", async 
   assert.equal(first.status, 200);
   assert.deepEqual(await first.json(), { version: 1 });
 
-  const next = { ...state, baby: { name: "Lia M", birthDate: "2026-05-01" } };
+  const next = { ...state, entries: [...state.entries, extra] };
   const second = await PUT(put(upload(next, 1)));
   assert.deepEqual(await second.json(), { version: 2 });
+});
+
+// ADR 0008: a body from a phone that still sends the baby (a tab opened before the change) is
+// stored without it, so the server never holds a name or a birth date.
+test("PUT of a body that carries a baby stores none of it", async () => {
+  const old = JSON.stringify({ ...JSON.parse(snapshotJson(snapshotOf(state))), baby: { name: "Lia", birthDate: "2026-05-01" } });
+  const response = await PUT(put({ ...upload(state, 0), body: old }));
+  assert.equal(response.status, 200);
+  const stored = (await store.getBackup(account!.id))?.body ?? "";
+  assert.ok(!stored.includes("Lia"));
+  assert.ok(!stored.includes("2026-05-01"));
 });
 
 test("PUT of the same body again is 200 with the same version", async () => {
@@ -180,16 +199,16 @@ test("PUT of the same body again is 200 with the same version", async () => {
 
 test("PUT from an old version is 409 with the current version, hash and summary", async () => {
   await PUT(put(upload(state, 0)));
-  const next = { ...state, baby: { name: "Lia M", birthDate: "2026-05-01" } };
+  const next = { ...state, entries: [...state.entries, extra] };
   await PUT(put(upload(next, 1)));
 
-  const stale = { ...state, baby: { name: "Other", birthDate: null } };
+  const stale = { ...state, entries: [] };
   const response = await PUT(put(upload(stale, 1)));
   assert.equal(response.status, 409);
   assert.deepEqual(await response.json(), {
     version: 2,
     hash: hashState(next),
-    summary: { entryCount: 1, latestEntryAt: "2026-10-20T08:00:00.000Z" },
+    summary: { entryCount: 2, latestEntryAt: "2026-10-20T09:00:00.000Z" },
   });
 });
 

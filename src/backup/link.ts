@@ -1,13 +1,15 @@
-import { logHasUserData } from "@/naptap/domain/dev-sample.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
 import type { BackupRecord } from "./record.ts";
 import { hashState, type SnapshotSummary } from "./snapshot.ts";
 import type { GetResult } from "./upload.ts";
 
-/** The phone has something a restore would replace: a baby, entries or event types. */
+/**
+ * The phone has something a restore would replace: entries or event types. The baby's name
+ * and birth date are not in the cloud copy (ADR 0008), so a restore does not touch them.
+ */
 export function phoneHasLog(state: LogState): boolean {
-  return logHasUserData(state) || state.eventTypes.length > 0;
+  return state.entries.length > 0 || state.eventTypes.length > 0;
 }
 
 export type LinkPlan =
@@ -58,7 +60,7 @@ export function recordForSession(record: BackupRecord | null, accountId: string)
   return record && record.accountId === accountId ? record : null;
 }
 
-/** Start empty: the baby, types and entries go; this phone keeps its language and sky. */
+/** Start empty: the types and entries go; this phone keeps its language, sky and baby. */
 export function clearLog(state: LogState): LogState {
-  return { ...emptyState(), locale: state.locale, skyTheme: state.skyTheme };
+  return { ...emptyState(), locale: state.locale, skyTheme: state.skyTheme, baby: state.baby };
 }
