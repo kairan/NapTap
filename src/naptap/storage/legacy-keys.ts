@@ -18,11 +18,11 @@ type StorageLike = {
 export const MOVED_KEYS = MOVED;
 
 /**
- * Moves each old key's value to its new key, then removes the old one. A new key that is already
- * there wins and the old one is dropped, so a phone that has run this once is never overwritten by
- * a tab that was open before the update and wrote to the old name. The old key goes only once the
- * new one holds the same text or text that parses, so a full or failing storage leaves the log
- * where it was, and a damaged new key does not cost the last intact copy.
+ * Moves each old key's value to its new key. A new key that is already there is never
+ * overwritten, so a tab that was open before the update and wrote to the old name cannot undo what
+ * the phone has saved since. The old key is removed only when the new key holds exactly its text:
+ * a full or failing storage leaves the log where it was, and when the two differ both stay (the
+ * new one is what the app reads), because nothing here can tell which of them is the good one.
  */
 export function moveLegacyKeys(storage: StorageLike | null = defaultStorage()): void {
   if (!storage) return;
@@ -31,20 +31,10 @@ export function moveLegacyKeys(storage: StorageLike | null = defaultStorage()): 
       const old = storage.getItem(from);
       if (old === null) continue;
       if (storage.getItem(to) === null) storage.setItem(to, old);
-      const now = storage.getItem(to);
-      if (now !== null && (now === old || parses(now))) storage.removeItem(from);
+      if (storage.getItem(to) === old) storage.removeItem(from);
     } catch {
       // Storage refused: the old value stays, and the next load tries again.
     }
-  }
-}
-
-function parses(text: string): boolean {
-  try {
-    JSON.parse(text);
-    return true;
-  } catch {
-    return false;
   }
 }
 
