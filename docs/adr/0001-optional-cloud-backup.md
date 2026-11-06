@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, implemented and closed on 6 November 2026
 date: 2026-10-21
 ---
 
@@ -32,7 +32,7 @@ The reasons for "no account" still hold for many parents: no sign-up at 3am, and
 
 - **Logging never waits on the network.** Parents log one-handed in the dark, often on bad wifi.
 - **A failed save still changes nothing.** An upload problem must not weaken that, and must not reuse the save-failed notice.
-- **This is health data about a child.** Medicine doses, health notes and diaper changes probably count as "data concerning health" under GDPR Article 9, and the default market is Portugal. That needs explicit consent at sign-up, EU-region hosting, encryption in transit and at rest, working account deletion and a data export. It needs a legal review before launch. This ADR only records the constraint.
+- **This is health data about a child.** Medicine doses, health notes and diaper changes probably count as "data concerning health" under GDPR Article 9, and the default market is Portugal. That needs explicit consent at sign-up, EU-region hosting, encryption in transit and at rest, working account deletion and a data export. It needed a legal review before launch. This ADR only records the constraint. *(Update, 6 November 2026: the maintainer removed the review as a condition for launch. It was not done; see "Closing note".)*
 - **Next.js 16 Server Actions** (`node_modules/next/dist/docs/01-app/02-guides/server-actions.md`) are public POST endpoints that must check auth themselves, are sent one at a time per client, are capped at 1 MB by default, and get new action IDs on every deploy and at least every 14 days (a tab running an old build gets "Failed to find Server Action").
 
 ## Decision
@@ -112,7 +112,7 @@ Shipped as five stacked PRs, in the order of the rollout in "Consequences". It s
 4. **Account deletion** (`deleteAccountAction` in `src/backup/actions.ts`): a confirmed action on Conta that removes the account and its snapshot (`deleteAccount` in the store), ends the session, unlinks the phone and keeps the phone's log.
 5. **Docs**: `PRODUCT.md`, `docs/prd/daybook-as-built.md` and `GLOSSARY.md`.
 
-Hosting, the database and the email sender are now chosen (see "Open questions" and the 26 October update). Still open before turning the flag on in production: the legal review of the consent text for health data (the text and the opt-in exist, see the 30 October update). The classic app at `/` has no cloud copy group; it lives on `/sky`. *(Update, 25 October 2026: the classic app and Legacy NapTap were removed and the Sky app now is `/`, so the cloud copy group is on the home page. `/sky` redirects to `/`, and sign-in links return to `/`.)*
+Hosting, the database and the email sender are now chosen (see "Open questions" and the 26 October update). The legal review of the consent text for health data (the text and the opt-in exist, see the 30 October update) no longer gates the flag, since 6 November 2026 (see "Closing note"). The classic app at `/` has no cloud copy group; it lives on `/sky`. *(Update, 25 October 2026: the classic app and Legacy NapTap were removed and the Sky app now is `/`, so the cloud copy group is on the home page. `/sky` redirects to `/`, and sign-in links return to `/`.)*
 
 *(Update, 26 October 2026 — production hosting.)* Vercel hosts the app. Neon Postgres is the store (`DATABASE_URL`, schema in `migrations/`, `npm run migrate`). Resend sends the sign-in email (`RESEND_API_KEY`, `NAPTAP_EMAIL_FROM`). Auth stays the in-house magic-link layer over that store.
 
@@ -198,4 +198,19 @@ If NapTap later needs several devices or two parents, a per-record sync would bu
 - **Hosting and database vendor.** **Decided, 26 October 2026:** Vercel with Neon Postgres (`DATABASE_URL`). EU region is a requirement on the Neon project, not something the Vercel integration sets by itself. Supabase and a VPS with SQLite were not chosen.
 - **Auth library.** **As built:** the in-house magic-link and session layer over `BackupStore` (`src/backup/server/`). AuthKit and Supabase Auth were not adopted.
 - **Email sender.** **Decided, 26 October 2026:** Resend (`RESEND_API_KEY`, `NAPTAP_EMAIL_FROM`). The console mailer remains for local development.
-- **Consent text, privacy notice and data retention.** **Written, 30 October 2026 (issue #79); legal review still open.** The text, the opt-in and the retention it states are built (see "Consent", below). They were written from what the code does, not by a lawyer: the review of the health-data constraint is still the condition for turning the flags on in production.
+- **Consent text, privacy notice and data retention.** **Written, 30 October 2026 (issue #79); legal review not done, and no longer a condition (6 November 2026).** The text, the opt-in and the retention it states are built (see "Consent", below). They were written from what the code does, not by a lawyer, and nobody has reviewed them since.
+
+## Closing note (6 November 2026)
+
+The five steps of the rollout shipped, and the choices in "Open questions" are made. This ADR is closed: what is left is operation (docs/operations/cloud-backup.md) or a new decision.
+
+**The legal review is no longer a condition for turning the flags on.** The maintainer removed it. It was not done: no lawyer has read the privacy note or the consent text, and nothing here claims otherwise. The privacy note itself says nothing about a review. What this ADR records is a decision to launch without one, not an answer to the questions it was meant to settle. They stay known and open, for whoever picks them up:
+
+- whether the note must give a postal address;
+- whether the parent's declaration of parental responsibility is enough for the child's data;
+- whether a data protection impact assessment is required;
+- whether Vercel's Hobby plan fits a service for other people's health data.
+
+**Also not built, and not a condition either:** a data export (Article 20 is met by hand, on request); making the server refuse uploads from an account that agreed to an older `CONSENT_VERSION`; a keyed hash (HMAC) for the sign-in cooldown and network rows; and the shortest Neon history window and Resend log retention the plans allow, which is a go-live step in the operations doc.
+
+**Turning the flags on is not part of this change.** It is an operator step (build-time `NEXT_PUBLIC_CLOUD_BACKUP=1`), done after the operations checklist. Per-record sync stays deferred to its own ADR, as above.

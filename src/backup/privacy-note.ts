@@ -6,8 +6,9 @@ import { LOGIN_TOKEN_TTL_MS, SESSION_TTL_MS } from "./server/tokens.ts";
  * comes from the same constant. Editing what it says about what is stored, where or for how long
  * means a new CONSENT_VERSION (consent.ts): a parent agreed to the old text, not the new one.
  *
- * It is written from what the code does (ADR 0001), not reviewed by a lawyer: the ADR keeps that
- * review as a condition for turning the feature on.
+ * It is written from what the code does (ADR 0001), not reviewed by a lawyer. The maintainer
+ * dropped that review as a condition for turning the feature on (ADR 0001, "Closing note"), so
+ * nothing here may say or imply it happened.
  */
 
 export const PRIVACY_CONTACT_NAME = "Kairan Moraes";

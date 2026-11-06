@@ -14,7 +14,7 @@ Copy `.env.example` to `.env.local` and uncomment what you need. **Keep producti
 
 ## Production (Vercel + Neon + Resend)
 
-The legal review of the health data (ADR 0001, Constraints) still gates turning the flags on in production. Everything below can be set up and tested first.
+The legal review of the health data (ADR 0001, Constraints) is not a condition for turning the flags on: the maintainer removed it on 6 November 2026, and it was not done (see ADR 0001, "Closing note"). Set everything below up and test it first.
 
 **EU residency has three parts, and all three must be set.** The data is stored by Neon, processed by Vercel Functions, and the sign-in email is sent by Resend.
 

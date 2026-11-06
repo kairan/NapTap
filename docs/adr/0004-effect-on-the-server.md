@@ -1,5 +1,5 @@
 ---
-status: accepted, as a bet on learning and growth, checked again after step 2
+status: accepted, as a bet on learning and growth; closed after step 2 on 6 November 2026
 date: 2026-11-01
 ---
 
@@ -145,9 +145,21 @@ Step 2 gave the route programs the store and the session as services (`Store`, `
 
 **Verdict.** No clear difference. The figure the bet named does move: the route tests drop every mock, and fail closed is now tested at the layer and at the edge. But that gain comes from passing the store in rather than reaching for it, and plain `async` code with the store as a parameter would get the same tests and the same compiler check, without the extra kilobytes or the factories. What Effect adds on top is the requirement type on each program, which this server is too small to need yet. Whether the bet continues is the maintainer's call; the revert path above still applies.
 
+## Closing decision (6 November 2026)
+
+The rollout stops at step 2. The check the bet named came back as "no clear difference" twice (step 1, step 2): the one figure that moved, the mocks, would move the same with plain `async` and the store passed in. What stays:
+
+- **The routes stay as built** (Effect, with the `Store` and `Session` services and the `answers` tables). Reverting costs more than keeping them, and the bet was to learn Effect on real code. The revert path above still applies, and is the maintainer's call if the code ever reads worse than the plain version would.
+- **The stores and the parsers stay plain.** `postgres.ts` is not moved to Effect's SQL client, and `parseLog` and the inbox parsers are not replaced by `Schema`. Neither has a figure that could pass, and both carry rules (refuse, do not repair; real Postgres locks) that a rewrite would put at risk for no gain a test can show.
+- **New server code is plain `async` unless it is a route**, where it follows the pattern in `respond.ts` and `services.ts`. A reason to widen this (retries, scoped transactions, a larger server) is a new ADR, with figures that can fail.
+
+The open questions below are closed with it; each says how.
+
 ## Open questions
 
-- **`Schema` for the parsers.** Whether `effect/Schema` can express "refuse, do not repair" (NUL, lone surrogates, an instant before 1970, more than two decimals) as strictly as the hand-written parsers, and whether `parseLog`'s repair-on-load belongs in a schema at all.
-- **The stores.** Whether `postgres.ts` would gain from Effect's SQL client and scoped transactions, and how that would be checked against real Postgres.
+All closed on 6 November 2026 by the decision above.
+
+- **`Schema` for the parsers.** *Not pursued.* Whether `effect/Schema` can express "refuse, do not repair" (NUL, lone surrogates, an instant before 1970, more than two decimals) as strictly as the hand-written parsers, and whether `parseLog`'s repair-on-load belongs in a schema at all.
+- **The stores.** *Not pursued.* Whether `postgres.ts` would gain from Effect's SQL client and scoped transactions, and how that would be checked against real Postgres.
 - **Fail closed as layers.** Answered by step 2 (above): the JSON store's production check is now a layer that cannot be built. The mailer is not a candidate: it is a per-send answer, not a startup check, and there is nothing to gain. `cloud-copy.tsx` shows `{ error: "unavailable" }` and a rejected `requestSignInLink` with the same `cloud.sendFailed` notice, and the `finally` in `requestSignInLink` releases the claim either way, so a throwing layer would change neither what the parent sees nor the retry. It would only swap the `unavailable` answer that `actions.test.ts` pins for a rejection.
-- **Host cold start.** Whether the runtime's import cost matters on the chosen serverless host; the trial measures it.
+- **Host cold start.** *Not measured on the host.* Whether the runtime's import cost matters on the chosen serverless host; the trial measures it. The figures are module load on a laptop, 0 to 3 ms on the routes that load it. If a slow first request shows up in production, measure it there before anything else.
