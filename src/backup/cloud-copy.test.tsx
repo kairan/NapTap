@@ -25,8 +25,8 @@ vi.mock("./actions.ts", () => ({
   deleteAccountAction: actions.deleteAccountAction,
 }));
 
-const BACKUP_LOCK = "naptap.daybook.backup";
-const INBOX_LOCK = "naptap.daybook.inbox";
+const BACKUP_LOCK = "naptap.backup";
+const INBOX_LOCK = "naptap.inbox";
 const entry = (id: string): LogState["entries"][number] => ({
   id,
   kind: "diaper",

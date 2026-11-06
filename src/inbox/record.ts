@@ -3,10 +3,10 @@ import type { SkipReason } from "./apply.ts";
 import { DAY_MS } from "./limits.ts";
 import type { AckStatus } from "./types.ts";
 
-export const INBOX_KEY = "naptap.daybook.inbox.v1";
+export const INBOX_KEY = "naptap.inbox.v1";
 
 /** The Web Lock the pull, Desfazer and Restore take, so no two of them touch the log together. */
-export const INBOX_LOCK_NAME = "naptap.daybook.inbox";
+export const INBOX_LOCK_NAME = "naptap.inbox";
 
 export const OUTCOMES_KEPT = 20;
 export const OUTCOMES_DAYS = 7;

@@ -21,8 +21,7 @@ import type {
 } from "@/naptap/domain/types.ts";
 import { isAmountUnit, isEventColor, isEventIcon, SKY_THEMES } from "@/naptap/domain/types.ts";
 
-// The app was called Daybook when this key was set; renaming it would drop every saved log.
-export const LOG_KEY = "naptap.daybook.v1";
+export const LOG_KEY = "naptap.log.v1";
 
 type StorageLike = {
   getItem(key: string): string | null;

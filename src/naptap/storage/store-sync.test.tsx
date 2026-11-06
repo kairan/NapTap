@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, test, vi } from "vitest";
+import { MOVED_KEYS } from "./legacy-keys.ts";
 import { LOG_KEY, emptyState, loadLog, saveLog } from "./storage.ts";
 import {
   LogProvider,
@@ -67,6 +68,22 @@ afterEach(async () => {
 });
 
 const ids = (state: LogState) => state.entries.map((entry) => entry.id).sort();
+
+test("a log saved under the old key name is the log, and the next save goes to the new key", async () => {
+  const [oldKey] = MOVED_KEYS[0];
+  localStorage.setItem(oldKey, JSON.stringify({ ...withEntries("a"), version: 1 }));
+  await mount();
+  assert.deepEqual(ids(api.store), ["a"]);
+  assert.ok(localStorage.getItem(oldKey) === null);
+  assert.deepEqual(ids(loadLog().state), ["a"]);
+
+  await act(async () => {
+    api.commit((state) => ({ ...state, entries: [...state.entries, diaper("b")] }));
+  });
+  assert.ok(localStorage.getItem(oldKey) === null);
+  assert.deepEqual(ids(loadLog().state), ["a", "b"]);
+  assert.ok(localStorage.getItem(LOG_KEY) !== null);
+});
 
 test("a commit keeps the entry another tab saved without sending this tab an event", async () => {
   saveLog(withEntries("a"));

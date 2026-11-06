@@ -27,9 +27,7 @@ const CROWDED_ON_PURPOSE = new Map<string, string>();
 // background that follows the hour (SkyTheme, sky-arc.tsx, the sky-* CSS classes).
 const RETIRED_PATH_PART =
   /^(inicio-|dia-)|^sky-(app|shell|form|drum|logger|nav|[\w-]+-(screen|dialog|switch))(\.|$)|daybook/;
-const RETIRED_PATH_ON_PURPOSE = new Map<string, string>([
-  ["src/lib/daybook-redirects.ts", "it redirects the old /daybook URL, which stays for old links"],
-]);
+const RETIRED_PATH_ON_PURPOSE = new Map<string, string>();
 const RETIRED_NAME = new RegExp(
   "\\b(" +
     [
@@ -82,11 +80,25 @@ test("no file, folder or identifier uses a retired name", () => {
   assert.deepEqual([...paths, ...names], []);
 });
 
+// The app's old name is spelled in one place: the file that moves what an earlier version saved.
+const OLD_APP_NAME_ON_PURPOSE = new Map<string, string>([
+  ["src/naptap/storage/legacy-keys.ts", "it moves the keys an earlier version saved under the old name"],
+]);
+
+test("the old app name is written only where saved keys are moved", () => {
+  const found = SOURCE.filter((path) => !OLD_APP_NAME_ON_PURPOSE.has(path)).flatMap((path) =>
+    readFileSync(path, "utf8")
+      .split("\n")
+      .flatMap((line, index) => (/daybook/i.test(line) ? [`${path}:${index + 1}`] : [])),
+  );
+  assert.deepEqual(found, []);
+});
+
 test("the retired-name checks catch the old names and pass the live ones (#150)", () => {
-  for (const path of ["src/naptap/logger/sky-edit-screen.tsx", "src/daybook/shell.tsx", "src/naptap/sky-app.tsx", "src/naptap/inicio-screen.tsx"]) {
+  for (const path of ["src/naptap/logger/sky-edit-screen.tsx", "src/daybook/shell.tsx", "src/lib/daybook-redirects.ts", "src/naptap/sky-app.tsx", "src/naptap/inicio-screen.tsx"]) {
     assert.ok(retiredPath(path), path);
   }
-  for (const path of ["src/naptap/today/sky-arc.tsx", "src/naptap/ui/sky-form-link.tsx", "src/naptap/ui/sky-drum-body.tsx", "src/lib/daybook-redirects.ts", "src/naptap/day/dial.tsx"]) {
+  for (const path of ["src/naptap/today/sky-arc.tsx", "src/naptap/ui/sky-form-link.tsx", "src/naptap/ui/sky-drum-body.tsx", "src/lib/sky-redirects.ts", "src/naptap/day/dial.tsx"]) {
     assert.ok(!retiredPath(path), path);
   }
   for (const code of ["export function SkyShell() {}", "export function SkyApp() {}", "export function DiaScreen() {}", "type DiaScreenProps = {};", "const x = useDaybook();", "type T = DaybookState;", "export function SkyFooScreen() {}"]) {

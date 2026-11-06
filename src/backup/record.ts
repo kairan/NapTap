@@ -1,4 +1,4 @@
-export const BACKUP_KEY = "naptap.daybook.backup.v1";
+export const BACKUP_KEY = "naptap.backup.v1";
 
 export type Pending = { hash: string; baseVersion: number };
 

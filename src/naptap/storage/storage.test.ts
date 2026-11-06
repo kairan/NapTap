@@ -255,7 +255,7 @@ test("saveLog returns false when setItem throws", () => {
 });
 
 test("LOG_KEY is the isolated storage key of the log", () => {
-  assert.equal(LOG_KEY, "naptap.daybook.v1");
+  assert.equal(LOG_KEY, "naptap.log.v1");
 });
 
 test("saveLog writes only the log key on success", () => {

@@ -2,7 +2,7 @@
 
 NapTap is a local-first baby care log in one Next.js app at [`/`](http://localhost:43123/) (sleep, feeds, medicine, diaper, health, custom event types, a day journal and a week timeline).
 
-`/sky` and `/daybook…` permanently redirect to `/` (any path after the first segment is dropped, not rewritten). The earlier classic Daybook screens and the Legacy NapTap tracker (`/legacy`) were removed; `/legacy` is now a 404. A log Legacy saved under `naptap.v1` stays in the browser's storage, but nothing reads it.
+`/sky…` permanently redirects to `/` (any path after the first segment is dropped, not rewritten). The earlier classic screens and the Legacy NapTap tracker (`/legacy`) were removed; their URLs are 404s. A log Legacy saved under `naptap.v1` stays in the browser's storage, but nothing reads it.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ Open [http://localhost:43123](http://localhost:43123). The dev server listens on
 
 ## What’s stored
 
-The log lives in `localStorage` under `naptap.daybook.v1` on this origin. Clearing site data removes it. A missing or unreadable save starts from an empty log instead of crashing.
+The log lives in `localStorage` under `naptap.log.v1` on this origin. Clearing site data removes it. A missing or unreadable save starts from an empty log instead of crashing.
 
 ## Cloud backup (optional, off by default)
 

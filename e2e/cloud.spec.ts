@@ -284,7 +284,7 @@ test("deleting the account signs out and keeps the log on the phone", async ({ b
   await expect(cloud.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
   const session = await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()));
   expect(session).toEqual({ signedIn: false });
-  expect(await phone.page.evaluate(() => localStorage.getItem("naptap.daybook.backup.v1"))).toBeNull();
+  expect(await phone.page.evaluate(() => localStorage.getItem("naptap.backup.v1"))).toBeNull();
 
   await phone.page.getByText("Hoje", { exact: true }).click();
   await expect(phone.page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);

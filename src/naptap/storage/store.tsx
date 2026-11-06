@@ -22,6 +22,7 @@ import {
   devSampleFromUrl,
   stripDevSampleParam,
 } from "@/naptap/domain/dev-sample.ts";
+import { moveLegacyKeys } from "./legacy-keys.ts";
 import { LOG_KEY, loadLog, saveLog } from "./storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
 
@@ -50,6 +51,8 @@ const listeners = new Set<() => void>();
 function readMemory(): LogMemory {
   if (typeof window === "undefined") return SERVER_SNAPSHOT;
   if (!memory) {
+    // First read on this page, before the cloud copy and the inbox read their own keys below it.
+    moveLegacyKeys();
     const loaded = loadLog();
     const devSample = devSampleFromUrl();
     if (devSample) {

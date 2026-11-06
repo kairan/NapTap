@@ -43,7 +43,7 @@ import { createUploadScheduler } from "./scheduler.ts";
 import { hashState, snapshotOf, summarizeSnapshot, type SnapshotSummary } from "./snapshot.ts";
 import { loadSavedState, runUpload, type GetResult } from "./upload.ts";
 
-const LOCK_NAME = "naptap.daybook.backup";
+const LOCK_NAME = "naptap.backup";
 
 export type { CloudPhase };
 

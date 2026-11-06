@@ -54,7 +54,7 @@ test("the week strip draws no sun or moon on the hour numbers", () => {
   // They sat between the hour labels and ran into them; the shaded night already says which
   // half of the day is which.
   const strip = readFileSync(path.join(process.cwd(), "src/naptap/day/day-strip.tsx"), "utf8");
-  assert.doesNotMatch(strip, /(naptap|daybook)-strip-phase/);
+  assert.doesNotMatch(strip, /naptap-strip-phase/);
 });
 
 test("every event type icon has its own colour", async () => {
