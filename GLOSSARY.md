@@ -1,6 +1,6 @@
 # NapTap
 
-The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an optional account for a **cloud copy**. Parents use **Hoje**, **Dia**, and **Conta**, open **loggers** to record or edit, and everything lives in the **log** on this device. (`/sky`, `/daybook`, and the old classic app and Legacy NapTap no longer exist; the first two redirect to `/`.)
+The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an optional account for a **cloud copy**. Parents use **Hoje**, **Dia**, and **Conta**, open **loggers** to record or edit, and everything lives in the **log** on this device. (`/sky` redirects to `/`; the old classic app and Legacy NapTap no longer exist, and their URLs are 404.)
 
 ## Navigation
 
@@ -133,7 +133,7 @@ Use the **Term** column in this file in issues, specs, and UI copy. Do not subst
 - **Entry** — not “event” for a stored row; not “activity” as a noun for one row
 - **Event type** — not for the five built-ins
 - **Built-in activity** — not “event type”
-- **NapTap** for the app, **log** for what it keeps — not “database”, “sync”, or “commit” in user-facing text. The code called both “Daybook” until November 2026; ADRs and PRODUCT.md history still say “Daybook log”.
+- **NapTap** for the app, **log** for what it keeps — not “database”, “sync”, or “commit” in user-facing text. The code called both “Daybook” until November 2026; ADRs and PRODUCT.md history still say “Daybook log”. The saved keys moved to the new names with a migration (ADR 0009).
 - **Save** — not “persist” or “upload”
 - **Entries from the assistant** — not “inbox” in user-facing text; “inbox” is the implementation name (`/api/inbox`)
 - **Voice note** — not “recording” or “audio”: NapTap never holds either

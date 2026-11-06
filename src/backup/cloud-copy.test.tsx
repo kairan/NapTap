@@ -10,6 +10,7 @@ import { withLock } from "./lock.ts";
 import { loadBackupRecord, BACKUP_KEY } from "./record.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "./snapshot.ts";
 import { newRecord } from "./link.ts";
+import { MOVED_KEYS } from "@/naptap/storage/legacy-keys.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -25,8 +26,8 @@ vi.mock("./actions.ts", () => ({
   deleteAccountAction: actions.deleteAccountAction,
 }));
 
-const BACKUP_LOCK = "naptap.daybook.backup";
-const INBOX_LOCK = "naptap.daybook.inbox";
+const BACKUP_LOCK = "naptap.backup";
+const INBOX_LOCK = "naptap.inbox";
 const entry = (id: string): LogState["entries"][number] => ({
   id,
   kind: "diaper",
@@ -335,6 +336,20 @@ test("Copy writes the record under the backup lock", async () => {
   await other.holding;
   await settle();
   assert.equal(loadBackupRecord()?.accountId, "acc");
+});
+
+// The cloud copy reads its record when it first renders, under the log's provider. A phone linked
+// before the keys were renamed must still be linked: asking Copy or Start empty again would put
+// the phone's log up against the copy it already shares.
+test("a phone linked under the old key name is still linked, and is not asked to choose", async () => {
+  storeLog(phoneLog);
+  const [oldKey] = MOVED_KEYS[1];
+  localStorage.setItem(oldKey, JSON.stringify({ v: 1, ...newRecord("acc", phoneLog, 3) }));
+  await mount();
+  assert.ok(localStorage.getItem(oldKey) === null);
+  assert.equal(loadBackupRecord()?.accountId, "acc");
+  assert.ok(button("Começar vazio") === undefined);
+  assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["phone"]);
 });
 
 test("Start empty after another tab already linked the phone keeps the log", async () => {

@@ -28,7 +28,7 @@ Confirmed on `main` today, and kept by the redesign:
 
 - Built-in activities: sleep, breastfeeding by side, medicine, diaper, health.
 - Up to twelve custom event types (instant or timer).
-- The log saves under `naptap.daybook.v1` (the key keeps its old name so no phone loses its log).
+- The log saves under `naptap.log.v1`. A log saved under the key's old name is moved there on the first load (ADR 0009).
 - Memory changes only after the local write succeeds.
 - No predicted clock time and no countdown.
 
@@ -69,13 +69,15 @@ Confirmed on 25 October 2026: the Sky app is the home page. The classic Daybook 
 
 Confirmed on 5 November 2026: two sleeps may overlap after an edit (a start moved back over an earlier sleep, an end moved later over the next) or after **Retomar** on an earlier sleep. NapTap saves what the parent typed and warns on the edit page and the new-sleep page; it refuses, trims and confirms nothing, and changes no other sleep. The day's sleep total counts each sleep in full, so an overlap counts twice.
 
+Confirmed on 6 November 2026 (ADR 0009): the old app name is gone from the code. `/daybook` is a 404 like `/legacy`, and the three keys the app saves under (the log, the cloud copy record, the inbox record) have new names; a phone that saved before the change keeps its data, because the first load moves it.
+
 Confirmed on 6 November 2026 (ADR 0008): the cloud copy holds the event types and the entries, not the baby's name or birth date. They stay on the phone; a restore leaves them as they are, and a new phone asks for them again.
 
 Undecided, and out of this redesign: a second baby, a second parent, and sync between phones or parents.
 
 ## Brand Commitments
 
-The product name is NapTap, and so is the app at `/` (the code called it Daybook until November 2026).
+The product name is NapTap, and so is the app at `/`.
 
 Voice is plain pt-PT and plain English. New labels ship in both.
 

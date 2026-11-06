@@ -22,7 +22,7 @@ const test = base.extend<{ errors: string[] }>({
   ],
 });
 
-const LOG_KEY = "naptap.daybook.v1";
+const LOG_KEY = "naptap.log.v1";
 
 function storedKeys(page: Page): Promise<string[]> {
   return page.evaluate(() => Object.keys(localStorage));
@@ -38,12 +38,10 @@ test.describe("routes load without errors", () => {
     expect(await storedKeys(page)).toEqual([]);
   });
 
-  test("/sky and /daybook redirect to /", async ({ page }) => {
-    for (const old of ["/sky", "/daybook"]) {
-      await page.goto(old);
-      await expect(page).toHaveURL(/\/$/);
-      await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
-    }
+  test("/sky redirects to /", async ({ page }) => {
+    await page.goto("/sky");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
   });
 
   test("/sign-in, /privacidade and the verify route are 404 while the cloud copy is off", async ({ request }) => {
@@ -56,9 +54,10 @@ test.describe("routes load without errors", () => {
     expect(post.status()).toBe(404);
   });
 
-  test("/legacy is gone", async ({ page, errors }) => {
+  test("/legacy and the old app's URL are gone", async ({ page, errors }) => {
     const response = await page.goto("/legacy");
     expect(response?.status()).toBe(404);
+    expect((await page.goto("/daybook"))?.status()).toBe(404);
     // The browser logs the 404 itself, which is the expected outcome. Drop only that line, so
     // a throw or hydration mismatch on the not-found page still fails the test.
     const notFound = "console: Failed to load resource: the server responded with a status of 404 (Not Found)";
@@ -89,4 +88,35 @@ test("a diaper logged in the UI survives a reload", async ({ page }) => {
 
   await page.reload();
   await expect(row).toHaveCount(1);
+});
+
+// A phone that saved its log before the keys were renamed keeps it (src/naptap/storage/legacy-keys.ts).
+test("a log saved under the old key name is still there, under the new one", async ({ page }) => {
+  const oldKey = "naptap.daybook.v1";
+  await page.addInitScript(
+    ([key, entryAt]) => {
+      // Runs on every navigation: seed once, so the reload below sees what the app wrote.
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          version: 1,
+          locale: "pt",
+          skyTheme: "auto",
+          baby: { name: "", birthDate: null },
+          eventTypes: [],
+          entries: [{ id: "old-1", kind: "diaper", at: entryAt, condition: "wet", note: "" }],
+        }),
+      );
+    },
+    [oldKey, new Date(Date.now() - 5 * 60_000).toISOString()] as const,
+  );
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);
+  expect(await storedKeys(page)).toEqual([LOG_KEY]);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);
+  expect(await storedKeys(page)).toEqual([LOG_KEY]);
 });

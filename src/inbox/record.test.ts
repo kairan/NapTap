@@ -42,7 +42,7 @@ test("a saved record reads back; the key is its own, not the log's", () => {
   };
   assert.equal(saveInboxRecord(record, storage), true);
   assert.ok(storage.data.has(INBOX_KEY));
-  assert.equal(INBOX_KEY, "naptap.daybook.inbox.v1");
+  assert.equal(INBOX_KEY, "naptap.inbox.v1");
   assert.deepEqual(loadInboxRecord(storage), record);
   clearInboxRecord(storage);
   assert.ok(loadInboxRecord(storage) === null);
