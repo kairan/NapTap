@@ -33,7 +33,7 @@ They cannot type every nap. They also cannot let the assistant `PUT /api/backup`
 - **ADR 0001 still holds.** The server does not merge. The assistant does not write the snapshot. The phone is the only writer of the Daybook log.
 - **Logging still never waits on the network.** Pulling the inbox is in the same family as the cloud-copy upload (app open, foreground, the quiet timer), not inside a parent tap.
 - **A failed Save still changes nothing**, and an inbox problem must not reuse the save-failed notice (same rule ADR 0001 set for uploads).
-- **This is still health data about a child.** The inbox holds the same kinds of facts as the snapshot (medicine doses, health notes, diaper changes). The GDPR Article 9 constraint and the legal review in ADR 0001's open questions apply to the inbox and to the assistant key. This ADR only records that.
+- **This is still health data about a child.** The inbox holds the same kinds of facts as the snapshot (medicine doses, health notes, diaper changes). The GDPR Article 9 constraint applies to the inbox and to the assistant key, and so did the legal review in ADR 0001's open questions, which ADR 0001 dropped as a condition on 6 November 2026 (it was not done). This ADR only records that.
 - **The assistant is not a browser on this origin.** It cannot present the `SameSite=Lax` session cookie, and it must not gain sign-out or delete-account power. `PUT /api/backup`'s Origin check would reject it on purpose.
 - **Spoken times are local; stored times are absolute.** "14h" means 14:00 in Europe/Lisbon. The Daybook already stores ISO instants (`startedAt`, `endedAt`, `at`) and displays them in the phone's local zone.
 
@@ -208,7 +208,7 @@ Classic `/` has no cloud-copy group today; this stays on `/sky`, like the rest o
 - **Revoking the key** stops new POSTs. Items already in the inbox stay until apply, discard, or expiry.
 - The server never logs request bodies, `heard`, or the raw key (ADR 0001 operations rule).
 - A future GDPR export, when it exists, must include pending inbox items as well as the snapshot. Export is still out of scope (ADR 0001).
-- Giving the key to the assistant is the parent's act. NapTap does not send the Daybook log to the bot. The bot already has the voice note. The legal review still has to cover a parent-held key that can enqueue health-shaped rows.
+- Giving the key to the assistant is the parent's act. NapTap does not send the Daybook log to the bot. The bot already has the voice note. A legal review would have had to cover a parent-held key that can enqueue health-shaped rows; it is no longer a condition (ADR 0001, "Closing note").
 
 ### 10. What stays out of scope
 

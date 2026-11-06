@@ -14,7 +14,7 @@ The cloud copy went on in production on 2026-11-01. Several of its failures make
 The options looked at:
 
 - **Vercel Custom Metrics and `@vercel/otel`.** The least code, and the data stays with a processor the privacy note already names. Querying custom metrics needs Observability Plus, which Hobby cannot buy (`vercel metrics` answers `payment_required`). Revisit if the project moves to Pro.
-- **OpenTelemetry exported to an external backend** (a free tier in an EU region). Traces and dashboards, but a new processor of parents' requests, which the privacy note and the legal review of ADR 0001 would have to cover, and the sign-in token sits in a URL that HTTP spans record by default.
+- **OpenTelemetry exported to an external backend** (a free tier in an EU region). Traces and dashboards, but a new processor of parents' requests, which the privacy note would have to name (and a legal review, which ADR 0001 dropped as a condition, would have to cover), and the sign-in token sits in a URL that HTTP spans record by default.
 - **Counts in our own database, email through our own sender** (this decision). Free, no new processor, and it answers the question that matters at this size: did anything fail yesterday.
 
 ## What is counted

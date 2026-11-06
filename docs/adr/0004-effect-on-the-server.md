@@ -1,5 +1,5 @@
 ---
-status: accepted, as a bet on learning and growth, checked again after step 2
+status: accepted, as a bet on learning and growth; closed after step 2 on 6 November 2026
 date: 2026-11-01
 ---
 
@@ -57,7 +57,7 @@ The trial moves `putBackupRequest` to Effect and nothing else.
 - **The store stays as it is.** The route calls the existing `getStore()` and `currentAccount()` through `Effect.promise`, which treats a throw or a rejection as a defect, not as an error in the typed channel. A store method is wrapped, not rewritten. Not `Effect.tryPromise`: in 4.1.1 its one-argument form puts every throw in the error channel as `Cause.UnknownError`, so the ten tags would no longer be the whole union, and mapping `UnknownError` to a `Response` to make it so would catch the production throw from `getStore()` and answer it instead of failing. The edge runs the program with `Effect.runPromise`, which rejects on a defect, so a store throw still escapes the route as a 500, as today. Two checks pin that, because a store throw can come from more than one call: `currentAccount()` calls `getStore()` as soon as a session cookie is present, before the route reaches its own `getStore()` at the consent check.
   - **One test per wrapped call.** `backup-api.test.ts` mocks `currentAccount` and `getStore`, so each call the route wraps (`currentAccount()`, `getStore().consentVersion()`, `getStore().putBackup()`) gets its own case: earlier calls succeed (the `currentAccount` mock returns an account), that call throws a given `Error`, and the route must reject with **that same error**. A rejection from anything else (such as `cookies()` outside a request) does not pass, and neither does a program that answers one of those throws with a `Response`.
   - **A lint rule for the shortcut.** `eslint.config.mjs` forbids `Effect.tryPromise` and any reference to `UnknownError` in the files on the guard's list, which is where the route's program lives (`src/app/api/backup/route.ts` only re-exports it). The selectors are **added to the existing `no-restricted-syntax` block** for `src/**/server/**` and `src/app/api/**`, not set in a new block: each block replaces the rule's selectors, so a new block would drop the `fetch` signal selector there. `src/guards/lint-rules.test.ts` pins both on `backup-api.ts`: the new selectors and the `fetch` one still firing. Mapping `UnknownError` to a `Response` is exactly what would let a call the tests forgot answer a production throw, so the rule makes that take a deliberate lint exception rather than a quiet line.
-- **Parsing stays as it is.** `parsePutBody` and `parseLog` are called as they are. Replacing them with `Schema` is a separate question (see Open questions), because `parseLog` repairs on load by design and the inbox parsers refuse, and a schema library has to do both without blurring which is which.
+- **Parsing stays as it is.** `parsePutBody` and `parseLog` are called as they are. Replacing them with `Schema` is a separate question (closed as not pursued, see Open questions), because `parseLog` repairs on load by design and the inbox parsers refuse, and a schema library has to do both without blurring which is which.
 - **Fail closed stays as it is.** The JSON store's production throw in `index.ts` and the mailer's `false` (answered as `unavailable`) are not moved into Effect layers during the trial.
 
 ### 3. How the trial is judged
@@ -83,7 +83,7 @@ Move every route and the stores in one stack. **Rejected for now.** The stores c
 
 ### C. Use only `Schema` for input parsing
 
-Keep plain `async` routes, and replace the hand-written parsers with `effect/Schema`. A smaller step with a clear payoff: declared shapes, decoding errors with a path. **Not chosen as the first step**, because the parsers are where "refuse, do not repair" is enforced character by character (NUL, lone surrogates, two decimals), and moving them is a riskier change than the route edge. It stays open (see Open questions).
+Keep plain `async` routes, and replace the hand-written parsers with `effect/Schema`. A smaller step with a clear payoff: declared shapes, decoding errors with a path. **Not chosen as the first step**, because the parsers are where "refuse, do not repair" is enforced character by character (NUL, lone surrogates, two decimals), and moving them is a riskier change than the route edge. It was left open then and is closed as not pursued (see Closing decision).
 
 ### D. A lighter typed-error library (`neverthrow`, a local `Result` type)
 
@@ -145,9 +145,21 @@ Step 2 gave the route programs the store and the session as services (`Store`, `
 
 **Verdict.** No clear difference. The figure the bet named does move: the route tests drop every mock, and fail closed is now tested at the layer and at the edge. But that gain comes from passing the store in rather than reaching for it, and plain `async` code with the store as a parameter would get the same tests and the same compiler check, without the extra kilobytes or the factories. What Effect adds on top is the requirement type on each program, which this server is too small to need yet. Whether the bet continues is the maintainer's call; the revert path above still applies.
 
+## Closing decision (6 November 2026)
+
+The rollout stops at step 2. The check the bet named came back as "no clear difference" twice (step 1, step 2): the one figure that moved, the mocks, would move the same with plain `async` and the store passed in. What stays:
+
+- **The routes stay as built** (Effect, with the `Store` and `Session` services and the `answers` tables). Reverting costs more than keeping them, and the bet was to learn Effect on real code. The revert path above still applies, and is the maintainer's call if the code ever reads worse than the plain version would.
+- **The stores and the parsers stay plain.** `postgres.ts` is not moved to Effect's SQL client, and `parseLog` and the inbox parsers are not replaced by `Schema`. Neither has a figure that could pass, and both carry rules (refuse, do not repair; real Postgres locks) that a rewrite would put at risk for no gain a test can show.
+- **New server code is plain `async` unless it is a route**, where it follows the pattern in `respond.ts` and `services.ts`. A reason to widen this (retries, scoped transactions, a larger server) is a new ADR, with figures that can fail.
+
+The open questions below are closed with it; each says how.
+
 ## Open questions
 
-- **`Schema` for the parsers.** Whether `effect/Schema` can express "refuse, do not repair" (NUL, lone surrogates, an instant before 1970, more than two decimals) as strictly as the hand-written parsers, and whether `parseLog`'s repair-on-load belongs in a schema at all.
-- **The stores.** Whether `postgres.ts` would gain from Effect's SQL client and scoped transactions, and how that would be checked against real Postgres.
+All closed on 6 November 2026 by the decision above.
+
+- **`Schema` for the parsers.** *Not pursued.* Whether `effect/Schema` can express "refuse, do not repair" (NUL, lone surrogates, an instant before 1970, more than two decimals) as strictly as the hand-written parsers, and whether `parseLog`'s repair-on-load belongs in a schema at all.
+- **The stores.** *Not pursued.* Whether `postgres.ts` would gain from Effect's SQL client and scoped transactions, and how that would be checked against real Postgres.
 - **Fail closed as layers.** Answered by step 2 (above): the JSON store's production check is now a layer that cannot be built. The mailer is not a candidate: it is a per-send answer, not a startup check, and there is nothing to gain. `cloud-copy.tsx` shows `{ error: "unavailable" }` and a rejected `requestSignInLink` with the same `cloud.sendFailed` notice, and the `finally` in `requestSignInLink` releases the claim either way, so a throwing layer would change neither what the parent sees nor the retry. It would only swap the `unavailable` answer that `actions.test.ts` pins for a rejection.
-- **Host cold start.** Whether the runtime's import cost matters on the chosen serverless host; the trial measures it.
+- **Host cold start.** *Not measured on the host.* Whether the runtime's import cost matters on the chosen serverless host; the trial measures it. The figures are module load on a laptop, 0 to 3 ms on the routes that load it. If a slow first request shows up in production, measure it there before anything else.
