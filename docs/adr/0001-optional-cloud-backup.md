@@ -50,6 +50,8 @@ The reasons for "no account" still hold for many parents: no sign-up at 3am, and
 
 ### 3. What the snapshot holds
 
+> **Changed by [ADR 0008](0008-baby-profile-stays-on-the-phone.md):** the snapshot and a restore no longer carry the baby profile. Read "the baby profile" below, and in the consequences, as left out.
+
 The baby profile, the event types and the entries, in the shape `parseLog` reads. **Locale and sky theme are not included**, because they are settings of a device. That has two consequences. First, the snapshot and its hash are built from those three fields only, so changing the language does not make the log count as waiting. Second, a restore must not replace the whole state: it reads the snapshot through `parseLog` (which would default the missing settings to `pt` and `auto`), then copies **only** the baby profile, event types and entries onto the phone's current state, which keeps its own language and sky. The legacy hint, the dev sample and the `/legacy` log (`naptap.v1`) are not part of the Daybook log either (see `GLOSSARY.md`).
 
 ### 4. Server model

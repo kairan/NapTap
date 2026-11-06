@@ -186,6 +186,7 @@ test("PUT of a body that carries a baby stores none of it", async () => {
   const response = await PUT(put({ ...upload(state, 0), body: old }));
   assert.equal(response.status, 200);
   const stored = (await store.getBackup(account!.id))?.body ?? "";
+  assert.deepEqual(Object.keys(JSON.parse(stored)), ["version", "eventTypes", "entries"]);
   assert.ok(!stored.includes("Lia"));
   assert.ok(!stored.includes("2026-05-01"));
 });
