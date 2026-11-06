@@ -28,11 +28,22 @@ test("sha256Hex matches node's sha256 for short, block-edge and long text", () =
   }
 });
 
-test("the hash ignores language and sky, and follows the log", () => {
+test("the hash ignores language, sky and the baby, and follows the log", () => {
   const same = hashState({ ...withEntries, locale: "en", skyTheme: "night" });
   assert.equal(same, hashState(withEntries));
-  const changed = hashState({ ...withEntries, baby: { name: "Lia", birthDate: null } });
+  const renamed = hashState({ ...withEntries, baby: { name: "Outra", birthDate: null } });
+  assert.equal(renamed, hashState(withEntries));
+  const changed = hashState({ ...withEntries, entries: withEntries.entries.slice(1) });
   assert.notEqual(changed, hashState(withEntries));
+});
+
+// ADR 0008: the name and birth date never leave the phone. This reads the text that is uploaded,
+// so a field added back to the snapshot has to come through here and fail.
+test("the uploaded text holds no baby name and no birth date", () => {
+  const json = snapshotJson(snapshotOf(withEntries));
+  assert.ok(!json.includes("Lia"));
+  assert.ok(!json.includes("2026-05-01"));
+  assert.ok(!("baby" in JSON.parse(json)));
 });
 
 test("a log in memory and the same log read back from storage have one hash", () => {
@@ -51,7 +62,7 @@ test("a log in memory and the same log read back from storage have one hash", ()
 
 test("snapshotJson fixes the field order", () => {
   const json = snapshotJson(snapshotOf(withEntries));
-  assert.deepEqual(Object.keys(JSON.parse(json)), ["version", "baby", "eventTypes", "entries"]);
+  assert.deepEqual(Object.keys(JSON.parse(json)), ["version", "eventTypes", "entries"]);
 });
 
 test("summarizeSnapshot counts entries and finds the newest one", () => {

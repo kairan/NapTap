@@ -37,7 +37,11 @@ test("signs in, the phone is empty, the server has a backup: offer Restore (a ne
 });
 
 test("signs in, both have data and no shared version: the parent chooses", () => {
-  const other: LogState = { ...withLog, entries: [] , baby: { name: "Outra", birthDate: null } };
+  const other: LogState = {
+    ...withLog,
+    entries: [],
+    eventTypes: [{ id: "t1", name: "Banho", icon: "bath", timed: false }],
+  };
   assert.deepEqual(planLink(other, server), { kind: "choose", server: server.summary, version: 3 });
 });
 
@@ -48,6 +52,16 @@ test("a phone whose only data is an event type is not empty: it asks and it choo
   };
   assert.deepEqual(planLink(typesOnly, { kind: "none" }), { kind: "ask-copy" });
   assert.deepEqual(planLink(typesOnly, server), { kind: "choose", server: server.summary, version: 3 });
+});
+
+test("a phone whose only data is a baby name is empty: the cloud copy does not hold it", () => {
+  const nameOnly: LogState = { ...emptyState(), baby: { name: "Lia", birthDate: "2026-05-01" } };
+  assert.deepEqual(planLink(nameOnly, { kind: "none" }), { kind: "link-empty" });
+  assert.deepEqual(planLink(nameOnly, server), {
+    kind: "offer-restore",
+    server: server.summary,
+    version: 3,
+  });
 });
 
 test("signs in, the backup is already this phone's log: link without asking", () => {
@@ -66,12 +80,12 @@ test("a record for another account is not reused", () => {
   assert.ok(recordForSession(null, "first") === null);
 });
 
-test("Start empty keeps the phone's language and sky and links with the empty log's hash", () => {
+test("Start empty keeps the phone's language, sky and baby and links with the empty log's hash", () => {
   const cleared = clearLog(withLog);
   assert.equal(cleared.locale, "en");
   assert.equal(cleared.skyTheme, "night");
   assert.deepEqual(cleared.entries, []);
-  assert.equal(cleared.baby.name, "");
+  assert.deepEqual(cleared.baby, withLog.baby);
   const record = newRecord("acc", cleared);
   assert.equal(record.uploadedHash, hashState(emptyState()));
   assert.equal(record.version, 0);

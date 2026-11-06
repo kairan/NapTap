@@ -43,11 +43,11 @@ Optional. The phone stays the source of truth; the server keeps one snapshot per
 
 | Term | Definition |
 | --- | --- |
-| **Cloud copy** (Cópia na nuvem) | One backup of the baby profile, event types and entries, kept for an account. Language and sky are not in it. User-facing text says “cloud copy”, never “database” or “sync”. |
+| **Cloud copy** (Cópia na nuvem) | One backup of the event types and entries, kept for an account. Language, sky and the baby profile are not in it (ADR 0008). User-facing text says “cloud copy”, never “database” or “sync”. |
 | **Sign in** (Entrar) | Optional. Email link, no password. Signing in alone uploads nothing; a phone is linked by the parent's answer, except where nothing is at stake (see **Linked phone**). |
 | **Linked phone** | A phone that has answered the first confirm (Copy, Start empty, Restore, or Keep) for an account, or that needed none: an empty phone with no cloud copy, or a phone whose log already equals the cloud copy, is linked at once, and an empty phone whose account has a cloud copy is linked by restoring it by itself. Only a linked phone copies its log. Signing in to another account unlinks it. |
 | **Waiting** | The log has changes the cloud copy does not have yet. Shown as a quiet line on Conta (“Alterações por copiar” / “Changes waiting”), never a toast. Changing the language does not make the log waiting. |
-| **Restore** | Replace this phone's baby profile, event types and entries with the cloud copy. The phone keeps its own language and sky. Happens by itself when an empty phone signs in; needs a confirm when the phone already has a log. |
+| **Restore** | Replace this phone's event types and entries with the cloud copy. The phone keeps its own language, sky and baby profile. Happens by itself when an empty phone signs in; needs a confirm when the phone already has a log. |
 | **Start empty** | The answer to “Copy this phone's log?” that removes the log from this phone (after a confirm) and links the phone with an empty log, so the next Save is what gets copied. |
 | **Choice screen** | Shown when the phone and the cloud copy both have a log and do not share a history, or another phone copied in the meantime. Lists each side's entry count and latest entry date. The parent keeps this phone's log or restores the cloud copy, each after a confirm. |
 | **Sign out** | Stops copying. The log stays on the phone; a warning shows first if changes are waiting. |
@@ -104,7 +104,7 @@ Optional, inside the cloud copy group. An outside assistant proposes entries; th
 
 | Term | Definition |
 | --- | --- |
-| **Baby profile** | Optional name (≤80 characters) and birth date for header and age line. |
+| **Baby profile** | Optional name (≤80 characters) and birth date for header and age line. Stays on the phone: never in the cloud copy. |
 | **Week of life** | On age line when birth date is set (with months/days). |
 | **Locale** | `pt` (default first visit) or `en`; copy and date labels from the app catalog. |
 

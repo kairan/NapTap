@@ -18,7 +18,6 @@ test("restore keeps the device: an English phone with the night sky stays that w
   assert.ok(restored !== null);
   assert.equal(restored.locale, "en");
   assert.equal(restored.skyTheme, "night");
-  assert.deepEqual(restored.baby, backup.baby);
   assert.deepEqual(restored.eventTypes, backup.eventTypes);
   assert.deepEqual(restored.entries, backup.entries);
 });
@@ -31,7 +30,16 @@ test("restore replaces the phone's log, it does not merge", () => {
   };
   const restored = restoreInto(phone, snapshotJson(snapshotOf(backup)));
   assert.deepEqual(restored?.entries.map((entry) => entry.id), ["a"]);
-  assert.equal(restored?.baby.name, "Lia");
+});
+
+test("restore keeps this phone's baby, and ignores one in a backup made before ADR 0008", () => {
+  const phone: LogState = { ...emptyState(), baby: { name: "Outro", birthDate: "2026-07-01" } };
+  const kept = restoreInto(phone, snapshotJson(snapshotOf(backup)));
+  assert.deepEqual(kept?.baby, phone.baby);
+  const old = JSON.stringify({ version: 1, baby: backup.baby, eventTypes: [], entries: backup.entries });
+  const restored = restoreInto(phone, old);
+  assert.deepEqual(restored?.baby, phone.baby);
+  assert.deepEqual(restored?.entries.map((entry) => entry.id), ["a"]);
 });
 
 test("restore repairs a backup through the parser and refuses one it cannot read", () => {

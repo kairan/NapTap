@@ -1,6 +1,6 @@
 # Cloud backup and assistant inbox: setup
 
-The server half of [ADR 0001](../adr/0001-optional-cloud-backup.md): email sign-in and one snapshot per account at `/api/backup`. The assistant inbox ([ADR 0002](../adr/0002-assistant-pending-inbox.md)) hangs on the same account. Nothing changes for a parent unless the flags are on at **build** time.
+The server half of [ADR 0001](../adr/0001-optional-cloud-backup.md): email sign-in and one snapshot per account at `/api/backup` (the event types and entries, not the baby's name or birth date: [ADR 0008](../adr/0008-baby-profile-stays-on-the-phone.md)). The assistant inbox ([ADR 0002](../adr/0002-assistant-pending-inbox.md)) hangs on the same account. Nothing changes for a parent unless the flags are on at **build** time.
 
 ## Local development
 
