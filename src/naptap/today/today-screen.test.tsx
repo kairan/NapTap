@@ -172,7 +172,7 @@ test("awake after completed sleep shows live state, typical hint, and Sono start
   assert.ok(status.getAttribute("aria-label") === null);
   // The minutes sit beside the live region, not in it, so they change without a word.
   assert.doesNotMatch(status.textContent ?? "", /\d/);
-  assert.match(container.querySelector(".sky-center")?.textContent ?? "", /\d/);
+  assert.match(container.querySelector(".naptap-center")?.textContent ?? "", /\d/);
   // The typical time awake lives on the arc, not in a card of its own.
   assert.ok(container.querySelector('[data-testid="sky-hint"]') === null);
   assert.ok(container.querySelector(".sky-nowcard") === null);
@@ -242,7 +242,7 @@ test("the Mamada panel marks the next side as próximo", async () => {
 test("a brand-new log has no empty meta line under the number", async () => {
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
-  assert.ok(container.querySelector(".sky-center-meta") === null);
+  assert.ok(container.querySelector(".naptap-center-meta") === null);
   await act(async () => {
     root.unmount();
   });
@@ -259,7 +259,7 @@ test("missing birth date turns the age line into a set-birth control that opens 
     (button) => button.textContent?.trim() === label,
   );
   assert.ok(setBirth);
-  assert.equal(setBirth.className, "sky-top-link");
+  assert.equal(setBirth.className, "naptap-top-link");
   await act(async () => {
     (setBirth as HTMLElement).click();
   });
@@ -279,8 +279,8 @@ test("missing birth date turns the age line into a set-birth control that opens 
     (button) => button.textContent?.trim() === label,
   );
   assert.ok(duringSleep);
-  assert.equal(duringSleep.className, "sky-top-link");
-  assert.ok(sleeping.container.querySelector(".sky-top small") === null);
+  assert.equal(duringSleep.className, "naptap-top-link");
+  assert.ok(sleeping.container.querySelector(".naptap-top small") === null);
   await act(async () => {
     (duringSleep as HTMLElement).click();
   });
@@ -342,7 +342,7 @@ test("a repeat label shows a name that holds replacement patterns", async () => 
   await openInicio(container);
   await click(container.querySelector('[data-testid="sky-orb-medicine"]'));
   assert.equal(
-    container.querySelector('[data-testid="sky-medicine-confirm"]')?.textContent,
+    container.querySelector('[data-testid="naptap-medicine-confirm"]')?.textContent,
     "Registar de novo · Vitamina $', 2 ml",
   );
   await click(container.querySelector('[data-testid="sky-orb-health"]'));
@@ -351,7 +351,7 @@ test("a repeat label shows a name that holds replacement patterns", async () => 
     "Registar de novo · Febre$&",
   );
   const customOrb = [...container.querySelectorAll("button")].find(
-    (button) => button.querySelector(".sky-q-label")?.textContent === "Banho$'",
+    (button) => button.querySelector(".naptap-circle-label")?.textContent === "Banho$'",
   );
   await click(customOrb ?? null);
   assert.equal(
@@ -382,17 +382,17 @@ test("medicine and diaper confirm panels close each other", async () => {
   await act(async () => {
     (diaper as HTMLElement).click();
   });
-  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-diaper-panel"]'));
   await act(async () => {
     (medicine as HTMLElement).click();
   });
-  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-diaper-panel"]') === null);
   assert.ok(container.querySelector('[data-testid="sky-medicine-panel"]'));
   await act(async () => {
     (diaper as HTMLElement).click();
   });
   assert.ok(container.querySelector('[data-testid="sky-medicine-panel"]') === null);
-  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-diaper-panel"]'));
   await act(async () => {
     root.unmount();
   });
@@ -408,7 +408,7 @@ test("Fralda orb toggles diaper panel; Molhada logs and closes panel", async () 
     (orb as HTMLElement).click();
   });
   assert.equal(orb.getAttribute("aria-expanded"), "true");
-  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-diaper-panel"]'));
   const wet = [...container.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === "Molhada",
   );
@@ -417,7 +417,7 @@ test("Fralda orb toggles diaper panel; Molhada logs and closes panel", async () 
     (wet as HTMLElement).click();
   });
   assert.equal(getStore().entries.filter((e) => e.kind === "diaper").length, 1);
-  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-diaper-panel"]') === null);
   assert.equal(orb.getAttribute("aria-expanded"), "false");
   await act(async () => {
     root.unmount();
@@ -428,7 +428,7 @@ test("orb names match the visible labels, and form orbs open a dialog", async ()
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
   assert.deepEqual(
-    [...container.querySelectorAll(".sky-quick .sky-q-label")].map((label) =>
+    [...container.querySelectorAll(".naptap-quick .naptap-circle-label")].map((label) =>
       label.textContent?.trim(),
     ),
     ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde", "Novo tipo"],
@@ -497,7 +497,7 @@ test("the sky hint describes the chosen sky: it changes with the hour only on au
   await click(byNavText(container, "Conta"));
   const picker = container.querySelector('[data-testid="sky-theme"]');
   assert.ok(picker);
-  const hint = () => picker.querySelector(".sky-muted")?.textContent;
+  const hint = () => picker.querySelector(".naptap-muted")?.textContent;
   assert.equal(hint(), t("pt", "sky.theme.autoHint"));
   await click([...picker.querySelectorAll("button")][4]);
   assert.equal(hint(), t("pt", "sky.theme.pinnedHint"));
@@ -522,9 +522,9 @@ test("a running sleep shows whole minutes in the hero and counts seconds in the 
       entries: [sleepEntry("sleep-open", start, null)],
     });
     await openInicio(container);
-    assert.equal(container.querySelector(".sky-live-num")?.textContent, expected);
-    assert.equal(container.querySelector(".sky-li-val")?.textContent, row);
-    assert.doesNotMatch(container.querySelector(".sky-center")?.textContent ?? "", /\d\s?sec?\b/);
+    assert.equal(container.querySelector(".naptap-live-num")?.textContent, expected);
+    assert.equal(container.querySelector(".naptap-item-value")?.textContent, row);
+    assert.doesNotMatch(container.querySelector(".naptap-center")?.textContent ?? "", /\d\s?sec?\b/);
     await act(async () => {
       root.unmount();
     });
@@ -540,7 +540,7 @@ test("the recent list shows every row of today, newest first", async () => {
   });
   const { container, root } = await renderSky({ ...emptyState(), entries: naps });
   await openInicio(container);
-  const clocks = [...container.querySelectorAll(".sky-li small")].map((node) =>
+  const clocks = [...container.querySelectorAll(".naptap-item small")].map((node) =>
     node.textContent?.trim(),
   );
   // Each nap is timed, so each row reads start – end.
@@ -575,7 +575,7 @@ test("a timed row shows when it ended or that it is running, and an instant show
     ],
   });
   await openInicio(container);
-  const clocks = [...container.querySelectorAll(".sky-li small")].map((node) =>
+  const clocks = [...container.querySelectorAll(".naptap-item small")].map((node) =>
     node.textContent?.trim(),
   );
   assert.deepEqual(clocks, ["11:00 – Em curso", "10:00", "08:00 – 09:15"]);
@@ -601,7 +601,7 @@ test("a timer that began yesterday evening keeps its real start in the list", as
     ],
   });
   await openInicio(container);
-  const clocks = [...container.querySelectorAll(".sky-li small")].map((node) =>
+  const clocks = [...container.querySelectorAll(".naptap-item small")].map((node) =>
     node.textContent?.trim(),
   );
   assert.deepEqual(clocks, ["23:30 – 00:40"]);
@@ -616,8 +616,8 @@ test("a sleep started this very second is in the recent list at once", async () 
     entries: [sleepEntry("sleep-new", new Date(nowMs), null)],
   });
   await openInicio(container);
-  assert.equal(container.querySelectorAll(".sky-li-val").length, 1);
-  assert.equal(container.querySelector(".sky-li-val")?.textContent, "0 s");
+  assert.equal(container.querySelectorAll(".naptap-item-value").length, 1);
+  assert.equal(container.querySelector(".naptap-item-value")?.textContent, "0 s");
   await act(async () => {
     root.unmount();
   });
@@ -632,16 +632,16 @@ test("a running sleep row has a stop button that wakes the baby, and a finished 
     ],
   });
   await openInicio(container);
-  const stops = container.querySelectorAll(".sky-li-stop");
+  const stops = container.querySelectorAll(".naptap-item-stop");
   assert.equal(stops.length, 1);
   assert.equal(stops[0]?.getAttribute("aria-label"), "Acordou");
-  assert.ok(stops[0]?.closest(".sky-li")?.textContent?.includes("11:00"));
+  assert.ok(stops[0]?.closest(".naptap-item")?.textContent?.includes("11:00"));
   // The stop sits beside the row's open button, never inside it.
-  assert.ok(!stops[0]?.closest(".sky-li-open"));
+  assert.ok(!stops[0]?.closest(".naptap-item-open"));
   await click(stops[0] ?? null);
   const stored = getStore().entries.find((entry) => entry.id === "open");
   assert.ok(stored?.kind === "sleep" && stored.endedAt !== null);
-  assert.equal(container.querySelectorAll(".sky-li-stop").length, 0);
+  assert.equal(container.querySelectorAll(".naptap-item-stop").length, 0);
   assert.doesNotMatch(container.textContent ?? "", /Desfazer|Registado/);
   await act(async () => {
     root.unmount();
@@ -664,13 +664,13 @@ test("a running mamada row counts the side's seconds and its stop ends the feed"
     ],
   });
   await openInicio(container);
-  assert.equal(container.querySelector(".sky-li-val")?.textContent, "40 s");
-  const stop = container.querySelector(".sky-li-stop");
+  assert.equal(container.querySelector(".naptap-item-value")?.textContent, "40 s");
+  const stop = container.querySelector(".naptap-item-stop");
   assert.equal(stop?.getAttribute("aria-label"), "Terminar");
   await click(stop);
   const stored = getStore().entries[0];
   assert.ok(stored?.kind === "breast" && stored.endedAt !== null);
-  assert.equal(container.querySelectorAll(".sky-li-stop").length, 0);
+  assert.equal(container.querySelectorAll(".naptap-item-stop").length, 0);
   await act(async () => {
     root.unmount();
   });
@@ -685,9 +685,9 @@ test("the live region carries the state only, so a running timer does not announ
   const regions = container.querySelectorAll('[role="status"]');
   assert.equal(regions.length, 1);
   assert.equal(regions[0].textContent, "A dormir");
-  assert.ok(container.querySelector(".sky-center [aria-live]") === null);
-  assert.ok(container.querySelector(".sky-live-num"));
-  assert.equal(regions[0].contains(container.querySelector(".sky-live-num")), false);
+  assert.ok(container.querySelector(".naptap-center [aria-live]") === null);
+  assert.ok(container.querySelector(".naptap-live-num"));
+  assert.equal(regions[0].contains(container.querySelector(".naptap-live-num")), false);
   await act(async () => {
     root.unmount();
   });
@@ -695,7 +695,7 @@ test("the live region carries the state only, so a running timer does not announ
 
 test("the orb row turns a vertical wheel into sideways scroll and marks hidden edges", async () => {
   const { container, root } = await renderSky(emptyState());
-  const row = container.querySelector(".sky-quick") as HTMLElement | null;
+  const row = container.querySelector(".naptap-quick") as HTMLElement | null;
   assert.ok(row);
   Object.defineProperty(row, "scrollWidth", { configurable: true, value: 600 });
   Object.defineProperty(row, "clientWidth", { configurable: true, value: 358 });
@@ -753,11 +753,11 @@ test("a night that began yesterday keeps its real start and shows only today's s
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
   await openInicio(container);
-  const row = container.querySelector(".sky-li");
+  const row = container.querySelector(".naptap-item");
   assert.ok(row);
   assert.match(row.textContent ?? "", /22:00/);
   assert.doesNotMatch(row.textContent ?? "", /00:00/);
-  assert.match(row.querySelector(".sky-li-val")?.textContent ?? "", /^7h$/);
+  assert.match(row.querySelector(".naptap-item-value")?.textContent ?? "", /^7h$/);
   await act(async () => {
     root.unmount();
   });
@@ -775,7 +775,7 @@ test("an overnight row leaves its share of the pause out and counts seconds whil
   };
   const { container, root } = await renderSky({ ...emptyState(), entries: [open] });
   await openInicio(container);
-  const value = container.querySelector(".sky-li-val")?.textContent ?? "";
+  const value = container.querySelector(".naptap-item-value")?.textContent ?? "";
   assert.equal(value, "11h 8min");
   await act(async () => {
     root.unmount();
@@ -784,7 +784,7 @@ test("an overnight row leaves its share of the pause out and counts seconds whil
   const shortNight = sleepEntry("short", new Date(2026, 8, 27, 23, 59, 30), null);
   const again = await renderSky({ ...emptyState(), entries: [shortNight] });
   await openInicio(again.container);
-  assert.match(again.container.querySelector(".sky-li-val")?.textContent ?? "", /^12h$/);
+  assert.match(again.container.querySelector(".naptap-item-value")?.textContent ?? "", /^12h$/);
   await act(async () => {
     again.root.unmount();
   });
@@ -804,7 +804,7 @@ test("a recent medicine row names the drug, not the generic title", async () => 
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
   await openInicio(container);
-  assert.match(container.querySelector(".sky-li")?.textContent ?? "", /Vitamina D/);
+  assert.match(container.querySelector(".naptap-item")?.textContent ?? "", /Vitamina D/);
   await act(async () => {
     root.unmount();
   });
@@ -945,8 +945,8 @@ test("there is no state card, and Sono and Mamada lead the circles", async () =>
   await openInicio(container);
   assert.ok(container.querySelector(".sky-nowcard") === null);
   assert.ok(container.querySelector('[data-testid="sky-card-hide"]') === null);
-  const orbs = [...container.querySelectorAll(".sky-quick .sky-q")]
-    .map((orb) => orb.querySelector(".sky-q-label")?.textContent)
+  const orbs = [...container.querySelectorAll(".naptap-quick .naptap-circle")]
+    .map((orb) => orb.querySelector(".naptap-circle-label")?.textContent)
     .slice(0, 5);
   assert.deepEqual(orbs, ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde"]);
   await act(async () => {
@@ -1007,20 +1007,20 @@ test("the Mamada orb opens a panel that starts the suggested side and then ends 
   await openInicio(container);
   const orb = () => container.querySelector('[data-testid="sky-orb-breast"]');
   const panel = () => container.querySelector('[data-testid="sky-breast-panel"]');
-  assert.equal(orb()?.querySelector(".sky-q-label")?.textContent, "Amamentação");
+  assert.equal(orb()?.querySelector(".naptap-circle-label")?.textContent, "Amamentação");
   await click(orb());
   assert.equal(getStore().entries.length, 1);
   assert.ok(panel());
   assert.equal(orb()?.getAttribute("aria-expanded"), "true");
   // Both sides are offered; the next one is filled and says so.
-  const sides = [...(panel()?.querySelectorAll(".sky-btn") ?? [])];
+  const sides = [...(panel()?.querySelectorAll(".naptap-button") ?? [])];
   assert.equal(sides.length, 2);
   const [left, right] = sides;
   assert.ok(left && right);
   assert.match(left.textContent ?? "", /^Esquerdo$/);
   assert.match(right.textContent ?? "", /Direito.*próximo lado/);
-  assert.ok(right.classList.contains("sky-btn-pri"));
-  assert.ok(!left.classList.contains("sky-btn-pri"));
+  assert.ok(right.classList.contains("naptap-button-primary"));
+  assert.ok(!left.classList.contains("naptap-button-primary"));
   await click(right);
   assert.equal(getStore().entries.length, 2);
   // The panel stays open and now holds the feed's controls.
@@ -1030,7 +1030,7 @@ test("the Mamada orb opens a panel that starts the suggested side and then ends 
   assert.ok(open && open.kind === "breast" && open.runs[0]?.side === "right");
 
   // Feeding: the panel holds what the open card holds.
-  const labels = [...(panel()?.querySelectorAll(".sky-btn") ?? [])].map((button) =>
+  const labels = [...(panel()?.querySelectorAll(".naptap-button") ?? [])].map((button) =>
     button.textContent?.trim(),
   );
   assert.deepEqual(labels, ["Parar D", "E ▶"]);
@@ -1043,7 +1043,7 @@ test("the Mamada orb opens a panel that starts the suggested side and then ends 
   assert.ok(!orb()?.hasAttribute("data-running"));
   assert.ok(panel());
   assert.deepEqual(
-    [...(panel()?.querySelectorAll(".sky-btn") ?? [])].map((button) => button.textContent?.trim()),
+    [...(panel()?.querySelectorAll(".naptap-button") ?? [])].map((button) => button.textContent?.trim()),
     ["Esquerdopróximo lado", "Direito"],
   );
   window.localStorage.clear();
@@ -1071,7 +1071,7 @@ test("a feed left paused offers its side and Terminar, so it can still be ended"
   await click(container.querySelector('[data-testid="sky-orb-breast"]'));
   const panel = () => container.querySelector('[data-testid="sky-breast-panel"]');
   assert.deepEqual(
-    [...(panel()?.querySelectorAll(".sky-btn") ?? [])].map((button) => button.textContent?.trim()),
+    [...(panel()?.querySelectorAll(".naptap-button") ?? [])].map((button) => button.textContent?.trim()),
     ["E ▶", "D ▶", "Terminar"],
   );
   await click(byText(container, "Terminar"));
@@ -1095,9 +1095,9 @@ test("a second tap or Escape closes the Sono and Mamada panels, and only one pan
   assert.equal(q("sky-orb-sleep")?.getAttribute("aria-expanded"), "false");
 
   await click(q("sky-orb-diaper"));
-  assert.ok(q("sky-diaper-panel"));
+  assert.ok(q("naptap-diaper-panel"));
   await click(q("sky-orb-sleep"));
-  assert.ok(q("sky-diaper-panel") === null);
+  assert.ok(q("naptap-diaper-panel") === null);
   assert.ok(q("sky-sleep-panel"));
   await click(q("sky-orb-breast"));
   assert.ok(q("sky-sleep-panel") === null);
@@ -1105,7 +1105,7 @@ test("a second tap or Escape closes the Sono and Mamada panels, and only one pan
   assert.equal(q("sky-orb-breast")?.getAttribute("aria-controls"), q("sky-breast-panel")?.id);
   await click(q("sky-orb-diaper"));
   assert.ok(q("sky-breast-panel") === null);
-  assert.ok(q("sky-diaper-panel"));
+  assert.ok(q("naptap-diaper-panel"));
 
   for (const [orb, panel] of [
     ["sky-orb-sleep", "sky-sleep-panel"],
@@ -1133,9 +1133,9 @@ test("Mais detalhes in the Mamada and Sono panels opens the full logger", async 
   await click(q("sky-orb-sleep"));
   // Awake, it opens a new sleep: one to type in, or Iniciar.
   await click(byText(q("sky-sleep-panel") ?? container, "Mais detalhes"));
-  assert.ok(container.querySelector('[data-testid="sky-edit"] .sky-ed-ic.sky-k-sleep'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"] .naptap-edit-icon.naptap-kind-sleep'));
   assert.ok(container.querySelector("#sleep-start"));
-  assert.ok(container.querySelector('[data-testid="sky-edit"] [data-action="trash"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-edit"] [data-action="trash"]') === null);
   await act(async () => {
     root.unmount();
   });
@@ -1146,7 +1146,7 @@ test("Mais detalhes in the Mamada and Sono panels opens the full logger", async 
   const panel = second.container.querySelector('[data-testid="sky-breast-panel"]');
   await click(byText(panel ?? second.container, "Mais detalhes"));
   assert.ok(second.container.querySelector('[data-testid="sky-orb-breast"]') === null);
-  assert.ok(second.container.querySelector('[data-testid="sky-edit"] .sky-ed-ic.sky-k-breast'));
+  assert.ok(second.container.querySelector('[data-testid="naptap-edit"] .naptap-edit-icon.naptap-kind-breast'));
   await act(async () => {
     second.root.unmount();
   });
@@ -1170,8 +1170,8 @@ test("Mais detalhes in the Mamada and Sono panels opens the full logger", async 
   const tq = (id: string) => third.container.querySelector(`[data-testid="${id}"]`);
   await click(tq("sky-orb-breast"));
   await click(byText(tq("sky-breast-panel") ?? third.container, "Mais detalhes"));
-  assert.ok(third.container.querySelector('[data-testid="sky-edit"] [data-action="trash"]'));
-  assert.ok(third.container.querySelector('[data-testid="sky-edit"] .sky-k-breast'));
+  assert.ok(third.container.querySelector('[data-testid="naptap-edit"] [data-action="trash"]'));
+  assert.ok(third.container.querySelector('[data-testid="naptap-edit"] .naptap-kind-breast'));
   await act(async () => {
     third.root.unmount();
   });
@@ -1184,8 +1184,8 @@ test("Mais detalhes in the Mamada and Sono panels opens the full logger", async 
   await click(fq("sky-orb-sleep"));
   assert.ok(byText(fq("sky-sleep-panel") ?? fourth.container, "Acordou"));
   await click(byText(fq("sky-sleep-panel") ?? fourth.container, "Mais detalhes"));
-  assert.ok(fourth.container.querySelector('[data-testid="sky-edit"] [data-action="trash"]'));
-  assert.ok(fourth.container.querySelector('[data-testid="sky-edit"] .sky-k-sleep'));
+  assert.ok(fourth.container.querySelector('[data-testid="naptap-edit"] [data-action="trash"]'));
+  assert.ok(fourth.container.querySelector('[data-testid="naptap-edit"] .naptap-kind-sleep'));
   window.localStorage.clear();
   await act(async () => {
     fourth.root.unmount();

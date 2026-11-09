@@ -1,5 +1,5 @@
 /* The same breath for more contrast: its faint end stays at the firm 0.72 edge. */
-@keyframes sky-ring-breathe-firm {
+@keyframes naptap-ring-breathe-firm {
   0%,
   100% {
     border-color: #fff;
@@ -14,57 +14,57 @@
 /* More contrast, asked for in the system settings: the sky stays, but glass gets solid ink, its
    edges get a firm line, and the dimmed secondary text goes to full strength. */
 @media (prefers-contrast: more) {
-  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) :is(.sky-glass, .sky-tl, .sky-nav),
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) :is(.naptap-glass, .naptap-timeline, .naptap-nav),
   /* The day and dawn list tints are four classes deep; this matches them and comes later. */
-  .sky:is(.sky-dawn, .sky-day) .sky-glass.sky-list {
+  .sky:is(.sky-dawn, .sky-day) .naptap-glass.naptap-list {
     background: rgba(6, 8, 28, 0.92);
     border-color: rgba(255, 255, 255, 0.72);
   }
 
   .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night)
-    :is(.sky-q-orb, .sky-wk-chip, .sky-ev, .sky-b-day, .sky-theme-opt, .sky-ed-icon-btn, .sky-av) {
+    :is(.naptap-circle-orb, .naptap-week-chip, .naptap-instant, .naptap-journal-day, .sky-theme-opt, .naptap-edit-icon-btn, .naptap-avatar) {
     border-color: rgba(255, 255, 255, 0.72);
   }
 
-  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) button.sky-btn:not(.sky-btn-pri) {
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) button.naptap-button:not(.naptap-button-primary) {
     background: rgba(255, 255, 255, 0.1);
     border-color: rgba(255, 255, 255, 0.72);
   }
 
-  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) .sky-muted {
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) .naptap-muted {
     color: #fff;
   }
 
-  .sky .sky-top small,
-  .sky .sky-center > span,
-  .sky .sky-live-copy small,
-  .sky .sky-acc-group h2,
-  .sky .sky-ed-label,
-  .sky .sky-q {
+  .sky .naptap-top small,
+  .sky .naptap-center > span,
+  .sky .naptap-live-copy small,
+  .sky .naptap-account-group h2,
+  .sky .naptap-edit-label,
+  .sky .naptap-circle {
     opacity: 1;
   }
 
   /* Italic still marks a hint as a hint; it no longer needs to be faint to read as one. */
-  .sky .sky-ed-input::placeholder {
+  .sky .naptap-edit-input::placeholder {
     opacity: 0.85;
   }
 
-  .sky .sky-form-link {
+  .sky .naptap-form-link {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
-  .sky .sky-q[data-running] .sky-q-orb {
-    animation-name: sky-ring-breathe-firm;
+  .sky .naptap-circle[data-running] .naptap-circle-orb {
+    animation-name: naptap-ring-breathe-firm;
   }
 
   /* A panel's link is a bordered button: its edge gets the same firm line as the other buttons. */
-  .sky .sky-diaper-panel .sky-form-link {
+  .sky .naptap-diaper-panel .naptap-form-link {
     border-color: rgba(255, 255, 255, 0.72);
   }
 
-  .sky .sky-ea-track,
-  .sky .sky-ea-horizon {
+  .sky .sky-arc-track,
+  .sky .sky-arc-horizon {
     stroke: rgba(255, 255, 255, 0.7);
   }
 }

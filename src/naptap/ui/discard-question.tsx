@@ -99,15 +99,15 @@ export function DiscardQuestion({
     <div
       role="alertdialog"
       aria-labelledby="sky-discard-title"
-      className="sky-discard"
+      className="naptap-discard"
       data-action="discard-confirm"
     >
       <h3 id="sky-discard-title">{t(locale, "discard.title")}</h3>
-      <div className="sky-ed-confirm-acts">
+      <div className="naptap-edit-confirm-acts">
         <button
           ref={first}
           type="button"
-          className="sky-btn"
+          className="naptap-button"
           data-action="discard-leave"
           onClick={onDiscard}
         >
@@ -115,7 +115,7 @@ export function DiscardQuestion({
         </button>
         <button
           type="button"
-          className="sky-btn sky-btn-pri"
+          className="naptap-button naptap-button-primary"
           data-action="discard-save"
           onClick={onSave}
         >

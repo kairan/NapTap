@@ -91,7 +91,7 @@ export function BreastForm({
 
   return (
     <EditFrame
-      tone="sky-k-breast"
+      tone="naptap-kind-breast"
       glyph={<ActivityGlyph kind="breast" size="row" />}
       title={t(locale, "orb.breast")}
       subtitle={subtitle}
@@ -115,11 +115,11 @@ export function BreastForm({
             />
           ) : null}
           {entry.endedAt === null || !openBreast(store) ? (
-            <div className="sky-ed-sides" role="group" aria-label={t(locale, "orb.breast")}>
+            <div className="naptap-edit-sides" role="group" aria-label={t(locale, "orb.breast")}>
               {BREAST_SIDES.map((choice) => (
                 <LogButton
                   key={choice}
-                  className={`sky-btn${side === choice ? " is-on" : ""}`}
+                  className={`naptap-button${side === choice ? " is-on" : ""}`}
                   data-side={choice}
                   glyph={running && side === choice ? "stop" : "start"}
                   running={Boolean(running && side === choice)}
@@ -160,12 +160,12 @@ export function BreastForm({
         ) : (
           <>
             <Row label={t(locale, "breast.sideLeft")}>
-              <span className="sky-tabular">
+              <span className="naptap-tabular">
                 {sideDurationLabel(totals.left, side === "left", locale)}
               </span>
             </Row>
             <Row label={t(locale, "breast.sideRight")}>
-              <span className="sky-tabular">
+              <span className="naptap-tabular">
                 {sideDurationLabel(totals.right, side === "right", locale)}
               </span>
             </Row>

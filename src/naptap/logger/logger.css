@@ -1,5 +1,5 @@
 /* Edit page: one form per entry, existing or new (logger/edit-frame.tsx). */
-.sky-edit {
+.naptap-edit {
   position: relative;
   display: flex;
   min-height: 0;
@@ -7,7 +7,7 @@
   flex-direction: column;
 }
 
-.sky-ed-top {
+.naptap-edit-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -16,14 +16,14 @@
 
 /* The form is a column of two parts: the body scrolls, the dock never does. The dock sits in
    the bottom third, where one thumb reaches Guardar and the page's main actions. */
-.sky-ed-form {
+.naptap-edit-form {
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
 }
 
-.sky-ed-body {
+.naptap-edit-body {
   display: flex;
   min-height: 0;
   flex: 1;
@@ -35,11 +35,11 @@
 
 /* A page that is only its main actions, such as Amamentação: the hero sits in the middle of the
    space above the dock instead of leaving it empty under the title. */
-.sky-ed-body.is-bare {
+.naptap-edit-body.is-bare {
   justify-content: center;
 }
 
-.sky-ed-dock {
+.naptap-edit-dock {
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
@@ -48,20 +48,20 @@
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.sky.sky-night .sky-ed-dock {
+.sky.sky-night .naptap-edit-dock {
   border-top-color: rgba(255, 255, 255, 0.08);
 }
 
-.sky-ed-body::-webkit-scrollbar {
+.naptap-edit-body::-webkit-scrollbar {
   display: none;
 }
 
-.sky-ed-hero {
+.naptap-edit-hero {
   padding: 4px 0 18px;
   text-align: center;
 }
 
-.sky-ed-ic {
+.naptap-edit-icon {
   width: 64px;
   height: 64px;
   margin: 0 auto 12px;
@@ -73,23 +73,23 @@
   color: var(--c);
 }
 
-.sky-ed-ic.is-running {
+.naptap-edit-icon.is-running {
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 28%, transparent);
 }
 
-.sky-ed-hero h1 {
+.naptap-edit-hero h1 {
   margin: 0;
   font-size: 26px;
   font-weight: 500;
   line-height: 1.1;
 }
 
-.sky-ed-hero p {
+.naptap-edit-hero p {
   margin: 4px 0 0;
   font-size: 13px;
 }
 
-.sky-ed-big {
+.naptap-edit-big {
   display: block;
   margin-top: 12px;
   font-size: clamp(30px, 10vw, 40px);
@@ -100,34 +100,34 @@
 }
 
 /* Two chips, one pressed: which side a typed feed began on. */
-.sky-ed-pair {
+.naptap-edit-pair {
   display: flex;
   gap: 6px;
 }
 
-.sky button.sky-ed-pick-side[aria-pressed="true"] {
+.sky button.naptap-edit-pick-side[aria-pressed="true"] {
   background: #fff;
   color: #2b1f4d;
 }
 
-.sky.sky-night button.sky-ed-pick-side[aria-pressed="true"] {
+.sky.sky-night button.naptap-edit-pick-side[aria-pressed="true"] {
   background: rgba(200, 196, 255, 0.24);
   color: #f3f1ff;
   box-shadow: inset 0 0 0 1.5px rgba(232, 228, 255, 0.72);
 }
 
 /* Worked out from the rows above, not typed: no chip, so it reads as a result. */
-.sky-ed-derived {
+.naptap-edit-derived {
   padding: 0 4px;
   opacity: 0.85;
 }
 
 /* The date chip shows the stamp while the phone's own date picker lies invisibly over it. */
-.sky-ed-over {
+.naptap-edit-over {
   position: relative;
 }
 
-.sky-ed-over input {
+.naptap-edit-over input {
   position: absolute;
   /* The chip is 34px tall; the invisible picker over it is 44px. */
   inset: -5px -2px;
@@ -138,20 +138,20 @@
   font-size: 16px;
 }
 
-.sky-ed-over:focus-within {
+.naptap-edit-over:focus-within {
   outline: 2px solid rgba(255, 255, 255, 0.75);
 }
 
 /* The drum: wheels that scroll and snap, with the pick resting in a soft band. Five numbers
    show, so the thumb has the two before and the two after to aim at. */
-.sky-drum {
+.naptap-drum {
   display: grid;
   grid-template-rows: 1fr;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
-  animation: sky-drum-open 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: naptap-drum-open 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes sky-drum-open {
+@keyframes naptap-drum-open {
   from {
     grid-template-rows: 0fr;
     opacity: 0;
@@ -162,12 +162,12 @@
   }
 }
 
-.sky-drum-in {
+.naptap-drum-in {
   min-height: 0;
   overflow: hidden;
 }
 
-.sky-drum-body {
+.naptap-drum-body {
   position: relative;
   display: flex;
   align-items: center;
@@ -176,7 +176,7 @@
   padding: 6px 0;
 }
 
-.sky-drum-body::before {
+.naptap-drum-body::before {
   content: "";
   position: absolute;
   left: 4px;
@@ -189,19 +189,19 @@
   pointer-events: none;
 }
 
-.sky.sky-night .sky-drum-body::before {
+.sky.sky-night .naptap-drum-body::before {
   background: rgba(200, 196, 255, 0.14);
   box-shadow: inset 0 0 0 1px rgba(200, 196, 255, 0.18);
 }
 
-.sky-wheel-col {
+.naptap-wheel-col {
   position: relative;
   display: flex;
   align-items: center;
   gap: 2px;
 }
 
-.sky-wheel {
+.naptap-wheel {
   width: 64px;
   height: 220px;
   padding: 88px 0;
@@ -216,16 +216,16 @@
   touch-action: pan-y;
 }
 
-.sky-wheel::-webkit-scrollbar {
+.naptap-wheel::-webkit-scrollbar {
   display: none;
 }
 
-.sky-wheel:focus-visible {
+.naptap-wheel:focus-visible {
   border-radius: 14px;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
 }
 
-.sky-wheel-item {
+.naptap-wheel-item {
   display: grid;
   height: 44px;
   place-items: center;
@@ -242,40 +242,40 @@
     transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.sky.sky-night .sky-wheel-item {
+.sky.sky-night .naptap-wheel-item {
   color: rgba(228, 230, 255, 0.62);
 }
 
-.sky-wheel-item.is-on {
+.naptap-wheel-item.is-on {
   color: #fff;
   transform: scale(1.14);
 }
 
-.sky-wheel-sep {
+.naptap-wheel-sep {
   font-size: 26px;
   color: #fff;
   padding-bottom: 3px;
 }
 
-.sky-wheel-unit {
-  font-size: var(--sky-fs-meta);
+.naptap-wheel-unit {
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
   color: #fff;
   min-width: 1.9em;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sky-drum {
+  .naptap-drum {
     animation: none;
   }
 
-  .sky-wheel-item {
+  .naptap-wheel-item {
     transition: none;
   }
 }
 
-.sky-ed-unit,
-.sky-ed-note textarea {
+.naptap-edit-unit,
+.naptap-edit-note textarea {
   min-width: 0;
   border: 0;
   border-radius: 12px;
@@ -285,33 +285,33 @@
   font-size: 14px;
 }
 
-.sky.sky-night .sky-ed-unit,
-.sky.sky-night .sky-ed-note textarea {
+.sky.sky-night .naptap-edit-unit,
+.sky.sky-night .naptap-edit-note textarea {
   background: rgba(255, 255, 255, 0.07);
 }
 
-.sky-ed-unit {
+.naptap-edit-unit {
   min-height: 44px;
   padding: 0 12px;
   font-weight: 600;
 }
 
-.sky-ed-amount {
+.naptap-edit-amount {
   flex: none;
   width: 72px;
   text-align: center;
 }
 
-.sky-ed-unit option {
+.naptap-edit-unit option {
   color: #1c1d4a;
 }
 
-.sky-ed-unit:focus-visible,
-.sky-ed-note textarea:focus-visible {
+.naptap-edit-unit:focus-visible,
+.naptap-edit-note textarea:focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.75);
 }
 
-.sky-ed-note {
+.naptap-edit-note {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -319,7 +319,7 @@
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.sky-ed-note textarea {
+.naptap-edit-note textarea {
   width: 100%;
   min-height: 56px;
   padding: 10px 12px;
@@ -328,40 +328,40 @@
   line-height: 1.4;
 }
 
-.sky-ed-note small {
+.naptap-edit-note small {
   text-align: right;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   color: #fff;
 }
 
-.sky-ed-stop {
+.naptap-edit-stop {
   flex-shrink: 0;
   gap: 10px;
 }
 
 /* Iniciar: the strongest thing on a timer that has not started. */
-.sky-ed-start {
+.naptap-edit-start {
   flex-shrink: 0;
 }
 
-.sky-ed-choices {
+.naptap-edit-choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
-.sky-ed-sides {
+.naptap-edit-sides {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.sky-ed-overlap {
+.naptap-edit-overlap {
   margin: 8px 4px 0;
   text-align: center;
 }
 
 /* Not display: none. A live region that was hidden is often not announced when it fills. */
-.sky-ed-overlap:empty {
+.naptap-edit-overlap:empty {
   margin: 0;
 }

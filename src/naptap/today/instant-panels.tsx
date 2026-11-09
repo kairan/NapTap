@@ -18,17 +18,17 @@ export function DiaperPanel({
   onOpenLogger,
 }: PanelProps & { onLog: (condition: "wet" | "dirty" | "both") => void }) {
   return (
-    <div id={id} className="sky-glass sky-diaper-panel" data-testid="sky-diaper-panel">
-      <div className="sky-diaper-acts">
+    <div id={id} className="naptap-glass naptap-diaper-panel" data-testid="naptap-diaper-panel">
+      <div className="naptap-diaper-acts">
         {(["wet", "dirty", "both"] as const).map((condition) => (
-          <LogButton key={condition} className="sky-btn" onClick={() => onLog(condition)}>
+          <LogButton key={condition} className="naptap-button" onClick={() => onLog(condition)}>
             {t(locale, `diaper.${condition}`)}
           </LogButton>
         ))}
       </div>
       <button
         type="button"
-        className="sky-form-link"
+        className="naptap-form-link"
         onClick={() => onOpenLogger({ kind: "diaper", editId: null })}
       >
         {t(locale, "action.fullForm")}
@@ -46,18 +46,18 @@ export function MedicinePanel({
   onOpenLogger,
 }: PanelProps & { now: number; prior: MedicineEntry; onRepeat: () => void }) {
   return (
-    <div id={id} className="sky-glass sky-diaper-panel" data-testid="sky-medicine-panel">
-      <p className="sky-medicine-dose">
+    <div id={id} className="naptap-glass naptap-diaper-panel" data-testid="sky-medicine-panel">
+      <p className="naptap-medicine-dose">
         <span>
           {prior.name.trim()} · {medicineValueLabel(prior.amount, prior.unit, locale)}
         </span>
-        <span className="sky-medicine-ago">
+        <span className="naptap-medicine-ago">
           {formatAgo(Math.max(0, now - Date.parse(prior.at)), locale)}
         </span>
       </p>
       <LogButton
-        className="sky-btn sky-btn-pri sky-medicine-confirm"
-        data-testid="sky-medicine-confirm"
+        className="naptap-button naptap-button-primary naptap-medicine-confirm"
+        data-testid="naptap-medicine-confirm"
         onClick={onRepeat}
       >
         {fill(t(locale, "action.medicineAgain"), {
@@ -67,7 +67,7 @@ export function MedicinePanel({
       </LogButton>
       <button
         type="button"
-        className="sky-form-link"
+        className="naptap-form-link"
         onClick={() => onOpenLogger({ kind: "medicine", editId: null })}
       >
         {t(locale, "action.medicineOtherDose")}
@@ -85,15 +85,15 @@ export function HealthPanel({
   onOpenLogger,
 }: PanelProps & { now: number; prior: HealthEntry; onRepeat: () => void }) {
   return (
-    <div id={id} className="sky-glass sky-diaper-panel" data-testid="sky-health-panel">
-      <p className="sky-medicine-dose">
+    <div id={id} className="naptap-glass naptap-diaper-panel" data-testid="sky-health-panel">
+      <p className="naptap-medicine-dose">
         <span>{prior.title.trim()}</span>
-        <span className="sky-medicine-ago">
+        <span className="naptap-medicine-ago">
           {formatAgo(Math.max(0, now - Date.parse(prior.at)), locale)}
         </span>
       </p>
       <LogButton
-        className="sky-btn sky-btn-pri sky-medicine-confirm"
+        className="naptap-button naptap-button-primary naptap-medicine-confirm"
         data-testid="sky-health-confirm"
         onClick={onRepeat}
       >
@@ -101,7 +101,7 @@ export function HealthPanel({
       </LogButton>
       <button
         type="button"
-        className="sky-form-link"
+        className="naptap-form-link"
         onClick={() => onOpenLogger({ kind: "health", editId: null })}
       >
         {t(locale, "action.otherEvent")}

@@ -26,16 +26,16 @@ export function CustomPanel({
   onOpenLogger: (target: LoggerTarget) => void;
 }) {
   return (
-    <div id={id} className="sky-glass sky-diaper-panel" data-testid="sky-custom-panel">
+    <div id={id} className="naptap-glass naptap-diaper-panel" data-testid="sky-custom-panel">
       {last ? (
-        <p className="sky-medicine-dose">
+        <p className="naptap-medicine-dose">
           <span>{type.name}</span>
-          <span className="sky-medicine-ago">{last}</span>
+          <span className="naptap-medicine-ago">{last}</span>
         </p>
       ) : null}
       {type.timed ? (
         <LogButton
-          className="sky-btn sky-btn-pri sky-panel-wide"
+          className="naptap-button naptap-button-primary naptap-panel-wide"
           glyph={running ? "stop" : "start"}
           running={Boolean(running)}
           onClick={() =>
@@ -52,7 +52,7 @@ export function CustomPanel({
       ) : (
         <>
           <LogButton
-            className="sky-btn sky-btn-pri sky-panel-wide"
+            className="naptap-button naptap-button-primary naptap-panel-wide"
             data-testid="sky-custom-confirm"
             onClick={() => onRepeat(type.id)}
           >
@@ -60,7 +60,7 @@ export function CustomPanel({
           </LogButton>
           <button
             type="button"
-            className="sky-form-link"
+            className="naptap-form-link"
             onClick={() => onOpenLogger({ kind: "custom", typeId: type.id, editId: null })}
           >
             {t(locale, "action.otherEvent")}
@@ -71,7 +71,7 @@ export function CustomPanel({
       {type.timed ? (
         <button
           type="button"
-          className="sky-form-link"
+          className="naptap-form-link"
           onClick={() =>
             onOpenLogger({ kind: "custom", typeId: type.id, editId: running?.id ?? null })
           }

@@ -47,12 +47,12 @@ export function AddSheet({
       <button
         type="button"
         ref={fabRef}
-        className="sky-fab"
+        className="naptap-fab"
         aria-label={t(locale, "journal.add")}
         aria-expanded={open}
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
-        <svg viewBox="0 0 24 24" className="sky-fab-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="naptap-fab-icon" aria-hidden="true">
           <path
             d="M12 5v14M5 12h14"
             fill="none"
@@ -65,17 +65,17 @@ export function AddSheet({
 
       {open ? (
         <>
-          <div className="sky-sheet-bg" data-modal-scrim onClick={() => setOpen(false)} />
+          <div className="naptap-sheet-bg" data-modal-scrim onClick={() => setOpen(false)} />
           <div
-            className="sky-sheet"
+            className="naptap-sheet"
             role="dialog"
             aria-modal="true"
             aria-label={t(locale, "journal.add")}
             ref={sheetRef}
           >
-            <div className="sky-grab" />
+            <div className="naptap-grab" />
             <h2>{t(locale, "journal.add")}</h2>
-            <div className="sky-qgrid" lang={locale}>
+            <div className="naptap-add-grid" lang={locale}>
               {(["sleep", "breast", "diaper", "medicine", "health"] as const).map((kind) => {
                 const label =
                   kind === "sleep" || kind === "breast"
@@ -84,12 +84,12 @@ export function AddSheet({
                 return (
                   <LogButton
                     key={kind}
-                    className={`sky-qcard sky-k-${kind}`}
+                    className={`naptap-add-card naptap-kind-${kind}`}
                     aria-label={label}
                     data-action={`open-form-${kind}`}
                     onClick={() => openKind(kind)}
                   >
-                    <span className="sky-qcard-ic">
+                    <span className="naptap-add-card-icon">
                       <ActivityGlyph kind={kind} size="row" />
                     </span>
                     <span>{label}</span>
@@ -99,26 +99,26 @@ export function AddSheet({
               {eventTypes.map((type) => (
                 <LogButton
                   key={type.id}
-                  className={`sky-qcard sky-k-custom${colorClass(type)}`}
+                  className={`naptap-add-card naptap-kind-custom${colorClass(type)}`}
                   onClick={() => {
                     onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
                     setOpen(false);
                   }}
                 >
-                  <span className="sky-qcard-ic">
+                  <span className="naptap-add-card-icon">
                     <ActivityGlyph kind="custom" icon={type.icon} size="row" />
                   </span>
                   <span>{type.name}</span>
                 </LogButton>
               ))}
               <LogButton
-                className="sky-qcard sky-k-custom"
+                className="naptap-add-card naptap-kind-custom"
                 onClick={() => {
                   onOpenLogger({ kind: "new-type" });
                   setOpen(false);
                 }}
               >
-                <span className="sky-qcard-ic">
+                <span className="naptap-add-card-icon">
                   <ActivityGlyph kind="custom" icon="star" size="row" />
                 </span>
                 <span>{t(locale, "eventType.new")}</span>

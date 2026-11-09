@@ -29,23 +29,23 @@ export function BreastPanel({
 }) {
   const { resume: resumeSide, other: otherFeedSide } = feedSides(openFeed, feedSide, nextSide);
   return (
-    <div id={id} className="sky-glass sky-diaper-panel" data-testid="sky-breast-panel">
+    <div id={id} className="naptap-glass naptap-diaper-panel" data-testid="sky-breast-panel">
       {lastFeed ? (
-        <p className="sky-medicine-dose">
+        <p className="naptap-medicine-dose">
           <span>
             {t(locale, "panel.lastFeed")}
             {lastFeed.side ? ` · ${lastFeed.side}` : ""}
           </span>
-          <span className="sky-medicine-ago">{lastFeed.ago}</span>
+          <span className="naptap-medicine-ago">{lastFeed.ago}</span>
         </p>
       ) : null}
       {feeding ? (
         // Parar ends the feed, so a running side has no separate Terminar. A feed
         // left paused (from the edit page) keeps Terminar to end it.
-        <div className={feedSide ? "sky-diaper-acts sky-diaper-acts-2" : "sky-diaper-acts"}>
+        <div className={feedSide ? "naptap-diaper-acts naptap-diaper-acts-2" : "naptap-diaper-acts"}>
           {feedSide ? (
             <LogButton
-              className="sky-btn sky-btn-pri"
+              className="naptap-button naptap-button-primary"
               glyph="stop"
               running
               onClick={() => onTimer({ type: "end-feed" }, "breast")}
@@ -54,21 +54,21 @@ export function BreastPanel({
             </LogButton>
           ) : (
             <LogButton
-              className="sky-btn sky-btn-pri"
+              className="naptap-button naptap-button-primary"
               onClick={() => onTimer({ type: "start-side", side: resumeSide }, "breast")}
             >
               {sideLetter(resumeSide, locale)} ▶
             </LogButton>
           )}
           <LogButton
-            className="sky-btn"
+            className="naptap-button"
             onClick={() => onTimer({ type: "start-side", side: otherFeedSide }, "breast")}
           >
             {sideLetter(otherFeedSide, locale)} ▶
           </LogButton>
           {feedSide ? null : (
             <LogButton
-              className="sky-btn"
+              className="naptap-button"
               glyph="stop"
               onClick={() => onTimer({ type: "end-feed" }, "breast")}
             >
@@ -77,15 +77,15 @@ export function BreastPanel({
           )}
         </div>
       ) : (
-        <div className="sky-diaper-acts sky-diaper-acts-2">
+        <div className="naptap-diaper-acts naptap-diaper-acts-2">
           {(["left", "right"] as const).map((side) => (
             <LogButton
               key={side}
-              className={side === nextSide ? "sky-btn sky-btn-pri" : "sky-btn"}
+              className={side === nextSide ? "naptap-button naptap-button-primary" : "naptap-button"}
               data-next={side === nextSide ? "" : undefined}
               onClick={() => onTimer({ type: "start-side", side }, "breast")}
             >
-              <span className="sky-btn-copy">
+              <span className="naptap-button-copy">
                 <span>{t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}</span>
                 {side === nextSide ? <small>{t(locale, "breast.next")}</small> : null}
               </span>
@@ -95,7 +95,7 @@ export function BreastPanel({
       )}
       <button
         type="button"
-        className="sky-form-link"
+        className="naptap-form-link"
         onClick={() => onOpenLogger({ kind: "breast", editId: openFeed?.id ?? null })}
       >
         {t(locale, "action.fullForm")}

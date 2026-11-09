@@ -36,11 +36,11 @@ function arcPolyline(startMinute: number, endMinute: number, offset: number, ste
 }
 
 function eventMark(kind: JournalEventKind): { offset: number; radius: number; className: string } {
-  if (kind === "breast") return { offset: 14, radius: 3.2, className: "sky-ea-feed" };
-  if (kind === "diaper") return { offset: -14, radius: 2.8, className: "sky-ea-diaper" };
-  if (kind === "medicine") return { offset: -14, radius: 2.8, className: "sky-ea-med" };
-  if (kind === "health") return { offset: -14, radius: 2.8, className: "sky-ea-health" };
-  return { offset: -14, radius: 2.8, className: "sky-ea-custom" };
+  if (kind === "breast") return { offset: 14, radius: 3.2, className: "sky-arc-feed" };
+  if (kind === "diaper") return { offset: -14, radius: 2.8, className: "sky-arc-diaper" };
+  if (kind === "medicine") return { offset: -14, radius: 2.8, className: "sky-arc-medicine" };
+  if (kind === "health") return { offset: -14, radius: 2.8, className: "sky-arc-health" };
+  return { offset: -14, radius: 2.8, className: "sky-arc-custom" };
 }
 
 const ARC_LABELS: { minute: number; text: string; lift: number }[] = [
@@ -61,15 +61,15 @@ export function SunPath({ journal, wakeBand = null }: SunPathProps) {
   const nowMinute = journal.now?.minute ?? null;
   return (
     <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="sky-arc-svg" aria-hidden="true">
-      <line x1="-16" y1={HORIZON} x2="374" y2={HORIZON} className="sky-ea-horizon" />
-      <path d={arcPolyline(0, 1440, 0, 8)} className="sky-ea-track" />
+      <line x1="-16" y1={HORIZON} x2="374" y2={HORIZON} className="sky-arc-horizon" />
+      <path d={arcPolyline(0, 1440, 0, 8)} className="sky-arc-track" />
       {nowMinute !== null ? (
-        <path d={arcPolyline(0, nowMinute, 0, 4)} className="sky-ea-past" />
+        <path d={arcPolyline(0, nowMinute, 0, 4)} className="sky-arc-past" />
       ) : null}
       {wakeBand ? (
         <path
           d={arcPolyline(wakeBand.startMinute, wakeBand.endMinute, 0)}
-          className="sky-ea-typical"
+          className="sky-arc-typical"
           data-testid="sky-wake-band"
         />
       ) : null}
@@ -81,7 +81,7 @@ export function SunPath({ journal, wakeBand = null }: SunPathProps) {
             Math.min(1440, Math.max(block.endMinute, block.startMinute + 2)),
             0,
           )}
-          className={block.open ? "sky-ea-sleep sky-ea-sleep-open" : "sky-ea-sleep"}
+          className={block.open ? "sky-arc-sleep sky-arc-sleep-open" : "sky-arc-sleep"}
         />
       ))}
       {journal.eventRows.map((row) => {
@@ -103,7 +103,7 @@ export function SunPath({ journal, wakeBand = null }: SunPathProps) {
             ? [arcPoint(label.minute)[0], HORIZON + 14]
             : arcPoint(label.minute, label.lift);
         return (
-          <text key={label.text} x={x.toFixed(1)} y={y.toFixed(1)} className="sky-ea-lbl">
+          <text key={label.text} x={x.toFixed(1)} y={y.toFixed(1)} className="sky-arc-label">
             {label.text}
           </text>
         );

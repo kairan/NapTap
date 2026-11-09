@@ -14,14 +14,14 @@ import { NOTE_MAX_LENGTH, noteCounterLabel } from "@/naptap/domain/note-counter.
 import type { Locale } from "@/naptap/domain/types.ts";
 
 export function Card({ children }: { children: ReactNode }) {
-  return <div className="sky-glass sky-ed-card">{children}</div>;
+  return <div className="naptap-glass naptap-edit-card">{children}</div>;
 }
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="sky-ed-row">
-      <span className="sky-ed-label">{label}</span>
-      <div className="sky-ed-val">{children}</div>
+    <div className="naptap-edit-row">
+      <span className="naptap-edit-label">{label}</span>
+      <div className="naptap-edit-value">{children}</div>
     </div>
   );
 }
@@ -53,10 +53,10 @@ export function StampRow({
     nextDay ? `${nextDay}T${pad2(nextHour)}:${pad2(nextMinute)}` : "";
   return (
     <>
-      <div className="sky-ed-row" role="group" aria-label={label}>
-        <span className="sky-ed-label">{label}</span>
-        <span className="sky-ed-val">
-          <span className="sky-ed-chip sky-ed-over">
+      <div className="naptap-edit-row" role="group" aria-label={label}>
+        <span className="naptap-edit-label">{label}</span>
+        <span className="naptap-edit-value">
+          <span className="naptap-edit-chip naptap-edit-over">
             <span className="sky-ed-shown">{date ? formatDayStamp(date, locale) : "—"}</span>
             <input
               id={id}
@@ -78,7 +78,7 @@ export function StampRow({
           <button
             type="button"
             id={`${id}-time`}
-            className="sky-ed-chip sky-ed-time"
+            className="naptap-edit-chip naptap-edit-time"
             aria-expanded={open}
             aria-controls={`${id}-drum`}
             aria-label={`${label}, ${t(locale, "pick.time")}`}
@@ -120,7 +120,7 @@ export function EndRow({ label, at, locale }: { label: string; at: string; local
   const date = new Date(at);
   return (
     <Row label={label}>
-      <span className="sky-ed-derived sky-tabular" data-field="derived-end">
+      <span className="naptap-edit-derived naptap-tabular" data-field="derived-end">
         {formatDayStamp(date, locale)} · {formatClock(date)}
       </span>
     </Row>
@@ -162,13 +162,13 @@ export function DurationRow({
     Math.min(capSeconds, (h * 60 + m) * 60 + s) * 1000;
   return (
     <>
-      <div className="sky-ed-row" role="group" aria-label={label}>
-        <span className="sky-ed-label">{label}</span>
-        <span className="sky-ed-val">
+      <div className="naptap-edit-row" role="group" aria-label={label}>
+        <span className="naptap-edit-label">{label}</span>
+        <span className="naptap-edit-value">
           <button
             type="button"
             id={id}
-            className="sky-ed-chip sky-ed-time sky-tabular"
+            className="naptap-edit-chip naptap-edit-time naptap-tabular"
             aria-expanded={open}
             aria-controls={`${id}-drum`}
             onClick={toggle}
@@ -219,8 +219,8 @@ export function NoteRow({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="sky-ed-note">
-      <label htmlFor="sky-edit-note" className="sky-ed-label">
+    <div className="naptap-edit-note">
+      <label htmlFor="sky-edit-note" className="naptap-edit-label">
         {t(locale, "card.notes")}
       </label>
       <textarea

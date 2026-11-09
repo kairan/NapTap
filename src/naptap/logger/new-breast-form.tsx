@@ -61,7 +61,7 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
 
   return (
     <EditFrame
-      tone="sky-k-breast"
+      tone="naptap-kind-breast"
       glyph={<ActivityGlyph kind="breast" size="row" />}
       title={t(locale, "orb.breast")}
       dirty={dirty}
@@ -73,11 +73,11 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
       remove={null}
       onClose={onClose}
       actions={
-        <div className="sky-ed-sides">
+        <div className="naptap-edit-sides">
           {SIDES.map((side) => (
             <LogButton
               key={side}
-              className={side === primarySide ? "sky-btn sky-btn-pri" : "sky-btn"}
+              className={side === primarySide ? "naptap-button naptap-button-primary" : "naptap-button"}
               data-side={side}
               glyph="start"
               onClick={() =>
@@ -107,12 +107,12 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
         />
         {leftMs > 0 && rightMs > 0 ? (
           <Row label={t(locale, "breast.firstSide")}>
-            <span className="sky-ed-pair" role="group" aria-label={t(locale, "breast.firstSide")}>
+            <span className="naptap-edit-pair" role="group" aria-label={t(locale, "breast.firstSide")}>
               {SIDES.map((side) => (
                 <button
                   key={side}
                   type="button"
-                  className="sky-ed-chip sky-ed-pick-side"
+                  className="naptap-edit-chip naptap-edit-pick-side"
                   data-first={side}
                   aria-pressed={first === side}
                   onClick={() => problem.edit(setFirstSide, side)}

@@ -153,7 +153,7 @@ async function type(target: Element | null, value: string) {
 }
 
 async function openBaby(container: HTMLElement) {
-  await click(container.querySelector("button.sky-av"));
+  await click(container.querySelector("button.naptap-avatar"));
   const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
   assert.ok(dialog);
   return dialog;
@@ -173,7 +173,7 @@ test("the avatar opens a Sky sheet with a title, an age line and labeled fields"
   assert.match(dialog.textContent ?? "", /5 meses e 0 dias · semana 22/);
   // The sheet lives inside the Sky page, so the sky classes and tokens apply to it.
   assert.ok(container.querySelector("main[data-app=sky]")?.contains(dialog));
-  assert.ok(dialog.classList.contains("sky-sheet"));
+  assert.ok(dialog.classList.contains("naptap-sheet"));
   const name = dialog.querySelector<HTMLInputElement>("#sky-baby-name");
   assert.equal(name?.value, "Isaac");
   assert.equal(dialog.querySelector('label[for="sky-baby-name"]')?.textContent, "Nome");
@@ -190,7 +190,7 @@ test("the close button has a localized name and does not sit over a field", asyn
   const ptDialog = await openBaby(pt.container);
   const ptClose = ptDialog.querySelector<HTMLElement>('button[aria-label="Fechar"]');
   assert.ok(ptClose);
-  assert.ok(ptDialog.querySelector(".sky-baby-head")?.contains(ptClose));
+  assert.ok(ptDialog.querySelector(".naptap-baby-head")?.contains(ptClose));
   assert.equal(ptDialog.querySelector("form")?.contains(ptClose), false);
   await click(ptClose);
   assert.ok(document.querySelector('[role="dialog"]') === null);
@@ -221,7 +221,7 @@ test("Guardar saves the name and the birth date and closes the sheet", async () 
     baby: { name: "", birthDate: null },
   });
   const dialog = await openBaby(container);
-  assert.ok(dialog.querySelector(".sky-baby-head p") === null);
+  assert.ok(dialog.querySelector(".naptap-baby-head p") === null);
   await type(dialog.querySelector("#sky-baby-name"), "  Isaac ");
   await type(dialog.querySelector("#naptap-baby-birth"), "2026-06-01");
   await click(dialog.querySelector('button[type="submit"]'));
@@ -249,16 +249,16 @@ test("the birth date field stops at today, and a snapped-back date says why", as
   assert.equal(birth?.getAttribute("max"), "2026-09-28");
   // The browser must not block the submit with its own bubble: the sheet explains itself.
   assert.equal(dialog.querySelector("form")?.hasAttribute("novalidate"), true);
-  assert.ok(dialog.querySelector(".sky-ed-problem") === null);
+  assert.ok(dialog.querySelector(".naptap-edit-problem") === null);
   await type(birth, "2027-01-01");
   await click(dialog.querySelector('button[type="submit"]'));
   assert.match(
-    dialog.querySelector(".sky-ed-problem")?.textContent ?? "",
+    dialog.querySelector(".naptap-edit-problem")?.textContent ?? "",
     /não pode ser no futuro/,
   );
   // Picking another date clears the explanation.
   await type(dialog.querySelector("#naptap-baby-birth"), "2026-06-01");
-  assert.ok(dialog.querySelector(".sky-ed-problem") === null);
+  assert.ok(dialog.querySelector(".naptap-edit-problem") === null);
 });
 
 test("the snap-back explanation is in English too", async () => {
@@ -267,7 +267,7 @@ test("the snap-back explanation is in English too", async () => {
   await type(dialog.querySelector("#naptap-baby-birth"), "2027-01-01");
   await click(dialog.querySelector('button[type="submit"]'));
   assert.match(
-    dialog.querySelector(".sky-ed-problem")?.textContent ?? "",
+    dialog.querySelector(".naptap-edit-problem")?.textContent ?? "",
     /can't be in the future/,
   );
 });

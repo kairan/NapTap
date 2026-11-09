@@ -13,8 +13,8 @@ function tokenPx(name: string): number {
 }
 
 test("secondary text has two roles, meta at 13px and chip labels at 12px", () => {
-  assert.equal(tokenPx("--sky-fs-meta"), 13);
-  assert.equal(tokenPx("--sky-fs-chip"), 12);
+  assert.equal(tokenPx("--naptap-fs-meta"), 13);
+  assert.equal(tokenPx("--naptap-fs-chip"), 12);
 });
 
 test("nothing on the Sky screens is set below 12px", () => {
@@ -29,12 +29,12 @@ test("nothing on the Sky screens is set below 12px", () => {
 test("a more-contrast preference strengthens the glass, its borders and the dimmed text", () => {
   const block = css.match(/@media \(prefers-contrast: more\) \{([\s\S]*?)\n\}\n/);
   assert.ok(block, "prefers-contrast: more block");
-  assert.match(block[1], /\.sky-glass/);
+  assert.match(block[1], /\.naptap-glass/);
   assert.match(block[1], /border-color: rgba\(255, 255, 255, 0\.72\)/);
-  assert.match(block[1], /\.sky-muted/);
+  assert.match(block[1], /\.naptap-muted/);
   assert.match(block[1], /opacity: 1/);
   // A field's hint is faint by default (0.5); with more contrast it comes up too.
-  assert.match(block[1], /\.sky-ed-input::placeholder \{\n    opacity: 0\.85;/);
+  assert.match(block[1], /\.naptap-edit-input::placeholder \{\n    opacity: 0\.85;/);
 });
 
 function rule(selector: string): string {
@@ -45,10 +45,10 @@ function rule(selector: string): string {
 }
 
 test("the tab bar and what clears it add the home indicator's height", () => {
-  assert.match(css, /--sky-safe:\s*env\(safe-area-inset-bottom/);
-  assert.match(rule(".sky-nav"), /bottom: calc\(12px \+ var\(--sky-safe\)\)/);
-  assert.match(rule(".sky-scroll"), /margin-bottom: calc\(84px \+ var\(--sky-safe\)\)/);
-  assert.match(rule(".sky-dock-inset"), /padding-bottom: calc\(92px \+ var\(--sky-safe\)\)/);
+  assert.match(css, /--naptap-safe:\s*env\(safe-area-inset-bottom/);
+  assert.match(rule(".naptap-nav"), /bottom: calc\(12px \+ var\(--naptap-safe\)\)/);
+  assert.match(rule(".naptap-scroll"), /margin-bottom: calc\(84px \+ var\(--naptap-safe\)\)/);
+  assert.match(rule(".naptap-dock-inset"), /padding-bottom: calc\(92px \+ var\(--naptap-safe\)\)/);
 });
 
 test("the week strip draws no sun or moon on the hour numbers", () => {
@@ -105,7 +105,7 @@ test("every event type colour has its swatch colour and a name", async () => {
   const labels = { pt: new Set<string>(), en: new Set<string>() };
   for (const color of EVENT_COLORS) {
     if (color !== "white") {
-      assert.match(skyCss, new RegExp(`\\.sky-c-${color} \\{ --cc: oklch\\(`), color);
+      assert.match(skyCss, new RegExp(`\\.naptap-color-${color} \\{ --cc: oklch\\(`), color);
     }
     for (const locale of ["pt", "en"] as const) {
       const label = colorLabel(locale, color);
@@ -130,13 +130,13 @@ test("every amount unit has its own short name in both languages", async () => {
 });
 
 test("every running stop button gets the stop disc, the Dia live button included", () => {
-  // LogButton glyph="stop" is drawn on .sky-btn buttons and on the live row's own button.
-  assert.match(css, /\.sky :is\(button\.sky-btn, \.sky-live > button\)\[data-running\] \.log-timer-glyph \{/);
-  assert.match(css, /\.sky \.sky-live > button\[data-running\] \{\n  --stop-ink: #fff;/);
+  // LogButton glyph="stop" is drawn on .naptap-button buttons and on the live row's own button.
+  assert.match(css, /\.sky :is\(button\.naptap-button, \.naptap-live > button\)\[data-running\] \.log-timer-glyph \{/);
+  assert.match(css, /\.sky \.naptap-live > button\[data-running\] \{\n  --stop-ink: #fff;/);
 });
 
 test("rows useSideScroll moves fade their hidden edges and show a scrollbar to a mouse", () => {
-  for (const row of ["sky-b-week", "sky-wk-filters"]) {
+  for (const row of ["naptap-journal-week", "naptap-week-filters"]) {
     assert.match(css, new RegExp(`:is\\([^)]*\\.${row}[^)]*\\)\\[data-more-end\\]`), row);
     assert.match(css, new RegExp(`\\.${row}::-webkit-scrollbar-thumb`), row);
   }

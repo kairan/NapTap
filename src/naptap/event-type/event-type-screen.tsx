@@ -94,7 +94,7 @@ function EventTypeForm({
       <button
         key={choice}
         type="button"
-        className={`sky-et-color${colorClass({ color: choice })}`}
+        className={`naptap-event-type-color${colorClass({ color: choice })}`}
         data-color={choice}
         aria-label={colorLabel(locale, choice)}
         aria-pressed={color === choice}
@@ -103,7 +103,7 @@ function EventTypeForm({
           setPicking(null);
         }}
       >
-        <span className="sky-et-dot" aria-hidden="true" />
+        <span className="naptap-event-type-dot" aria-hidden="true" />
       </button>
     );
   }
@@ -118,7 +118,7 @@ function EventTypeForm({
 
   return (
     <EditFrame
-      tone={`sky-k-custom${colorClass({ color })}`}
+      tone={`naptap-kind-custom${colorClass({ color })}`}
       glyph={<ActivityGlyph kind="custom" icon={icon} size="row" />}
       title={t(locale, editing ? "eventType.editTitle" : "eventType.title")}
       dirty={changed}
@@ -140,34 +140,34 @@ function EventTypeForm({
       onClose={onClose}
       after={
         !editing && store.eventTypes.length > 0 ? (
-          <section className="sky-et-list" aria-labelledby="sky-et-list-title">
-            <h2 id="sky-et-list-title" className="sky-et-list-title">
+          <section className="naptap-event-type-list" aria-labelledby="naptap-event-type-list-title">
+            <h2 id="naptap-event-type-list-title" className="naptap-event-type-list-title">
               {t(locale, "eventType.existing")}
             </h2>
-            <ul className="sky-glass sky-ed-card">
+            <ul className="naptap-glass naptap-edit-card">
               {store.eventTypes.map((type) => (
-                <li key={type.id} className="sky-ed-row sky-et-item">
+                <li key={type.id} className="naptap-edit-row naptap-event-type-item">
                   <button
                     type="button"
-                    className="sky-et-open"
+                    className="naptap-event-type-open"
                     data-action="event-type-edit"
                     aria-label={`${t(locale, "eventType.edit")} ${type.name}`}
                     onClick={() => (changed ? setAskOpen(type.id) : onEdit(type.id))}
                   >
-                    <span className={`sky-et-tile${colorClass(type)}`}>
+                    <span className={`naptap-event-type-tile${colorClass(type)}`}>
                       <ActivityGlyph kind="custom" icon={type.icon} size="row" />
                     </span>
-                    <span className="sky-et-name">
-                      <span className="sky-et-title">{type.name}</span>
+                    <span className="naptap-event-type-name">
+                      <span className="naptap-event-type-title">{type.name}</span>
                       {type.timed ? (
-                        <span className="sky-muted sky-et-sub">{t(locale, "eventType.timer")}</span>
+                        <span className="naptap-muted naptap-event-type-sub">{t(locale, "eventType.timer")}</span>
                       ) : null}
                     </span>
-                    <ChevronRight className="sky-et-chev" aria-hidden="true" size={18} />
+                    <ChevronRight className="naptap-event-type-chevron" aria-hidden="true" size={18} />
                   </button>
                   <button
                     type="button"
-                    className="sky-et-remove"
+                    className="naptap-event-type-remove"
                     aria-label={`${t(locale, "eventType.remove")} ${type.name}`}
                     onClick={() => setRemoveId(type.id)}
                   >
@@ -181,19 +181,19 @@ function EventTypeForm({
       }
     >
       {atLimit ? (
-        <p className="sky-glass sky-et-limit" role="status">
+        <p className="naptap-glass naptap-event-type-limit" role="status">
           {t(locale, "eventType.limit")}
         </p>
       ) : (
         <Card>
-          <div className="sky-ed-row">
-            <label className="sky-ed-label" htmlFor="event-type-name">
+          <div className="naptap-edit-row">
+            <label className="naptap-edit-label" htmlFor="event-type-name">
               {t(locale, "eventType.name")}
             </label>
             <input
               id="event-type-name"
               data-field="event-type-name"
-              className="sky-ed-input"
+              className="naptap-edit-input"
               value={name}
               maxLength={EVENT_TYPE_NAME_MAX}
               autoComplete="off"
@@ -202,27 +202,27 @@ function EventTypeForm({
           </div>
           <button
             type="button"
-            className="sky-ed-row sky-et-pickrow"
+            className="naptap-edit-row naptap-event-type-pick-row"
             data-action="event-type-icon"
             aria-haspopup="dialog"
             onClick={() => setPicking("icon")}
           >
-            <span className="sky-ed-label">{t(locale, "eventType.iconLabel")}</span>
-            <span className={`sky-et-current sky-k-custom${colorClass({ color })}`}>
+            <span className="naptap-edit-label">{t(locale, "eventType.iconLabel")}</span>
+            <span className={`naptap-event-type-current naptap-kind-custom${colorClass({ color })}`}>
               <ActivityGlyph kind="custom" icon={icon} size="row" />
               <span className="sr-only">{t(locale, ICON_LABEL[icon])}</span>
             </span>
           </button>
           <button
             type="button"
-            className="sky-ed-row sky-et-pickrow"
+            className="naptap-edit-row naptap-event-type-pick-row"
             data-action="event-type-color"
             aria-haspopup="dialog"
             onClick={() => setPicking("color")}
           >
-            <span className="sky-ed-label">{t(locale, "eventType.colorLabel")}</span>
-            <span className={`sky-et-current${colorClass({ color })}`}>
-              <span className="sky-et-dot" aria-hidden="true" />
+            <span className="naptap-edit-label">{t(locale, "eventType.colorLabel")}</span>
+            <span className={`naptap-event-type-current${colorClass({ color })}`}>
+              <span className="naptap-event-type-dot" aria-hidden="true" />
               <span className="sr-only">{colorLabel(locale, color)}</span>
             </span>
           </button>
@@ -242,14 +242,14 @@ function EventTypeForm({
       )}
       {picking === "icon" ? (
         <PickerSheet name="event-icon" title={t(locale, "eventType.iconPick")} onClose={() => setPicking(null)}>
-          <div className="sky-et-icons" role="group" aria-label={t(locale, "eventType.iconLabel")}>
+          <div className="naptap-event-type-icons" role="group" aria-label={t(locale, "eventType.iconLabel")}>
             {EVENT_ICONS.map((choice) => {
               const Icon = EVENT_ICON[choice];
               return (
                 <button
                   key={choice}
                   type="button"
-                  className={`sky-et-icon${colorClass({ color })}`}
+                  className={`naptap-event-type-icon${colorClass({ color })}`}
                   data-icon={choice}
                   aria-label={t(locale, ICON_LABEL[choice])}
                   aria-pressed={icon === choice}
@@ -267,7 +267,7 @@ function EventTypeForm({
       ) : null}
       {picking === "color" ? (
         <PickerSheet name="event-color" title={t(locale, "eventType.colorPick")} onClose={() => setPicking(null)}>
-          <div className="sky-et-colors" role="group" aria-label={t(locale, "eventType.colorLabel")}>
+          <div className="naptap-event-type-colors" role="group" aria-label={t(locale, "eventType.colorLabel")}>
             {EVENT_COLORS.map(swatch)}
           </div>
         </PickerSheet>
@@ -315,12 +315,12 @@ function Switch({
       role="switch"
       aria-checked={on}
       data-action={action}
-      className="sky-ed-row sky-et-switch"
+      className="naptap-edit-row naptap-event-type-switch"
       onClick={onToggle}
     >
-      <span className="sky-ed-label">{label}</span>
-      <span className="sky-et-track" aria-hidden="true">
-        <span className="sky-et-thumb" />
+      <span className="naptap-edit-label">{label}</span>
+      <span className="naptap-event-type-track" aria-hidden="true">
+        <span className="naptap-event-type-thumb" />
       </span>
     </button>
   );

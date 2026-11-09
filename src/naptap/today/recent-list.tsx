@@ -18,22 +18,22 @@ export function RecentList({
   onSeeDay: () => void;
 }) {
   return (
-    <section className="sky-glass sky-list">
+    <section className="naptap-glass naptap-list">
       {items.map((item) => (
-        <div key={item.id} className={`sky-li sky-k-${item.kind}${item.color}`}>
-          <button type="button" className="sky-li-open" onClick={() => onEdit(item.id)}>
-            <span className="sky-li-ic">
+        <div key={item.id} className={`naptap-item naptap-kind-${item.kind}${item.color}`}>
+          <button type="button" className="naptap-item-open" onClick={() => onEdit(item.id)}>
+            <span className="naptap-item-icon">
               <ActivityGlyph {...item.glyph} size="row" />
             </span>
-            <span className="sky-li-grow">
+            <span className="naptap-item-grow">
               {item.title}
-              <small className="sky-tabular">{item.when}</small>
+              <small className="naptap-tabular">{item.when}</small>
             </span>
-            {item.value ? <span className="sky-li-val">{item.value}</span> : null}
+            {item.value ? <span className="naptap-item-value">{item.value}</span> : null}
           </button>
           {item.stop ? (
             <LogButton
-              className="sky-li-stop"
+              className="naptap-item-stop"
               data-action="stop-timer"
               aria-label={item.stop.label}
               glyph="stop"
@@ -46,7 +46,7 @@ export function RecentList({
           ) : null}
         </div>
       ))}
-      <button type="button" className="sky-more" onClick={onSeeDay}>
+      <button type="button" className="naptap-more" onClick={onSeeDay}>
         {t(locale, "day.seeAll")}
       </button>
     </section>

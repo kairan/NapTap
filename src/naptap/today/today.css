@@ -9,7 +9,7 @@
 }
 
 /* A running timer's orb: its outer ring breathes slowly between bright and faint. */
-@keyframes sky-ring-breathe {
+@keyframes naptap-ring-breathe {
   0%,
   100% {
     border-color: #fff;
@@ -21,20 +21,20 @@
   }
 }
 
-.sky.sky-day .sky-q-orb {
+.sky.sky-day .naptap-circle-orb {
   background: rgba(14, 36, 80, 0.3);
 }
 
-.sky.sky-dawn .sky-q-orb,
-.sky.sky-dusk .sky-q-orb {
+.sky.sky-dawn .naptap-circle-orb,
+.sky.sky-dusk .naptap-circle-orb {
   background: rgba(18, 14, 52, 0.5);
 }
 
-.sky.sky-dawn .sky-q-orb {
+.sky.sky-dawn .naptap-circle-orb {
   background: rgba(26, 24, 74, 0.46);
 }
 
-.sky-home {
+.naptap-home {
   position: relative;
   isolation: isolate;
   display: flex;
@@ -53,7 +53,7 @@
   overflow: hidden;
 }
 
-.sky-home > :not(.sky-stars) {
+.naptap-home > :not(.sky-stars) {
   position: relative;
   z-index: 1;
 }
@@ -79,7 +79,7 @@
   background: #fff;
 }
 
-.sky-top {
+.naptap-top {
   position: relative;
   display: flex;
   align-items: center;
@@ -87,8 +87,8 @@
   padding: 6px 16px 0;
 }
 
-.sky-top b,
-.sky-top h1 {
+.naptap-top b,
+.naptap-top h1 {
   display: block;
   margin: 0;
   font-size: 18px;
@@ -97,26 +97,26 @@
   line-height: 1.15;
 }
 
-.sky-top small {
+.naptap-top small {
   display: block;
   margin-top: 2px;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   opacity: 0.88;
 }
 
 /* .sky button { font: inherit } is more specific than a bare class, so name the element. */
-.sky button.sky-top-link {
+.sky button.naptap-top-link {
   display: block;
   margin: 0;
   padding: 2px 0;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
   background: none;
 }
 
-.sky-av {
+.naptap-avatar {
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -126,23 +126,23 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-button.sky-av {
+button.naptap-avatar {
   font-weight: 600;
 }
 
-.sky-scroll {
+.naptap-scroll {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   /* The tab bar is absolute. This margin ends the scroller above it, with a gap, so the last
      row (Ver o dia todo) scrolls fully clear of it. */
-  margin-bottom: calc(84px + var(--sky-safe));
+  margin-bottom: calc(84px + var(--naptap-safe));
   padding: 0 16px 16px;
   scrollbar-width: none;
 }
 
-.sky-scroll::-webkit-scrollbar {
+.naptap-scroll::-webkit-scrollbar {
   display: none;
 }
 
@@ -166,12 +166,12 @@ button.sky-av {
   overflow: visible;
 }
 
-.sky .sky-ea-horizon {
+.sky .sky-arc-horizon {
   stroke: rgba(255, 255, 255, 0.22);
   stroke-width: 1;
 }
 
-.sky .sky-ea-track {
+.sky .sky-arc-track {
   fill: none;
   stroke: rgba(255, 255, 255, 0.3);
   stroke-width: 1.5;
@@ -179,51 +179,51 @@ button.sky-av {
   stroke-linecap: round;
 }
 
-.sky .sky-ea-past {
+.sky .sky-arc-past {
   fill: none;
   stroke: rgba(255, 255, 255, 0.45);
   stroke-width: 1.5;
 }
 
 /* The typical time awake for the baby's age: a pale band on the track, under any sleep. */
-.sky .sky-ea-typical {
+.sky .sky-arc-typical {
   fill: none;
   stroke: rgba(255, 255, 255, 0.34);
   stroke-width: 9;
   stroke-linecap: round;
 }
 
-.sky .sky-ea-sleep {
+.sky .sky-arc-sleep {
   fill: none;
   stroke: #ddd6ff;
   stroke-width: 9;
   stroke-linecap: round;
 }
 
-.sky .sky-ea-sleep-open {
+.sky .sky-arc-sleep-open {
   stroke: #fff;
   animation: sky-glow 2s ease-in-out infinite;
 }
 
-.sky.sky-night .sky-ea-sleep {
+.sky.sky-night .sky-arc-sleep {
   stroke: #9fa3e0;
 }
 
-.sky.sky-night .sky-ea-sleep-open {
+.sky.sky-night .sky-arc-sleep-open {
   stroke: #c9ccff;
 }
 
-.sky .sky-ea-feed { fill: #ffb3cf; }
+.sky .sky-arc-feed { fill: #ffb3cf; }
 
-.sky .sky-ea-diaper { fill: #8fe8dc; }
+.sky .sky-arc-diaper { fill: #8fe8dc; }
 
-.sky .sky-ea-med { fill: #ffb08f; }
+.sky .sky-arc-medicine { fill: #ffb08f; }
 
-.sky .sky-ea-health { fill: #ffe08f; }
+.sky .sky-arc-health { fill: #ffe08f; }
 
-.sky .sky-ea-custom { fill: #fff; }
+.sky .sky-arc-custom { fill: #fff; }
 
-.sky .sky-ea-lbl {
+.sky .sky-arc-label {
   fill: #fff;
   /* The labels sit on the bare sky, not on glass: a dark halo carries them over the lit part. */
   paint-order: stroke;
@@ -261,7 +261,7 @@ button.sky-av {
     0 0 30px 8px rgba(170, 180, 255, 0.22);
 }
 
-.sky-center {
+.naptap-center {
   position: absolute;
   left: 8px;
   right: 8px;
@@ -270,14 +270,14 @@ button.sky-av {
   pointer-events: none;
 }
 
-.sky-center small {
-  font-size: var(--sky-fs-meta);
+.naptap-center small {
+  font-size: var(--naptap-fs-meta);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #fff;
 }
 
-.sky-live-num {
+.naptap-live-num {
   display: block;
   margin-top: 0;
   font-size: clamp(32px, 11vw, 44px);
@@ -288,7 +288,7 @@ button.sky-av {
   font-variant-numeric: tabular-nums;
 }
 
-.sky-live-num small {
+.naptap-live-num small {
   font-size: 18px;
   font-weight: 300;
   letter-spacing: 0;
@@ -298,7 +298,7 @@ button.sky-av {
 }
 
 /* On the lighter day sky the dimmed unit fell under 4.5:1; the other skies keep the soft one. */
-.sky.sky-day .sky-live-num small {
+.sky.sky-day .naptap-live-num small {
   opacity: 1;
 }
 
@@ -308,26 +308,26 @@ button.sky-av {
    instead of running under the marker. Stacking the parts also keeps the block the same shape as
    the minutes tick over (5min, 1h 45min). The block grows upward, toward the sun at the top of the arc at
    noon, so the margins around the number are kept small to leave the state word clear of it. */
-.sky-center-meta {
+.naptap-center-meta {
   box-sizing: border-box;
   max-width: min(236px, calc((100vw - 32px) * 0.72));
   margin: 2px auto 0;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   line-height: 1.25;
   opacity: 0.9;
   text-wrap: balance;
 }
 
-.sky-center-meta > span {
+.naptap-center-meta > span {
   display: block;
 }
 
 /* The next sleep is the one line on the arc a parent plans by, so it reads before the meta. */
-.sky-center-next {
+.naptap-center-next {
   box-sizing: border-box;
   max-width: min(236px, calc((100vw - 32px) * 0.72));
   margin: 4px auto 0;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
@@ -335,17 +335,17 @@ button.sky-av {
 }
 
 /* The orb whose panel is open keeps a steady ring; a running timer's ring breathes instead. */
-.sky-q[aria-expanded="true"] .sky-q-orb,
-.sky-q[data-running] .sky-q-orb {
+.naptap-circle[aria-expanded="true"] .naptap-circle-orb,
+.naptap-circle[data-running] .naptap-circle-orb {
   border-color: #fff;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
 }
 
-.sky-q[data-running] .sky-q-orb {
-  animation: sky-ring-breathe 2.2s ease-in-out infinite;
+.naptap-circle[data-running] .naptap-circle-orb {
+  animation: naptap-ring-breathe 2.2s ease-in-out infinite;
 }
 
-.sky-btn-copy {
+.naptap-button-copy {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -355,14 +355,14 @@ button.sky-av {
   min-width: 0;
 }
 
-.sky-btn-copy small {
-  font-size: var(--sky-fs-chip);
+.naptap-button-copy small {
+  font-size: var(--naptap-fs-chip);
   font-weight: 600;
   letter-spacing: 0;
   color: inherit;
 }
 
-.sky-form-link {
+.naptap-form-link {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -372,12 +372,12 @@ button.sky-av {
   background: none;
 }
 
-button.sky-form-link {
-  font-size: var(--sky-fs-meta);
+button.naptap-form-link {
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
 }
 
-.sky-quick {
+.naptap-quick {
   display: flex;
   flex-wrap: nowrap;
   gap: 4px;
@@ -397,43 +397,43 @@ button.sky-form-link {
   -webkit-overflow-scrolling: touch;
 }
 
-.sky-quick::-webkit-scrollbar {
+.naptap-quick::-webkit-scrollbar {
   display: none;
 }
 
 /* Fade whichever edge still hides orbs (set by useSideScroll). */
-.sky-quick[data-more-end] {
+.naptap-quick[data-more-end] {
   mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
 }
 
-.sky-quick[data-more-start] {
+.naptap-quick[data-more-start] {
   mask-image: linear-gradient(to left, #000 calc(100% - 16px), transparent);
 }
 
-.sky-quick[data-more-start][data-more-end] {
+.naptap-quick[data-more-start][data-more-end] {
   mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
 }
 
 /* Mouse and trackpad users get a thin scrollbar; touch keeps the clean row. */
 @media (hover: hover) and (pointer: fine) {
-  .sky-quick {
+  .naptap-quick {
     padding-bottom: 6px;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
   }
 
-  .sky-quick::-webkit-scrollbar {
+  .naptap-quick::-webkit-scrollbar {
     display: block;
     height: 6px;
   }
 
-  .sky-quick::-webkit-scrollbar-thumb {
+  .naptap-quick::-webkit-scrollbar-thumb {
     border-radius: 3px;
     background: rgba(255, 255, 255, 0.35);
   }
 }
 
-.sky-q {
+.naptap-circle {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -447,45 +447,45 @@ button.sky-form-link {
   background: none;
 }
 
-button.sky-q {
-  font-size: var(--sky-fs-chip);
+button.naptap-circle {
+  font-size: var(--naptap-fs-chip);
   line-height: 1.15;
 }
 
-.sky:not(.sky-night) .sky-q {
+.sky:not(.sky-night) .naptap-circle {
   opacity: 1;
 }
 
-.sky-q-label {
+.naptap-circle-label {
   display: block;
   max-width: 100%;
   padding: 2px 5px;
   border-radius: 8px;
   background: rgba(6, 12, 32, 0.88);
   color: #fff;
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
   line-height: 1.2;
   white-space: nowrap;
   font-weight: 500;
 }
 
-.sky.sky-night .sky-q-label {
+.sky.sky-night .naptap-circle-label {
   background: rgba(4, 8, 24, 0.72);
   color: #e8e9ff;
 }
 
 /* A dashed ring marks an orb that opens a form. Instant orbs stay solid. */
-.sky-q-form .sky-q-orb {
+.naptap-circle-form .naptap-circle-orb {
   border-style: dashed;
   border-width: 1.5px;
 }
 
-.sky-diaper-panel {
+.naptap-diaper-panel {
   margin-top: 10px;
   padding: 10px 12px;
 }
 
-.sky-diaper-panel .sky-form-link {
+.naptap-diaper-panel .naptap-form-link {
   /* In a panel the link is an outlined button under the primary action, so it reads as
      tappable without competing with it. */
   box-sizing: border-box;
@@ -497,23 +497,23 @@ button.sky-q {
   border-radius: 16px;
 }
 
-.sky-diaper-acts {
+.naptap-diaper-acts {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 8px;
 }
 
 /* Amamentação's panel: the two sides, the suggested one filled. */
-.sky-diaper-acts-2 {
+.naptap-diaper-acts-2 {
   grid-template-columns: 1fr 1fr;
 }
 
-.sky-medicine-confirm,
-.sky-panel-wide {
+.naptap-medicine-confirm,
+.naptap-panel-wide {
   width: 100%;
 }
 
-.sky-medicine-dose {
+.naptap-medicine-dose {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -525,18 +525,18 @@ button.sky-q {
   overflow-wrap: break-word;
 }
 
-.sky-medicine-ago {
+.naptap-medicine-ago {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 /* "Novo tipo" defines a kind of event rather than logging one: a plus in the orb, set apart
    from the loggers by a wider gap. */
-.sky-q-new {
+.naptap-circle-new {
   margin-inline-start: 12px;
 }
 
-.sky-q-orb {
+.naptap-circle-orb {
   position: relative;
   width: 48px;
   height: 48px;
@@ -549,18 +549,18 @@ button.sky-q {
   backdrop-filter: blur(20px) saturate(140%);
 }
 
-.sky.sky-night .sky-q-orb {
+.sky.sky-night .naptap-circle-orb {
   background: rgba(8, 10, 36, 0.62);
   border-color: rgba(255, 255, 255, 0.1);
   color: #b9bbe0;
 }
 
-.sky-list {
+.naptap-list {
   margin-top: 10px;
   padding: 2px 12px;
 }
 
-.sky-li {
+.naptap-item {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -573,12 +573,12 @@ button.sky-q {
   text-align: left;
 }
 
-.sky-list .sky-li:first-child {
+.naptap-list .naptap-item:first-child {
   border-top: 0;
 }
 
 /* The row opens its entry; a running timer docks its stop to the right of that button. */
-.sky-li-open {
+.naptap-item-open {
   display: flex;
   flex: 1;
   align-items: center;
@@ -592,7 +592,7 @@ button.sky-q {
   text-align: left;
 }
 
-.sky-li-stop {
+.naptap-item-stop {
   position: relative;
   display: grid;
   place-items: center;
@@ -603,19 +603,19 @@ button.sky-q {
   background: color-mix(in srgb, var(--c) 24%, transparent);
 }
 
-button.sky-li-stop {
+button.naptap-item-stop {
   color: var(--c);
 }
 
 /* The visible circle stays 40px so the row does not change; this invisible ring makes the tap
    area 44px. It sits later in the row than the open button, so its 2px wins that overlap. */
-.sky-li-stop::before {
+.naptap-item-stop::before {
   content: "";
   position: absolute;
   inset: -2px;
 }
 
-.sky-li-ic {
+.naptap-item-icon {
   width: 32px;
   height: 32px;
   border-radius: 11px;
@@ -626,32 +626,32 @@ button.sky-li-stop {
   color: var(--c);
 }
 
-.sky-li-grow {
+.naptap-item-grow {
   flex: 1;
   min-width: 0;
 }
 
-.sky-li-grow small {
+.naptap-item-grow small {
   display: block;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   color: #fff;
   opacity: 1;
 }
 
-.sky.sky-night .sky-li-grow small {
+.sky.sky-night .naptap-item-grow small {
   color: #e4e6ff;
 }
 
-.sky-li-val {
+.naptap-item-value {
   flex-shrink: 0;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #fff;
   text-align: right;
 }
 
-.sky-more {
+.naptap-more {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -664,36 +664,36 @@ button.sky-li-stop {
   text-align: left;
 }
 
-button.sky-more {
+button.naptap-more {
   font-size: 16px;
   color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sky .sky-ea-sleep-open,
-  .sky .sky-q[data-running] .sky-q-orb {
+  .sky .sky-arc-sleep-open,
+  .sky .naptap-circle[data-running] .naptap-circle-orb {
     animation: none !important;
     transition: none !important;
   }
 }
 
-.sky-q.log-press .log-press-visual {
+.naptap-circle.log-press .log-press-visual {
   flex-direction: column;
   align-items: center;
   gap: 4px;
   height: auto;
 }
 
-.sky-li-stop.log-press {
+.naptap-item-stop.log-press {
   display: grid;
 }
 
-.sky-li-stop .log-press-visual {
+.naptap-item-stop .log-press-visual {
   display: grid;
   place-items: center;
 }
 
-.sky-li-stop .log-timer-glyph {
+.naptap-item-stop .log-timer-glyph {
   /* The stop square covers about 11/24 of the viewBox; 28px paints a 13px mark. */
   width: 28px;
   height: 28px;

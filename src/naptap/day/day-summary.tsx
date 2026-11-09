@@ -6,25 +6,25 @@ import { feedNoun, sleepCountLine } from "./journal-labels.ts";
 
 export function DaySummary({ locale, totals }: { locale: Locale; totals: JournalTotals }) {
   return (
-    <section className="sky-sum">
-      <div className="sky-k-sleep">
+    <section className="naptap-summary">
+      <div className="naptap-kind-sleep">
         <b>{formatSummaryDuration(totals.sleepMs)}</b>
         <span>
-          <i className="sky-dot" aria-hidden="true" />
+          <i className="naptap-dot" aria-hidden="true" />
           {sleepCountLine(locale, totals.sleepCount)}
         </span>
       </div>
-      <div className="sky-k-breast">
+      <div className="naptap-kind-breast">
         <b>{totals.feedCount}</b>
         <span>
-          <i className="sky-dot" aria-hidden="true" />
+          <i className="naptap-dot" aria-hidden="true" />
           {formatSummaryDuration(totals.feedMs)} {feedNoun(locale, totals.feedCount)}
         </span>
       </div>
-      <div className="sky-k-diaper">
+      <div className="naptap-kind-diaper">
         <b>{totals.diaperCount}</b>
         <span>
-          <i className="sky-dot" aria-hidden="true" />
+          <i className="naptap-dot" aria-hidden="true" />
           {t(locale, "summary.diapers")}
         </span>
       </div>

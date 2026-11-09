@@ -78,20 +78,20 @@ function Assistant({
   const created = cloud.assistantKey ? new Date(cloud.assistantKey.createdAt) : now;
 
   return (
-    <div className="sky-cloud-form sky-assistant" data-testid="sky-assistant">
+    <div className="naptap-cloud-form naptap-assistant" data-testid="naptap-assistant">
       <h3>{t(locale, "assistant.title")}</h3>
-      <p className="sky-muted">{t(locale, "assistant.hint")}</p>
+      <p className="naptap-muted">{t(locale, "assistant.hint")}</p>
 
       {shownKey ? (
-        <div className="sky-assistant-key">
+        <div className="naptap-assistant-key">
           <p>{t(locale, "assistant.keyShown")}</p>
           <code aria-label={t(locale, "assistant.keyLabel")} data-testid="assistant-key">
             {shownKey}
           </code>
-          <button type="button" className="sky-btn sky-btn-pri" onClick={() => void copyKey()}>
+          <button type="button" className="naptap-button naptap-button-primary" onClick={() => void copyKey()}>
             {t(locale, copied ? "assistant.keyCopied" : "assistant.copyKey")}
           </button>
-          <button type="button" className="sky-btn" onClick={inbox.hideKey}>
+          <button type="button" className="naptap-button" onClick={inbox.hideKey}>
             {t(locale, "assistant.keySaved")}
           </button>
         </div>
@@ -102,22 +102,22 @@ function Assistant({
               when: `${formatDayStamp(created, locale)} ${formatClock(created)}`,
             })}
           </p>
-          <div className="sky-assistant-actions">
-            <button type="button" className="sky-btn" disabled={busy} onClick={() => void create()}>
+          <div className="naptap-assistant-actions">
+            <button type="button" className="naptap-button" disabled={busy} onClick={() => void create()}>
               {t(locale, "assistant.replace")}
             </button>
-            <button type="button" className="sky-btn" disabled={busy} onClick={() => void revoke()}>
+            <button type="button" className="naptap-button" disabled={busy} onClick={() => void revoke()}>
               {t(locale, "assistant.revoke")}
             </button>
           </div>
         </>
       ) : (
-        <button type="button" className="sky-btn sky-btn-pri" disabled={busy} onClick={() => void create()}>
+        <button type="button" className="naptap-button naptap-button-primary" disabled={busy} onClick={() => void create()}>
           {t(locale, "assistant.create")}
         </button>
       )}
       {failed ? (
-        <p className="sky-muted" role="alert">
+        <p className="naptap-muted" role="alert">
           {t(locale, "assistant.failed")}
         </p>
       ) : null}
@@ -132,17 +132,17 @@ function Assistant({
 
       {inbox.mode === "apply"
         ? (record?.held ?? []).map((batch) => (
-            <div key={batch.batchId} className="sky-assistant-batch" data-testid="assistant-batch">
+            <div key={batch.batchId} className="naptap-assistant-batch" data-testid="assistant-batch">
               <p>{fill(t(locale, "assistant.batch"), { n: String(batch.count) })}</p>
-              <div className="sky-assistant-actions">
+              <div className="naptap-assistant-actions">
                 <button
                   type="button"
-                  className="sky-btn sky-btn-pri"
+                  className="naptap-button naptap-button-primary"
                   onClick={() => void inbox.addBatch(batch.batchId)}
                 >
                   {t(locale, "assistant.batchAdd")}
                 </button>
-                <button type="button" className="sky-btn" onClick={() => void inbox.discardHeld(batch.batchId)}>
+                <button type="button" className="naptap-button" onClick={() => void inbox.discardHeld(batch.batchId)}>
                   {t(locale, "assistant.batchDiscard")}
                 </button>
               </div>
@@ -151,13 +151,13 @@ function Assistant({
         : null}
 
       {record && record.outcomes.length > 0 ? (
-        <section aria-labelledby="sky-assistant-recent">
-          <h4 id="sky-assistant-recent">{t(locale, "assistant.recent")}</h4>
-          <ul className="sky-assistant-recent" data-testid="assistant-recent">
+        <section aria-labelledby="naptap-assistant-recent">
+          <h4 id="naptap-assistant-recent">{t(locale, "assistant.recent")}</h4>
+          <ul className="naptap-assistant-recent" data-testid="assistant-recent">
             {record.outcomes.map((outcome) => (
               <li key={outcome.id}>
                 <span>{describeOutcome(outcome, locale, now)}</span>
-                {outcome.heard ? <q className="sky-muted">{outcome.heard}</q> : null}
+                {outcome.heard ? <q className="naptap-muted">{outcome.heard}</q> : null}
               </li>
             ))}
           </ul>

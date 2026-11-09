@@ -207,7 +207,7 @@ export function AppShell() {
     return <AccountScreen onOpenBaby={() => setBabyOpen(true)} />;
   }
 
-  // The day journal clears the tab bar inside its own layout (.sky-tl), because its + sheet has
+  // The day journal clears the tab bar inside its own layout (.naptap-timeline), because its + sheet has
   // to reach the screen edge.
   const dockInset = !logger && tab !== "today" && !(tab === "day" && dayView === "day");
 
@@ -219,19 +219,19 @@ export function AppShell() {
       className={`naptap sky relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-1 flex-col sky-${sky}`}
     >
       {recovered ? (
-        <p className="sky-muted px-4 pt-3 text-center text-sm">
+        <p className="naptap-muted px-4 pt-3 text-center text-sm">
           {t(locale, "notice.recovered")}
         </p>
       ) : null}
       {saveError ? (
-        <p className="sky-save-alert" role="alert">
+        <p className="naptap-save-alert" role="alert">
           {t(locale, "notice.saveFailed")}
         </p>
       ) : null}
 
       <div
         className={`flex min-h-0 flex-1 flex-col overflow-hidden${
-          dockInset ? " sky-dock-inset" : ""
+          dockInset ? " naptap-dock-inset" : ""
         }`}
       >
         <div
@@ -249,7 +249,7 @@ export function AppShell() {
       </div>
 
       {logger ? null : (
-        <nav className="sky-nav" aria-label={t(locale, "nav.label")}>
+        <nav className="naptap-nav" aria-label={t(locale, "nav.label")}>
           <button
             type="button"
             aria-current={tab === "today" ? "page" : undefined}

@@ -45,7 +45,7 @@ export function JournalWeek({
   const weekday = weekdayNames(locale);
   const maxWeekSleep = Math.max(...week.map((item) => item.sleepMs), 0);
   return (
-    <div className="sky-b-week" ref={weekRef} role="group" aria-label={t(locale, "day.strip")}>
+    <div className="naptap-journal-week" ref={weekRef} role="group" aria-label={t(locale, "day.strip")}>
       {week.map((weekDay) => {
         const d = parseDayKey(weekDay.key);
         const pressed = weekDay.key === activeKey;
@@ -60,7 +60,7 @@ export function JournalWeek({
             type="button"
             aria-pressed={pressed}
             aria-label={fullDateLabel(d, locale)}
-            className={pressed ? "sky-b-day is-on" : "sky-b-day"}
+            className={pressed ? "naptap-journal-day is-on" : "naptap-journal-day"}
             onClick={() => onSelectDay(weekDay.key)}
           >
             <small>{monthStart ? monthLabel(d, locale) : weekday[d.getDay()]}</small>

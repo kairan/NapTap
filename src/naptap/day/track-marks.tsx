@@ -24,7 +24,7 @@ export function AwakeGap({ locale, gap }: { locale: Locale; gap: JournalAwakeGap
   const gapMs = gap.endMs - gap.startMs;
   const top = y(gap.startMinute) + 4;
   const height = Math.max(18, y(gap.endMinute) - top - 4);
-  const classes = ["sky-wake"];
+  const classes = ["naptap-wake"];
   if (gap.toNow) classes.push("is-live");
   if (awakeGapIsShort(height, gapMs)) classes.push("is-short");
   return (
@@ -70,8 +70,8 @@ export function SleepBlock({
       type="button"
       data-entry-id={block.id}
       className={[
-        "sky-sleep",
-        "sky-k-sleep",
+        "naptap-sleep",
+        "naptap-kind-sleep",
         block.open ? "is-open" : "",
         block.startMinute === 0 ? "is-edge" : "",
         short ? "is-short" : "",
@@ -89,9 +89,9 @@ export function SleepBlock({
       onClick={() => onEdit(block.id)}
     >
       <b>
-        <span className="sky-sleep-name">{sleepBlockLabel(entries, block, locale)}</span>
+        <span className="naptap-sleep-name">{sleepBlockLabel(entries, block, locale)}</span>
         {short && length > 0 ? <span aria-hidden="true">·</span> : null}
-        {length > 0 ? <span className="sky-sleep-dur">{formatSummaryDuration(length)}</span> : null}
+        {length > 0 ? <span className="naptap-sleep-duration">{formatSummaryDuration(length)}</span> : null}
       </b>
       {!roomy ? null : block.open ? (
         <span>{t(locale, "timer.inProgress")}</span>
@@ -130,8 +130,8 @@ export function SpanBlock({
       type="button"
       data-entry-id={row.id}
       className={[
-        "sky-span",
-        `sky-k-${row.kind}${rowColor(eventTypes, row)}`,
+        "naptap-span",
+        `naptap-kind-${row.kind}${rowColor(eventTypes, row)}`,
         row.open ? "is-open" : "",
         height < 40 ? "is-short" : "",
       ]
@@ -149,15 +149,15 @@ export function SpanBlock({
       onClick={() => onEdit(row.id)}
     >
       <b>
-        <span className="sky-span-ic" aria-hidden="true">
+        <span className="naptap-span-icon" aria-hidden="true">
           {row.kind === "custom" ? (
             <ActivityGlyph kind="custom" icon={rowIcon(eventTypes, row)} size="row" />
           ) : (
             <ActivityGlyph kind={row.kind} size="row" />
           )}
         </span>
-        <span className="sky-span-name">{spanFace(entries, row, title, locale)}</span>
-        {lengthLabel ? <span className="sky-span-dur">{lengthLabel}</span> : null}
+        <span className="naptap-span-name">{spanFace(entries, row, title, locale)}</span>
+        {lengthLabel ? <span className="naptap-span-duration">{lengthLabel}</span> : null}
       </b>
       {!roomy ? null : row.open ? (
         <span>{t(locale, "timer.inProgress")}</span>
@@ -189,11 +189,11 @@ export function EventMark({
   const title = rowTitle(entries, eventTypes, row, locale);
   return (
     <div>
-      <span className={`sky-pin sky-k-${row.kind}${color}`} style={{ top: pin }} aria-hidden="true" />
+      <span className={`naptap-pin naptap-kind-${row.kind}${color}`} style={{ top: pin }} aria-hidden="true" />
       <button
         type="button"
         data-entry-id={row.id}
-        className={`sky-ev sky-k-${row.kind}${color}${row.open ? " is-open" : ""}`}
+        className={`naptap-instant naptap-kind-${row.kind}${color}${row.open ? " is-open" : ""}`}
         style={
           {
             top,
@@ -205,14 +205,14 @@ export function EventMark({
         onClick={() => onEdit(row.id)}
       >
         <time>{formatClock(at)}</time>
-        <span className="sky-ev-ic">
+        <span className="naptap-instant-icon">
           {row.kind === "custom" ? (
             <ActivityGlyph kind="custom" icon={icon} size="row" />
           ) : (
             <ActivityGlyph kind={row.kind} size="row" />
           )}
         </span>
-        <span className="sky-ev-txt">{title}</span>
+        <span className="naptap-instant-text">{title}</span>
       </button>
     </div>
   );

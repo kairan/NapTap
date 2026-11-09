@@ -67,7 +67,7 @@ export function NewCustomTimerForm({
 
   return (
     <EditFrame
-      tone={`sky-k-custom${colorClass(eventType)}`}
+      tone={`naptap-kind-custom${colorClass(eventType)}`}
       glyph={<ActivityGlyph kind="custom" icon={eventType.icon} size="row" />}
       title={eventType.name}
       dirty={dirty}

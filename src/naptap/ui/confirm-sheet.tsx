@@ -51,22 +51,22 @@ export function ConfirmSheet({
   }, []);
   return createPortal(
     <>
-      <div className="sky-sheet-bg sky-confirm-bg" data-modal-scrim aria-hidden="true" onClick={onCancel} />
+      <div className="naptap-sheet-bg naptap-confirm-bg" data-modal-scrim aria-hidden="true" onClick={onCancel} />
       <div
         ref={dialogRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
         data-action={`${name}-confirm`}
-        className="sky-sheet sky-ed-confirm sky-confirm-sheet"
+        className="naptap-sheet sky-ed-confirm naptap-confirm-sheet"
       >
-        <div className="sky-grab" />
+        <div className="naptap-grab" />
         <h2 id={titleId}>{title}</h2>
-        <div className="sky-ed-confirm-acts">
-          <button type="button" className="sky-btn sky-btn-pri" data-action={`${name}-cancel`} onClick={onCancel}>
+        <div className="naptap-edit-confirm-acts">
+          <button type="button" className="naptap-button naptap-button-primary" data-action={`${name}-cancel`} onClick={onCancel}>
             {cancel}
           </button>
-          <button type="button" className="sky-btn" data-action={`${name}-ok`} disabled={busy} onClick={onConfirm}>
+          <button type="button" className="naptap-button" data-action={`${name}-ok`} disabled={busy} onClick={onConfirm}>
             {confirm}
           </button>
         </div>

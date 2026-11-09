@@ -140,11 +140,11 @@
   --c: #fff;
   /* Two text roles under the 16px body: meta (hints, times, tile and axis labels) never goes
      below 13px; a label inside its own solid pill may sit at 12px. Nothing is smaller. */
-  --sky-fs-meta: 13px;
-  --sky-fs-chip: 12px;
+  --naptap-fs-meta: 13px;
+  --naptap-fs-chip: 12px;
   /* The home indicator's height on a phone that has one (the viewport is viewport-fit: cover).
      The tab bar and everything that clears it add it, so nothing ends up behind either. */
-  --sky-safe: env(safe-area-inset-bottom, 0px);
+  --naptap-safe: env(safe-area-inset-bottom, 0px);
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -166,11 +166,11 @@
 }
 
 /* The ring is drawn outside the white selected pill, on the dark track, so it stays white. */
-.sky-nav button[aria-current="page"]:focus-visible {
+.naptap-nav button[aria-current="page"]:focus-visible {
   outline-color: rgba(255, 255, 255, 0.92);
 }
 
-.sky-save-alert {
+.naptap-save-alert {
   position: relative;
   z-index: 60;
   margin: 0;
@@ -184,47 +184,47 @@
   border-bottom: 1px solid rgba(180, 60, 40, 0.35);
 }
 
-.sky.sky-night .sky-save-alert {
+.sky.sky-night .naptap-save-alert {
   color: #ffd2c6;
   background: rgba(48, 14, 22, 0.88);
   border-bottom-color: rgba(255, 160, 140, 0.28);
 }
 
-.sky .sky-muted {
+.sky .naptap-muted {
   color: rgba(255, 255, 255, 0.86);
 }
 
-.sky.sky-night .sky-muted {
+.sky.sky-night .naptap-muted {
   color: rgba(217, 218, 242, 0.82);
 }
 
-.sky.sky-day .sky-nav {
+.sky.sky-day .naptap-nav {
   background: rgba(14, 36, 80, 0.5);
 }
 
-.sky.sky-day .sky-tl {
+.sky.sky-day .naptap-timeline {
   background: rgba(12, 34, 78, 0.62);
 }
 
-.sky.sky-dawn .sky-nav,
-.sky.sky-dusk .sky-nav {
+.sky.sky-dawn .naptap-nav,
+.sky.sky-dusk .naptap-nav {
   background: rgba(18, 14, 52, 0.72);
 }
 
-.sky.sky-dawn .sky-tl,
-.sky.sky-dusk .sky-tl {
+.sky.sky-dawn .naptap-timeline,
+.sky.sky-dusk .naptap-timeline {
   background: rgba(18, 14, 52, 0.66);
 }
 
-.sky.sky-dawn .sky-nav {
+.sky.sky-dawn .naptap-nav {
   background: rgba(24, 22, 70, 0.66);
 }
 
-.sky.sky-dawn .sky-tl {
+.sky.sky-dawn .naptap-timeline {
   background: rgba(24, 22, 70, 0.62);
 }
 
-.sky-btn {
+.naptap-button {
   position: relative;
   box-sizing: border-box;
   height: 46px;
@@ -237,32 +237,32 @@
   background: rgba(255, 255, 255, 0.16);
 }
 
-button.sky-btn {
+button.naptap-button {
   font-size: 14px;
 }
 
 /* .sky button { font: inherit } would otherwise flatten both actions to weight 400. */
-.sky button.sky-btn {
+.sky button.naptap-button {
   font-weight: 400;
 }
 
 /* Night stays a tint, not a lamp: stronger than the secondary fill, still dark. */
-.sky.sky-night button.sky-btn {
+.sky.sky-night button.naptap-button {
   background: rgba(255, 255, 255, 0.07);
   font-weight: 600;
 }
 
-.sky-btn svg {
+.naptap-button svg {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
 }
 
-.sky-nav {
+.naptap-nav {
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: calc(12px + var(--sky-safe));
+  bottom: calc(12px + var(--naptap-safe));
   z-index: 20;
   display: flex;
   gap: 2px;
@@ -275,11 +275,11 @@ button.sky-btn {
   scrollbar-width: none;
 }
 
-.sky-nav::-webkit-scrollbar {
+.naptap-nav::-webkit-scrollbar {
   display: none;
 }
 
-.sky-nav button {
+.naptap-nav button {
   flex: 1 0 auto;
   min-width: max-content;
   height: 46px;
@@ -290,54 +290,54 @@ button.sky-btn {
   justify-content: center;
   gap: 7px;
   background: none;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
   opacity: 0.92;
 }
 
-.sky-nav button:focus-visible {
+.naptap-nav button:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
-.sky-nav button svg {
+.naptap-nav button svg {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
 }
 
-.sky-nav button[aria-current="page"] {
+.naptap-nav button[aria-current="page"] {
   background: rgba(255, 255, 255, 0.92);
   color: #2b1f4d;
   opacity: 1;
 }
 
-.sky.sky-night .sky-nav button[aria-current="page"] {
+.sky.sky-night .naptap-nav button[aria-current="page"] {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
 }
 
-.sky.sky-night .sky-nav {
+.sky.sky-night .naptap-nav {
   background: rgba(8, 10, 36, 0.78);
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-.sky-account > .sky-btn {
+.naptap-account > .naptap-button {
   width: 100%;
 }
 
-.sky-dock-inset {
-  padding-bottom: calc(92px + var(--sky-safe));
+.naptap-dock-inset {
+  padding-bottom: calc(92px + var(--naptap-safe));
 }
 
-.sky-tl {
+.naptap-timeline {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   position: relative;
-  margin: 12px 12px calc(92px + var(--sky-safe));
+  margin: 12px 12px calc(92px + var(--naptap-safe));
   border-radius: 26px;
   background: rgba(28, 18, 52, 0.34);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -345,24 +345,24 @@ button.sky-btn {
   scrollbar-width: none;
 }
 
-.sky.sky-night .sky-tl {
+.sky.sky-night .naptap-timeline {
   background: rgba(8, 10, 36, 0.68);
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-.sky-tl::-webkit-scrollbar {
+.naptap-timeline::-webkit-scrollbar {
   display: none;
 }
 
 /* The sheet is modal: it covers the tab bar instead of sliding under it. */
-.sky:has(.is-open-sheet) .sky-nav {
+.sky:has(.is-open-sheet) .naptap-nav {
   opacity: 0;
   pointer-events: none;
   /* Keeps the tabs and the view switch out of the tab order and the accessibility tree too. */
   visibility: hidden;
 }
 
-.sky .sky-day-pick {
+.sky .naptap-day-pick {
   position: relative;
   display: flex;
   align-items: center;
@@ -372,7 +372,7 @@ button.sky-btn {
   font-weight: 600;
 }
 
-.sky .sky-day-pick input[type="date"] {
+.sky .naptap-day-pick input[type="date"] {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -381,73 +381,73 @@ button.sky-btn {
   height: 100%;
 }
 
-.sky .sky-filter {
+.sky .naptap-filter {
   color: #fff;
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
   font-weight: 600;
   line-height: 1.1;
   text-align: center;
 }
 
-.sky .sky-filter > span {
+.sky .naptap-filter > span {
   max-width: 4.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sky .sky-filter:focus-visible {
+.sky .naptap-filter:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
-.sky-ed-stop-mark {
+.naptap-edit-stop-mark {
   width: 12px;
   height: 12px;
   border-radius: 3px;
   background: currentColor;
 }
 
-.sky-ed-choices .sky-btn {
+.naptap-edit-choices .naptap-button {
   height: 48px;
 }
 
-.sky-ed-sides .sky-btn {
+.naptap-edit-sides .naptap-button {
   padding: 0 8px;
 }
 
 /* A button that is not the page's main action needs its own ground: the glass of
-   .sky-btn is white on white at the light end of dawn, day and dusk. */
-.sky:not(.sky-night) .sky-ed-form .sky-btn:where(:not(.sky-btn-pri, [aria-pressed="true"], .is-on)) {
+   .naptap-button is white on white at the light end of dawn, day and dusk. */
+.sky:not(.sky-night) .naptap-edit-form .naptap-button:where(:not(.naptap-button-primary, [aria-pressed="true"], .is-on)) {
   background: rgba(14, 10, 40, 0.6);
 }
 
-.sky .sky-ed-sides .sky-btn.is-on {
+.sky .naptap-edit-sides .naptap-button.is-on {
   background: #fff;
   color: #2b1f4d;
 }
 
-.sky.sky-night .sky-ed-sides .sky-btn.is-on {
+.sky.sky-night .naptap-edit-sides .naptap-button.is-on {
   background: rgba(200, 196, 255, 0.16);
   color: #e9e7ff;
 }
 
-.sky .sky-ed-choices .sky-btn[aria-pressed="true"] {
+.sky .naptap-edit-choices .naptap-button[aria-pressed="true"] {
   background: #fff;
   color: #2b1f4d;
 }
 
-.sky.sky-night .sky-ed-choices .sky-btn[aria-pressed="true"] {
+.sky.sky-night .naptap-edit-choices .naptap-button[aria-pressed="true"] {
   background: rgba(200, 196, 255, 0.16);
   color: #e9e7ff;
 }
 
-.sky-cloud-account .sky-btn {
+.naptap-cloud-account .naptap-button {
   flex-shrink: 0;
   padding: 0 16px;
 }
 
-.sky-assistant-actions .sky-btn {
+.naptap-assistant-actions .naptap-button {
   padding: 0 16px;
 }
 
@@ -490,7 +490,7 @@ button.sky-btn {
 /* A running timer's button carries its stop as a filled disc with the square cut out of it, so
    it reads as a stop control at a glance rather than a dot beside the word. --stop-ink is the
    button's own fill, so the square is a hole in the disc. */
-.sky :is(button.sky-btn, .sky-live > button)[data-running] .log-timer-glyph {
+.sky :is(button.naptap-button, .naptap-live > button)[data-running] .log-timer-glyph {
   box-sizing: border-box;
   width: 28px;
   height: 28px;
@@ -501,23 +501,23 @@ button.sky-btn {
   color: inherit;
 }
 
-.sky :is(button.sky-btn, .sky-live > button)[data-running] .log-timer-glyph path {
+.sky :is(button.naptap-button, .naptap-live > button)[data-running] .log-timer-glyph path {
   fill: var(--stop-ink, #fff);
   stroke: var(--stop-ink, #fff);
 }
 
 /* On a white button the disc is dark and the square white; on a tinted one, the other way. */
-.sky button.sky-btn[data-running] {
+.sky button.naptap-button[data-running] {
   --stop-ink: #2b1f4d;
 }
 
-.sky button.sky-btn-pri[data-running],
-.sky .sky-ed-sides button.sky-btn.is-on[data-running] {
+.sky button.naptap-button-primary[data-running],
+.sky .naptap-edit-sides button.naptap-button.is-on[data-running] {
   --stop-ink: #fff;
 }
 
-.sky.sky-night button.sky-btn[data-running],
-.sky.sky-night .sky-ed-sides button.sky-btn.is-on[data-running] {
+.sky.sky-night button.naptap-button[data-running],
+.sky.sky-night .naptap-edit-sides button.naptap-button.is-on[data-running] {
   --stop-ink: #1c1d4a;
 }
 

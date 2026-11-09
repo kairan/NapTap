@@ -33,7 +33,7 @@ export function AccountScreen({ onOpenBaby }: { onOpenBaby: () => void }) {
     <Button
       type="button"
       variant="secondary"
-      className="sky-account-dev"
+      className="naptap-account-dev"
       onClick={loadDevSample}
     >
       {t(locale, "account.devSample")}
@@ -59,26 +59,26 @@ export function AccountScreen({ onOpenBaby }: { onOpenBaby: () => void }) {
 
   // Baby, then language, then sky; the sample loader is a developer's tool, so it goes last.
   return (
-    <div className="naptap sky-account" data-testid="sky-account">
-      <h1 className="sky-serif text-2xl">{t(locale, "nav.account")}</h1>
-      <section className="sky-acc-group" aria-labelledby="sky-acc-baby">
-        <h2 id="sky-acc-baby">{t(locale, "account.baby")}</h2>
-        <button type="button" className="sky-acc-baby sky-glass" onClick={onOpenBaby}>
-          <span className="sky-b-av" aria-hidden="true">
+    <div className="naptap naptap-account" data-testid="naptap-account">
+      <h1 className="naptap-serif text-2xl">{t(locale, "nav.account")}</h1>
+      <section className="naptap-account-group" aria-labelledby="naptap-account-baby">
+        <h2 id="naptap-account-baby">{t(locale, "account.baby")}</h2>
+        <button type="button" className="naptap-account-baby naptap-glass" onClick={onOpenBaby}>
+          <span className="naptap-journal-avatar" aria-hidden="true">
             {babyInitial(name) ?? "·"}
           </span>
-          <span className="sky-acc-baby-text">
+          <span className="naptap-account-baby-text">
             {name ? <b>{name}</b> : null}
-            <small className="sky-muted">{age}</small>
+            <small className="naptap-muted">{age}</small>
           </span>
           <ChevronRight aria-hidden="true" />
         </button>
       </section>
-      <section className="sky-acc-group" aria-labelledby="sky-acc-language">
+      <section className="naptap-account-group" aria-labelledby="sky-acc-language">
         <h2 id="sky-acc-language">{t(locale, "account.language")}</h2>
         {languages}
       </section>
-      <fieldset className="sky-theme sky-glass" data-testid="sky-theme">
+      <fieldset className="sky-theme naptap-glass" data-testid="sky-theme">
         <legend>{t(locale, "sky.theme")}</legend>
         {SKY_THEMES.map((theme) => (
           <button
@@ -92,7 +92,7 @@ export function AccountScreen({ onOpenBaby }: { onOpenBaby: () => void }) {
             <span>{t(locale, `sky.theme.${theme}`)}</span>
           </button>
         ))}
-        <p className="sky-muted">
+        <p className="naptap-muted">
           {t(locale, store.skyTheme === "auto" ? "sky.theme.autoHint" : "sky.theme.pinnedHint")}
         </p>
       </fieldset>

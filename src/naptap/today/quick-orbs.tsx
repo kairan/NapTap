@@ -55,9 +55,9 @@ export function QuickOrbs({
 }) {
   const row = useSideScroll(eventTypes.length);
   return (
-    <div className="sky-quick" ref={row}>
+    <div className="naptap-quick" ref={row}>
       <LogButton
-        className="sky-q sky-k-sleep"
+        className="naptap-circle naptap-kind-sleep"
         data-testid="sky-orb-sleep"
         running={asleep}
         alive={false}
@@ -65,15 +65,15 @@ export function QuickOrbs({
         aria-controls={panelIds.sleep}
         onClick={() => onTogglePanel("sleep")}
       >
-        <span className="sky-q-orb">
+        <span className="naptap-circle-orb">
           <ActivityGlyph kind="sleep" size="row" />
           <ConfirmPop show={confirmKey === "sleep"} />
         </span>
-        <span className="sky-q-label">{t(locale, "orb.sleep")}</span>
+        <span className="naptap-circle-label">{t(locale, "orb.sleep")}</span>
       </LogButton>
       <LogButton
         type="button"
-        className="sky-q sky-k-breast"
+        className="naptap-circle naptap-kind-breast"
         data-testid="sky-orb-breast"
         running={feeding}
         alive={false}
@@ -81,42 +81,42 @@ export function QuickOrbs({
         aria-controls={panelIds.breast}
         onClick={() => onTogglePanel("breast")}
       >
-        <span className="sky-q-orb">
+        <span className="naptap-circle-orb">
           <ActivityGlyph kind="breast" size="row" />
           <ConfirmPop show={confirmKey === "breast"} />
         </span>
-        <span className="sky-q-label">{t(locale, "orb.breast")}</span>
+        <span className="naptap-circle-label">{t(locale, "orb.breast")}</span>
       </LogButton>
       <LogButton
-        className="sky-q sky-k-diaper"
+        className="naptap-circle naptap-kind-diaper"
         data-testid="sky-orb-diaper"
         aria-expanded={openPanel === "diaper"}
         aria-controls={panelIds.diaper}
         aria-label={t(locale, "diaper.title")}
         onClick={() => onTogglePanel("diaper")}
       >
-        <span className="sky-q-orb">
+        <span className="naptap-circle-orb">
           <ActivityGlyph kind="diaper" size="row" />
           <ConfirmPop show={confirmKey === "diaper"} />
         </span>
-        <span className="sky-q-label">{t(locale, "orb.diaper")}</span>
+        <span className="naptap-circle-label">{t(locale, "orb.diaper")}</span>
       </LogButton>
       <LogButton
-        className="sky-q sky-k-medicine"
+        className="naptap-circle naptap-kind-medicine"
         data-testid="sky-orb-medicine"
         aria-expanded={hasPriorMedicine ? openPanel === "medicine" : undefined}
         aria-controls={hasPriorMedicine ? panelIds.medicine : undefined}
         aria-label={t(locale, "orb.medicine")}
         onClick={onMedicine}
       >
-        <span className="sky-q-orb">
+        <span className="naptap-circle-orb">
           <ActivityGlyph kind="medicine" size="row" />
           <ConfirmPop show={confirmKey === "medicine"} />
         </span>
-        <span className="sky-q-label">{t(locale, "orb.medicine")}</span>
+        <span className="naptap-circle-label">{t(locale, "orb.medicine")}</span>
       </LogButton>
       <LogButton
-        className="sky-q sky-k-health"
+        className="naptap-circle naptap-kind-health"
         data-testid="sky-orb-health"
         aria-expanded={hasPriorHealth ? openPanel === "health" : undefined}
         aria-controls={hasPriorHealth ? panelIds.health : undefined}
@@ -124,16 +124,16 @@ export function QuickOrbs({
         aria-label={t(locale, "orb.health")}
         onClick={onHealth}
       >
-        <span className="sky-q-orb">
+        <span className="naptap-circle-orb">
           <ActivityGlyph kind="health" size="row" />
           <ConfirmPop show={confirmKey === "health"} />
         </span>
-        <span className="sky-q-label">{t(locale, "orb.health")}</span>
+        <span className="naptap-circle-label">{t(locale, "orb.health")}</span>
       </LogButton>
       {eventTypes.map((type) => (
         <LogButton
           key={type.id}
-          className={`sky-q sky-k-custom${colorClass(type)}`}
+          className={`naptap-circle naptap-kind-custom${colorClass(type)}`}
           running={Boolean(type.timed && isTimerRunning(type.id))}
           alive={false}
           aria-haspopup={opensForm(type) ? "dialog" : undefined}
@@ -143,22 +143,22 @@ export function QuickOrbs({
           }
           onClick={() => onCustom(type)}
         >
-          <span className="sky-q-orb">
+          <span className="naptap-circle-orb">
             <ActivityGlyph kind="custom" icon={type.icon} size="row" />
             <ConfirmPop show={confirmKey === `custom:${type.id}`} />
           </span>
-          <span className="sky-q-label">{type.name}</span>
+          <span className="naptap-circle-label">{type.name}</span>
         </LogButton>
       ))}
       <LogButton
-        className="sky-q sky-q-form sky-q-new sky-k-custom"
+        className="naptap-circle naptap-circle-form naptap-circle-new naptap-kind-custom"
         aria-haspopup="dialog"
         onClick={onNewType}
       >
-        <span className="sky-q-orb">
+        <span className="naptap-circle-orb">
           <Plus aria-hidden="true" size={21} strokeWidth={2} />
         </span>
-        <span className="sky-q-label">{t(locale, "eventType.new")}</span>
+        <span className="naptap-circle-label">{t(locale, "eventType.new")}</span>
       </LogButton>
     </div>
   );

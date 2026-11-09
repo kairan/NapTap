@@ -105,7 +105,7 @@ test("sign in, log, then a fresh phone gets the log by itself", async ({ browser
 
   // The change is uploaded at once, without a foreground or a tap.
   await first.page.getByText("Conta", { exact: true }).click();
-  await expect(first.page.getByTestId("sky-cloud")).toContainText("Copiado às");
+  await expect(first.page.getByTestId("naptap-cloud")).toContainText("Copiado às");
   const session = await first.context.cookies();
   await first.context.close();
 
@@ -116,8 +116,8 @@ test("sign in, log, then a fresh phone gets the log by itself", async ({ browser
   await second.page.goto("/");
   await second.page.getByText("Conta", { exact: true }).click();
   // An empty phone gets the copy by itself: no question to answer.
-  await expect(second.page.getByTestId("sky-cloud")).toContainText("Diário restaurado da cópia na nuvem.");
-  await expect(second.page.getByTestId("sky-cloud")).toContainText("Copiado às");
+  await expect(second.page.getByTestId("naptap-cloud")).toContainText("Diário restaurado da cópia na nuvem.");
+  await expect(second.page.getByTestId("naptap-cloud")).toContainText("Copiado às");
   await expect(second.page.getByRole("button", { name: "Restaurar", exact: true })).toHaveCount(0);
   await second.page.getByText("Hoje", { exact: true }).click();
   await expect(second.page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);
@@ -237,7 +237,7 @@ test("both phones have a log: the parent chooses, and keeping this phone replace
   await first.page.getByRole("button", { name: "Molhada", exact: true }).click();
   await first.page.getByText("Conta", { exact: true }).click();
   await first.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(first.page.getByTestId("sky-cloud")).toContainText("Copiado às");
+  await expect(first.page.getByTestId("naptap-cloud")).toContainText("Copiado às");
   const session = await first.context.cookies();
   await first.context.close();
 
@@ -250,7 +250,7 @@ test("both phones have a log: the parent chooses, and keeping this phone replace
   await second.context.addCookies(session);
   await second.page.reload();
   await second.page.getByText("Conta", { exact: true }).click();
-  const cloud = second.page.getByTestId("sky-cloud");
+  const cloud = second.page.getByTestId("naptap-cloud");
   await expect(cloud).toContainText("diários diferentes");
   await expect(cloud).toContainText("1 registo");
 
@@ -269,7 +269,7 @@ test("deleting the account signs out and keeps the log on the phone", async ({ b
   await phone.page.getByRole("button", { name: "Molhada", exact: true }).click();
   await phone.page.getByText("Conta", { exact: true }).click();
   await phone.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  const cloud = phone.page.getByTestId("sky-cloud");
+  const cloud = phone.page.getByTestId("naptap-cloud");
   await expect(cloud).toContainText("Copiado às");
 
   // The question is a sheet in the app, not the browser's alert; Cancelar leaves the account alone.

@@ -43,7 +43,7 @@ test("rows run newest first, and a custom row carries its type's icon and colour
   assert.deepEqual(rows.map((row) => row.kind), ["custom", "diaper"]);
   const [custom, diaper] = rows;
   assert.deepEqual(custom?.glyph, { kind: "custom", icon: "walk" });
-  assert.match(custom?.color ?? "", /^ sky-c-/);
+  assert.match(custom?.color ?? "", /^ naptap-color-/);
   assert.deepEqual(custom?.stop, {
     action: { type: "stop-custom", typeId },
     label: t("pt", "timer.stop"),

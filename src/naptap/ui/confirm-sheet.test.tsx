@@ -85,7 +85,7 @@ test("Cancelar, Escape and the dimmed page answer no; the other button answers y
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   });
   assert.equal(onCancel.mock.calls.length, 2);
-  await act(async () => (sky.querySelector(".sky-sheet-bg") as HTMLElement).click());
+  await act(async () => (sky.querySelector(".naptap-sheet-bg") as HTMLElement).click());
   assert.equal(onCancel.mock.calls.length, 3);
   assert.equal(onConfirm.mock.calls.length, 0);
   await act(async () => button("Apagar a conta").click());

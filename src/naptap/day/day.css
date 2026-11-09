@@ -323,25 +323,25 @@
   }
 }
 
-.sky.sky-dawn .sky-wk-chip,
-.sky.sky-dusk .sky-wk-chip {
+.sky.sky-dawn .naptap-week-chip,
+.sky.sky-dusk .naptap-week-chip {
   background: rgba(18, 14, 52, 0.72);
 }
 
-.sky.sky-dawn .sky-wk .naptap-day-strip,
-.sky.sky-dusk .sky-wk .naptap-day-strip {
+.sky.sky-dawn .naptap-week .naptap-day-strip,
+.sky.sky-dusk .naptap-week .naptap-day-strip {
   background: rgba(18, 14, 52, 0.66);
 }
 
-.sky.sky-dawn .sky-wk-chip {
+.sky.sky-dawn .naptap-week-chip {
   background: rgba(24, 22, 70, 0.66);
 }
 
-.sky.sky-dawn .sky-wk .naptap-day-strip {
+.sky.sky-dawn .naptap-week .naptap-day-strip {
   background: rgba(24, 22, 70, 0.62);
 }
 
-.sky-journal {
+.naptap-journal {
   position: relative;
   display: flex;
   min-height: 0;
@@ -352,17 +352,17 @@
   color: #fff;
 }
 
-.sky-journal.is-open-sheet {
+.naptap-journal.is-open-sheet {
   z-index: 40;
 }
 
-.sky.sky-night .sky-journal {
+.sky.sky-night .naptap-journal {
   background: transparent;
   color: #d9daf2;
 }
 
 /* One row: the day on the left, the baby on the right. */
-.sky-b-head {
+.naptap-journal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -370,7 +370,7 @@
   padding: 8px 16px 0 20px;
 }
 
-.sky-b-head h1 {
+.naptap-journal-head h1 {
   min-width: 0;
   margin: 0;
   display: flex;
@@ -384,11 +384,11 @@
   letter-spacing: -0.015em;
 }
 
-.sky-b-today {
+.naptap-journal-today {
   font-family: -apple-system, system-ui, sans-serif;
   font-style: normal;
   font-weight: 700;
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
   line-height: 1;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -399,7 +399,7 @@
 }
 
 /* Days run back from today and scroll sideways; a bit over six show, so the next one peeks out. */
-.sky-b-week {
+.naptap-journal-week {
   position: relative;
   flex-shrink: 0;
   display: flex;
@@ -412,47 +412,47 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.sky-b-week::-webkit-scrollbar {
+.naptap-journal-week::-webkit-scrollbar {
   display: none;
 }
 
 /* Fade whichever edge still hides days or filter chips (set by useSideScroll), so the row reads
    as one that moves. */
-:is(.sky-b-week, .sky-wk-filters)[data-more-end] {
+:is(.naptap-journal-week, .naptap-week-filters)[data-more-end] {
   mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
 }
 
-:is(.sky-b-week, .sky-wk-filters)[data-more-start] {
+:is(.naptap-journal-week, .naptap-week-filters)[data-more-start] {
   mask-image: linear-gradient(to left, #000 calc(100% - 20px), transparent);
 }
 
-:is(.sky-b-week, .sky-wk-filters)[data-more-start][data-more-end] {
+:is(.naptap-journal-week, .naptap-week-filters)[data-more-start][data-more-end] {
   mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
 }
 
 /* A mouse has no swipe: give it the thin scrollbar the orb row has (the wheel moves it too). */
 @media (hover: hover) and (pointer: fine) {
-  .sky-b-week,
-  .sky-wk-filters {
+  .naptap-journal-week,
+  .naptap-week-filters {
     padding-bottom: 6px;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
   }
 
-  .sky-b-week::-webkit-scrollbar,
-  .sky-wk-filters::-webkit-scrollbar {
+  .naptap-journal-week::-webkit-scrollbar,
+  .naptap-week-filters::-webkit-scrollbar {
     display: block;
     height: 6px;
   }
 
-  .sky-b-week::-webkit-scrollbar-thumb,
-  .sky-wk-filters::-webkit-scrollbar-thumb {
+  .naptap-journal-week::-webkit-scrollbar-thumb,
+  .naptap-week-filters::-webkit-scrollbar-thumb {
     border-radius: 3px;
     background: rgba(255, 255, 255, 0.35);
   }
 }
 
-.sky-b-day {
+.naptap-journal-day {
   flex: 0 0 calc((100% - 30px) / 6.3);
   scroll-snap-align: start;
   min-width: 0;
@@ -463,17 +463,17 @@
   background: rgba(6, 14, 36, 0.78);
 }
 
-button.sky-b-day {
+button.naptap-journal-day {
   color: #fff;
 }
 
-.sky-b-day small {
+.naptap-journal-day small {
   display: block;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   color: #fff;
 }
 
-.sky-b-day b {
+.naptap-journal-day b {
   display: block;
   font-family: var(--font-sky-serif), Georgia, serif;
   font-weight: 600;
@@ -481,7 +481,7 @@ button.sky-b-day {
   line-height: 1.25;
 }
 
-.sky-b-day i {
+.naptap-journal-day i {
   display: block;
   height: 3px;
   margin: 4px auto 0;
@@ -489,38 +489,38 @@ button.sky-b-day {
   background: #ddd6ff;
 }
 
-.sky-b-day.is-on {
+.naptap-journal-day.is-on {
   background: rgba(255, 255, 255, 0.92);
   color: #2b1f4d;
 }
 
-.sky-b-day.is-on small {
+.naptap-journal-day.is-on small {
   color: #6b5f8a;
 }
 
-.sky-b-day.is-on i {
+.naptap-journal-day.is-on i {
   background: #7b6fd0;
 }
 
-.sky.sky-night .sky-b-day:not(.is-on) {
+.sky.sky-night .naptap-journal-day:not(.is-on) {
   background: rgba(255, 255, 255, 0.18);
   color: #d9daf2;
 }
 
-.sky.sky-night .sky-b-day small {
+.sky.sky-night .naptap-journal-day small {
   color: #e4e6ff;
 }
 
-.sky.sky-night .sky-b-day.is-on {
+.sky.sky-night .naptap-journal-day.is-on {
   background: rgba(255, 255, 255, 0.92);
   color: #1c1d4a;
 }
 
-.sky.sky-night .sky-b-day.is-on small {
+.sky.sky-night .naptap-journal-day.is-on small {
   color: #3a315c;
 }
 
-.sky-sum {
+.naptap-summary {
   display: grid;
   grid-template-columns: 1.15fr 1fr 0.8fr;
   margin: 14px 20px 0;
@@ -529,18 +529,18 @@ button.sky-b-day {
   border-bottom: 1px solid rgba(255, 255, 255, 0.18);
 }
 
-.sky-sum > div {
+.naptap-summary > div {
   min-width: 0;
   padding: 0 12px;
   border-left: 1px solid rgba(255, 255, 255, 0.18);
 }
 
-.sky-sum > div:first-child {
+.naptap-summary > div:first-child {
   border-left: 0;
   padding-left: 0;
 }
 
-.sky-sum b {
+.naptap-summary b {
   display: block;
   font-family: var(--font-sky-serif), Georgia, serif;
   font-weight: 500;
@@ -550,18 +550,18 @@ button.sky-b-day {
   font-variant-numeric: tabular-nums;
 }
 
-.sky-sum span {
+.naptap-summary span {
   display: flex;
   align-items: flex-start;
   gap: 5px;
   margin-top: 3px;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   color: #fff;
   white-space: normal;
   line-height: 1.2;
 }
 
-.sky-sum .sky-dot {
+.naptap-summary .naptap-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -569,16 +569,16 @@ button.sky-b-day {
   flex-shrink: 0;
 }
 
-.sky.sky-night .sky-sum,
-.sky.sky-night .sky-sum > div {
+.sky.sky-night .naptap-summary,
+.sky.sky-night .naptap-summary > div {
   border-color: rgba(255, 255, 255, 0.12);
 }
 
-.sky.sky-night .sky-sum span {
+.sky.sky-night .naptap-summary span {
   color: rgba(217, 218, 242, 0.7);
 }
 
-.sky-live {
+.naptap-live {
   margin: 12px 16px 0;
   padding: 11px 11px 11px 12px;
   border-radius: 20px;
@@ -588,7 +588,7 @@ button.sky-b-day {
   color: #fff;
 }
 
-.sky-live-ic {
+.naptap-live-icon {
   width: 38px;
   height: 38px;
   border-radius: 12px;
@@ -599,26 +599,26 @@ button.sky-b-day {
   color: #fff;
 }
 
-.sky-live-copy {
+.naptap-live-copy {
   flex: 1;
   min-width: 0;
 }
 
-.sky-live-copy b {
+.naptap-live-copy b {
   display: block;
   font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.sky-live-copy small {
+.naptap-live-copy small {
   display: block;
   margin-top: 1px;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   opacity: 0.92;
 }
 
-.sky-live > button {
+.naptap-live > button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -629,27 +629,27 @@ button.sky-b-day {
   background: #fff;
   color: #2b1f4d;
   font-weight: 600;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   flex-shrink: 0;
 }
 
-.sky-canvas {
+.naptap-canvas {
   position: relative;
   margin: 14px 0 150px;
 }
 
-.sky-hour {
+.naptap-hour {
   position: absolute;
   left: 4px;
   width: 42px;
   text-align: right;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   color: #fff;
   transform: translateY(-50%);
   font-variant-numeric: tabular-nums;
 }
 
-.sky-rule {
+.naptap-rule {
   position: absolute;
   left: 48px;
   right: 10px;
@@ -657,7 +657,7 @@ button.sky-b-day {
   background: rgba(255, 255, 255, 0.08);
 }
 
-.sky-axis {
+.naptap-axis {
   position: absolute;
   left: 178px;
   top: 0;
@@ -666,7 +666,7 @@ button.sky-b-day {
   background: rgba(255, 255, 255, 0.14);
 }
 
-.sky-future {
+.naptap-future {
   position: absolute;
   left: 48px;
   right: 10px;
@@ -677,19 +677,19 @@ button.sky-b-day {
   );
 }
 
-.sky.sky-night .sky-hour {
+.sky.sky-night .naptap-hour {
   color: #e4e6ff;
 }
 
-.sky.sky-night .sky-rule {
+.sky.sky-night .naptap-rule {
   background: rgba(255, 255, 255, 0.08);
 }
 
-.sky.sky-night .sky-axis {
+.sky.sky-night .naptap-axis {
   background: rgba(255, 255, 255, 0.12);
 }
 
-.sky.sky-night .sky-future {
+.sky.sky-night .naptap-future {
   background: repeating-linear-gradient(
     -45deg,
     transparent 0 6px,
@@ -697,7 +697,7 @@ button.sky-b-day {
   );
 }
 
-.sky-sleep {
+.naptap-sleep {
   position: absolute;
   left: 50px;
   width: 120px;
@@ -709,13 +709,13 @@ button.sky-b-day {
   border: 1px solid var(--bd);
 }
 
-button.sky-sleep {
+button.naptap-sleep {
   color: var(--c);
 }
 
 /* A block is as tall as the sleep is long, so a nap under an hour is under 44px. The journal sets
    --sleep-reach to the half that is missing; this invisible ring makes up the rest of the tap area. */
-.sky-sleep::before {
+.naptap-sleep::before {
   content: "";
   position: absolute;
   left: -1px;
@@ -724,76 +724,76 @@ button.sky-sleep {
   bottom: calc(-1px - var(--sleep-reach, 0px));
 }
 
-.sky-sleep b {
+.naptap-sleep b {
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
   line-height: 1.2;
 }
 
 /* A long name ends in an ellipsis; a duration or a time is never cut. */
-.sky-sleep-name {
+.naptap-sleep-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sky-sleep-dur {
+.naptap-sleep-duration {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.sky-sleep > span {
+.naptap-sleep > span {
   display: block;
   overflow: hidden;
   margin-top: 2px;
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
   color: #fff;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.sky-sleep.is-open > span {
+.naptap-sleep.is-open > span {
   color: inherit;
 }
 
-.sky-sleep.is-edge {
+.naptap-sleep.is-edge {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
   border-top: 0;
 }
 
-.sky-sleep.is-open {
+.naptap-sleep.is-open {
   background: #ddd6ff;
   border-color: #ddd6ff;
   color: #2b1f4d;
 }
 
-.sky-sleep.is-short {
+.naptap-sleep.is-short {
   padding: 0 8px;
   display: flex;
   align-items: center;
 }
 
 /* Too short for two lines: name and duration share one, the name giving way first. */
-.sky-sleep.is-short b {
+.naptap-sleep.is-short b {
   flex-direction: row;
   align-items: baseline;
   gap: 5px;
   min-width: 0;
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
   line-height: 1.2;
 }
 
-.sky-sleep.is-short .sky-sleep-dur {
+.naptap-sleep.is-short .naptap-sleep-duration {
   flex: none;
 }
 
-.sky-wake {
+.naptap-wake {
   position: absolute;
   left: 50px;
   width: 120px;
@@ -802,30 +802,30 @@ button.sky-sleep {
   text-align: center;
   border: 1.5px dashed rgba(255, 255, 255, 0.22);
   border-radius: 12px;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   color: #fff;
 }
 
 /* When the block is shorter than two lines and the duration is minutes-only (under 1h), the
    label and duration share one nowrap line so they stay inside the dashed box. */
-.sky-wake.is-short span {
+.naptap-wake.is-short span {
   display: flex;
   align-items: baseline;
   justify-content: center;
   gap: 4px;
   max-width: 100%;
   white-space: nowrap;
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
   line-height: 1;
 }
 
-.sky-wake.is-short b {
+.naptap-wake.is-short b {
   display: inline;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   line-height: 1;
 }
 
-.sky-wake b {
+.naptap-wake b {
   display: block;
   font-family: var(--font-sky-serif), Georgia, serif;
   font-weight: 500;
@@ -835,29 +835,29 @@ button.sky-sleep {
   font-variant-numeric: tabular-nums;
 }
 
-.sky-wake.is-live {
+.naptap-wake.is-live {
   border-color: #ffb08f;
   background: rgba(46, 22, 44, 0.72);
   color: #ffcfb8;
 }
 
-.sky-wake.is-live b {
+.naptap-wake.is-live b {
   color: #ffb08f;
 }
 
-.sky.sky-night .sky-wake {
+.sky.sky-night .naptap-wake {
   border-color: rgba(255, 255, 255, 0.16);
   color: #e4e6ff;
 }
 
-.sky.sky-night .sky-wake b {
+.sky.sky-night .naptap-wake b {
   color: #d9daf2;
 }
 
 /* A timed event (a feed, a timer) sits in the sleep column, inset so the sleep or awake block it
    falls in still shows around it, and above it. The base colour under the tint keeps the awake
    block's dashes and label from showing through. */
-.sky-span {
+.naptap-span {
   position: absolute;
   box-sizing: border-box;
   left: 58px;
@@ -874,17 +874,17 @@ button.sky-sleep {
   border: 1px solid var(--bd);
 }
 
-button.sky-span {
+button.naptap-span {
   color: var(--c);
 }
 
-.sky.sky-night .sky-span {
+.sky.sky-night .naptap-span {
   background-color: rgba(10, 15, 46, 0.94);
 }
 
 /* Shorter than 44px to look at; this ring makes up the tap area. The journal sets --span-up and
    --span-down so the ring never covers a neighbouring span or a sleep block. */
-.sky-span::before {
+.naptap-span::before {
   content: "";
   position: absolute;
   left: -1px;
@@ -893,23 +893,23 @@ button.sky-span {
   bottom: calc(-1px - var(--span-down, 0px));
 }
 
-.sky-span.is-short {
+.naptap-span.is-short {
   justify-content: center;
   padding-top: 0;
   padding-bottom: 0;
 }
 
-.sky-span b {
+.naptap-span b {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
   font-weight: 600;
   line-height: 1.2;
 }
 
-.sky-span-ic {
+.naptap-span-icon {
   display: grid;
   place-items: center;
   flex: none;
@@ -918,41 +918,41 @@ button.sky-span {
 }
 
 /* The name gives way first; the length is never cut. */
-.sky-span-name {
+.naptap-span-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sky-span-dur {
+.naptap-span-duration {
   flex: none;
   margin-left: auto;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.sky-span > span {
+.naptap-span > span {
   display: block;
   overflow: hidden;
   margin-top: 2px;
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
   color: #fff;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.sky-span.is-open {
+.naptap-span.is-open {
   background: var(--c);
   border-color: var(--c);
 }
 
-.sky button.sky-span.is-open,
-.sky-span.is-open > span {
+.sky button.naptap-span.is-open,
+.naptap-span.is-open > span {
   color: #2b1f4d;
 }
 
-.sky-pin {
+.naptap-pin {
   position: absolute;
   left: 175px;
   width: 7px;
@@ -964,11 +964,11 @@ button.sky-span {
   z-index: 2;
 }
 
-.sky.sky-night .sky-pin {
+.sky.sky-night .naptap-pin {
   box-shadow: 0 0 0 2.5px #0a0f2e;
 }
 
-.sky-ev {
+.naptap-instant {
   position: absolute;
   left: 186px;
   right: 8px;
@@ -985,8 +985,8 @@ button.sky-span {
   white-space: nowrap;
 }
 
-button.sky-ev {
-  font-size: var(--sky-fs-meta);
+button.naptap-instant {
+  font-size: var(--naptap-fs-meta);
   color: #fff;
 }
 
@@ -994,7 +994,7 @@ button.sky-ev {
    --ev-up and --ev-down (8px each, from the journal) past the block. Where two events sit close
    in time the journal shrinks those reaches to half the space between the blocks, so a tap
    always lands on the nearest block and an extension never covers a neighbour's face. */
-.sky-ev::before {
+.naptap-instant::before {
   content: "";
   position: absolute;
   left: -1px;
@@ -1003,13 +1003,13 @@ button.sky-ev {
   bottom: calc(-1px - var(--ev-down, 8px));
 }
 
-.sky-ev time {
-  font-size: var(--sky-fs-chip);
+.naptap-instant time {
+  font-size: var(--naptap-fs-chip);
   color: #fff;
   font-variant-numeric: tabular-nums;
 }
 
-.sky-ev-ic {
+.naptap-instant-icon {
   width: 18px;
   height: 18px;
   border-radius: 6px;
@@ -1022,7 +1022,7 @@ button.sky-ev {
 
 /* The pill itself no longer clips (that would cut the tap area above); a long name ends in an
    ellipsis here, so nothing paints past the rounded edge. */
-.sky-ev-txt {
+.naptap-instant-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1030,22 +1030,22 @@ button.sky-ev {
   color: var(--c);
 }
 
-.sky-ev.is-open {
+.naptap-instant.is-open {
   background: var(--bg);
   border-color: var(--bd);
 }
 
-.sky.sky-night .sky-ev {
+.sky.sky-night .naptap-instant {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.1);
   color: #d9daf2;
 }
 
-.sky.sky-night .sky-ev time {
+.sky.sky-night .naptap-instant time {
   color: #e4e6ff;
 }
 
-.sky-now {
+.naptap-now {
   position: absolute;
   left: 46px;
   right: 0;
@@ -1053,7 +1053,7 @@ button.sky-ev {
   border-top: 1.5px solid #ffb08f;
 }
 
-.sky-now::after {
+.naptap-now::after {
   content: "";
   position: absolute;
   left: -4px;
@@ -1064,7 +1064,7 @@ button.sky-ev {
   background: #ffb08f;
 }
 
-.sky-now span {
+.naptap-now span {
   position: absolute;
   left: -46px;
   top: -10px;
@@ -1072,17 +1072,17 @@ button.sky-ev {
   border-radius: 7px;
   background: #ffb08f;
   color: #4a1d0e;
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.sky-fab {
+.naptap-fab {
   /* In the timeline card's bottom-right corner, 16px in: the card is 12px from the sides and
      92px from the bottom, hence 28px and 108px. */
   position: absolute;
   right: 28px;
-  bottom: calc(108px + var(--sky-safe));
+  bottom: calc(108px + var(--naptap-safe));
   z-index: 3;
   width: 62px;
   height: 62px;
@@ -1093,27 +1093,27 @@ button.sky-ev {
   box-shadow: 0 14px 28px -10px rgba(10, 8, 30, 0.55);
 }
 
-button.sky-fab {
+button.naptap-fab {
   color: #2b1f4d;
 }
 
-.sky.sky-night .sky-fab {
+.sky.sky-night .naptap-fab {
   background: #e9e7ff;
   color: #1c1d4a;
 }
 
-.sky-fab-icon {
+.naptap-fab-icon {
   width: 26px;
   height: 26px;
 }
 
-.sky-qgrid {
+.naptap-add-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
-.sky-qcard .log-press-visual > span:last-child {
+.naptap-add-card .log-press-visual > span:last-child {
   max-width: 100%;
   overflow: hidden;
   display: -webkit-box;
@@ -1125,18 +1125,18 @@ button.sky-fab {
   overflow-wrap: break-word;
   word-break: normal;
   hyphens: auto;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   line-height: 1.2;
 }
 
-.sky:has(.is-open-sheet) .sky-view-btn {
+.sky:has(.is-open-sheet) .naptap-view-btn {
   opacity: 0;
   pointer-events: none;
   /* Keeps the tabs and the view switch out of the tab order and the accessibility tree too. */
   visibility: hidden;
 }
 
-.sky-qcard {
+.naptap-add-card {
   min-height: 100px;
   padding: 12px 10px;
   border-radius: 22px;
@@ -1148,17 +1148,17 @@ button.sky-fab {
   background: var(--bg);
 }
 
-button.sky-qcard {
+button.naptap-add-card {
   color: #fff;
   font-size: 13px;
   font-weight: 600;
 }
 
-.sky.sky-night .sky-qcard {
+.sky.sky-night .naptap-add-card {
   color: #d9daf2;
 }
 
-.sky-qcard-ic {
+.naptap-add-card-icon {
   width: 32px;
   height: 32px;
   border-radius: 11px;
@@ -1168,25 +1168,25 @@ button.sky-qcard {
   color: var(--c);
 }
 
-.sky button.sky-fab {
+.sky button.naptap-fab {
   color: #2b1f4d;
 }
 
-.sky button.sky-sleep {
+.sky button.naptap-sleep {
   color: var(--c);
 }
 
-.sky button.sky-sleep.is-open {
+.sky button.naptap-sleep.is-open {
   color: #2b1f4d;
 }
 
-.sky.sky-night button.sky-sleep.is-open {
+.sky.sky-night button.naptap-sleep.is-open {
   color: #2b1f4d;
 }
 
 /* Dia's two views: one small round button in the top row flips between the journal and the week
    list. The visible circle is 36px; the button around it is 44px so it is easy to hit. */
-.sky-view-btn {
+.naptap-view-btn {
   display: grid;
   place-items: center;
   width: 44px;
@@ -1195,11 +1195,11 @@ button.sky-qcard {
   background: none;
 }
 
-button.sky-view-btn {
+button.naptap-view-btn {
   color: #fff;
 }
 
-.sky-view-btn > span {
+.naptap-view-btn > span {
   display: grid;
   place-items: center;
   width: 36px;
@@ -1209,20 +1209,20 @@ button.sky-view-btn {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.sky.sky-night .sky-view-btn {
+.sky.sky-night .naptap-view-btn {
   color: #d9daf2;
 }
 
-.sky button.sky-view-btn {
+.sky button.naptap-view-btn {
   color: #fff;
 }
 
-.sky.sky-night button.sky-view-btn {
+.sky.sky-night button.naptap-view-btn {
   color: #d9daf2;
 }
 
 /* The baby and the view button share the top right of Diário. */
-.sky-b-tools {
+.naptap-journal-tools {
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -1230,26 +1230,26 @@ button.sky-view-btn {
 }
 
 /* Semana: the date and the view button on one row. */
-.sky-wk-top {
+.naptap-week-top {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.sky-wk-top .sky-wk-date {
+.naptap-week-top .naptap-week-date {
   flex: 1;
   min-width: 0;
 }
 
 /* Week view: the multi-day list (timeline-screen.tsx). */
-.sky-wk {
+.naptap-week {
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
 }
 
-.sky-wk-bar {
+.naptap-week-bar {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1257,7 +1257,7 @@ button.sky-view-btn {
   padding: 12px 16px 0;
 }
 
-.sky-wk-date {
+.naptap-week-date {
   position: relative;
   display: flex;
   align-items: center;
@@ -1269,16 +1269,16 @@ button.sky-view-btn {
   font-weight: 600;
 }
 
-.sky-wk-date:focus-within {
+.naptap-week-date:focus-within {
   outline: 2px solid rgba(255, 255, 255, 0.92);
   outline-offset: 2px;
 }
 
-.sky.sky-night .sky-wk-date:focus-within {
+.sky.sky-night .naptap-week-date:focus-within {
   outline-color: rgba(200, 196, 255, 0.95);
 }
 
-.sky-wk-date svg {
+.naptap-week-date svg {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
@@ -1287,7 +1287,7 @@ button.sky-view-btn {
 
 /* The label shows the date in the app's language. The native input sits over it, invisible,
    so a tap anywhere on it opens the browser's picker. */
-.sky-wk-date input {
+.naptap-week-date input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1297,11 +1297,11 @@ button.sky-view-btn {
   color-scheme: light;
 }
 
-.sky.sky-night .sky-wk-date input {
+.sky.sky-night .naptap-week-date input {
   color-scheme: dark;
 }
 
-.sky-wk-date input::-webkit-calendar-picker-indicator {
+.naptap-week-date input::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1309,7 +1309,7 @@ button.sky-view-btn {
   cursor: pointer;
 }
 
-.sky-wk-filters {
+.naptap-week-filters {
   display: flex;
   gap: 8px;
   margin: 0 -16px;
@@ -1318,11 +1318,11 @@ button.sky-view-btn {
   scrollbar-width: none;
 }
 
-.sky-wk-filters::-webkit-scrollbar {
+.naptap-week-filters::-webkit-scrollbar {
   display: none;
 }
 
-.sky-wk-chip {
+.naptap-week-chip {
   flex: none;
   min-width: 44px;
   min-height: 40px;
@@ -1339,35 +1339,35 @@ button.sky-view-btn {
   transition: opacity 0.2s, background-color 0.2s;
 }
 
-button.sky-wk-chip {
+button.naptap-week-chip {
   color: #fff;
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
   font-weight: 600;
   line-height: 1.1;
 }
 
-.sky-wk-chip > span {
+.naptap-week-chip > span {
   white-space: nowrap;
 }
 
-.sky.sky-day .sky-wk-chip {
+.sky.sky-day .naptap-week-chip {
   background: rgba(12, 28, 66, 0.45);
 }
 
-.sky.sky-night .sky-wk-chip {
+.sky.sky-night .naptap-week-chip {
   background: rgba(8, 10, 36, 0.68);
 }
 
-.sky-wk-chip[aria-pressed="true"] {
+.naptap-week-chip[aria-pressed="true"] {
   background: color-mix(in srgb, var(--c) 30%, rgba(8, 10, 36, 0.5));
   border-color: var(--c);
 }
 
-.sky-wk-chip.is-dim {
+.naptap-week-chip.is-dim {
   opacity: 0.55;
 }
 
-.sky-wk-days {
+.naptap-week-days {
   display: flex;
   min-height: 0;
   flex: 1;
@@ -1378,7 +1378,7 @@ button.sky-wk-chip {
   padding: 16px 16px 16px;
 }
 
-.sky-wk-day h2 {
+.naptap-week-day h2 {
   width: fit-content;
   margin: 0 0 6px 0;
   padding: 3px 12px 4px;
@@ -1391,60 +1391,60 @@ button.sky-wk-chip {
   color: #fff;
 }
 
-.sky.sky-night .sky-wk-day h2 {
+.sky.sky-night .naptap-week-day h2 {
   color: #d9daf2;
 }
 
-.sky .sky-wk .naptap-day-strip {
+.sky .naptap-week .naptap-day-strip {
   margin-inline: 0;
   border-radius: 18px;
   background: rgba(28, 18, 52, 0.34);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
-.sky.sky-day .sky-wk .naptap-day-strip {
+.sky.sky-day .naptap-week .naptap-day-strip {
   background: rgba(8, 22, 52, 0.6);
 }
 
-.sky.sky-night .sky-wk .naptap-day-strip {
+.sky.sky-night .naptap-week .naptap-day-strip {
   background: rgba(8, 10, 36, 0.68);
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-.sky .sky-wk .naptap-strip-shade {
+.sky .naptap-week .naptap-strip-shade {
   background: rgba(8, 10, 36, 0.28);
 }
 
-.sky .sky-wk .naptap-strip-grid {
+.sky .naptap-week .naptap-strip-grid {
   background: rgba(255, 255, 255, 0.14);
 }
 
-.sky .sky-wk .naptap-strip-hour {
+.sky .naptap-week .naptap-strip-hour {
   color: rgba(255, 255, 255, 0.94);
-  font-size: var(--sky-fs-chip);
+  font-size: var(--naptap-fs-chip);
 }
 
-.sky.sky-night .sky-wk .naptap-strip-hour {
+.sky.sky-night .naptap-week .naptap-strip-hour {
   color: rgba(217, 218, 242, 0.78);
 }
 
-.sky .sky-wk .naptap-strip-bar-sleep {
+.sky .naptap-week .naptap-strip-bar-sleep {
   border-color: #ddd6ff;
   background: rgba(221, 214, 255, 0.3);
   color: #ddd6ff;
 }
 
-.sky.sky-night .sky-wk .naptap-strip-bar-sleep {
+.sky.sky-night .naptap-week .naptap-strip-bar-sleep {
   border-color: #b7bef8;
   background: rgba(58, 70, 176, 0.5);
   color: #cdd1f6;
 }
 
-.sky .sky-wk .naptap-strip-bar-sleep.is-open {
+.sky .naptap-week .naptap-strip-bar-sleep.is-open {
   background: transparent;
 }
 
-.sky .sky-wk .naptap-strip-breast {
+.sky .naptap-week .naptap-strip-breast {
   border-color: #ffb3cf;
   background: rgba(255, 179, 207, 0.22);
   /* Shorter than a sleep bar, so a thin feed and a short nap differ by shape, not only by pink
@@ -1452,27 +1452,27 @@ button.sky-wk-chip {
   height: 1.15rem;
 }
 
-.sky .sky-wk .naptap-strip-mark-medicine {
+.sky .naptap-week .naptap-strip-mark-medicine {
   color: #ffb08f;
 }
 
-.sky .sky-wk .naptap-strip-mark-diaper {
+.sky .naptap-week .naptap-strip-mark-diaper {
   color: #8fe8dc;
 }
 
-.sky .sky-wk .naptap-strip-mark-health {
+.sky .naptap-week .naptap-strip-mark-health {
   color: #ffe08f;
 }
 
-.sky .sky-wk .naptap-strip-now {
+.sky .naptap-week .naptap-strip-now {
   background: #fff;
 }
 
-.sky .sky-live > button[data-running] {
+.sky .naptap-live > button[data-running] {
   --stop-ink: #fff;
 }
 
-.sky-qcard.log-press .log-press-visual {
+.naptap-add-card.log-press .log-press-visual {
   /* Fill the card so the icon sits on top and the label at the bottom. */
   flex: 1 1 auto;
   align-self: stretch;

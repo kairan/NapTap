@@ -1,11 +1,11 @@
 /* Rotina (routine/routine-screen.tsx): Conta's groups, a list of ages and the notes. */
-.sky-routine-intro {
+.naptap-routine-intro {
   margin: -8px 0 0;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   line-height: 1.4;
 }
 
-.sky-routine-disclaimer {
+.naptap-routine-disclaimer {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -15,7 +15,7 @@
   line-height: 1.45;
 }
 
-.sky-routine-disclaimer > svg {
+.naptap-routine-disclaimer > svg {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
@@ -23,15 +23,15 @@
   opacity: 0.85;
 }
 
-.sky-routine-figures {
+.naptap-routine-figures {
   margin: 0;
 }
 
-.sky-routine-figures dd {
+.naptap-routine-figures dd {
   margin: 0;
 }
 
-.sky-routine-badge {
+.naptap-routine-badge {
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
@@ -41,29 +41,29 @@
   text-transform: uppercase;
 }
 
-.sky-routine-missing {
+.naptap-routine-missing {
   padding: 14px;
 }
 
-.sky-routine-missing p {
+.naptap-routine-missing p {
   margin: 0;
   font-size: 14px;
   line-height: 1.4;
 }
 
-.sky-routine-ages,
-.sky-routine-notes {
+.naptap-routine-ages,
+.naptap-routine-notes {
   margin: 0;
   padding: 2px 0;
   list-style: none;
 }
 
-.sky-routine-ages > li + li,
-.sky-routine-notes > li + li {
+.naptap-routine-ages > li + li,
+.naptap-routine-notes > li + li {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.sky button.sky-routine-age {
+.sky button.naptap-routine-age {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -73,11 +73,11 @@
   text-align: left;
 }
 
-.sky button.sky-routine-age[aria-current="true"] {
+.sky button.naptap-routine-age[aria-current="true"] {
   background: rgba(255, 255, 255, 0.1);
 }
 
-.sky-routine-age-text {
+.naptap-routine-age-text {
   display: flex;
   min-width: 0;
   flex: 1;
@@ -85,45 +85,45 @@
   gap: 2px;
 }
 
-.sky-routine-age-text b {
+.naptap-routine-age-text b {
   font-size: 15px;
   font-weight: 600;
 }
 
-.sky-routine-age-text small {
-  font-size: var(--sky-fs-meta);
+.naptap-routine-age-text small {
+  font-size: var(--naptap-fs-meta);
 }
 
-.sky-routine-age > svg {
+.naptap-routine-age > svg {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
   opacity: 0.8;
 }
 
-.sky-routine-notes > li {
+.naptap-routine-notes > li {
   padding: 10px 14px;
   font-size: 14px;
   line-height: 1.45;
 }
 
 /* The label carries the reference under it, so the row is a little taller than a plain one. */
-.sky-routine-row {
+.naptap-routine-row {
   min-height: 56px;
   padding: 6px 0;
 }
 
-.sky-routine-label {
+.naptap-routine-label {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.sky-routine-label small {
+.naptap-routine-label small {
   font-size: 12px;
 }
 
-.sky button.sky-routine-reset {
+.sky button.naptap-routine-reset {
   background: none;
   font-weight: 600;
   opacity: 0.9;

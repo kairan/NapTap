@@ -98,7 +98,7 @@ export function TodayScreen({
   }
 
   return (
-    <div className="sky-home">
+    <div className="naptap-home">
       <StarField />
 
       <TodayHeader
@@ -109,7 +109,7 @@ export function TodayScreen({
         onAvatar={onAvatar}
       />
 
-      <div className="sky-scroll">
+      <div className="naptap-scroll">
         <SkyArc
           locale={locale}
           journal={journal}

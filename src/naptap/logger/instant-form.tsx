@@ -92,7 +92,7 @@ export function InstantForm({
 
   return (
     <EditFrame
-      tone={`sky-k-${kind}`}
+      tone={`naptap-kind-${kind}`}
       glyph={<ActivityGlyph kind={kind} size="row" />}
       title={t(locale, TITLES[kind])}
       subtitle={formatAgo(now - (atDate ? atDate.getTime() : now), locale)}
@@ -105,12 +105,12 @@ export function InstantForm({
       onClose={onClose}
       actions={
         kind === "diaper" ? (
-          <div className="sky-ed-choices" role="group" aria-label={t(locale, TITLES.diaper)}>
+          <div className="naptap-edit-choices" role="group" aria-label={t(locale, TITLES.diaper)}>
             {DIAPER_CHOICES.map((choice) => (
               <LogButton
                 key={choice}
                 aria-pressed={condition === choice}
-                className="sky-btn"
+                className="naptap-button"
                 onClick={() => problem.edit(setCondition, choice)}
               >
                 {t(locale, DIAPER_KEYS[choice])}
@@ -130,14 +130,14 @@ export function InstantForm({
         />
         {kind === "medicine" ? (
           <>
-            <div className="sky-ed-row">
-              <label className="sky-ed-label" htmlFor="medicine-name">
+            <div className="naptap-edit-row">
+              <label className="naptap-edit-label" htmlFor="medicine-name">
                 {t(locale, "medicine.name")}
               </label>
               <input
                 id="medicine-name"
                 data-field="medicine-name"
-                className="sky-ed-input"
+                className="naptap-edit-input"
                 value={name}
                 maxLength={80}
                 placeholder={t(locale, "form.nameHint")}
@@ -145,15 +145,15 @@ export function InstantForm({
                 onChange={(event) => problem.edit(setName, event.target.value)}
               />
             </div>
-            <div className="sky-ed-row">
-              <label className="sky-ed-label" htmlFor="medicine-amount">
+            <div className="naptap-edit-row">
+              <label className="naptap-edit-label" htmlFor="medicine-amount">
                 {t(locale, "medicine.amount")}
               </label>
-              <span className="sky-ed-val">
+              <span className="naptap-edit-value">
                 <input
                   id="medicine-amount"
                   data-field="medicine-amount"
-                  className="sky-ed-input sky-ed-amount"
+                  className="naptap-edit-input naptap-edit-amount"
                   inputMode="decimal"
                   autoComplete="off"
                   value={amount}
@@ -161,7 +161,7 @@ export function InstantForm({
                 />
                 <select
                   aria-label={t(locale, "medicine.amount")}
-                  className="sky-ed-unit"
+                  className="naptap-edit-unit"
                   value={unit}
                   onChange={(event) => problem.edit(setUnit, event.target.value as DoseUnit)}
                 >
@@ -173,14 +173,14 @@ export function InstantForm({
           </>
         ) : null}
         {kind === "health" ? (
-          <div className="sky-ed-row">
-            <label className="sky-ed-label" htmlFor="health-title">
+          <div className="naptap-edit-row">
+            <label className="naptap-edit-label" htmlFor="health-title">
               {t(locale, "card.entryTitle")}
             </label>
             <input
               id="health-title"
               data-field="health-title"
-              className="sky-ed-input"
+              className="naptap-edit-input"
               value={title}
               maxLength={80}
               placeholder={t(locale, "form.titleHint")}

@@ -94,19 +94,19 @@ function button(container: ParentNode, text: string): Element | null {
 }
 
 function rowChip(container: ParentNode, label: string): string {
-  const row = [...container.querySelectorAll(".sky-ed-row")].find(
-    (item) => item.querySelector(".sky-ed-label")?.textContent === label,
+  const row = [...container.querySelectorAll(".naptap-edit-row")].find(
+    (item) => item.querySelector(".naptap-edit-label")?.textContent === label,
   );
   assert.ok(row);
   return row.querySelector(".sky-ed-shown")?.textContent?.trim() ?? "";
 }
 
 function rowValue(container: ParentNode, label: string): string {
-  const row = [...container.querySelectorAll(".sky-ed-row")].find(
-    (item) => item.querySelector(".sky-ed-label")?.textContent === label,
+  const row = [...container.querySelectorAll(".naptap-edit-row")].find(
+    (item) => item.querySelector(".naptap-edit-label")?.textContent === label,
   );
   assert.ok(row);
-  return row.querySelector(".sky-ed-val")?.textContent?.trim() ?? "";
+  return row.querySelector(".naptap-edit-value")?.textContent?.trim() ?? "";
 }
 
 async function click(target: Element | null) {
@@ -119,7 +119,7 @@ async function click(target: Element | null) {
 // Início keeps Sono and Mamada as its two big buttons; the full form is in Registar on Dia.
 async function openForm(container: ParentNode, kind: "sleep" | "breast") {
   await click(container.querySelectorAll("nav button")[1] ?? null);
-  await click(container.querySelector("button.sky-fab"));
+  await click(container.querySelector("button.naptap-fab"));
   await click(container.querySelector(`[data-action="open-form-${kind}"]`));
 }
 
@@ -166,7 +166,7 @@ function sleep(id: string, endedAt: string | null): LogEntry {
 
 test("tapping an entry opens the edit page", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.ok(button(container, "Conta") === null);
   assert.equal(container.querySelector("h1")?.textContent, "Sono");
   assert.match(container.textContent ?? "", /1h/);
@@ -184,7 +184,7 @@ test("saving a note writes it to the entry and returns to the day", async () => 
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
-  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null);
   assert.ok(button(container, "Conta"));
   await act(async () => {
     root.unmount();
@@ -210,7 +210,7 @@ test("Voltar over the discard sheet dismisses it and keeps the form open", async
   assert.ok(container.querySelector('[data-action="discard-confirm"]'));
   await click(container.querySelector('button[aria-label="Voltar"]'));
   assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.equal(container.querySelector("textarea")?.value, "changed");
   assert.equal(getStore().entries[0].note, "");
   await act(async () => {
@@ -223,9 +223,9 @@ test("tapping outside the discard sheet keeps the form open and the changes unsa
   await type(container.querySelector("textarea"), "changed");
   await click(container.querySelector('button[aria-label="Voltar"]'));
   assert.ok(container.querySelector('[data-action="discard-confirm"]'));
-  await click(container.querySelector(".sky-sheet-bg"));
+  await click(container.querySelector(".naptap-sheet-bg"));
   assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.equal(container.querySelector("textarea")?.value, "changed");
   assert.equal(getStore().entries[0].note, "");
   await act(async () => {
@@ -240,7 +240,7 @@ test("leaving an untouched form closes it without asking", async () => {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
-  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null);
   await act(async () => {
     root.unmount();
   });
@@ -252,9 +252,9 @@ test("the discard sheet holds focus: the form behind is inert and Tab wraps insi
   await click(container.querySelector('button[aria-label="Voltar"]'));
   const dialog = container.querySelector('[data-action="discard-confirm"]') as HTMLElement;
   assert.ok(dialog);
-  const edit = container.querySelector('[data-testid="sky-edit"]') as HTMLElement;
+  const edit = container.querySelector('[data-testid="naptap-edit"]') as HTMLElement;
   for (const el of edit.children) {
-    const live = el === dialog || el.classList.contains("sky-sheet-bg");
+    const live = el === dialog || el.classList.contains("naptap-sheet-bg");
     assert.equal(el.hasAttribute("inert"), !live, el.className);
   }
   const buttons = [...dialog.querySelectorAll("button")] as HTMLElement[];
@@ -271,7 +271,7 @@ test("the discard sheet holds focus: the form behind is inert and Tab wraps insi
   assert.ok(forward.defaultPrevented);
   assert.equal(document.activeElement, buttons[0]);
   // Dismissing it gives the form back.
-  await click(container.querySelector(".sky-sheet-bg"));
+  await click(container.querySelector(".naptap-sheet-bg"));
   assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
   assert.equal(container.querySelectorAll("[inert]").length, 0);
   await act(async () => {
@@ -288,9 +288,9 @@ test("the delete sheet holds focus too: form inert, Tab wraps both ways, Manter 
   await click(trash);
   const dialog = container.querySelector('[data-action="delete-confirm"]') as HTMLElement;
   assert.ok(dialog);
-  const edit = container.querySelector('[data-testid="sky-edit"]') as HTMLElement;
+  const edit = container.querySelector('[data-testid="naptap-edit"]') as HTMLElement;
   for (const el of edit.children) {
-    const live = el === dialog || el.classList.contains("sky-sheet-bg");
+    const live = el === dialog || el.classList.contains("naptap-sheet-bg");
     assert.equal(el.hasAttribute("inert"), !live, el.className);
   }
   const buttons = [...dialog.querySelectorAll("button")] as HTMLElement[];
@@ -329,8 +329,8 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
   const keepBtn = container.querySelector('[data-action="delete-keep"]');
   const removeBtn = container.querySelector('[data-action="delete-remove"]');
   assert.match(container.textContent ?? "", /Remover o sono das 10:00\?/);
-  assert.ok(keepBtn?.classList.contains("sky-btn-pri"));
-  assert.equal(removeBtn?.classList.contains("sky-btn-pri"), false);
+  assert.ok(keepBtn?.classList.contains("naptap-button-primary"));
+  assert.equal(removeBtn?.classList.contains("naptap-button-primary"), false);
   await click(keepBtn);
   assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
   assert.equal(getStore().entries.length, 1);
@@ -340,7 +340,7 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
-  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null);
   await act(async () => {
     root.unmount();
   });
@@ -350,9 +350,9 @@ test("tapping outside the remove confirm keeps the entry", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
   await click(container.querySelector('button[aria-label="Remover registo"]'));
   assert.ok(container.querySelector('[data-action="delete-confirm"]'));
-  await click(container.querySelector(".sky-sheet-bg"));
+  await click(container.querySelector(".naptap-sheet-bg"));
   assert.ok(container.querySelector('[data-action="delete-confirm"]') === null);
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.equal(getStore().entries.length, 1);
   await act(async () => {
     root.unmount();
@@ -364,7 +364,7 @@ test("an open sleep shows Parar, which ends it and keeps the page open", async (
   await click(button(container, "Parar"));
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "sleep" && stored.endedAt !== null, true);
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.ok(button(container, "Parar") === null);
   assert.ok(container.querySelector("#sleep-end"));
   await act(async () => {
@@ -378,7 +378,7 @@ test("a stopped sleep can be resumed, which reopens it and drops its end", async
   await click(button(container, "Retomar"));
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "sleep" && stored.endedAt === null, true);
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.ok(button(container, "Parar"));
   assert.ok(button(container, "Retomar") === null);
   assert.ok(container.querySelector("#sleep-end") === null);
@@ -396,7 +396,7 @@ test("a resumed sleep shows its stand-still as Pausa and leaves it out of the ti
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "sleep" && stored.pausedMs, 4 * 3_600_000);
   assert.equal(rowChip(container, "Pausa"), "4h");
-  assert.equal(container.querySelector(".sky-ed-big")?.textContent, "1h");
+  assert.equal(container.querySelector(".naptap-edit-big")?.textContent, "1h");
   await act(async () => {
     root.unmount();
   });
@@ -406,7 +406,7 @@ test("the pause on a finished sleep can be edited and saved", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(12))]);
   await openDrum(container, "sleep-pause");
   await pickOnWheel(container, "sleep-pause-minute", 20);
-  assert.equal(container.querySelector(".sky-ed-big")?.textContent, "1h 40min");
+  assert.equal(container.querySelector(".naptap-edit-big")?.textContent, "1h 40min");
   await click(button(container, "Guardar"));
   assert.equal((getStore().entries[0] as { pausedMs?: number }).pausedMs, 20 * 60_000);
   await act(async () => {
@@ -514,11 +514,11 @@ test("opening one set of wheels closes the other", async () => {
 test("a running sleep lets the pause be set, and keeps running when saved", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", null)]);
   assert.equal(rowChip(container, "Pausa"), "0 s");
-  assert.equal(container.querySelector(".sky-ed-big")?.textContent, "5h");
+  assert.equal(container.querySelector(".naptap-edit-big")?.textContent, "5h");
   await openDrum(container, "sleep-pause");
   await pickOnWheel(container, "sleep-pause-minute", 30);
   // Asleep 10:00 to the 15:00 clock, less the half hour.
-  assert.equal(container.querySelector(".sky-ed-big")?.textContent, "4h 30min");
+  assert.equal(container.querySelector(".naptap-edit-big")?.textContent, "4h 30min");
   await click(button(container, "Guardar"));
   const stored = getStore().entries[0];
   assert.ok(stored?.kind === "sleep" && stored.endedAt === null);
@@ -819,7 +819,7 @@ test("new sleep and breast open the edit form", async () => {
     );
   });
   await openForm(container, "sleep");
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.ok(container.querySelector("nav") === null);
   await click(button(container, "Iniciar"));
   const started = getStore().entries.find((entry) => entry.kind === "sleep");
@@ -859,8 +859,8 @@ test("after a completed left feed, BreastCreate highlights Direito as primary", 
   const leftBtn = button(container, "Esquerdo");
   const rightBtn = button(container, "Direito");
   assert.ok(leftBtn && rightBtn);
-  assert.equal(leftBtn.classList.contains("sky-btn-pri"), false);
-  assert.ok(rightBtn.classList.contains("sky-btn-pri"));
+  assert.equal(leftBtn.classList.contains("naptap-button-primary"), false);
+  assert.ok(rightBtn.classList.contains("naptap-button-primary"));
   await act(async () => {
     root.unmount();
   });
@@ -923,7 +923,7 @@ test("a failed sleep save keeps the note and shows retry copy", async () => {
   assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /Tenta outra vez\./);
   assert.equal(container.querySelector("textarea")?.value, "still here");
   assert.equal(getStore().entries[0].note, "");
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   await act(async () => {
     root.unmount();
   });
@@ -941,14 +941,14 @@ test("the edit page is labelled in English when the log is English", async () =>
 
 test("Voltar leads the header with Remover, and Guardar has the bottom dock to itself", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
-  const dock = container.querySelector(".sky-ed-dock");
-  const header = container.querySelector(".sky-ed-top");
+  const dock = container.querySelector(".naptap-edit-dock");
+  const header = container.querySelector(".naptap-edit-top");
   assert.ok(dock);
   assert.ok(header);
   assert.ok(dock.querySelector('button[aria-label="Voltar"]') === null);
   assert.equal(button(dock, "Guardar")?.getAttribute("type"), "submit");
   // The dock follows the scrolling body, so it never scrolls away with the form.
-  assert.equal(dock.previousElementSibling?.className, "sky-ed-body");
+  assert.equal(dock.previousElementSibling?.className, "naptap-edit-body");
   // Voltar starts the header and the trash ends it; neither is beside Guardar.
   assert.deepEqual(
     [...header.querySelectorAll("button")].map((item) => item.getAttribute("data-action")),
@@ -969,12 +969,12 @@ test("a form with nothing to remove has Voltar alone in the header", async () =>
     root.render(<ReactiveSky initial={emptyState()} onStore={() => undefined} />);
   });
   await openForm(container, "sleep");
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.deepEqual(
-    [...container.querySelectorAll(".sky-ed-top button")].map((item) => item.getAttribute("data-action")),
+    [...container.querySelectorAll(".naptap-edit-top button")].map((item) => item.getAttribute("data-action")),
     ["back"],
   );
-  assert.ok(container.querySelector('.sky-ed-dock button[aria-label="Voltar"]') === null);
+  assert.ok(container.querySelector('.naptap-edit-dock button[aria-label="Voltar"]') === null);
   await act(async () => {
     root.unmount();
   });
@@ -999,7 +999,7 @@ test("a running mamada keeps an unused side at zero and a finished side's second
   // label applies only there. The hero is the whole feed, in whole minutes.
   assert.equal(rowValue(open.container, "Esquerdo"), "2min 40 s");
   assert.equal(rowValue(open.container, "Direito"), "<1min");
-  assert.equal(open.container.querySelector(".sky-ed-big")?.textContent?.trim(), "3min");
+  assert.equal(open.container.querySelector(".naptap-edit-big")?.textContent?.trim(), "3min");
   await act(async () => {
     open.root.unmount();
   });
@@ -1030,12 +1030,12 @@ test("the side picks of a running mamada dock above Voltar and Guardar", async (
     note: "",
   };
   const { container, root } = await openEntry([feed]);
-  const dock = container.querySelector(".sky-ed-dock");
+  const dock = container.querySelector(".naptap-edit-dock");
   assert.ok(dock);
-  assert.ok(dock.querySelector(".sky-ed-stop") === null);
-  assert.equal(dock.querySelectorAll(".sky-ed-sides [data-side]").length, 2);
-  assert.ok(container.querySelector(".sky-ed-body .sky-ed-stop") === null);
-  assert.ok(container.querySelector(".sky-ed-body .sky-ed-sides") === null);
+  assert.ok(dock.querySelector(".naptap-edit-stop") === null);
+  assert.equal(dock.querySelectorAll(".naptap-edit-sides [data-side]").length, 2);
+  assert.ok(container.querySelector(".naptap-edit-body .naptap-edit-stop") === null);
+  assert.ok(container.querySelector(".naptap-edit-body .naptap-edit-sides") === null);
   await act(async () => {
     root.unmount();
   });
@@ -1084,7 +1084,7 @@ test("a sleep end before its start is refused with a message, and the page stays
     const stored = getStore().entries[0];
     assert.equal(stored.kind === "sleep" && stored.endedAt, at(11));
   }
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   await act(async () => {
     root.unmount();
   });
@@ -1317,7 +1317,7 @@ test("a finished feed's end before its sides are done is refused with a message"
   assert.match(alertText(container), /O fim não pode ser antes de os lados acabarem/);
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "breast" && stored.endedAt, at(10, 10));
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   await act(async () => {
     root.unmount();
   });
@@ -1416,7 +1416,7 @@ test("an open feed's start after its first side ended is refused with a message"
   assert.match(alertText(container), /não pode ser depois do fim do primeiro lado/);
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "breast" && stored.startedAt, at(10, 0));
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   await act(async () => {
     root.unmount();
   });
@@ -1445,7 +1445,7 @@ test("a note saved on an instant stored ahead of the clock keeps its time and cl
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 250));
     });
-    assert.ok(container.querySelector('[data-testid="sky-edit"]') === null, entry.id);
+    assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null, entry.id);
     await act(async () => {
       root.unmount();
     });
@@ -1463,7 +1463,7 @@ function span(id: string, from: [number, number], to: [number, number] | null): 
 }
 
 function overlapNote(container: ParentNode): string {
-  return container.querySelector(".sky-ed-overlap")?.textContent ?? "";
+  return container.querySelector(".naptap-edit-overlap")?.textContent ?? "";
 }
 
 test("moving the start over another sleep warns, and Guardar saves the typed times", async () => {
@@ -1471,7 +1471,7 @@ test("moving the start over another sleep warns, and Guardar saves the typed tim
     sleep("s1", at(11)),
     span("early", [8, 0], [9, 0]),
   ]);
-  assert.equal(container.querySelector(".sky-ed-overlap")?.getAttribute("role"), "status");
+  assert.equal(container.querySelector(".naptap-edit-overlap")?.getAttribute("role"), "status");
   assert.equal(overlapNote(container), "");
   await openDrum(container, "sleep-start-time");
   await pickOnWheel(container, "sleep-start-hour", 8);

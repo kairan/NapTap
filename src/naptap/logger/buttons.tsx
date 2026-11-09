@@ -5,7 +5,7 @@ import { LogButton } from "@/motion/log-button.tsx";
 /** Takes a stopped timer back to running, from its edit page. */
 export function ResumeButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <LogButton className="sky-btn sky-btn-pri sky-ed-stop" glyph="start" onClick={onClick}>
+    <LogButton className="naptap-button naptap-button-primary naptap-edit-stop" glyph="start" onClick={onClick}>
       {label}
     </LogButton>
   );
@@ -23,7 +23,7 @@ export function StopButton({
 }) {
   return (
     <LogButton
-      className="sky-btn sky-btn-pri sky-ed-stop"
+      className="naptap-button naptap-button-primary naptap-edit-stop"
       glyph="stop"
       running={running}
       onClick={onClick}
@@ -44,7 +44,7 @@ export function StartButton({
 }) {
   return (
     <LogButton
-      className="sky-btn sky-btn-pri sky-ed-start"
+      className="naptap-button naptap-button-primary naptap-edit-start"
       data-action={action}
       glyph="start"
       onClick={onClick}

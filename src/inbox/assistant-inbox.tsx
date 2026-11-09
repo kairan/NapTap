@@ -59,7 +59,7 @@ function AssistantToast({ inbox }: { inbox: AssistantInbox }) {
   const typeName = (typeId: string) => store.eventTypes.find((type) => type.id === typeId)?.name;
   const { message, canUndo } = toastText(landing, locale, (entry) => labelOf(entry, typeName));
   return (
-    <div className="sky-assistant-toast" role="status" data-testid="assistant-toast">
+    <div className="naptap-assistant-toast" role="status" data-testid="assistant-toast">
       <span>{message}</span>
       {canUndo ? (
         <button type="button" onClick={() => void inbox.undo()}>

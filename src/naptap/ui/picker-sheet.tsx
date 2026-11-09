@@ -40,16 +40,16 @@ export function PickerSheet({
   }, []);
   return createPortal(
     <>
-      <div className="sky-sheet-bg sky-confirm-bg" data-modal-scrim aria-hidden="true" onClick={onClose} />
+      <div className="naptap-sheet-bg naptap-confirm-bg" data-modal-scrim aria-hidden="true" onClick={onClose} />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         data-action={`${name}-sheet`}
-        className="sky-sheet sky-confirm-sheet sky-pick-sheet"
+        className="naptap-sheet naptap-confirm-sheet naptap-pick-sheet"
       >
-        <div className="sky-grab" />
+        <div className="naptap-grab" />
         <h2 id={titleId}>{title}</h2>
         {children}
       </div>

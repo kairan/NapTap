@@ -1,4 +1,4 @@
-.sky .sky-account-dev {
+.sky .naptap-account-dev {
   min-height: 44px;
   padding-top: 10px;
   padding-bottom: 10px;
@@ -16,7 +16,7 @@
   float: left;
   grid-column: 1 / -1;
   margin-bottom: 2px;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -91,15 +91,15 @@ button.sky-theme-opt {
 .sky-theme p {
   grid-column: 1 / -1;
   margin: 2px 2px 0;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   color: #fff;
 }
 
-.sky-ed-pick {
+.naptap-edit-pick {
   cursor: pointer;
 }
 
-.sky-ed-pick input {
+.naptap-edit-pick input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -108,20 +108,20 @@ button.sky-theme-opt {
   cursor: pointer;
 }
 
-.sky-cloud {
+.naptap-cloud {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 14px;
 }
 
-.sky-cloud-form {
+.naptap-cloud-form {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.sky-cloud-consent {
+.naptap-cloud-consent {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -130,43 +130,43 @@ button.sky-theme-opt {
   line-height: 1.4;
 }
 
-.sky-cloud-consent input {
+.naptap-cloud-consent input {
   flex-shrink: 0;
   width: 24px;
   height: 24px;
   margin: 0;
 }
 
-.sky-cloud-consent a {
+.naptap-cloud-consent a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.sky-cloud-sides {
+.naptap-cloud-sides {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin: 0;
 }
 
-.sky-cloud-sides dt {
-  font-size: var(--sky-fs-meta);
+.naptap-cloud-sides dt {
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   opacity: 0.85;
 }
 
-.sky-cloud-sides dd {
+.naptap-cloud-sides dd {
   margin: 0;
   font-size: 14px;
 }
 
-.sky-cloud-input {
+.naptap-cloud-input {
   text-align: left;
 }
 
-.sky-cloud-account {
+.naptap-cloud-account {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -176,45 +176,45 @@ button.sky-theme-opt {
 }
 
 /* Named with its element: .sky button { font: inherit } would beat a bare class. */
-.sky button.sky-cloud-delete {
+.sky button.naptap-cloud-delete {
   align-self: flex-start;
   min-height: 44px;
   padding: 0;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   text-decoration: underline;
   text-underline-offset: 3px;
   opacity: 0.85;
 }
 
 /* The assistant group inside the Cloud copy card (ADR 0002). */
-.sky-assistant {
+.naptap-assistant {
   gap: 10px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.22);
 }
 
-.sky-assistant h3 {
-  font-size: var(--sky-fs-meta);
+.naptap-assistant h3 {
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   opacity: 0.92;
 }
 
-.sky-assistant h4 {
+.naptap-assistant h4 {
   margin-bottom: 6px;
-  font-size: var(--sky-fs-meta);
+  font-size: var(--naptap-fs-meta);
   font-weight: 600;
   opacity: 0.92;
 }
 
-.sky-assistant-key {
+.naptap-assistant-key {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.sky-assistant-key code {
+.naptap-assistant-key code {
   display: block;
   padding: 10px 12px;
   border-radius: 12px;
@@ -224,19 +224,19 @@ button.sky-theme-opt {
   user-select: all;
 }
 
-.sky-assistant-actions {
+.naptap-assistant-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.sky-assistant-batch {
+.naptap-assistant-batch {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.sky-assistant-recent {
+.naptap-assistant-recent {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -246,19 +246,19 @@ button.sky-theme-opt {
   font-size: 14px;
 }
 
-.sky-assistant-recent li {
+.naptap-assistant-recent li {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.sky-assistant-recent q {
-  font-size: var(--sky-fs-meta);
+.naptap-assistant-recent q {
+  font-size: var(--naptap-fs-meta);
 }
 
 /* Not under .sky: the provider sits outside <main>, so it brings its own colours. It floats
    above the tab bar for a few seconds and does not move anything. */
-.sky-assistant-toast {
+.naptap-assistant-toast {
   position: fixed;
   left: 50%;
   bottom: calc(84px + env(safe-area-inset-bottom, 0px));
@@ -280,7 +280,7 @@ button.sky-theme-opt {
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
 }
 
-.sky-assistant-toast button {
+.naptap-assistant-toast button {
   flex-shrink: 0;
   min-width: 44px;
   min-height: 44px;
@@ -292,7 +292,7 @@ button.sky-theme-opt {
   background: rgba(255, 255, 255, 0.16);
 }
 
-.sky-acc-baby {
+.naptap-account-baby {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -302,7 +302,7 @@ button.sky-theme-opt {
   text-align: left;
 }
 
-.sky-acc-baby-text {
+.naptap-account-baby-text {
   display: flex;
   min-width: 0;
   flex: 1;
@@ -310,7 +310,7 @@ button.sky-theme-opt {
   gap: 2px;
 }
 
-.sky-acc-baby-text b {
+.naptap-account-baby-text b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -318,11 +318,11 @@ button.sky-theme-opt {
   font-weight: 600;
 }
 
-.sky-acc-baby-text small {
-  font-size: var(--sky-fs-meta);
+.naptap-account-baby-text small {
+  font-size: var(--naptap-fs-meta);
 }
 
-.sky-acc-baby > svg {
+.naptap-account-baby > svg {
   width: 20px;
   height: 20px;
   flex-shrink: 0;

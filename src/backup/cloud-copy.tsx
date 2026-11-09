@@ -39,9 +39,9 @@ function CloudCopyGroup({ cloud }: { cloud: CloudCopy }) {
   const locale = store.locale;
 
   return (
-    <section className="sky-acc-group" aria-labelledby="sky-acc-cloud" data-testid="sky-cloud">
+    <section className="naptap-account-group" aria-labelledby="sky-acc-cloud" data-testid="naptap-cloud">
       <h2 id="sky-acc-cloud">{t(locale, "cloud.title")}</h2>
-      <div className="sky-glass sky-cloud">
+      <div className="naptap-glass naptap-cloud">
         <CloudBody cloud={cloud} locale={locale} />
         <AssistantSection cloud={cloud} locale={locale} />
       </div>
@@ -53,12 +53,12 @@ function CloudBody({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
   switch (cloud.phase) {
     case "off":
     case "loading":
-      return <p className="sky-muted">{t(locale, "cloud.hint")}</p>;
+      return <p className="naptap-muted">{t(locale, "cloud.hint")}</p>;
     case "unreachable":
       return (
         <>
-          <p className="sky-muted">{t(locale, "cloud.unreachable")}</p>
-          <button type="button" className="sky-btn" onClick={cloud.refresh}>
+          <p className="naptap-muted">{t(locale, "cloud.unreachable")}</p>
+          <button type="button" className="naptap-button" onClick={cloud.refresh}>
             {t(locale, "cloud.retry")}
           </button>
           {/* Signed in, but the cloud copy could not be read: the parent can still leave. */}
@@ -92,8 +92,8 @@ function CloudBody({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
       return (
         <>
           <Account cloud={cloud} locale={locale} />
-          {cloud.autoRestored ? <p className="sky-muted">{t(locale, "cloud.restored")}</p> : null}
-          <p className="sky-muted" role="status">
+          {cloud.autoRestored ? <p className="naptap-muted">{t(locale, "cloud.restored")}</p> : null}
+          <p className="naptap-muted" role="status">
             {statusLine(cloud, locale)}
           </p>
         </>
@@ -113,12 +113,12 @@ function AskCopy({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
     if (window.confirm(t(locale, "cloud.startEmptyConfirm"))) cloud.startEmpty();
   }
   return (
-    <div className="sky-cloud-form">
+    <div className="naptap-cloud-form">
       <p>{fill(t(locale, "cloud.askCopy"), { email: cloud.email ?? "" })}</p>
-      <button type="button" className="sky-btn sky-btn-pri" onClick={cloud.copy}>
+      <button type="button" className="naptap-button naptap-button-primary" onClick={cloud.copy}>
         {t(locale, "cloud.copy")}
       </button>
-      <button type="button" className="sky-btn" onClick={startEmpty}>
+      <button type="button" className="naptap-button" onClick={startEmpty}>
         {t(locale, "cloud.startEmpty")}
       </button>
     </div>
@@ -151,20 +151,20 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
   }
   return (
     <>
-      <div className="sky-cloud-account">
+      <div className="naptap-cloud-account">
         <span>{fill(t(locale, "cloud.signedInAs"), { email: cloud.email ?? "" })}</span>
-        <button type="button" className="sky-btn" disabled={signingOut} onClick={signOut}>
+        <button type="button" className="naptap-button" disabled={signingOut} onClick={signOut}>
           {t(locale, "cloud.signOut")}
         </button>
       </div>
       {signOutFailed ? (
-        <p className="sky-muted" role="alert">
+        <p className="naptap-muted" role="alert">
           {t(locale, "cloud.signOutFailed")}
         </p>
       ) : null}
       <button
         type="button"
-        className="sky-cloud-delete"
+        className="naptap-cloud-delete"
         disabled={cloud.working}
         onClick={() => setConfirmingDelete(true)}
       >
@@ -182,7 +182,7 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
         />
       ) : null}
       {cloud.deleteFailed ? (
-        <p className="sky-muted" role="alert">
+        <p className="naptap-muted" role="alert">
           {t(locale, "cloud.deleteFailed")}
         </p>
       ) : null}
@@ -217,13 +217,13 @@ function describeSide(summary: SnapshotSummary | null, locale: Locale): string {
 
 function OfferRestore({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
   return (
-    <div className="sky-cloud-form">
+    <div className="naptap-cloud-form">
       <p>
         {fill(t(locale, "cloud.offerRestore"), { summary: describeSide(cloud.server, locale) })}
       </p>
       <button
         type="button"
-        className="sky-btn sky-btn-pri"
+        className="naptap-button naptap-button-primary"
         disabled={cloud.working}
         onClick={() => void cloud.restore()}
       >
@@ -242,9 +242,9 @@ function Choose({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
     if (window.confirm(t(locale, "cloud.restoreConfirm"))) void cloud.restore();
   }
   return (
-    <div className="sky-cloud-form">
+    <div className="naptap-cloud-form">
       <p>{t(locale, "cloud.choose")}</p>
-      <dl className="sky-cloud-sides">
+      <dl className="naptap-cloud-sides">
         <div>
           <dt>{t(locale, "cloud.thisPhone")}</dt>
           <dd>{describeSide(cloud.phone, locale)}</dd>
@@ -255,14 +255,14 @@ function Choose({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
         </div>
       </dl>
       {cloud.copyMoved ? (
-        <p className="sky-muted" role="status">
+        <p className="naptap-muted" role="status">
           {t(locale, "cloud.copyMoved")}
         </p>
       ) : null}
-      <button type="button" className="sky-btn sky-btn-pri" disabled={cloud.working} onClick={keepPhone}>
+      <button type="button" className="naptap-button naptap-button-primary" disabled={cloud.working} onClick={keepPhone}>
         {t(locale, "cloud.keepPhone")}
       </button>
-      <button type="button" className="sky-btn" disabled={cloud.working} onClick={restore}>
+      <button type="button" className="naptap-button" disabled={cloud.working} onClick={restore}>
         {t(locale, "cloud.restoreCopy")}
       </button>
       {cloud.restoreFailed ? <Failure locale={locale} /> : null}
@@ -272,7 +272,7 @@ function Choose({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
 
 function Failure({ locale }: { locale: Locale }) {
   return (
-    <p className="sky-muted" role="alert">
+    <p className="naptap-muted" role="alert">
       {t(locale, "cloud.restoreFailed")}
     </p>
   );

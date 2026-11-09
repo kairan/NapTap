@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
-import { STYLESHEETS } from "@/naptap/stylesheets.ts";
+import { STYLESHEETS, readStylesheets } from "@/naptap/stylesheets.ts";
 
 // The cascade is the order layout.tsx imports the stylesheets in. Tests read them through
 // STYLESHEETS, so a sheet the layout loads but the list leaves out, or loads in another order,
@@ -21,4 +21,34 @@ test("the order check sees a sheet out of place", () => {
   const swapped = 'import "@/naptap/ui/ui.css";\nimport "@/naptap/shell.css";\n';
   assert.deepEqual(layoutSheets(swapped), ["src/naptap/ui/ui.css", "src/naptap/shell.css"]);
   assert.notDeepEqual(layoutSheets(swapped), STYLESHEETS.slice(0, 2));
+});
+
+// ADR 0011: one prefix. A class is naptap-*, or paints the sky itself (the root, the four skies,
+// its stars, sun and arc, and the sky picker on Conta), or is a state (is-*, from-edge, to-edge)
+// or a motion piece from src/motion (log-*). After naptap- comes a word, not a two-letter code.
+const SKY_CLASS = /^sky(-(dawn|day|dusk|night|stars|sun)|-arc(-[a-z]+)*|-theme(-[a-z]+)*)?$/;
+const OTHER_CLASS = /^(naptap|is-[a-z-]+|from-edge|to-edge|log-[a-z-]+)$/;
+
+function stylesheetClasses(css: string): string[] {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{[^{}]*\}/g, "{}");
+  return [...new Set([...code.matchAll(/\.([a-zA-Z][\w-]*)/g)].map(([, name]) => name))];
+}
+
+function badClasses(classes: string[]): string[] {
+  return classes.filter((name) => {
+    if (name.startsWith("naptap-")) return name.slice("naptap-".length).split("-")[0].length < 3;
+    return !SKY_CLASS.test(name) && !OTHER_CLASS.test(name);
+  });
+}
+
+test("every class is naptap-* with a word after it, or one of the sky's own (ADR 0011)", () => {
+  assert.deepEqual(badClasses(stylesheetClasses(readStylesheets())), []);
+});
+
+test("the class check refuses the old prefix and the short codes", () => {
+  assert.deepEqual(
+    badClasses(stylesheetClasses(".sky-ed-save { color: red } .naptap-wk .naptap-c-blue {} /* .sky-q */ .sky-glass {}")),
+    ["sky-ed-save", "naptap-wk", "naptap-c-blue", "sky-glass"],
+  );
+  assert.deepEqual(badClasses(stylesheetClasses(".sky.sky-dawn .naptap-edit-save.is-on, .sky-arc-track {}")), []);
 });

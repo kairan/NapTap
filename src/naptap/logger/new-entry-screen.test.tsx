@@ -106,7 +106,7 @@ async function click(target: Element | null) {
 // Início keeps Sono and Mamada as its two big buttons; the full form is in Registar on Dia.
 async function openForm(container: ParentNode, kind: "sleep" | "breast") {
   await click(container.querySelectorAll("nav button")[1] ?? null);
-  await click(container.querySelector("button.sky-fab"));
+  await click(container.querySelector("button.naptap-fab"));
   await click(container.querySelector(`[data-action="open-form-${kind}"]`));
 }
 
@@ -172,7 +172,7 @@ function endedAt(entry: LogEntry | undefined): string | null | undefined {
 }
 
 function assertSkyPage(container: ParentNode) {
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.ok(container.querySelector("nav") === null);
 }
 
@@ -233,8 +233,8 @@ test("the + sheet on Dia opens the Sky page for every kind", async () => {
   for (const [index, label] of ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde"].entries()) {
     const { container, unmount } = await renderSky();
     await click(container.querySelectorAll("nav button")[1] ?? null);
-    await click(container.querySelector("button.sky-fab"));
-    const items = [...container.querySelectorAll(".sky-sheet button")];
+    await click(container.querySelector("button.naptap-fab"));
+    const items = [...container.querySelectorAll(".naptap-sheet button")];
     assert.equal(items[index]?.textContent?.trim(), label);
     await click(items[index] ?? null);
     assertSkyPage(container);
@@ -245,8 +245,8 @@ test("the + sheet on Dia opens the Sky page for every kind", async () => {
 test("a sleep starts from Iniciar and stays on the Sky page, in lavender, after Parar", async () => {
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "sleep");
-  assert.ok(container.querySelector(".sky-ed-ic.sky-k-sleep"));
-  assert.ok(container.querySelector(".sky-ed-ic .naptap-glyph-sleep svg.lucide-moon"));
+  assert.ok(container.querySelector(".naptap-edit-icon.naptap-kind-sleep"));
+  assert.ok(container.querySelector(".naptap-edit-icon .naptap-glyph-sleep svg.lucide-moon"));
   await click(container.querySelector('[data-action="start-sleep"]'));
   const [started] = getStore().entries;
   assert.equal(started.kind, "sleep");
@@ -311,7 +311,7 @@ test("a medicine dose needs a name and an amount, and saves with its unit and no
   assert.equal(getStore().entries.length, 0);
   assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /dose/);
   await type(container.querySelector('[data-field="medicine-amount"]'), "2,5");
-  const unit = container.querySelector("select.sky-ed-unit") as HTMLSelectElement | null;
+  const unit = container.querySelector("select.naptap-edit-unit") as HTMLSelectElement | null;
   assert.ok(unit);
   await act(async () => {
     unit.value = "ml";
@@ -386,19 +386,19 @@ test("a type with Montante asks for an amount, refuses a bad one, and shows it o
   assert.ok(amount);
   await type(amount, "1,005");
   await click(byText(container, "Guardar"));
-  assert.match(container.querySelector(".sky-ed-problem")?.textContent ?? "", /montante acima de 0/);
+  assert.match(container.querySelector(".naptap-edit-problem")?.textContent ?? "", /montante acima de 0/);
   assert.equal(getStore().entries.length, 0);
   // Too large is refused too, and the message names the limit it broke.
   await type(amount, "15000");
   await click(byText(container, "Guardar"));
-  assert.match(container.querySelector(".sky-ed-problem")?.textContent ?? "", /até 10 000/);
+  assert.match(container.querySelector(".naptap-edit-problem")?.textContent ?? "", /até 10 000/);
   assert.equal(getStore().entries.length, 0);
   await type(amount, "120,5");
   await click(byText(container, "Guardar"));
   const [saved] = getStore().entries;
   assert.deepEqual(saved?.kind === "custom" ? saved.amount : null, { value: 120.5, unit: "ml" });
   await waitForClose();
-  assert.match(container.querySelector(".sky-list .sky-li.sky-k-custom")?.textContent ?? "", /120\.5 ml/);
+  assert.match(container.querySelector(".naptap-list .naptap-item.naptap-kind-custom")?.textContent ?? "", /120\.5 ml/);
   await unmount();
 });
 
@@ -426,15 +426,15 @@ test("a timed custom orb opens a panel that starts and stops it, and stays open"
   assert.ok(panel());
   assert.ok(orb()?.hasAttribute("data-running"));
   // The list shows the running timer at once, with its seconds and a round stop button.
-  const row = container.querySelector(".sky-list .sky-li.sky-k-custom");
+  const row = container.querySelector(".naptap-list .naptap-item.naptap-kind-custom");
   assert.ok(row);
   assert.match(row.textContent ?? "", /Banho/);
-  assert.match(row.querySelector(".sky-li-val")?.textContent ?? "", /\d s$/);
+  assert.match(row.querySelector(".naptap-item-value")?.textContent ?? "", /\d s$/);
   await click(row.querySelector('[data-action="stop-timer"]'));
   const [stopped] = getStore().entries;
   assert.equal(typeof endedAt(stopped), "string");
   assert.equal(getStore().entries.length, 1);
-  assert.ok(container.querySelector('.sky-list .sky-li.sky-k-custom [data-action="stop-timer"]') === null);
+  assert.ok(container.querySelector('.naptap-list .naptap-item.naptap-kind-custom [data-action="stop-timer"]') === null);
   assert.ok(panel());
   assert.ok(byText(panel() ?? container, "Iniciar"));
   assert.ok(!orb()?.hasAttribute("data-running"));
@@ -474,7 +474,7 @@ test("a past timed custom entry that ends after now is refused with a message", 
   await setStamp(container, "custom-timer-end", "2026-09-28T16:30");
   await click(byText(container, "Guardar"));
   assert.equal(getStore().entries.length, 0);
-  assert.match(container.querySelector(".sky-ed-problem")?.textContent ?? "", new RegExp(t("pt", "form.timeFuture")));
+  assert.match(container.querySelector(".naptap-edit-problem")?.textContent ?? "", new RegExp(t("pt", "form.timeFuture")));
   await unmount();
 });
 
@@ -486,7 +486,7 @@ test("a past timed custom entry that ends on the minute it starts is refused", a
   await setStamp(container, "custom-timer-end", "2026-09-28T14:10");
   await click(byText(container, "Guardar"));
   assert.equal(getStore().entries.length, 0);
-  assert.match(container.querySelector(".sky-ed-problem")?.textContent ?? "", new RegExp(t("pt", "form.endBeforeStart")));
+  assert.match(container.querySelector(".naptap-edit-problem")?.textContent ?? "", new RegExp(t("pt", "form.endBeforeStart")));
   await unmount();
 });
 
@@ -538,7 +538,7 @@ test("leaving a changed new form asks first, and Descartar adds nothing", async 
   await click(byLabel(container, t("pt", "health.title")));
   await click(byLabel(container, t("pt", "edit.back")));
   await waitForClose();
-  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null);
 
   await click(byLabel(container, t("pt", "health.title")));
   await type(container.querySelector('[data-field="health-title"]'), "Febre");
@@ -547,7 +547,7 @@ test("leaving a changed new form asks first, and Descartar adds nothing", async 
   await click(byText(container, t("pt", "discard.discard")));
   await waitForClose();
   assert.equal(getStore().entries.length, 0);
-  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null);
   await unmount();
 });
 
@@ -582,18 +582,18 @@ test("the new page is labelled in English when the log is English", async () => 
 test("the side picks and Iniciar dock at the bottom, with Voltar in the header", async () => {
   const { container, unmount } = await renderSky({ eventTypes: [bath] });
   await openForm(container, "breast");
-  const dock = container.querySelector(".sky-ed-dock");
+  const dock = container.querySelector(".naptap-edit-dock");
   assert.ok(dock);
-  assert.equal(dock.querySelectorAll(".sky-ed-sides [data-side]").length, 2);
+  assert.equal(dock.querySelectorAll(".naptap-edit-sides [data-side]").length, 2);
   assert.ok(dock.querySelector('button[aria-label="Voltar"]') === null);
-  assert.ok(container.querySelector('.sky-ed-top button[aria-label="Voltar"]'));
-  assert.ok(container.querySelector(".sky-ed-body .sky-ed-sides") === null);
+  assert.ok(container.querySelector('.naptap-edit-top button[aria-label="Voltar"]'));
+  assert.ok(container.querySelector(".naptap-edit-body .naptap-edit-sides") === null);
   await click(byLabel(container, "Voltar"));
   await waitForClose();
 
   await openForm(container, "sleep");
-  assert.ok(container.querySelector('.sky-ed-dock [data-action="start-sleep"]'));
-  assert.ok(container.querySelector(".sky-ed-body [data-action=\"start-sleep\"]") === null);
+  assert.ok(container.querySelector('.naptap-edit-dock [data-action="start-sleep"]'));
+  assert.ok(container.querySelector(".naptap-edit-body [data-action=\"start-sleep\"]") === null);
   await unmount();
 });
 
@@ -715,7 +715,7 @@ test("a past sleep typed over another sleep warns and still saves as typed", asy
   await setStamp(container, "sleep-start", "2026-09-28T12:30");
   await setStamp(container, "sleep-end", "2026-09-28T13:30");
   assert.equal(
-    container.querySelector(".sky-ed-overlap")?.textContent,
+    container.querySelector(".naptap-edit-overlap")?.textContent,
     "Sobrepõe-se a outro sono (12:00 – 13:00).",
   );
   await click(byText(container, "Guardar"));

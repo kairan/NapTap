@@ -130,7 +130,7 @@ test("the nav names follow the language", async () => {
 test("the tab bar is a named navigation, in both languages", async () => {
   const pt = await renderSky(emptyState());
   assert.equal(
-    pt.container.querySelector("nav.sky-nav")?.getAttribute("aria-label"),
+    pt.container.querySelector("nav.naptap-nav")?.getAttribute("aria-label"),
     "Navegação principal",
   );
   await act(async () => {
@@ -138,7 +138,7 @@ test("the tab bar is a named navigation, in both languages", async () => {
   });
   const en = await renderSky({ ...emptyState(), locale: "en" });
   assert.equal(
-    en.container.querySelector("nav.sky-nav")?.getAttribute("aria-label"),
+    en.container.querySelector("nav.naptap-nav")?.getAttribute("aria-label"),
     "Main navigation",
   );
   await act(async () => {
@@ -183,7 +183,7 @@ test("the week list shows its date in the app's language, not the browser's", as
   const { container, root } = await renderSky(emptyState());
   await click(byText(container, "nav button", "Dia"));
   await click(viewSwitch(container));
-  const label = container.querySelector(".sky-wk-date span");
+  const label = container.querySelector(".naptap-week-date span");
   assert.ok(label);
   assert.match(label.textContent ?? "", /^Hoje, /);
   assert.doesNotMatch(label.textContent ?? "", /\d\/\d/);
@@ -245,7 +245,7 @@ test("Dia opens on now today and on the first entry of another day", async () =>
   Object.defineProperty(proto, "clientHeight", { configurable: true, get: () => 600 });
   Object.defineProperty(proto, "scrollHeight", { configurable: true, get: () => 2000 });
   await click(byText(container, "nav button", "Dia"));
-  const track = container.querySelector<HTMLElement>(".sky-tl");
+  const track = container.querySelector<HTMLElement>(".naptap-timeline");
   assert.ok(track);
   // 15:00 at 44px an hour plus the canvas margin, two thirds of the way down.
   assert.equal(track.scrollTop, 15 * 44 + 14 - (2 / 3) * 600);
@@ -253,7 +253,7 @@ test("Dia opens on now today and on the first entry of another day", async () =>
   assert.ok(week);
   await click([...week.querySelectorAll<HTMLElement>("button")][5]);
   // 20:00 less one hour of lead-in.
-  assert.equal(container.querySelector<HTMLElement>(".sky-tl")?.scrollTop, 836);
+  assert.equal(container.querySelector<HTMLElement>(".naptap-timeline")?.scrollTop, 836);
   delete (proto as { clientHeight?: number }).clientHeight;
   delete (proto as { scrollHeight?: number }).scrollHeight;
   await act(async () => {
@@ -267,7 +267,7 @@ test("Conta lists the baby, then the language, then the sky, with the sample loa
     baby: { name: "Isaac", birthDate: "2026-06-01" },
   });
   await click(byText(container, "nav button", "Conta"));
-  const account = container.querySelector('[data-testid="sky-account"]');
+  const account = container.querySelector('[data-testid="naptap-account"]');
   assert.ok(account);
   assert.equal(account.querySelector("h1")?.textContent, "Conta");
   const order = [...account.children].map(
@@ -275,7 +275,7 @@ test("Conta lists the baby, then the language, then the sky, with the sample loa
       child.querySelector("h2, legend")?.textContent ?? child.tagName.toLowerCase(),
   );
   assert.deepEqual(order, ["h1", "Bebé", "Idioma", "Céu"]);
-  const baby = account.querySelector<HTMLElement>(".sky-acc-baby");
+  const baby = account.querySelector<HTMLElement>(".naptap-account-baby");
   assert.ok(baby);
   assert.match(baby.textContent ?? "", /Isaac/);
   assert.match(baby.textContent ?? "", /meses/);
@@ -313,7 +313,7 @@ test("the Dia header is one row: the day on the left, the view button and the ba
     baby: { name: "Isaac", birthDate: "2026-06-01" },
   });
   await click(byText(container, "nav button", "Dia"));
-  const head = container.querySelector(".sky-b-head");
+  const head = container.querySelector(".naptap-journal-head");
   assert.ok(head);
   assert.deepEqual(
     [...head.children].map((child) => child.tagName),
@@ -326,7 +326,7 @@ test("the Dia header is one row: the day on the left, the view button and the ba
     ["Semana", "Isaac"],
   );
   // Nothing sits between the top of the screen and the day's title.
-  assert.equal(container.querySelector(".sky-journal")?.firstElementChild, head);
+  assert.equal(container.querySelector(".naptap-journal")?.firstElementChild, head);
   await act(async () => {
     root.unmount();
   });

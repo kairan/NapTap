@@ -180,7 +180,7 @@ test("the Registar tiles name their language, so a long word hyphenates by it", 
   await act(async () => {
     open.click();
   });
-  const grid = container.querySelector(".sky-qgrid");
+  const grid = container.querySelector(".naptap-add-grid");
   assert.equal(grid?.getAttribute("lang"), "pt");
   assert.match(grid?.textContent ?? "", /Remédio/);
   await act(async () => {
@@ -193,7 +193,7 @@ test("clicking a sleep block opens the sleep logger and hides nav", async () => 
     sleepEntry("sleep-click", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
-  const summary = container.querySelector(".sky-sum");
+  const summary = container.querySelector(".naptap-summary");
   assert.match(summary?.textContent ?? "", /1 sono/);
   assert.match(summary?.textContent ?? "", /0min amamentações/);
   assert.match(summary?.textContent ?? "", /fraldas/);
@@ -319,13 +319,13 @@ test("Início Ver o dia todo returns to today Dia heading", async () => {
 
 test("the + sheet lists every kind with short labels and full accessible names, plus Novo", async () => {
   const { container, root } = await renderSky(emptyState());
-  const fab = container.querySelector("button.sky-fab") as HTMLElement | null;
+  const fab = container.querySelector("button.naptap-fab") as HTMLElement | null;
   assert.ok(fab);
   await act(async () => {
     fab.click();
   });
-  assert.ok(container.querySelector(".sky-journal.is-open-sheet"));
-  const items = [...container.querySelectorAll(".sky-sheet button")];
+  assert.ok(container.querySelector(".naptap-journal.is-open-sheet"));
+  const items = [...container.querySelectorAll(".naptap-sheet button")];
   assert.deepEqual(
     items.map((item) => item.textContent?.trim()),
     ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde", "Novo tipo"],
@@ -344,11 +344,11 @@ test("the Dia view button gives way to the + sheet like the tab bar does", async
   const seg = container.querySelector('[data-testid="sky-view-switch"]') as HTMLElement | null;
   assert.ok(seg);
   await act(async () => {
-    (container.querySelector("button.sky-fab") as HTMLElement).click();
+    (container.querySelector("button.naptap-fab") as HTMLElement).click();
   });
   assert.equal(getComputedStyle(seg).visibility, "hidden");
   assert.equal(
-    getComputedStyle(container.querySelector("nav.sky-nav") as Element).visibility,
+    getComputedStyle(container.querySelector("nav.naptap-nav") as Element).visibility,
     "hidden",
   );
   await act(async () => {
@@ -358,21 +358,21 @@ test("the Dia view button gives way to the + sheet like the tab bar does", async
 
 test("the + sheet is a modal dialog: focus moves in, Escape closes it, tabs leave the tab order", async () => {
   const { container, root } = await renderSky(emptyState());
-  const fab = container.querySelector("button.sky-fab") as HTMLElement | null;
+  const fab = container.querySelector("button.naptap-fab") as HTMLElement | null;
   assert.ok(fab);
   await act(async () => {
     fab.click();
   });
-  const sheet = container.querySelector(".sky-sheet");
+  const sheet = container.querySelector(".naptap-sheet");
   assert.ok(sheet);
   assert.equal(sheet.getAttribute("role"), "dialog");
   assert.equal(sheet.getAttribute("aria-modal"), "true");
   assert.ok(sheet.contains(document.activeElement));
-  assert.equal(getComputedStyle(container.querySelector(".sky-nav") as Element).visibility, "hidden");
+  assert.equal(getComputedStyle(container.querySelector(".naptap-nav") as Element).visibility, "hidden");
   await act(async () => {
     window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
   });
-  assert.ok(container.querySelector(".sky-sheet") === null);
+  assert.ok(container.querySelector(".naptap-sheet") === null);
   assert.equal(document.activeElement, fab);
   await act(async () => {
     root.unmount();
@@ -381,19 +381,19 @@ test("the + sheet is a modal dialog: focus moves in, Escape closes it, tabs leav
 
 test("Tab cannot leave the + sheet: the page behind is inert and Tab wraps at both ends", async () => {
   const { container, root } = await renderSky(emptyState());
-  const fab = container.querySelector("button.sky-fab") as HTMLElement;
+  const fab = container.querySelector("button.naptap-fab") as HTMLElement;
   await act(async () => {
     fab.click();
   });
-  const sheet = container.querySelector(".sky-sheet") as HTMLElement;
-  const journal = container.querySelector(".sky-journal") as HTMLElement;
+  const sheet = container.querySelector(".naptap-sheet") as HTMLElement;
+  const journal = container.querySelector(".naptap-journal") as HTMLElement;
   // Everything but the sheet and its dim is inert, up to the body; the dim still takes a tap.
   for (const el of journal.children) {
-    const live = el === sheet || el.classList.contains("sky-sheet-bg");
+    const live = el === sheet || el.classList.contains("naptap-sheet-bg");
     assert.equal(el.hasAttribute("inert"), !live, el.className);
   }
   assert.ok(fab.hasAttribute("inert"));
-  assert.ok(container.querySelector("nav.sky-nav")?.hasAttribute("inert"));
+  assert.ok(container.querySelector("nav.naptap-nav")?.hasAttribute("inert"));
   const tab = (shiftKey: boolean) =>
     new window.KeyboardEvent("keydown", { key: "Tab", shiftKey, bubbles: true, cancelable: true });
   const buttons = [...sheet.querySelectorAll("button")] as HTMLElement[];
@@ -441,12 +441,12 @@ test("Tab cannot leave the + sheet: the page behind is inert and Tab wraps at bo
 
 test("a role=alert notice beside the page stays live while the + sheet is open", async () => {
   const { container, root } = await renderSky(emptyState());
-  const nav = container.querySelector("nav.sky-nav") as HTMLElement;
+  const nav = container.querySelector("nav.naptap-nav") as HTMLElement;
   const notice = document.createElement("p");
   notice.setAttribute("role", "alert");
   nav.parentElement?.prepend(notice);
   await act(async () => {
-    (container.querySelector("button.sky-fab") as HTMLElement).click();
+    (container.querySelector("button.naptap-fab") as HTMLElement).click();
   });
   assert.equal(notice.hasAttribute("inert"), false);
   assert.ok(nav.hasAttribute("inert"));
@@ -465,20 +465,20 @@ test("another day's journal has no live banner, and the strip steps back to toda
     sleepEntry("sleep-open", new Date(2026, 8, 28, 14, 0, 0), null),
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
-  assert.ok(container.querySelector(".sky-live"));
+  assert.ok(container.querySelector(".naptap-live"));
   const weekButtons = () => [
     ...container.querySelectorAll('[role="group"][aria-label="Dia"] button'),
   ];
   await act(async () => {
     (weekButtons()[5] as HTMLElement).click();
   });
-  assert.ok(container.querySelector(".sky-live") === null);
+  assert.ok(container.querySelector(".naptap-live") === null);
   // Today is still the last day of the strip.
   assert.equal(weekButtons().length, 7);
   await act(async () => {
     (weekButtons()[6] as HTMLElement).click();
   });
-  assert.ok(container.querySelector(".sky-live"));
+  assert.ok(container.querySelector(".naptap-live"));
   await act(async () => {
     root.unmount();
   });
@@ -557,15 +557,15 @@ test("a feed is drawn in the sleep column as long as it lasted; an instant stays
   const { container, root } = await renderSky({ ...emptyState(), entries });
   const feed = container.querySelector<HTMLElement>('[data-entry-id="feed-1"]');
   assert.ok(feed);
-  assert.ok(feed.classList.contains("sky-span"));
-  assert.equal(feed.querySelector(".sky-span-dur")?.textContent, "30min");
-  assert.equal(feed.querySelector(".sky-span-name")?.textContent, "E");
+  assert.ok(feed.classList.contains("naptap-span"));
+  assert.equal(feed.querySelector(".naptap-span-duration")?.textContent, "30min");
+  assert.equal(feed.querySelector(".naptap-span-name")?.textContent, "E");
   assert.match(feed.getAttribute("aria-label") ?? "", /^Amamentação · E, /);
   assert.match(feed.getAttribute("aria-label") ?? "", /10:00 – 10:30, 30min$/);
   // 30 minutes at 44px an hour.
   assert.equal(feed.style.height, "22px");
-  assert.ok(container.querySelector('.sky-ev[data-entry-id="feed-1"]') === null);
-  assert.ok(container.querySelector('.sky-ev[data-entry-id="diaper-1"]'));
+  assert.ok(container.querySelector('.naptap-instant[data-entry-id="feed-1"]') === null);
+  assert.ok(container.querySelector('.naptap-instant[data-entry-id="diaper-1"]'));
   await act(async () => {
     root.unmount();
   });
@@ -646,10 +646,10 @@ test("summary nouns use journal sleep and feed phrases with counts", async () =>
     },
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
-  const summary = container.querySelector(".sky-sum");
+  const summary = container.querySelector(".naptap-summary");
   assert.ok(summary);
   assert.match(summary.textContent ?? "", /2 sonos/);
-  const feedCaption = summary.querySelector(".sky-k-breast span")?.textContent ?? "";
+  const feedCaption = summary.querySelector(".naptap-kind-breast span")?.textContent ?? "";
   assert.match(feedCaption, /amamentação/);
   assert.doesNotMatch(feedCaption, /1 amamentação/);
   await act(async () => {
@@ -674,7 +674,7 @@ test("the live card counts seconds, like the old list", async () => {
     sleepEntry("sleep-open", new Date(2026, 8, 28, 14, 59, 30), null),
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
-  assert.match(container.querySelector(".sky-live-copy b")?.textContent ?? "", /· 30 s$/);
+  assert.match(container.querySelector(".naptap-live-copy b")?.textContent ?? "", /· 30 s$/);
   await act(async () => {
     root.unmount();
   });
@@ -693,8 +693,8 @@ test("a feed over an open sleep keeps a wake banner that ends the sleep", async 
     },
   ];
   const { container, root, getStore } = await renderSky({ ...emptyState(), entries });
-  assert.equal(container.querySelectorAll(".sky-live").length, 2);
-  const wake = container.querySelector(".sky-live.sky-k-sleep button");
+  assert.equal(container.querySelectorAll(".naptap-live").length, 2);
+  const wake = container.querySelector(".naptap-live.naptap-kind-sleep button");
   assert.ok(wake);
   await act(async () => {
     (wake as HTMLElement).click();
@@ -724,7 +724,7 @@ test("a feed over a paused sleep leaves the pause out of the sleep card", async 
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
   // Asleep 13:00 to 15:00, less the 30 minute pause. The wall clock would say 2h.
-  const card = container.querySelector(".sky-live.sky-k-sleep .sky-live-copy b");
+  const card = container.querySelector(".naptap-live.naptap-kind-sleep .naptap-live-copy b");
   assert.equal(card?.textContent, "A dormir · 1h 30min");
   await act(async () => {
     root.unmount();
@@ -747,31 +747,31 @@ test("a sleep block draws what its height allows and always names all of it", as
 
   // 3h 25min is tall: the name and the duration take a line each, the times a third.
   const long = block("long");
-  assert.equal(long.querySelector(".sky-sleep-name")?.textContent, "Noite");
-  assert.equal(long.querySelector(".sky-sleep-dur")?.textContent, "3h 25min");
+  assert.equal(long.querySelector(".naptap-sleep-name")?.textContent, "Noite");
+  assert.equal(long.querySelector(".naptap-sleep-duration")?.textContent, "3h 25min");
   assert.equal(long.querySelector(":scope > span")?.textContent, "01:00 – 04:25");
   assert.equal(long.getAttribute("aria-label"), "Noite, 01:00 – 04:25, 3h 25min");
 
   // 1h 12min has two lines of room: the times leave the block but stay in its name.
   const mid = block("mid");
-  assert.equal(mid.querySelector(".sky-sleep-name")?.textContent, "Soneca");
-  assert.equal(mid.querySelector(".sky-sleep-dur")?.textContent, "1h 12min");
+  assert.equal(mid.querySelector(".naptap-sleep-name")?.textContent, "Soneca");
+  assert.equal(mid.querySelector(".naptap-sleep-duration")?.textContent, "1h 12min");
   assert.ok(mid.querySelector(":scope > span") === null);
   assert.equal(mid.getAttribute("aria-label"), "Soneca, 08:00 – 09:12, 1h 12min");
 
   // 26min is one line: name · duration, the name giving way first.
   const short = block("short");
   assert.ok(short.classList.contains("is-short"));
-  assert.equal(short.querySelector(".sky-sleep-name")?.textContent, "Soneca");
-  assert.equal(short.querySelector(".sky-sleep-dur")?.textContent, "26min");
+  assert.equal(short.querySelector(".naptap-sleep-name")?.textContent, "Soneca");
+  assert.equal(short.querySelector(".naptap-sleep-duration")?.textContent, "26min");
   assert.equal(short.querySelector('b > [aria-hidden="true"]')?.textContent, "·");
   assert.equal(short.getAttribute("aria-label"), "Soneca, 10:00 – 10:26, 26min");
 
-  const name = getComputedStyle(short.querySelector(".sky-sleep-name") as Element);
+  const name = getComputedStyle(short.querySelector(".naptap-sleep-name") as Element);
   assert.equal(name.textOverflow, "ellipsis");
   assert.equal(name.overflow, "hidden");
   assert.equal(name.whiteSpace, "nowrap");
-  const duration = getComputedStyle(short.querySelector(".sky-sleep-dur") as Element);
+  const duration = getComputedStyle(short.querySelector(".naptap-sleep-duration") as Element);
   assert.equal(duration.whiteSpace, "nowrap");
   await act(async () => {
     root.unmount();
@@ -793,8 +793,8 @@ test("a timer or sleep begun seconds ago is in the journal at once, not at the n
     sleepEntry("sleep-open", new Date(2026, 8, 28, 15, 0, 20), null),
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries }, at);
-  assert.ok(container.querySelector('.sky-span.is-open[data-entry-id="bath-open"]'));
-  assert.ok(container.querySelector('.sky-sleep.is-open[data-entry-id="sleep-open"]'));
+  assert.ok(container.querySelector('.naptap-span.is-open[data-entry-id="bath-open"]'));
+  assert.ok(container.querySelector('.naptap-sleep.is-open[data-entry-id="sleep-open"]'));
   await act(async () => {
     root.unmount();
   });
@@ -806,7 +806,7 @@ test("on the 25-hour day a sleep is drawn and named at its clock time", async ()
     sleepEntry("nap", new Date(2026, 9, 25, 22, 0), new Date(2026, 9, 25, 23, 0)),
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries }, at);
-  const label = container.querySelector('.sky-sleep[data-entry-id="nap"]')?.getAttribute("aria-label");
+  const label = container.querySelector('.naptap-sleep[data-entry-id="nap"]')?.getAttribute("aria-label");
   assert.match(label ?? "", /22:00 – 23:00/);
   await act(async () => {
     root.unmount();
@@ -826,7 +826,7 @@ test("a sleep inside the repeated hour is named with its real length", async () 
   );
   const clock = (date: Date) =>
     `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  const label = container.querySelector('.sky-sleep[data-entry-id="nap"]')?.getAttribute("aria-label");
+  const label = container.querySelector('.naptap-sleep[data-entry-id="nap"]')?.getAttribute("aria-label");
   assert.match(label ?? "", new RegExp(`${clock(start)} – ${clock(end)}, 30min$`));
   await act(async () => {
     root.unmount();
