@@ -100,6 +100,10 @@ export function nextSleepText(next: NextSleep, locale: Locale): string {
   const from = formatClock(new Date(next.startMs));
   const to = formatClock(new Date(next.endMs));
   if (next.past) return fill(t(locale, "routine.nextSleepPast"), { time: to });
-  if (from === to) return fill(t(locale, "routine.nextSleepAround"), { time: from });
+  // From the instants, not the printed times: when the clocks go back, an hour-long window can
+  // start and end at the same clock reading, and it is still a window.
+  if (next.endMs - next.startMs < 60_000) {
+    return fill(t(locale, "routine.nextSleepAround"), { time: from });
+  }
   return fill(t(locale, "routine.nextSleep"), { time: `${from} – ${to}` });
 }

@@ -160,6 +160,13 @@ test("the next sleep is a window, 'around' one time, or the end of a window gone
   const point = { startMs: at(15).getTime(), endMs: at(15).getTime(), past: false };
   assert.equal(nextSleepText(point, "pt"), "Próximo sono por volta das 15:00");
   assert.equal(nextSleepText(point, "en"), "Next sleep around 15:00");
+  // 2026-10-25 in Europe/Lisbon: 00:30 and 01:30 UTC both read 01:30. An hour apart is a window.
+  const repeated = {
+    startMs: Date.parse("2026-10-25T00:30:00Z"),
+    endMs: Date.parse("2026-10-25T01:30:00Z"),
+    past: false,
+  };
+  assert.match(nextSleepText(repeated, "pt"), /^Próximo sono \d{2}:\d{2} – \d{2}:\d{2}$/);
   const gone = { startMs: at(10).getTime(), endMs: at(10, 45).getTime(), past: true };
   assert.equal(nextSleepText(gone, "pt"), "A janela de sono terminou às 10:45");
   assert.equal(nextSleepText(gone, "en"), "The sleep window ended at 10:45");
