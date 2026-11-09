@@ -105,7 +105,16 @@ function RoutineAgeForm({
           <X aria-hidden="true" size={20} />
         </Dialog.Close>
       </header>
-      {asking ? <DiscardQuestion locale={locale} onDiscard={onClose} onSave={save} /> : null}
+      {asking ? (
+        <DiscardQuestion
+          locale={locale}
+          onDiscard={() => {
+            stopAsking();
+            onClose();
+          }}
+          onSave={save}
+        />
+      ) : null}
       <form className="sky-baby-form" noValidate hidden={asking} onSubmit={submit}>
         <div className="sky-glass sky-ed-card">
           {fields.map((field) => {

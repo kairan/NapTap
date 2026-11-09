@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@/naptap/i18n.ts";
 import { closeLogger } from "@/naptap/logger/logger-close.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
@@ -24,8 +24,9 @@ export function useCloseGuard(
       close: onClose,
     });
   }
-  // The latest close, so the Dialog never runs one that read an older draft.
-  useEffect(() => {
+  // The latest close, so the Dialog never runs one that read an older draft. A layout effect,
+  // so it is in place before the browser can deliver the next Escape or tap.
+  useLayoutEffect(() => {
     closeRef.current = requestClose;
   });
   return { asking, stopAsking: () => setAsking(false) };

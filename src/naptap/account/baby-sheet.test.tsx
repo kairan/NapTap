@@ -304,3 +304,27 @@ test("closing without a change, or with only spaces added, does not ask", async 
   assert.ok(question() === null);
   assert.ok(document.querySelector('[role="dialog"]') === null);
 });
+
+test("after Descartar, opening the sheet again shows the stored baby and no question", async () => {
+  const { container } = await mount(isaac);
+  const first = await openBaby(container);
+  await type(first.querySelector("#sky-baby-name"), "Outro");
+  await pressEscape();
+  await click(document.querySelector('[data-action="discard-leave"]'));
+  const again = await openBaby(container);
+  assert.ok(question() === null);
+  assert.equal(again.querySelector("form")?.hidden, false);
+  assert.equal(again.querySelector<HTMLInputElement>("#sky-baby-name")?.value, "Isaac");
+});
+
+test("a failed Guardar from the question says so in the sheet and keeps the change", async () => {
+  const { container, getStore } = await mount(isaac, { failWrites: true });
+  const dialog = await openBaby(container);
+  await type(dialog.querySelector("#sky-baby-name"), "Isaac Lucas");
+  await pressEscape();
+  await click(document.querySelector('[data-action="discard-save"]'));
+  assert.ok(question() === null);
+  assert.equal(dialog.querySelector('[role="alert"]')?.textContent, "Não foi possível guardar neste telemóvel.");
+  assert.equal(dialog.querySelector<HTMLInputElement>("#sky-baby-name")?.value, "Isaac Lucas");
+  assert.equal(getStore().baby.name, "Isaac");
+});

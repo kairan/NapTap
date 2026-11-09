@@ -27,6 +27,8 @@ function useBabyForm({
   const [birthDate, setBirthDateValue] = useState(baby.birthDate ?? "");
   // True once a save put the requested date back to the stored one; any edit clears it.
   const [snapped, setSnapped] = useState(false);
+  // The last Guardar did not reach storage. The shell's notice sits under the sheet.
+  const [failed, setFailed] = useState(false);
 
   function setBirthDate(value: string) {
     setSnapped(false);
@@ -38,6 +40,7 @@ function useBabyForm({
 
   function save(event?: FormEvent) {
     event?.preventDefault();
+    setFailed(false);
     const requestedBirthDate = birthDate || null;
     const today = startOfDay(new Date(now));
     let storedBirthDate = baby.birthDate;
@@ -46,7 +49,10 @@ function useBabyForm({
       storedBirthDate = next.baby.birthDate;
       return next;
     });
-    if (!saved) return;
+    if (!saved) {
+      setFailed(true);
+      return;
+    }
     if (birthDate && birthDate !== (storedBirthDate ?? "")) {
       setBirthDateValue(storedBirthDate ?? "");
       setSnapped(true);
@@ -55,7 +61,7 @@ function useBabyForm({
     onClose();
   }
 
-  return { name, setName, birthDate, setBirthDate, snapped, save, dirty };
+  return { name, setName, birthDate, setBirthDate, snapped, failed, save, dirty };
 }
 
 /**
@@ -75,7 +81,7 @@ function BabyForm({
   onClose: () => void;
   closeRef: { current: () => void };
 }) {
-  const { name, setName, birthDate, setBirthDate, snapped, save, dirty } = useBabyForm({
+  const { name, setName, birthDate, setBirthDate, snapped, failed, save, dirty } = useBabyForm({
     baby,
     now,
     onClose,
@@ -105,9 +111,12 @@ function BabyForm({
       {asking ? (
         <DiscardQuestion
           locale={locale}
-          onDiscard={onClose}
+          onDiscard={() => {
+            stopAsking();
+            onClose();
+          }}
           onSave={() => {
-            // A future date is put back and said on the form, so the question gives way to it.
+            // A future date or a failed save is said on the form, so the question gives way to it.
             stopAsking();
             save();
           }}
@@ -149,6 +158,11 @@ function BabyForm({
         {snapped ? (
           <p role="alert" className="sky-ed-problem">
             {t(locale, "baby.futureDate")}
+          </p>
+        ) : null}
+        {failed ? (
+          <p role="alert" className="sky-ed-problem">
+            {t(locale, "notice.saveFailed")}
           </p>
         ) : null}
         <button type="submit" className="sky-btn sky-btn-pri sky-ed-save">
