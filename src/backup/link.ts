@@ -5,11 +5,12 @@ import { hashState, type SnapshotSummary } from "./snapshot.ts";
 import type { GetResult } from "./upload.ts";
 
 /**
- * The phone has something a restore would replace: entries or event types. The baby's name
- * and birth date are not in the cloud copy (ADR 0008), so a restore does not touch them.
+ * The phone has something a restore would replace: entries, event types or the parent's routine
+ * figures (ADR 0010). The baby's name and birth date are not in the cloud copy (ADR 0008), so a
+ * restore does not touch them.
  */
 export function phoneHasLog(state: LogState): boolean {
-  return state.entries.length > 0 || state.eventTypes.length > 0;
+  return state.entries.length > 0 || state.eventTypes.length > 0 || state.routine.length > 0;
 }
 
 export type LinkPlan =
@@ -60,7 +61,10 @@ export function recordForSession(record: BackupRecord | null, accountId: string)
   return record && record.accountId === accountId ? record : null;
 }
 
-/** Start empty: the types and entries go; this phone keeps its language, sky and baby. */
+/**
+ * Start empty: what the cloud copy holds goes (types, entries, routine figures); this phone keeps
+ * its language, sky and baby, which the copy never holds.
+ */
 export function clearLog(state: LogState): LogState {
   return { ...emptyState(), locale: state.locale, skyTheme: state.skyTheme, baby: state.baby };
 }

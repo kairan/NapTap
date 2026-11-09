@@ -191,6 +191,15 @@ test("PUT of a body that carries a baby stores none of it", async () => {
   assert.ok(!stored.includes("2026-05-01"));
 });
 
+// ADR 0010: the parent's routine figures are part of the copy, so a restore on a new phone has them.
+test("PUT stores the routine figures with the copy", async () => {
+  const adjusted: LogState = { ...state, routine: [{ fromMonth: 4, wakeWindow: { min: 105, max: 135 } }] };
+  const response = await PUT(put(upload(adjusted, 0)));
+  assert.equal(response.status, 200);
+  const stored = JSON.parse((await store.getBackup(account!.id))?.body ?? "{}");
+  assert.deepEqual(stored.routine, adjusted.routine);
+});
+
 test("PUT of the same body again is 200 with the same version", async () => {
   await PUT(put(upload(state, 0)));
   const repeat = await PUT(put(upload(state, 0)));

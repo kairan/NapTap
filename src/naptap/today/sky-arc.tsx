@@ -18,17 +18,25 @@ function LiveDuration({ ms }: { ms: number }) {
   );
 }
 
+function clockSpan({ startMs, endMs }: { startMs: number; endMs: number }): string {
+  const from = formatClock(new Date(startMs));
+  const to = formatClock(new Date(endMs));
+  return from === to ? from : `${from} – ${to}`;
+}
+
 export function SkyArc({
   locale,
   journal,
   hint,
   wakeBand,
+  nextSleep,
   state,
 }: {
   locale: Locale;
   journal: DayJournal;
   hint: WakeWindowHint;
   wakeBand: { startMinute: number; endMinute: number } | null;
+  nextSleep: { startMs: number; endMs: number } | null;
   state: NowState;
 }) {
   // The meta line is left out when it would be empty, so it does not keep its top margin.
@@ -64,6 +72,11 @@ export function SkyArc({
                 })}
               </span>
             ) : null}
+          </p>
+        ) : null}
+        {nextSleep ? (
+          <p className="sky-center-next" data-testid="next-sleep">
+            {fill(t(locale, "routine.nextSleep"), { time: clockSpan(nextSleep) })}
           </p>
         ) : null}
       </div>

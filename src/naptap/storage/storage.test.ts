@@ -40,6 +40,7 @@ test("emptyState returns Portuguese defaults", () => {
     locale: "pt",
     skyTheme: "auto",
     baby: { name: "", birthDate: null },
+    routine: [],
     eventTypes: [],
     entries: [],
   });
@@ -237,6 +238,7 @@ test("saveLog stores the log payload", () => {
     locale: "en",
     skyTheme: "auto",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
+    routine: [],
     eventTypes: [],
     entries: [],
   };
@@ -265,6 +267,7 @@ test("saveLog writes only the log key on success", () => {
     locale: "en",
     skyTheme: "auto",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
+    routine: [],
     eventTypes: [],
     entries: [],
   };
@@ -279,6 +282,7 @@ test("loadLog round-trips a saved English locale", () => {
     locale: "en",
     skyTheme: "auto",
     baby: { name: "", birthDate: null },
+    routine: [],
     eventTypes: [],
     entries: [],
   };
@@ -300,6 +304,7 @@ test("parseLog keeps a custom event type and drops an entry whose type is missin
     version: 1,
     locale: "pt",
     baby: { name: "", birthDate: null },
+    routine: [],
     eventTypes: [
       { id: "type-bath", name: "  Banho  ", icon: "bath" },
       { id: "type-bad", name: "Nope", icon: "rocket" },
@@ -335,6 +340,7 @@ test("parseLog keeps a known event type colour and drops white or an unknown one
     version: 1,
     locale: "pt",
     baby: { name: "", birthDate: null },
+    routine: [],
     eventTypes: [
       { id: "type-a", name: "A", icon: "bath", color: "blue" },
       { id: "type-b", name: "B", icon: "bath", color: "white" },
@@ -358,6 +364,7 @@ test("parseLog keeps an amount only on a type that takes one, and only one the s
     version: 1,
     locale: "pt",
     baby: { name: "", birthDate: null },
+    routine: [],
     eventTypes: [
       { id: "type-bottle", name: "Biberão", icon: "bottle", amount: true },
       { id: "type-bath", name: "Banho", icon: "bath", amount: "yes" },
@@ -381,6 +388,7 @@ test("parseLog keeps a custom entry of either shape, whatever the type's timer f
     version: 1,
     locale: "pt",
     baby: { name: "", birthDate: null },
+    routine: [],
     eventTypes: [
       { id: "type-bath", name: "Banho", icon: "bath", timed: false },
       { id: "type-walk", name: "Passeio", icon: "baby", timed: true },
@@ -414,6 +422,7 @@ test("saveLog round-trips a custom event type", () => {
     locale: "pt",
     skyTheme: "auto",
     baby: { name: "", birthDate: null },
+    routine: [],
     eventTypes: [{ id: "type-bath", name: "Banho", icon: "bath", timed: false }],
     entries: [
       {
@@ -481,4 +490,22 @@ test("parseLog keeps a medicine amount of two decimals as stored and drops one w
       ["b", 1.1],
     ],
   );
+});
+
+test("saveLog round-trips the parent's routine adjustments", () => {
+  const memory = createStorage();
+  const state: LogState = {
+    ...emptyState(),
+    routine: [{ fromMonth: 4, wakeWindow: { min: 105, max: 135 } }],
+  };
+  assert.equal(saveLog(state, storageApi(memory)), true);
+  const loaded = loadLog(storageApi(memory));
+  assert.equal(loaded.recovered, false);
+  assert.deepEqual(loaded.state.routine, [{ fromMonth: 4, wakeWindow: { min: 105, max: 135 } }]);
+});
+
+test("parseLog reads a log saved before the routine existed with no adjustments", () => {
+  const state = parseLog({ version: 1, entries: [] });
+  assert.ok(state);
+  assert.deepEqual(state.routine, []);
 });

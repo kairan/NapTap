@@ -80,8 +80,18 @@ test("a record for another account is not reused", () => {
   assert.ok(recordForSession(null, "first") === null);
 });
 
+test("a phone whose only data is routine figures is not empty: a restore would replace them", () => {
+  const routineOnly: LogState = {
+    ...emptyState(),
+    routine: [{ fromMonth: 4, wakeWindow: { min: 105, max: 135 } }],
+  };
+  assert.deepEqual(planLink(routineOnly, { kind: "none" }), { kind: "ask-copy" });
+  assert.deepEqual(planLink(routineOnly, server), { kind: "choose", server: server.summary, version: 3 });
+});
+
 test("Start empty keeps the phone's language, sky and baby and links with the empty log's hash", () => {
-  const cleared = clearLog(withLog);
+  const cleared = clearLog({ ...withLog, routine: [{ fromMonth: 4, wakeWindow: { min: 105, max: 135 } }] });
+  assert.deepEqual(cleared.routine, []);
   assert.equal(cleared.locale, "en");
   assert.equal(cleared.skyTheme, "night");
   assert.deepEqual(cleared.entries, []);

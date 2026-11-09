@@ -1,3 +1,4 @@
+import type { RoutineAdjustment } from "./routine.ts";
 export type Locale = "pt" | "en";
 
 // "auto" follows the clock; the others pin one sky on /sky.
@@ -248,6 +249,8 @@ export type LogState = {
   locale: Locale;
   skyTheme: SkyTheme;
   baby: BabyProfile;
+  /** The parent's changes to the sleep routine reference. In the cloud copy (ADR 0010). */
+  routine: RoutineAdjustment[];
   eventTypes: EventType[];
   entries: LogEntry[];
 };

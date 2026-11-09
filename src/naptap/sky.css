@@ -564,6 +564,18 @@ button.sky-av {
   display: block;
 }
 
+/* The next sleep is the one line on the arc a parent plans by, so it reads before the meta. */
+.sky-center-next {
+  box-sizing: border-box;
+  max-width: min(236px, calc((100vw - 32px) * 0.72));
+  margin: 4px auto 0;
+  font-size: var(--sky-fs-meta);
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
 /* The orb whose panel is open keeps a steady ring; a running timer's ring breathes instead. */
 .sky-q[aria-expanded="true"] .sky-q-orb,
 .sky-q[data-running] .sky-q-orb {
@@ -3686,6 +3698,141 @@ button.sky-wk-chip {
   opacity: 0.8;
 }
 
+/* Rotina (routine/routine-screen.tsx): Conta's groups, a list of ages and the notes. */
+.sky-routine-intro {
+  margin: -8px 0 0;
+  font-size: var(--sky-fs-meta);
+  line-height: 1.4;
+}
+
+.sky-routine-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.sky-routine-disclaimer > svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  opacity: 0.85;
+}
+
+.sky-routine-figures {
+  margin: 0;
+}
+
+.sky-routine-figures > .sky-ed-row:first-child {
+  border-top: 0;
+}
+
+.sky-routine-figures dd {
+  margin: 0;
+}
+
+.sky-routine-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sky-routine-missing {
+  padding: 14px;
+}
+
+.sky-routine-missing p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.sky-routine-ages,
+.sky-routine-notes {
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+}
+
+.sky-routine-ages > li + li,
+.sky-routine-notes > li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sky button.sky-routine-age {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  text-align: left;
+}
+
+.sky button.sky-routine-age[aria-current="true"] {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sky-routine-age-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sky-routine-age-text b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sky-routine-age-text small {
+  font-size: var(--sky-fs-meta);
+}
+
+.sky-routine-age > svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.sky-routine-notes > li {
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* The label carries the reference under it, so the row is a little taller than a plain one. */
+.sky-routine-row {
+  min-height: 56px;
+  padding: 6px 0;
+}
+
+.sky-routine-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sky-routine-label small {
+  font-size: 12px;
+}
+
+.sky button.sky-routine-reset {
+  background: none;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
 /* The baby's details (baby-sheet.tsx): Registar's sheet, above the nav, with the close
    beside the title instead of over the field. */
 .sky-baby-bg {
@@ -3739,7 +3886,8 @@ button.sky-wk-chip {
 
 /* .sky-ed-save is flex: 1 for the edit dock's row; in this column it would shrink Guardar to its
    text (27px). It keeps the button's own 46px, like the dock's lone Guardar. */
-.sky-baby-form .sky-ed-save {
+.sky-baby-form .sky-ed-save,
+.sky-baby-form .sky-routine-reset {
   flex: none;
 }
 

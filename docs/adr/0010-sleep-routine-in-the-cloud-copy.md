@@ -1,0 +1,31 @@
+---
+status: accepted
+date: 2026-11-09
+---
+
+# The sleep routine is a reference the parent adjusts, in the cloud copy, and Hoje names the next sleep
+
+**Decision.** NapTap carries the parent's sleep routine reference by age (`ROUTINE_REFERENCE` in `src/naptap/domain/routine.ts`). The parent adjusts it per age on a new tab, **Rotina**. The changed figures are saved in the log under `routine`, a list of `{ fromMonth, <field>: { min, max } }` holding only the fields that differ from the reference. The wake-window band on Hoje and a new line, **Próximo sono 13:45 – 14:30**, read the time awake for the baby's age from it. The cloud copy holds the routine with the event types and the entries, as a `routine` key written only when the list is not empty.
+
+## Context
+
+The band on Hoje was the Legacy table's typical duration plus or minus 15 minutes, which `PRODUCT.md` called temporary "until the real ranges arrive". The parent's sheet has those ranges, and more: naps, night sleep, total sleep and the night feeding gap per age. No reference fits every baby, so the parent needs to change the figures for theirs, and Hoje should then plan with the changed figures.
+
+`PRODUCT.md` held that guidance is "never a predicted clock time". The parent asked for the next nap to be predicted. A window keeps the honesty of a range while answering "when?", so the rule becomes "no single minute, no countdown".
+
+## Consequences
+
+- **Only differences are stored.** A figure set back to the reference removes itself, so "Ajustado" means what it says, and a later correction to the reference reaches every age the parent did not touch.
+- **The saved routine is read like the rest of the log.** `parseRoutine` keeps known ages once and spans that fit the wheels (whole minutes, lowest not above highest, highest above zero, under 24 hours; naps 0 to 10), and drops the rest. The Rotina sheet refuses such a span with a message instead of saving it.
+- **The cloud copy carries it**, because it is the parent's own work on the log, like an event type, and setting every age again on a new phone is not a few seconds. It is not the baby's identity, which stays on the phone (ADR 0008): the figures say how long a baby of an age sleeps, not who the baby is.
+- **An empty routine writes no key.** `snapshotJson` adds `routine` only when the parent changed a figure, so every existing copy without one keeps its hash: no phone uploads again for this change, and a second phone does not see a hash it does not know. A tab opened before the deploy sends no `routine`, and its hash matches its own body, so it is not refused.
+- **It is part of the log for linking.** `phoneHasLog` counts the routine, so a phone whose only data is changed figures is asked before a restore replaces them. A restore takes the copy's routine (none in the copy: back to the reference). **Start empty** clears it with the types and entries, since it clears what the copy holds and keeps what the copy never holds (language, sky, baby).
+- **The privacy note says so**, with a new `CONSENT_VERSION` (9 November 2026). Accounts that already agreed keep working: the version only gates a new sign-in.
+- **Ages the sheet does not split are one row.** 9–10, 10–11 and 12 months had the same figures and become 9–13 months, which also covers the month between 11 and 12 the sheet skips. From 13 months the sheet gives no naps, so those ages have none and cannot be given one.
+- **Hoje's hint for a screen reader is unchanged**: it states durations, not clock times. The next-sleep line is plain text beside it.
+
+## Not decided here
+
+- Suggesting figures from the logged sleeps (the last week's real wake windows). The parent sets them by hand for now.
+- The sheet's other columns: tummy time, starting solids, and the parent's notes on leaps and new behaviour. The notes fit the health note or a custom event type better than a reference.
+- A bedtime prediction. The next sleep is the next sleep of any kind; the bedtime window is only in Rotina's notes.

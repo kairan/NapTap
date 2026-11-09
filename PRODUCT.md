@@ -30,11 +30,11 @@ Confirmed on `main` today, and kept by the redesign:
 - Up to twelve custom event types (instant or timer).
 - The log saves under `naptap.log.v1`. A log saved under the key's old name is moved there on the first load (ADR 0009).
 - Memory changes only after the local write succeeds.
-- No predicted clock time and no countdown.
+- No countdown. (Until 9 November 2026 also no predicted clock time; Hoje now names the next sleep as a clock window, see below.)
 
 Confirmed for the redesign on 11 October 2026:
 
-- Início shows a typical wake-window hint: elapsed time awake against a band for the baby's age. The hint never states a clock time. Until the real ranges arrive, the band is the typical duration for the baby's age (from the table in `src/naptap/domain/wake-window.ts`, which began in Legacy NapTap) plus or minus 15 minutes. That width is temporary.
+- Início shows a typical wake-window hint: elapsed time awake against a band for the baby's age. The hint never states a clock time. Until the real ranges arrive, the band is the typical duration for the baby's age (from the table in `src/naptap/domain/wake-window.ts`, which began in Legacy NapTap) plus or minus 15 minutes. That width is temporary. (Replaced 9 November 2026: the band is now Rotina's time awake for the age, and the next sleep is named as a clock window beside the hint.)
 - The sky follows the local clock: dawn 06:00, day 09:00, dusk 17:00, night 21:00. An open sleep does not change the sky. Conta can pin one sky instead (Amanhecer, Dia, Entardecer, Noite); "Pela hora do dia" is the default. A pinned sky stays put. (Changed 13 October 2026: there is now a control. Changed 14 October 2026: an open sleep no longer turns the sky to night.)
 - Timeline stays as the multi-day screen after the Dia tab exists.
 
@@ -85,6 +85,14 @@ Binding direction, chosen 11 October 2026: new screens share the Sky system (the
 
 Dia stays on the dark Sky system and follows the sky (decided 15 October 2026), not the cream paper of the earlier mock B.
 
+Confirmed on 9 November 2026 (ADR 0010):
+
+- A fourth tab, **Rotina**, holds the parent's sleep routine reference by age (time awake, naps, night sleep, total sleep, night feeding gap) and its notes. The parent adjusts any figure for any age, and can put it back to the reference. Tummy time, starting solids and the leap diary from the same sheet are not in it.
+- Rotina says, above the figures, that they are a guide and not a rule: a baby who sleeps a little more or less than the range is normal.
+- The wake-window band on Hoje's arc is the time awake for the baby's age from Rotina, the reference or the parent's figure. The ±15 minutes around the Legacy table are gone.
+- Hoje names the next sleep while the baby is awake: **Próximo sono 13:45 – 14:30**, the wake-up time plus the time awake. It is a window, not a single minute, and there is no countdown.
+- The parent's routine figures are in the cloud copy with the event types and entries, so a new phone gets them with a restore. The baby's name and birth date still stay on the phone (ADR 0008).
+
 ## Evidence on Hand
 
 - `GLOSSARY.md` records the app on `main`.
@@ -96,7 +104,7 @@ Dia stays on the dark Sky system and follows the sky (decided 15 October 2026), 
 
 - Check the day and log the next thing, one-handed, at any hour.
 - The phone's log is the product. A failed save changes nothing, and the cloud copy is only a backup of it. An assistant can only propose entries; the phone is still the only writer of the log.
-- Guidance is a typical range for the baby's age, never a predicted clock time.
+- Guidance is a range for the baby's age, from a reference the parent can adjust. It may name a clock window (the next sleep), never a single predicted minute or a countdown.
 - One parent and one baby until that decision changes. The optional cloud copy is a backup, not a second parent.
 - Portuguese and English stay complete together.
 

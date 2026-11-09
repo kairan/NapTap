@@ -54,3 +54,11 @@ test("restore repairs a backup through the parser and refuses one it cannot read
   assert.ok(restoreInto(emptyState(), "{not json") === null);
   assert.ok(restoreInto(emptyState(), JSON.stringify({ version: 2 })) === null);
 });
+
+test("restore brings the routine figures from the backup, and a backup without them clears the phone's", () => {
+  const routine = [{ fromMonth: 4, wakeWindow: { min: 105, max: 135 } }];
+  const restored = restoreInto(emptyState(), snapshotJson(snapshotOf({ ...backup, routine })));
+  assert.deepEqual(restored?.routine, routine);
+  const phone: LogState = { ...emptyState(), routine: [{ fromMonth: 2, wakeWindow: { min: 90, max: 135 } }] };
+  assert.deepEqual(restoreInto(phone, snapshotJson(snapshotOf(backup)))?.routine, []);
+});

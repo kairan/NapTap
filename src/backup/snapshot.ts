@@ -1,11 +1,14 @@
 import { parseLog } from "@/naptap/storage/storage.ts";
+import type { RoutineAdjustment } from "@/naptap/domain/routine.ts";
 import type { LogEntry, LogState, EventType } from "@/naptap/domain/types.ts";
 
-// What a backup holds: the event types and the entries. Locale and sky theme are settings of
-// a device and stay out (ADR 0001, section 3); so do the baby's name and birth date (ADR 0008).
+// What a backup holds: the event types, the entries and the parent's sleep routine figures
+// (ADR 0010). Locale and sky theme are settings of a device and stay out (ADR 0001, section 3);
+// so do the baby's name and birth date (ADR 0008).
 export type Snapshot = {
   eventTypes: EventType[];
   entries: LogEntry[];
+  routine: RoutineAdjustment[];
 };
 
 export type SnapshotSummary = {
@@ -15,15 +18,20 @@ export type SnapshotSummary = {
 };
 
 export function snapshotOf(state: LogState): Snapshot {
-  return { eventTypes: state.eventTypes, entries: state.entries };
+  return { eventTypes: state.eventTypes, entries: state.entries, routine: state.routine };
 }
 
-/** The exact text that is hashed, uploaded and stored. The field order is fixed. */
+/**
+ * The exact text that is hashed, uploaded and stored. The field order is fixed. `routine` is
+ * written only when the parent changed a figure, so a log without changes hashes as it did before
+ * the routine existed, and its cloud copy is not uploaded again for nothing.
+ */
 export function snapshotJson(snapshot: Snapshot): string {
   return JSON.stringify({
     version: 1,
     eventTypes: snapshot.eventTypes,
     entries: snapshot.entries,
+    ...(snapshot.routine.length > 0 ? { routine: snapshot.routine } : {}),
   });
 }
 
