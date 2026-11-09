@@ -1,4 +1,6 @@
 export const BACKUP_KEY = "naptap.backup.v1";
+/** Every write of the record, and every upload, holds this Web Lock (taken before the inbox's). */
+export const BACKUP_LOCK_NAME = "naptap.backup";
 
 export type Pending = { hash: string; baseVersion: number };
 
