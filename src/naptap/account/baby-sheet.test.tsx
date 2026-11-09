@@ -31,7 +31,7 @@ function Harness({
   children,
 }: {
   initial: LogState;
-  failWrites?: boolean;
+  failWrites?: boolean | (() => boolean);
   onStore: (read: () => LogState, follow: (state: LogState) => void) => void;
   children: React.ReactNode;
 }) {
@@ -55,7 +55,8 @@ function Harness({
     store,
     commit(recipe) {
       const next = recipe(storeRef.current);
-      if (failWrites || next === storeRef.current) return false;
+      const fail = typeof failWrites === "function" ? failWrites() : failWrites;
+      if (fail || next === storeRef.current) return false;
       storeRef.current = next;
       setStore(next);
       return true;
@@ -68,17 +69,26 @@ function Harness({
 // left open by a failed test would otherwise fight the next test's modal for focus, forever.
 const mounted: { root: Root; container: HTMLElement }[] = [];
 
-// Date.now moved on past the question's tap window, so the next close is not taken for a bounce.
+// A clock that stands still unless moved, so a double tap is two taps at one instant and
+// passTapWindow moves past the question's tap window, however slow the machine is.
 let clockOffset = 0;
+let clockPinned = false;
 const realNow = Date.now.bind(Date);
+function pinClock() {
+  if (clockPinned) return;
+  clockPinned = true;
+  const base = realNow();
+  vi.spyOn(Date, "now").mockImplementation(() => base + clockOffset);
+}
 function passTapWindow() {
+  pinClock();
   clockOffset += QUESTION_TAP_WINDOW_MS;
-  vi.spyOn(Date, "now").mockImplementation(() => realNow() + clockOffset);
 }
 
 afterEach(async () => {
   vi.restoreAllMocks();
   clockOffset = 0;
+  clockPinned = false;
   for (const { root, container } of mounted.splice(0)) {
     await act(async () => {
       root.unmount();
@@ -90,7 +100,7 @@ afterEach(async () => {
 
 async function mount(
   initial: LogState,
-  options: { failWrites?: boolean } = {},
+  options: { failWrites?: boolean | (() => boolean) } = {},
 ) {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -362,6 +372,7 @@ test("the bounce of a double tap on X, or a held Escape, does not undo the quest
   const dialog = await openBaby(container);
   await type(dialog.querySelector("#sky-baby-name"), "Outro");
   const close = dialog.querySelector('button[aria-label="Fechar"]');
+  pinClock();
   await click(close);
   await click(close);
   assert.ok(question(), "the second tap of a double tap is ignored");
@@ -374,6 +385,8 @@ test("the bounce of a double tap on X, or a held Escape, does not undo the quest
   assert.ok(question(), "a repeated Escape from a held key is ignored");
   await click(close);
   assert.ok(question() === null, "a later tap goes back to the form");
+  await click(close);
+  assert.ok(question() === null, "the bounce of going back does not bring the question back");
 });
 
 test("going back from the question puts focus where it was", async () => {
@@ -431,4 +444,18 @@ test("a failed Guardar on the form says so in the sheet", async () => {
   await type(dialog.querySelector("#sky-baby-name"), "Outro");
   await click(dialog.querySelector('button[type="submit"]'));
   assert.equal(dialog.querySelector('[role="alert"]')?.textContent, "Não foi possível guardar neste telemóvel.");
+});
+
+test("a new Guardar clears the last attempt's future-date notice", async () => {
+  let failing = false;
+  const { container } = await mount(isaac, { failWrites: () => failing });
+  const dialog = await openBaby(container);
+  await type(dialog.querySelector("#naptap-baby-birth"), "2027-01-01");
+  await click(dialog.querySelector('button[type="submit"]'));
+  assert.match(dialog.querySelector('[role="alert"]')?.textContent ?? "", /futur|data/i);
+  failing = true;
+  await type(dialog.querySelector("#sky-baby-name"), "Outro");
+  await click(dialog.querySelector('button[type="submit"]'));
+  const alerts = [...dialog.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent);
+  assert.deepEqual(alerts, ["Não foi possível guardar neste telemóvel."]);
 });

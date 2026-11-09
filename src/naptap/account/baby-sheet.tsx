@@ -53,7 +53,9 @@ function useBabyForm({
 
   function save(event?: FormEvent) {
     event?.preventDefault();
+    // Clear the last attempt's notices first, so a refusal never sits under an old one.
     setFailed(false);
+    setSnapped(false);
     const requestedBirthDate = birthDate || null;
     const today = startOfDay(new Date(now));
     let storedBirthDate = baby.birthDate;

@@ -21,24 +21,34 @@ export function useCloseGuard(
   closeRef: { current: (event?: Event) => void },
 ) {
   const [asking, setAsking] = useState(false);
-  const askedAt = useRef(0);
-  // Where focus was when the question opened, to go back to with the form.
+  // When the question last opened or went away: both are flips of the same X.
+  const flippedAt = useRef<number | null>(null);
+  // Where focus was when the question opened, to go back to with the form; set only on the way
+  // back, so a Descartar or a Guardar that closes the sheet does not focus a field leaving.
   const returnTo = useRef<HTMLElement | null>(null);
-  const wasAsking = useRef(false);
+  const restoreFocus = useRef(false);
 
   function ask() {
-    askedAt.current = Date.now();
+    flippedAt.current = Date.now();
     const active = document.activeElement;
     returnTo.current = active && "focus" in active ? (active as HTMLElement) : null;
     setAsking(true);
   }
 
+  function goBack() {
+    flippedAt.current = Date.now();
+    restoreFocus.current = true;
+    setAsking(false);
+  }
+
   function requestClose(event?: Event) {
     if (event && "repeat" in event && (event as KeyboardEvent).repeat) return;
-    const sinceAsked = Date.now() - askedAt.current;
-    if (asking && sinceAsked >= 0 && sinceAsked < QUESTION_TAP_WINDOW_MS) return;
+    if (flippedAt.current !== null) {
+      const since = Date.now() - flippedAt.current;
+      if (since >= 0 && since < QUESTION_TAP_WINDOW_MS) return;
+    }
     closeLogger({
-      confirms: [{ open: asking, dismiss: () => setAsking(false) }],
+      confirms: [{ open: asking, dismiss: goBack }],
       dirty,
       askDiscard: ask,
       close: onClose,
@@ -52,8 +62,9 @@ export function useCloseGuard(
   });
 
   useEffect(() => {
-    if (wasAsking.current && !asking && returnTo.current?.isConnected) returnTo.current.focus();
-    wasAsking.current = asking;
+    if (asking || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    if (returnTo.current?.isConnected) returnTo.current.focus();
   }, [asking]);
 
   return { asking, stopAsking: () => setAsking(false) };

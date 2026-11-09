@@ -69,17 +69,26 @@ function Harness({
 // left open by a failed test would otherwise fight the next test's modal for focus, forever.
 const mounted: { root: Root; container: HTMLElement }[] = [];
 
-// Date.now moved on past the question's tap window, so the next close is not taken for a bounce.
+// A clock that stands still unless moved, so a double tap is two taps at one instant and
+// passTapWindow moves past the question's tap window, however slow the machine is.
 let clockOffset = 0;
+let clockPinned = false;
 const realNow = Date.now.bind(Date);
+function pinClock() {
+  if (clockPinned) return;
+  clockPinned = true;
+  const base = realNow();
+  vi.spyOn(Date, "now").mockImplementation(() => base + clockOffset);
+}
 function passTapWindow() {
+  pinClock();
   clockOffset += QUESTION_TAP_WINDOW_MS;
-  vi.spyOn(Date, "now").mockImplementation(() => realNow() + clockOffset);
 }
 
 afterEach(async () => {
   vi.restoreAllMocks();
   clockOffset = 0;
+  clockPinned = false;
   for (const { root, container } of mounted.splice(0)) {
     await act(async () => {
       root.unmount();
