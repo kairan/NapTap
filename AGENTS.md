@@ -16,13 +16,15 @@ Two optional layers hang off the log, each off unless its build flag is on, and 
 
 ## Where code lives
 
-- `src/app` — Next.js routes. `page.tsx` renders the whole app; `api/` holds the backup, inbox, session and cron routes.
+- `src/app` — Next.js routes. `page.tsx` renders the whole app; `api/` holds the backup, inbox, session and cron routes; `sky-redirects.ts` sends the old `/sky` URL home.
 - `src/naptap/domain` — pure logic, no React: the types, the changes a parent makes to the log (`log/`, `quick-log.ts`), and the views screens read. Most bugs are fixed here, with a test beside the file.
 - `src/naptap/storage` — load, save and `commit`; the `useLog()` hook.
-- `src/naptap/today`, `day`, `account`, `logger`, `event-type` — one folder per screen: **Hoje** (Início), **Dia** (Diário and Semana), **Conta**, the logger pages that log or edit an entry, and the event type page. `app.tsx` and `shell.tsx` at the root wire them together with the bottom navigation.
+- `src/naptap/today`, `day`, `routine`, `account`, `logger`, `event-type` — one folder per screen: **Hoje** (Início), **Dia** (Diário and Semana), **Rotina**, **Conta** (with the shadcn `button.tsx` its one user needs), the logger pages that log or edit an entry, and the event type page. `app.tsx` and `shell.tsx` at the root wire them together with the bottom navigation.
+- Stylesheets (ADR 0011) — one per screen folder (`today/today.css`, …), `ui/ui.css` for shared widgets, `shell.css` for the root, the skies and the nav, and `contrast.css` last. `src/app/layout.tsx` imports them in the order `src/naptap/stylesheets.ts` lists; tests read them through that list. Every class is `naptap-<word>`, except the few that paint the sky (`sky-*`).
 - `src/naptap/ui` — widgets more than one screen uses (sheets, glyphs, colours, focus).
+- `src/naptap/domain/time.ts` — every date and duration helper (days, clocks, `datetime-local` values, ages).
 - `src/naptap/i18n.ts` — every string, Portuguese and English. Copy goes through `t()` and `fill()`.
-- `src/backup`, `src/inbox` — the cloud copy and the assistant inbox: phone side at the top of each folder, their routes in `server/`.
+- `src/backup`, `src/inbox` — the cloud copy and the assistant inbox: phone side at the top of each folder, their routes in `server/`. The cloud copy's hook is two: `use-cloud-copy.ts` follows the session, the link plan and the uploads; `use-cloud-answers.ts` runs the parent's answers.
 - `src/server` — what both stand on: accounts, sign-in, sessions, the mailer, the daily cleanup and the one store (JSON file or Postgres, migrations). `backup` is the cloud copy's implementation name (GLOSSARY.md).
 - `src/alerts` — the server's outcome counts and the operator's daily report (ADR 0006).
 - `src/motion` — the shared animation pieces. `src/guards` — tests that check the codebase itself (copy, routes, button fonts, lint rules, the merge gate, the shape below).
