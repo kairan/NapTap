@@ -15,6 +15,8 @@ export type SnapshotSummary = {
   entryCount: number;
   /** ISO time of the newest entry, or null when there are none. */
   latestEntryAt: string | null;
+  /** Ages of the sleep routine the parent changed, so the choice screen shows what a side would lose. */
+  adjustedAges: number;
 };
 
 export function snapshotOf(state: LogState): Snapshot {
@@ -53,7 +55,11 @@ export function summarizeSnapshot(snapshot: Snapshot): SnapshotSummary {
     const at = "at" in entry ? entry.at : entry.startedAt;
     if (latest === null || Date.parse(at) > Date.parse(latest)) latest = at;
   }
-  return { entryCount: snapshot.entries.length, latestEntryAt: latest };
+  return {
+    entryCount: snapshot.entries.length,
+    latestEntryAt: latest,
+    adjustedAges: snapshot.routine.length,
+  };
 }
 
 // SHA-256 in plain code, so it works in the browser on http (crypto.subtle needs

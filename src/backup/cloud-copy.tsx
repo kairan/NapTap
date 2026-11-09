@@ -304,7 +304,7 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
   );
 }
 
-function describeSide(summary: SnapshotSummary | null, locale: Locale): string {
+function describeEntries(summary: SnapshotSummary | null, locale: Locale): string {
   if (!summary || summary.entryCount === 0) return t(locale, "cloud.noEntries");
   const count = fill(t(locale, summary.entryCount === 1 ? "cloud.entries.one" : "cloud.entries.other"), {
     n: String(summary.entryCount),
@@ -315,6 +315,18 @@ function describeSide(summary: SnapshotSummary | null, locale: Locale): string {
     count,
     when: `${formatDayStamp(at, locale)} ${formatClock(at)}`,
   });
+}
+
+// The routine is part of what a side holds (ADR 0010), so a side with changed figures says so:
+// otherwise a phone with only figures reads "No entries" and choosing the copy loses them unseen.
+function describeSide(summary: SnapshotSummary | null, locale: Locale): string {
+  const entries = describeEntries(summary, locale);
+  const ages = summary?.adjustedAges ?? 0;
+  if (ages === 0) return entries;
+  const routine = fill(t(locale, ages === 1 ? "cloud.routine.one" : "cloud.routine.other"), {
+    n: String(ages),
+  });
+  return `${entries} · ${routine}`;
 }
 
 function OfferRestore({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {

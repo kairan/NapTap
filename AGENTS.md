@@ -71,6 +71,7 @@ Findings that came back in review on the cloud backup and assistant inbox stacks
 - **Clear the last attempt's notices first.** A form clears every notice from the attempt before at the top of its handler, before any early return, so a refusal never sits under an old "sent".
 - **A retention figure is the longest the data can live.** The kept time plus the interval of the job that removes it (a daily cron adds up to a day), not the kept time alone.
 - **A checked rule can fail.** A TLA+ invariant that names a guard must break when that guard is removed: run TLC once without it. A variable that every action leaves `UNCHANGED` proves nothing.
+- **A choice names what each side loses.** When a new kind of data joins the cloud copy, the choice and restore screens describe it too, or a side holding only that data reads as empty.
 - **A sheet says its own failure.** A modal sheet covers the shell's save-failed notice, so a failed commit inside a sheet keeps it open and shows the failure in it.
 - **Name the element.** `.sky button { font: inherit }` beats a bare class, so a button's font, colour and letter-spacing go on `button.sky-x` (`src/guards/button-font.test.ts` checks it).
 - **Fill placeholders in one pass.** Use `fill(template, { name, time })` from `i18n.ts`: a chain of `.replace("{a}", …).replace("{b}", …)` finds `{b}` inside a parent-typed name, and a string replacement reads `$'` or `$&` as a pattern. Lint refuses a `{word}` written into the `.replace` call; a pattern held in a variable it cannot see.

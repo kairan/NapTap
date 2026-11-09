@@ -64,7 +64,10 @@ export function TodayScreen({
   const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate, store.routine);
   const awake = hint.kind === "hint" && state.kind === "awake";
   const wakeBand = awake ? wakeBandMinutes(Date.parse(state.since), hint, today.getTime()) : null;
-  const nextSleep = awake ? nextSleepWindow(Date.parse(state.since), hint) : null;
+  const nextSleep =
+    hint.kind === "hint" && state.kind === "awake"
+      ? { ...nextSleepWindow(Date.parse(state.since), hint), past: hint.place === "after" }
+      : null;
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
   const priorHealth = latestHealthAtOrBefore(store, nowDate);
   const opensForm = (type: EventType) =>

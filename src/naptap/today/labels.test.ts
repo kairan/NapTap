@@ -4,7 +4,14 @@ import { sideLetter, t } from "@/naptap/i18n.ts";
 import type { NowState } from "@/naptap/domain/now-state.ts";
 import { formatClock, formatDuration, formatSummaryDuration } from "@/naptap/domain/time.ts";
 import type { BreastEntry, CustomEntry, LogEntry, SleepEntry } from "@/naptap/domain/types.ts";
-import { gaugeDescription, recentValueLabel, stateHeading, stateKicker, timeSpan } from "./labels.ts";
+import {
+  gaugeDescription,
+  nextSleepText,
+  recentValueLabel,
+  stateHeading,
+  stateKicker,
+  timeSpan,
+} from "./labels.ts";
 
 const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute, 0);
 const iso = (date: Date) => date.toISOString();
@@ -144,4 +151,16 @@ test("recentValueLabel falls back to the row's own value", () => {
   assert.equal(recentValueLabel(diaper, "molhada", at(12), "pt"), "molhada");
   assert.equal(recentValueLabel(undefined, "molhada", at(12), "pt"), "molhada");
   assert.equal(recentValueLabel(sleep(at(9), at(10)), "1h", at(12), "pt"), "1h");
+});
+
+test("the next sleep is a window, 'around' one time, or the end of a window gone by", () => {
+  const window = { startMs: at(12).getTime(), endMs: at(12, 45).getTime(), past: false };
+  assert.equal(nextSleepText(window, "pt"), "Próximo sono 12:00 – 12:45");
+  assert.equal(nextSleepText(window, "en"), "Next sleep 12:00 – 12:45");
+  const point = { startMs: at(15).getTime(), endMs: at(15).getTime(), past: false };
+  assert.equal(nextSleepText(point, "pt"), "Próximo sono por volta das 15:00");
+  assert.equal(nextSleepText(point, "en"), "Next sleep around 15:00");
+  const gone = { startMs: at(10).getTime(), endMs: at(10, 45).getTime(), past: true };
+  assert.equal(nextSleepText(gone, "pt"), "A janela de sono terminou às 10:45");
+  assert.equal(nextSleepText(gone, "en"), "The sleep window ended at 10:45");
 });

@@ -90,7 +90,7 @@ Confirmed on 9 November 2026 (ADR 0010):
 - A fourth tab, **Rotina**, holds the parent's sleep routine reference by age (time awake, naps, night sleep, total sleep, night feeding gap) and its notes. The parent adjusts any figure for any age, and can put it back to the reference. Tummy time, starting solids and the leap diary from the same sheet are not in it.
 - Rotina says, above the figures, that they are a guide and not a rule: a baby who sleeps a little more or less than the range is normal.
 - The wake-window band on Hoje's arc is the time awake for the baby's age from Rotina, the reference or the parent's figure. The ±15 minutes around the Legacy table are gone.
-- Hoje names the next sleep while the baby is awake: **Próximo sono 13:45 – 14:30**, the wake-up time plus the time awake. It is a window, not a single minute, and there is no countdown.
+- Hoje names the next sleep while the baby is awake: **Próximo sono 13:45 – 14:30**, the wake-up time plus the time awake. It is a window, not a single minute, and there is no countdown. Past the window it says when the window ended; a one-minute window says "por volta das".
 - The parent's routine figures are in the cloud copy with the event types and entries, so a new phone gets them with a restore. The baby's name and birth date still stay on the phone (ADR 0008).
 
 ## Evidence on Hand
@@ -104,7 +104,7 @@ Confirmed on 9 November 2026 (ADR 0010):
 
 - Check the day and log the next thing, one-handed, at any hour.
 - The phone's log is the product. A failed save changes nothing, and the cloud copy is only a backup of it. An assistant can only propose entries; the phone is still the only writer of the log.
-- Guidance is a range for the baby's age, from a reference the parent can adjust. It may name a clock window (the next sleep), never a single predicted minute or a countdown.
+- Guidance is a range for the baby's age, from a reference the parent can adjust. It may name a clock window (the next sleep), or "around" one time when the range is a single figure; never an exact predicted minute or a countdown.
 - One parent and one baby until that decision changes. The optional cloud copy is a backup, not a second parent.
 - Portuguese and English stay complete together.
 

@@ -69,11 +69,18 @@ test("summarizeSnapshot counts entries and finds the newest one", () => {
   assert.deepEqual(summarizeSnapshot(snapshotOf(emptyState())), {
     entryCount: 0,
     latestEntryAt: null,
+    adjustedAges: 0,
   });
   assert.deepEqual(summarizeSnapshot(snapshotOf(withEntries)), {
     entryCount: 3,
     latestEntryAt: "2026-10-21T01:00:00.000Z",
+    adjustedAges: 0,
   });
+  const routine = [
+    { fromMonth: 2, wakeWindow: { min: 90, max: 135 } },
+    { fromMonth: 4, wakeWindow: { min: 105, max: 135 } },
+  ];
+  assert.equal(summarizeSnapshot(snapshotOf({ ...withEntries, routine })).adjustedAges, 2);
 });
 
 test("the routine figures are in the copy and the hash, and a log without them hashes as before", () => {

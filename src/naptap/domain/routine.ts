@@ -14,8 +14,15 @@ export const ROUTINE_FIELDS = [
 ] as const;
 export type RoutineField = (typeof ROUTINE_FIELDS)[number];
 
-/** Null where the reference has no figure for the age (naps from 13 months). */
-export type RoutineValues = Record<RoutineField, Span | null>;
+/** Every age has a wake window and night figures; naps are null from 13 months, as in the sheet. */
+export type RoutineValues = {
+  wakeWindow: Span;
+  napCount: Span | null;
+  napTotal: Span | null;
+  nightSleep: Span;
+  totalSleep: Span;
+  nightFeedGap: Span;
+};
 
 /** One age of the reference: from `fromMonth` up to, not including, `toMonth` (null: and older). */
 export type RoutineAge = {

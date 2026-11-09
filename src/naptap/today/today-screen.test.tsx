@@ -900,6 +900,22 @@ test("the next sleep is a clock window from the wake-up time, and follows Rotina
   });
 });
 
+test("past the window, Hoje says when it ended instead of a next sleep already gone by", async () => {
+  // Now is 12:00; woke at 08:00; the five-month window is 2h – 2h45, so it ended at 10:45.
+  const late = await renderSky({
+    ...emptyState(),
+    baby: { name: "Isaac", birthDate: "2026-04-28" },
+    entries: [sleepEntry("s1", new Date(2026, 8, 28, 6, 0, 0), new Date(2026, 8, 28, 8, 0, 0))],
+  });
+  assert.equal(
+    late.container.querySelector('[data-testid="next-sleep"]')?.textContent,
+    "A janela de sono terminou às 10:45",
+  );
+  await act(async () => {
+    late.root.unmount();
+  });
+});
+
 test("there is no next sleep while asleep or without a birth date", async () => {
   const asleep = await renderSky({
     ...emptyState(),

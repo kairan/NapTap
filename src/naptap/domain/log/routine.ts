@@ -2,6 +2,8 @@ import {
   ROUTINE_FIELDS,
   ROUTINE_REFERENCE,
   referenceAgeFrom,
+  resolveAge,
+  routineDraft,
   sameSpan,
   spanProblem,
   type RoutineAdjustment,
@@ -44,4 +46,33 @@ export function saveRoutineAge(
     ROUTINE_REFERENCE.findIndex((reference) => reference.fromMonth === item.fromMonth);
   routine.sort((a, b) => order(a) - order(b));
   return { ...state, routine };
+}
+
+/**
+ * The parent's edits from one sheet, over the figures the log holds now: a field the sheet did not
+ * touch keeps what another tab may have saved since the sheet opened.
+ */
+export function applyRoutineEdits(
+  state: LogState,
+  fromMonth: number,
+  edits: Partial<Record<RoutineField, Span>>,
+): LogState {
+  const row = referenceAgeFrom(fromMonth);
+  if (!row) return state;
+  return saveRoutineAge(state, fromMonth, { ...routineDraft(resolveAge(row, state.routine)), ...edits });
+}
+
+/** Whether the edits change any figure the log holds for the age, read from the figures. */
+export function routineEditsChange(
+  state: LogState,
+  fromMonth: number,
+  edits: Partial<Record<RoutineField, Span>>,
+): boolean {
+  const row = referenceAgeFrom(fromMonth);
+  if (!row) return false;
+  const current = resolveAge(row, state.routine).values;
+  return ROUTINE_FIELDS.some((field) => {
+    const span = edits[field];
+    return span !== undefined && current[field] !== null && !sameSpan(span, current[field]);
+  });
 }

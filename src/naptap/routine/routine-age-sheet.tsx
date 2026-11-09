@@ -4,7 +4,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import { useState, type FormEvent, type RefObject } from "react";
 import { t } from "@/naptap/i18n.ts";
-import { saveRoutineAge } from "@/naptap/domain/log/routine.ts";
+import { applyRoutineEdits, routineEditsChange } from "@/naptap/domain/log/routine.ts";
 import {
   ageLabel,
   referenceAgeFrom,
@@ -32,11 +32,14 @@ function RoutineAgeForm({
 }) {
   const { store, commit } = useLog();
   const [draft, setDraft] = useState(() => routineDraft(resolveAge(row, store.routine)));
+  // Only what the parent moved in this sheet is saved; the rest is read from the log at save time.
+  const [touched, setTouched] = useState<ReadonlySet<RoutineField>>(() => new Set());
   const [problem, setProblem] = useState<string | null>(null);
   const fields = ROUTINE_FIELDS.filter((field) => row.values[field] !== null);
 
   function change(field: RoutineField, span: Span) {
     setDraft((current) => ({ ...current, [field]: span }));
+    setTouched((current) => new Set(current).add(field));
   }
 
   function save(event: FormEvent) {
@@ -47,14 +50,18 @@ function RoutineAgeForm({
       setProblem(problemLabel(found, locale));
       return;
     }
-    // Saving the figures already kept changes nothing and is not a failure: the sheet closes.
-    let changed = false;
-    const saved = commit((state) => {
-      const next = saveRoutineAge(state, row.fromMonth, draft);
-      changed = next !== state;
-      return next;
-    });
-    if (saved || !changed) {
+    const edits: Partial<Record<RoutineField, Span>> = {};
+    for (const field of touched) {
+      const span = draft[field];
+      if (span) edits[field] = span;
+    }
+    // Figures the log already holds change nothing and are not a failure: the sheet closes. This
+    // is read from the figures, so a refused save below is never taken for "nothing to do".
+    if (!routineEditsChange(store, row.fromMonth, edits)) {
+      onClose();
+      return;
+    }
+    if (commit((state) => applyRoutineEdits(state, row.fromMonth, edits))) {
       onClose();
       return;
     }
@@ -65,6 +72,7 @@ function RoutineAgeForm({
   function reset() {
     setProblem(null);
     setDraft(routineDraft(resolveAge(row, [])));
+    setTouched(new Set(fields));
   }
 
   return (

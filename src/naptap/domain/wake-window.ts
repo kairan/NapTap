@@ -55,9 +55,8 @@ export function wakeWindowHint(
   }
 
   const elapsedMs = state.elapsedMs;
-  const window = routine.values.wakeWindow ?? { min: 0, max: 0 };
-  const bandMinMs = window.min * 60_000;
-  const bandMaxMs = window.max * 60_000;
+  const bandMinMs = routine.values.wakeWindow.min * 60_000;
+  const bandMaxMs = routine.values.wakeWindow.max * 60_000;
 
   let place: "before" | "inside" | "after";
   if (elapsedMs < bandMinMs) {

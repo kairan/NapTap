@@ -218,7 +218,7 @@ test("PUT from an old version is 409 with the current version, hash and summary"
   assert.deepEqual(await response.json(), {
     version: 2,
     hash: hashState(next),
-    summary: { entryCount: 2, latestEntryAt: "2026-10-20T09:00:00.000Z" },
+    summary: { entryCount: 2, latestEntryAt: "2026-10-20T09:00:00.000Z", adjustedAges: 0 },
   });
 });
 
@@ -231,7 +231,7 @@ test("GET is 404 before any upload, then returns the snapshot", async () => {
     version: 1,
     hash: hashState(state),
     body: snapshotJson(snapshotOf(state)),
-    summary: { entryCount: 1, latestEntryAt: "2026-10-20T08:00:00.000Z" },
+    summary: { entryCount: 1, latestEntryAt: "2026-10-20T08:00:00.000Z", adjustedAges: 0 },
   });
 });
 

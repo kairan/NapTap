@@ -37,6 +37,10 @@ export type MessageKey =
   | "routine.note6"
   | "routine.note7"
   | "routine.nextSleep"
+  | "routine.nextSleepAround"
+  | "routine.nextSleepPast"
+  | "cloud.routine.one"
+  | "cloud.routine.other"
   | "timer.start"
   | "timer.stop"
   | "timer.resume"
@@ -382,6 +386,10 @@ const PT: Record<MessageKey, string> = {
   "routine.note6": "Mamadas de 2 em 2 horas (3 no máximo) até aos 3–4 meses, e de 3 em 3 horas a partir dos 4 meses.",
   "routine.note7": "À noite, até aos 3 meses o bebé precisa de mamar. Dos 3 aos 6 meses, não necessariamente: se acordar antes do jejum mínimo, acalme-o até voltar a adormecer, sem mamar.",
   "routine.nextSleep": "Próximo sono {time}",
+  "routine.nextSleepAround": "Próximo sono por volta das {time}",
+  "routine.nextSleepPast": "A janela de sono terminou às {time}",
+  "cloud.routine.one": "rotina ajustada em {n} idade",
+  "cloud.routine.other": "rotina ajustada em {n} idades",
   "timer.start": "Iniciar",
   "timer.stop": "Parar",
   "timer.resume": "Retomar",
@@ -731,6 +739,10 @@ const EN: Record<MessageKey, string> = {
   "routine.note6": "Feeds every 2 hours (3 at most) up to 3–4 months, and every 3 hours from 4 months.",
   "routine.note7": "At night, up to 3 months the baby needs to feed. From 3 to 6 months not necessarily: if they wake before the minimum gap, comfort them back to sleep without a feed.",
   "routine.nextSleep": "Next sleep {time}",
+  "routine.nextSleepAround": "Next sleep around {time}",
+  "routine.nextSleepPast": "The sleep window ended at {time}",
+  "cloud.routine.one": "routine adjusted for {n} age",
+  "cloud.routine.other": "routine adjusted for {n} ages",
   "timer.start": "Start",
   "timer.stop": "Stop",
   "timer.resume": "Resume",
