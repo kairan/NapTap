@@ -81,7 +81,18 @@ function useBabyForm({
     onClose();
   }
 
-  return { name, setName, birthDate, setBirthDate, snapped, failed, save, dirty };
+  // A field the parent has not typed in shows the log as it is now, so another tab's change shows
+  // up there and is what an edit starts from.
+  return {
+    name: nameTouched ? name : baby.name,
+    setName,
+    birthDate: dateTouched ? birthDate : (baby.birthDate ?? ""),
+    setBirthDate,
+    snapped,
+    failed,
+    save,
+    dirty,
+  };
 }
 
 /**

@@ -413,3 +413,22 @@ test("a cleared birth date is not a change Save could store, so closing does not
   assert.ok(question() === null);
   assert.equal(getStore().baby.birthDate, "2026-04-28");
 });
+
+test("a field not typed in follows another tab, so an edit starts from the name stored now", async () => {
+  const { container, getStore, followOtherTab } = await mount(isaac);
+  const dialog = await openBaby(container);
+  await followOtherTab({ ...isaac, baby: { name: "Lucas", birthDate: "2026-04-28" } });
+  const input = dialog.querySelector<HTMLInputElement>("#sky-baby-name");
+  assert.equal(input?.value, "Lucas");
+  await type(input, "Lucas Isaac");
+  await click(dialog.querySelector('button[type="submit"]'));
+  assert.equal(getStore().baby.name, "Lucas Isaac");
+});
+
+test("a failed Guardar on the form says so in the sheet", async () => {
+  const { container } = await mount(isaac, { failWrites: true });
+  const dialog = await openBaby(container);
+  await type(dialog.querySelector("#sky-baby-name"), "Outro");
+  await click(dialog.querySelector('button[type="submit"]'));
+  assert.equal(dialog.querySelector('[role="alert"]')?.textContent, "Não foi possível guardar neste telemóvel.");
+});
