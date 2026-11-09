@@ -7,7 +7,7 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
     alias: {
-      "server-only": fileURLToPath(new URL("./src/backup/server/server-only-stub.ts", import.meta.url)),
+      "server-only": fileURLToPath(new URL("./src/server/server-only-stub.ts", import.meta.url)),
     },
   },
   test: {

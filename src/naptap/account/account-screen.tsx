@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/naptap/account/button";
 import { CloudCopySection } from "@/backup/cloud-copy.tsx";
 import { babyInitial } from "@/naptap/domain/baby-initial.ts";
 import { t } from "@/naptap/i18n.ts";

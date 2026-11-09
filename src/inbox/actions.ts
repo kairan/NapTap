@@ -1,8 +1,8 @@
 "use server";
 
-import { getStore } from "../backup/server/index.ts";
-import { currentAccount } from "../backup/server/session.ts";
-import { hashToken, newToken } from "../backup/server/tokens.ts";
+import { getStore } from "../server/index.ts";
+import { currentAccount } from "../server/session.ts";
+import { hashToken, newToken } from "../server/tokens.ts";
 import { assistantInboxEnabled } from "./flag.ts";
 
 export type CreateKeyResult = { ok: true; key: string } | { ok: false };

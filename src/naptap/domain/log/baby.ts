@@ -1,5 +1,5 @@
-import { isBirthDate, startOfDay } from "@/lib/time.ts";
 import type { BabyProfile, LogState } from "../types.ts";
+import { isBirthDate, startOfDay } from "@/naptap/domain/time.ts";
 import { trimName } from "./shared.ts";
 
 export function saveBaby(

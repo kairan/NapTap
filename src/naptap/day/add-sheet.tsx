@@ -121,7 +121,7 @@ export function AddSheet({
                 <span className="sky-qcard-ic">
                   <ActivityGlyph kind="custom" icon="star" size="row" />
                 </span>
-                <span>{t(locale, "sky.newType")}</span>
+                <span>{t(locale, "eventType.new")}</span>
               </LogButton>
             </div>
           </div>

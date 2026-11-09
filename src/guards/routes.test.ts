@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, test, vi } from "vitest";
-import { resetStoreCache } from "@/backup/server";
+import { resetStoreCache } from "@/server";
 
 // With the flags off every route of the cloud copy and the assistant inbox is a 404 (ADR 0001 and
 // 0002), and it answers before it reads a cookie, a body or the store. A new route under

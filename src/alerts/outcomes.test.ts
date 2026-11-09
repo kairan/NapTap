@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { OutcomeCount } from "@/backup/server/store";
+import type { OutcomeCount } from "@/server/store";
 import { composeReport, dayOf, isFailure } from "./outcomes.ts";
 
 // 2026-11-03 is a Tuesday, 2026-11-09 a Monday; the cron runs at 04:17 UTC.

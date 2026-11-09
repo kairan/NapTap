@@ -6,10 +6,10 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 import { dayOf } from "@/alerts/outcomes.ts";
 import { hashToken } from "./tokens.ts";
 import { Store } from "./services.ts";
-import { createStore, memoryPersistence, type Account, type BackupStore } from "./store.ts";
+import { createStore, memoryPersistence, type Account, type ServerStore } from "./store.ts";
 import { verifyRoute } from "./verify-api.ts";
 
-let store: BackupStore;
+let store: ServerStore;
 let sessionFails = false;
 
 const POST = verifyRoute(Layer.sync(Store, () => store));

@@ -1,5 +1,5 @@
-import { startOfDay } from "@/lib/time.ts";
 import type { BreastEntry, LogEntry, LogState, Side, SleepEntry } from "./types.ts";
+import { startOfDay } from "./time.ts";
 
 export const SAMPLE_SEED = "isaac-2026-09-28";
 

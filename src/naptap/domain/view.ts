@@ -1,17 +1,19 @@
-import { dayKey, isSameDay, startOfDay } from "@/lib/time.ts";
 import { sideLetter, t, type MessageKey } from "@/naptap/i18n.ts";
-import { dayEndMs, minuteOfDay } from "./journal-layout.ts";
-import { sideTotals } from "./log/breast.ts";
-import { sleepActiveMs } from "./log/sleep.ts";
 import {
   ageParts,
   dateLine as formatDateLine,
+  dayKey,
   formatAgo,
   formatClock,
   formatDayStamp,
   formatDuration,
+  isSameDay,
+  startOfDay,
   weekOfLife,
 } from "./time.ts";
+import { dayEndMs, minuteOfDay } from "./journal-layout.ts";
+import { sideTotals } from "./log/breast.ts";
+import { sleepActiveMs } from "./log/sleep.ts";
 import type {
   ActivityKind,
   BabyProfile,

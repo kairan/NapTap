@@ -15,7 +15,7 @@ async function messages(filePath: string, code: string): Promise<string[]> {
   return result.messages.map((m) => `${m.ruleId}: ${m.message}`);
 }
 
-const SERVER_FILE = "src/backup/server/example.ts";
+const SERVER_FILE = "src/server/example.ts";
 
 test("Date.UTC is refused: it reads years 0 to 99 as 1900 to 1999 (#67)", async () => {
   assert.equal((await messages("src/lib/example.ts", "export const ms = Date.UTC(2026, 0, 1);")).length, 1);
@@ -31,7 +31,7 @@ test("console.log is refused in server code: a log line is where a link or an ad
 });
 
 test("server tests may use console", async () => {
-  assert.deepEqual(await messages("src/backup/server/example.test.ts", 'console.log("hello");'), []);
+  assert.deepEqual(await messages("src/server/example.test.ts", 'console.log("hello");'), []);
 });
 
 test("fetch in server code needs a signal, so a stalled host cannot hold the request (#74)", async () => {

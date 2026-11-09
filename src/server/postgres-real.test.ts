@@ -4,11 +4,11 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, test, vi } from "vitest";
-import { HOUR_MS, ITEM_TTL_MS } from "../../inbox/limits.ts";
+import { HOUR_MS, ITEM_TTL_MS } from "../inbox/limits.ts";
 import type { LogEntry } from "@/naptap/domain/types.ts";
 import { runMigrations } from "./migrate.ts";
 import { openRealPostgres } from "./postgres-test.ts";
-import type { BackupStore } from "./store.ts";
+import type { ServerStore } from "./store.ts";
 
 // What pg-mem cannot say: the races, the locks and the rollbacks. These run on a real Postgres
 // (NAPTAP_TEST_DATABASE_URL; the CI job sets it) and are skipped, loudly, where there is none.
@@ -100,13 +100,13 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 },
   });
 
   // Accounts that each hold an item that is overdue at `at`, so a cleanup at `at` has real work.
-  async function seedOverdue(store: BackupStore, ids: string[], tag: string, at: number) {
+  async function seedOverdue(store: ServerStore, ids: string[], tag: string, at: number) {
     for (const [index, id] of ids.entries()) {
       await store.postInbox(id, [item(`${tag}-${index}`)], at - ITEM_TTL_MS - 1);
     }
   }
 
-  async function seedAccounts(store: BackupStore, count: number): Promise<string[]> {
+  async function seedAccounts(store: ServerStore, count: number): Promise<string[]> {
     const ids: string[] = [];
     for (let i = 0; i < count; i += 1) ids.push((await store.accountForEmail(`seed${i}@x.pt`)).id);
     return ids;

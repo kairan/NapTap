@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import { LogButton } from "@/motion/log-button.tsx";
-import { fromDatetimeLocal, toDatetimeLocal } from "@/lib/time.ts";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
 import { t, type MessageKey } from "@/naptap/i18n.ts";
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
 import { createInstant, updateInstant } from "@/naptap/domain/log/instant.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
-import { formatAgo } from "@/naptap/domain/time.ts";
+import { formatAgo, fromDatetimeLocal, toDatetimeLocal } from "@/naptap/domain/time.ts";
 import type { LogEntry, DiaperCondition, DoseUnit, Locale } from "@/naptap/domain/types.ts";
 import { EditFrame } from "./edit-frame.tsx";
 import { planInstantSave, type InstantKind } from "./instant-draft.ts";
@@ -148,7 +147,7 @@ export function InstantForm({
             </div>
             <div className="sky-ed-row">
               <label className="sky-ed-label" htmlFor="medicine-amount">
-                {t(locale, "sky.medicine.amount")}
+                {t(locale, "medicine.amount")}
               </label>
               <span className="sky-ed-val">
                 <input
@@ -161,7 +160,7 @@ export function InstantForm({
                   onChange={(event) => problem.edit(setAmount, event.target.value)}
                 />
                 <select
-                  aria-label={t(locale, "sky.medicine.amount")}
+                  aria-label={t(locale, "medicine.amount")}
                   className="sky-ed-unit"
                   value={unit}
                   onChange={(event) => problem.edit(setUnit, event.target.value as DoseUnit)}

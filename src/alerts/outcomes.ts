@@ -1,5 +1,5 @@
 import { DAY_MS } from "@/inbox/limits";
-import type { OutcomeCount } from "@/backup/server/store";
+import type { OutcomeCount } from "@/server/store";
 
 /** The server routes whose outcomes are counted (ADR 0006). */
 export type CountedName =

@@ -1,11 +1,11 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { createStore, memoryPersistence, type BackupStore } from "@/backup/server/store";
+import { createStore, memoryPersistence, type ServerStore } from "@/server/store";
 import { runDailyReport } from "./report.ts";
 
-let store: BackupStore;
-vi.mock("@/backup/server", () => ({ getStore: () => store }));
+let store: ServerStore;
+vi.mock("@/server", () => ({ getStore: () => store }));
 
 const TUESDAY = Date.parse("2026-11-03T04:17:00Z");
 const MONDAY = Date.parse("2026-11-09T04:17:00Z");

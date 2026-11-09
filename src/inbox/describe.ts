@@ -1,7 +1,6 @@
 import { fill, t, type MessageKey } from "../naptap/i18n.ts";
-import { formatClock, formatDayStamp } from "@/naptap/domain/time.ts";
+import { formatClock, formatDayStamp, startOfDay } from "@/naptap/domain/time.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
-import { startOfDay } from "../lib/time.ts";
 import type { Landed, Passed } from "./pull.ts";
 import type { Outcome, OutcomeLabel } from "./record.ts";
 import type { SkipReason } from "./apply.ts";

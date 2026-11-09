@@ -4,10 +4,10 @@ import type { SignInOutcome } from "@/alerts/outcomes";
 import { recordOutcome } from "@/alerts/record";
 import { CONSENT_VERSION } from "./consent.ts";
 import { cloudBackupEnabled } from "./flag.ts";
-import { getStore } from "./server/index.ts";
-import { getMailer } from "./server/mailer.ts";
-import { currentAccount, endSession, publicOrigin, requestIpBucket } from "./server/session.ts";
-import { signInIpKey } from "./server/store.ts";
+import { getStore } from "../server/index.ts";
+import { getMailer } from "../server/mailer.ts";
+import { currentAccount, endSession, publicOrigin, requestIpBucket } from "../server/session.ts";
+import { signInIpKey } from "../server/store.ts";
 import {
   LINK_REQUEST_WINDOW_MS,
   LOGIN_TOKEN_TTL_MS,
@@ -15,7 +15,7 @@ import {
   hashToken,
   newToken,
   normalizeEmail,
-} from "./server/tokens.ts";
+} from "../server/tokens.ts";
 
 export type SignInLinkResult =
   | { ok: true }

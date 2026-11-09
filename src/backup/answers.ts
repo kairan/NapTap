@@ -1,5 +1,5 @@
 import type { LogState } from "@/naptap/domain/types.ts";
-import { clearLog, newRecord, phoneHasLog, type LinkPlan } from "./link.ts";
+import { newRecord, phoneHasLog, type LinkPlan } from "./link.ts";
 import type { BackupRecord } from "./record.ts";
 import { restoreInto } from "./restore.ts";
 import type { GetResult } from "./upload.ts";
@@ -25,9 +25,6 @@ export function copyRecord(accountId: string): BackupRecord {
 export function startEmptyRecord(accountId: string, cleared: LogState): BackupRecord {
   return newRecord(accountId, cleared);
 }
-
-/** The log Start empty leaves on the phone. */
-export const emptiedLog = clearLog;
 
 export type KeepAnswer =
   | { kind: "failed" }

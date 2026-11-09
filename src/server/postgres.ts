@@ -8,8 +8,8 @@ import {
   tombstoneKey,
   type AccountData,
   type ListInboxResult,
-} from "../../inbox/server/inbox-store.ts";
-import { HOUR_MS, TOMBSTONE_TTL_MS } from "../../inbox/limits.ts";
+} from "../inbox/server/inbox-store.ts";
+import { HOUR_MS, TOMBSTONE_TTL_MS } from "../inbox/limits.ts";
 import type { LogEntry } from "@/naptap/domain/types.ts";
 import { placeholders, type SqlClient, type SqlExecutor } from "./sql.ts";
 import {
@@ -19,7 +19,7 @@ import {
   linkRequestKey,
   type Account,
   type Backup,
-  type BackupStore,
+  type ServerStore,
   type CleanupCounts,
   type PutResult,
 } from "./store.ts";
@@ -317,7 +317,7 @@ async function count(sql: SqlExecutor, text: string, values: unknown[]): Promise
 }
 
 /**
- * Postgres implementation of BackupStore. One snapshot per account, hashed tokens, the
+ * Postgres implementation of ServerStore. One snapshot per account, hashed tokens, the
  * phone as the only writer. Callers pass an executor (Neon in production, pg-mem or a real
  * server in tests).
  *
@@ -327,7 +327,7 @@ async function count(sql: SqlExecutor, text: string, values: unknown[]): Promise
 export function createPostgresStore(
   sql: SqlExecutor,
   newId: () => string = () => crypto.randomUUID(),
-): BackupStore {
+): ServerStore {
   return {
     async accountForEmail(email) {
       // Insert, then read: an insert that lost the race to another request returns no row,

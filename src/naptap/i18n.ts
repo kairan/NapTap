@@ -167,7 +167,7 @@ export type MessageKey =
   | "sky.theme.day"
   | "sky.theme.dusk"
   | "sky.theme.night"
-  | "sky.medicine.amount"
+  | "medicine.amount"
   | "account.devSample"
   | "account.devSampleConfirm"
   | "account.baby"
@@ -235,7 +235,7 @@ export type MessageKey =
   | "day.strip"
   | "dia.view.day"
   | "dia.view.week"
-  | "sky.newType"
+  | "eventType.new"
   | "eventType.add"
   | "eventType.title"
   | "eventType.name"
@@ -519,7 +519,7 @@ const PT: Record<MessageKey, string> = {
   "sky.theme.day": "Pleno dia",
   "sky.theme.dusk": "Entardecer",
   "sky.theme.night": "Noite",
-  "sky.medicine.amount": "Dose",
+  "medicine.amount": "Dose",
   "account.devSample": "Carregar dia de exemplo (hoje e ontem)",
   "account.devSampleConfirm": "Isto substitui o registo deste telemóvel. Continuar?",
   "account.baby": "Bebé",
@@ -587,7 +587,7 @@ const PT: Record<MessageKey, string> = {
   "day.strip": "Dia",
   "dia.view.day": "Diário",
   "dia.view.week": "Semana",
-  "sky.newType": "Novo tipo",
+  "eventType.new": "Novo tipo",
   "eventType.add": "Novo",
   "eventType.title": "Novo tipo de evento",
   "eventType.name": "Nome",
@@ -871,7 +871,7 @@ const EN: Record<MessageKey, string> = {
   "sky.theme.day": "Daytime",
   "sky.theme.dusk": "Dusk",
   "sky.theme.night": "Night",
-  "sky.medicine.amount": "Dose",
+  "medicine.amount": "Dose",
   "account.devSample": "Load sample day (today and yesterday)",
   "account.devSampleConfirm": "This replaces the log on this phone. Continue?",
   "account.baby": "Baby",
@@ -939,7 +939,7 @@ const EN: Record<MessageKey, string> = {
   "day.strip": "Day",
   "dia.view.day": "Journal",
   "dia.view.week": "Week",
-  "sky.newType": "New type",
+  "eventType.new": "New type",
   "eventType.add": "New",
   "eventType.title": "New event type",
   "eventType.name": "Name",

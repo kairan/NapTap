@@ -1,6 +1,6 @@
 import "server-only";
-import { getStore } from "@/backup/server";
-import type { BackupStore } from "@/backup/server/store";
+import { getStore } from "@/server";
+import type { ServerStore } from "@/server/store";
 import { DAY_MS } from "@/inbox/limits";
 import { OUTCOME_DAYS_KEPT, composeReport, dayOf, type Report } from "./outcomes.ts";
 
@@ -46,7 +46,7 @@ async function sendReport(report: Report, key: string): Promise<ReportStatus> {
  * a report that fails is in the log, and the Monday summary not arriving says the same. The cron
  * passes the store it runs on.
  */
-export async function runDailyReport(now: number, given?: BackupStore): Promise<ReportStatus> {
+export async function runDailyReport(now: number, given?: ServerStore): Promise<ReportStatus> {
   try {
     const store = given ?? getStore();
     const rows = await store.outcomeCounts(dayOf(now - 7 * DAY_MS), dayOf(now - DAY_MS));

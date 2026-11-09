@@ -10,7 +10,7 @@
 #
 #   1. pnpm run check            lint, typecheck, tests, build. Skipped when the pre-push hook
 #                               already passed this tree (it leaves a marker in the shared git dir).
-#   2. pnpm run test:postgres    only when the branch touches the store (src/backup/server,
+#   2. pnpm run test:postgres    only when the branch touches the store (src/server, src/backup/server,
 #                               src/inbox/server, migrations/). Uses NAPTAP_TEST_DATABASE_URL if
 #                               set, else starts a postgres:17 container, else refuses.
 #   3. pnpm run e2e              Playwright smoke tests on the production build.
@@ -57,7 +57,7 @@ if [ "$base" = origin/main ]; then
 fi
 git rev-parse --verify -q "$base^{commit}" >/dev/null || die "cannot find $base to compare against."
 needs_postgres=0
-if git diff --name-only "$base"...HEAD | grep -Eq '^(src/backup/server/|src/inbox/server/|migrations/)'; then
+if git diff --name-only "$base"...HEAD | grep -Eq '^(src/server/|src/backup/server/|src/inbox/server/|migrations/)'; then
   needs_postgres=1
 fi
 

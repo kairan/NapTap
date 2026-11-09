@@ -1,7 +1,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runMigrations } from "../src/backup/server/migrate.ts";
-import { connectPostgres } from "../src/backup/server/sql.ts";
+import { runMigrations } from "../src/server/migrate.ts";
+import { connectPostgres } from "../src/server/sql.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 

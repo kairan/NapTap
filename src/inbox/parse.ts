@@ -8,7 +8,7 @@ import type {
   SideRun,
 } from "@/naptap/domain/types.ts";
 import { hasAtMostTwoDecimals } from "@/naptap/domain/amount.ts";
-import { allTextStorable } from "../lib/storable-text.ts";
+import { allTextStorable } from "../server/storable-text.ts";
 import { CLOCK_SKEW_MS, MAX_ITEMS_PER_POST, MAX_TEXT_CHARS } from "./limits.ts";
 import type { ProposedItem } from "./types.ts";
 

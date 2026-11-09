@@ -111,7 +111,7 @@ The parent's own reference, adjusted to their baby. The changed figures go in th
 
 | Term | Definition |
 | --- | --- |
-| **Medicine dose** | Instant: name (≤80 chars), amount above 0 and up to 10 000, unit drops or ml. The edit page labels the amount **Dose** (`sky.medicine.amount`). The Portuguese name of the kind is **Remédio** everywhere (circle, Dia's add sheet, edit page title), never Medicamentos; English is **Medicine**. |
+| **Medicine dose** | Instant: name (≤80 chars), amount above 0 and up to 10 000, unit drops or ml. The edit page labels the amount **Dose** (`medicine.amount`). The Portuguese name of the kind is **Remédio** everywhere (circle, Dia's add sheet, edit page title), never Medicamentos; English is **Medicine**. |
 | **Diaper change** | Instant: wet, dirty, or both. |
 | **Health note** | Instant: title ≤80 characters. |
 
@@ -150,6 +150,7 @@ Use the **Term** column in this file in issues, specs, and UI copy. Do not subst
 - **Built-in activity** — not “event type”
 - **NapTap** for the app, **log** for what it keeps — not “database”, “sync”, or “commit” in user-facing text. The code called both “Daybook” until November 2026; ADRs and PRODUCT.md history still say “Daybook log”. The saved keys moved to the new names with a migration (ADR 0009).
 - **Save** — not “persist” or “upload”
+- **Cloud copy** — not “backup” in user-facing text; “backup” is the implementation name (`src/backup`, `/api/backup`, `BackupRecord`), and the server's shared core (accounts, sign-in, the one store) is `src/server`
 - **Entries from the assistant** — not “inbox” in user-facing text; “inbox” is the implementation name (`/api/inbox`)
 - **Voice note** — not “recording” or “audio”: NapTap never holds either
 - **Logger** — not “modal” or “form route”

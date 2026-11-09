@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { dayKey, isSameDay } from "@/lib/time.ts";
+import { dayKey, isSameDay } from "@/naptap/domain/time.ts";
 import { babyInitial } from "@/naptap/domain/baby-initial.ts";
 import { dayJournal } from "@/naptap/domain/journal-layout.ts";
 import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";

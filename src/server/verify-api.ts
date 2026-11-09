@@ -3,12 +3,12 @@ import { Data, Effect, type Layer } from "effect";
 import { NextResponse, type NextRequest } from "next/server";
 import type { VerifyOutcome } from "@/alerts/outcomes";
 import { recordOutcome } from "@/alerts/record";
-import { cloudBackupEnabled } from "../flag.ts";
+import { cloudBackupEnabled } from "../backup/flag.ts";
 import { sameOrigin } from "./http.ts";
 import { respond, type Answers } from "./respond.ts";
 import { Store } from "./services.ts";
 import { SESSION_COOKIE, createSession, sessionCookieOptions } from "./session.ts";
-import type { Account, BackupStore } from "./store.ts";
+import type { Account, ServerStore } from "./store.ts";
 import { hashToken } from "./tokens.ts";
 
 // The emailed link opens /sign-in, which has no side effects (mail scanners such as Safe Links,
@@ -44,7 +44,7 @@ function back(path: string, params: Record<string, string> = {}): NextResponse {
 // account (signing in to a second address on a shared phone): it ends here, after the new session
 // exists, so a sign-in that fails keeps the one the browser had. A failure to end it is logged
 // and does not block the sign-in the parent just completed.
-async function endReplacedSession(store: BackupStore, cookie: string | undefined): Promise<void> {
+async function endReplacedSession(store: ServerStore, cookie: string | undefined): Promise<void> {
   if (!cookie) return;
   try {
     await store.deleteSession(hashToken(cookie));
@@ -56,7 +56,7 @@ async function endReplacedSession(store: BackupStore, cookie: string | undefined
 // The database (not the link) is the problem and the token was not used up: the page offers the
 // same button again, instead of a blank 500 or a wrong "link no longer valid". Plain async on
 // purpose (ADR 0004): this throw has an answer, and Effect here only lets a throw be a 500.
-async function useToken(store: BackupStore, token: string): Promise<Account | null | "db-error"> {
+async function useToken(store: ServerStore, token: string): Promise<Account | null | "db-error"> {
   try {
     return await store.consumeLoginToken(hashToken(token), Date.now());
   } catch (error) {
@@ -67,7 +67,7 @@ async function useToken(store: BackupStore, token: string): Promise<Account | nu
 
 // The redirect home with the new session cookie, or null when the session could not be made. The
 // token is spent by then, so the page asks for a new link rather than offering a retry.
-async function signIn(store: BackupStore, accountId: string, replaced: string | undefined): Promise<NextResponse | null> {
+async function signIn(store: ServerStore, accountId: string, replaced: string | undefined): Promise<NextResponse | null> {
   try {
     const response = back("/");
     response.cookies.set(SESSION_COOKIE, await createSession(store, accountId), sessionCookieOptions());
