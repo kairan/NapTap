@@ -841,11 +841,11 @@ test("the arc describes the typical band and says where awake time sits, with no
     baby,
     entries: [sleepEntry("s1", new Date(2026, 8, 28, 6, 0, 0), new Date(2026, 8, 28, hour, minute, 0))],
   });
-  // Now is 12:00. The typical band at five months is 1h 45min – 2h 15min.
+  // Now is 12:00. The reference wake window at five months is 2h – 2h 45min.
   const cases = [
-    { woke: [10, 0], label: "Acordado há 2h, dentro do típico (1h 45min – 2h 15min)." },
-    { woke: [10, 45], label: "Acordado há 1h 15min, antes do típico (1h 45min – 2h 15min)." },
-    { woke: [8, 0], label: "Acordado há 4h, depois do típico (1h 45min – 2h 15min)." },
+    { woke: [10, 0], label: "Acordado há 2h, dentro do típico (2h – 2h 45min)." },
+    { woke: [10, 45], label: "Acordado há 1h 15min, antes do típico (2h – 2h 45min)." },
+    { woke: [8, 0], label: "Acordado há 4h, depois do típico (2h – 2h 45min)." },
   ];
   for (const { woke, label } of cases) {
     const { container, root } = await renderSky(awakeSince(woke[0], woke[1]));
@@ -863,10 +863,76 @@ test("the arc describes the typical band and says where awake time sits, with no
   const en = await renderSky({ ...awakeSince(10, 0), locale: "en" });
   assert.equal(
     en.container.querySelector(".sky-arc-stage")?.getAttribute("aria-label"),
-    "Awake for 2h, within the typical 1h 45min – 2h 15min.",
+    "Awake for 2h, within the typical 2h – 2h 45min.",
   );
   await act(async () => {
     en.root.unmount();
+  });
+});
+
+test("the next sleep is a clock window from the wake-up time, and follows Rotina's figures", async () => {
+  const baby = { name: "Isaac", birthDate: "2026-04-28" };
+  const entries = [
+    sleepEntry("s1", new Date(2026, 8, 28, 6, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
+  ];
+  const reference = await renderSky({ ...emptyState(), baby, entries });
+  assert.equal(
+    reference.container.querySelector('[data-testid="next-sleep"]')?.textContent,
+    "Próximo sono 12:00 – 12:45",
+  );
+  await act(async () => {
+    reference.root.unmount();
+  });
+
+  const adjusted = await renderSky({
+    ...emptyState(),
+    locale: "en",
+    baby,
+    routine: [{ fromMonth: 5, wakeWindow: { min: 105, max: 150 } }],
+    entries,
+  });
+  assert.equal(
+    adjusted.container.querySelector('[data-testid="next-sleep"]')?.textContent,
+    "Next sleep 11:45 – 12:30",
+  );
+  await act(async () => {
+    adjusted.root.unmount();
+  });
+});
+
+test("past the window, Hoje says when it ended instead of a next sleep already gone by", async () => {
+  // Now is 12:00; woke at 08:00; the five-month window is 2h – 2h45, so it ended at 10:45.
+  const late = await renderSky({
+    ...emptyState(),
+    baby: { name: "Isaac", birthDate: "2026-04-28" },
+    entries: [sleepEntry("s1", new Date(2026, 8, 28, 6, 0, 0), new Date(2026, 8, 28, 8, 0, 0))],
+  });
+  assert.equal(
+    late.container.querySelector('[data-testid="next-sleep"]')?.textContent,
+    "A janela de sono terminou às 10:45",
+  );
+  await act(async () => {
+    late.root.unmount();
+  });
+});
+
+test("there is no next sleep while asleep or without a birth date", async () => {
+  const asleep = await renderSky({
+    ...emptyState(),
+    baby: { name: "Isaac", birthDate: "2026-04-28" },
+    entries: [sleepEntry("s1", new Date(2026, 8, 28, 11, 0, 0), null)],
+  });
+  assert.ok(asleep.container.querySelector('[data-testid="next-sleep"]') === null);
+  await act(async () => {
+    asleep.root.unmount();
+  });
+  const unborn = await renderSky({
+    ...emptyState(),
+    entries: [sleepEntry("s1", new Date(2026, 8, 28, 6, 0, 0), new Date(2026, 8, 28, 10, 0, 0))],
+  });
+  assert.ok(unborn.container.querySelector('[data-testid="next-sleep"]') === null);
+  await act(async () => {
+    unborn.root.unmount();
   });
 });
 

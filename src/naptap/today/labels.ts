@@ -88,3 +88,22 @@ export function recentValueLabel(
   }
   return rowValue;
 }
+
+export type NextSleep = { startMs: number; endMs: number; past: boolean };
+
+/**
+ * Hoje's next-sleep line. A window that has gone by says when it ended instead of naming a time
+ * already behind the parent; a window of one minute (the 2-year row, or min equal to max) says
+ * "around", so it never reads as an exact prediction.
+ */
+export function nextSleepText(next: NextSleep, locale: Locale): string {
+  const from = formatClock(new Date(next.startMs));
+  const to = formatClock(new Date(next.endMs));
+  if (next.past) return fill(t(locale, "routine.nextSleepPast"), { time: to });
+  // From the instants, not the printed times: when the clocks go back, an hour-long window can
+  // start and end at the same clock reading, and it is still a window.
+  if (next.endMs - next.startMs < 60_000) {
+    return fill(t(locale, "routine.nextSleepAround"), { time: from });
+  }
+  return fill(t(locale, "routine.nextSleep"), { time: `${from} – ${to}` });
+}

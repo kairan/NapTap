@@ -500,3 +500,10 @@ test("a choice that came from a refused upload: Restore replaces the log when no
   assert.deepEqual(loadLog().state.entries.map((e) => e.id), ["cloud"]);
   assert.equal(loadBackupRecord()?.version, 3);
 });
+
+test("a phone whose only data is routine figures is asked to choose, and its side says so", async () => {
+  storeLog({ ...emptyState(), routine: [{ fromMonth: 4, wakeWindow: { min: 105, max: 135 } }] });
+  await mount();
+  assert.ok(button("Restaurar a cópia"), "the parent chooses");
+  assert.ok(container.textContent?.includes("Sem registos · rotina ajustada em 1 idade"));
+});

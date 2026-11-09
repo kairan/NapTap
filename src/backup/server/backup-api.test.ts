@@ -191,6 +191,15 @@ test("PUT of a body that carries a baby stores none of it", async () => {
   assert.ok(!stored.includes("2026-05-01"));
 });
 
+// ADR 0010: the parent's routine figures are part of the copy, so a restore on a new phone has them.
+test("PUT stores the routine figures with the copy", async () => {
+  const adjusted: LogState = { ...state, routine: [{ fromMonth: 4, wakeWindow: { min: 105, max: 135 } }] };
+  const response = await PUT(put(upload(adjusted, 0)));
+  assert.equal(response.status, 200);
+  const stored = JSON.parse((await store.getBackup(account!.id))?.body ?? "{}");
+  assert.deepEqual(stored.routine, adjusted.routine);
+});
+
 test("PUT of the same body again is 200 with the same version", async () => {
   await PUT(put(upload(state, 0)));
   const repeat = await PUT(put(upload(state, 0)));
@@ -209,7 +218,7 @@ test("PUT from an old version is 409 with the current version, hash and summary"
   assert.deepEqual(await response.json(), {
     version: 2,
     hash: hashState(next),
-    summary: { entryCount: 2, latestEntryAt: "2026-10-20T09:00:00.000Z" },
+    summary: { entryCount: 2, latestEntryAt: "2026-10-20T09:00:00.000Z", adjustedAges: 0 },
   });
 });
 
@@ -222,7 +231,7 @@ test("GET is 404 before any upload, then returns the snapshot", async () => {
     version: 1,
     hash: hashState(state),
     body: snapshotJson(snapshotOf(state)),
-    summary: { entryCount: 1, latestEntryAt: "2026-10-20T08:00:00.000Z" },
+    summary: { entryCount: 1, latestEntryAt: "2026-10-20T08:00:00.000Z", adjustedAges: 0 },
   });
 });
 

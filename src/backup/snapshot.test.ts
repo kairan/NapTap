@@ -69,9 +69,46 @@ test("summarizeSnapshot counts entries and finds the newest one", () => {
   assert.deepEqual(summarizeSnapshot(snapshotOf(emptyState())), {
     entryCount: 0,
     latestEntryAt: null,
+    adjustedAges: 0,
   });
   assert.deepEqual(summarizeSnapshot(snapshotOf(withEntries)), {
     entryCount: 3,
     latestEntryAt: "2026-10-21T01:00:00.000Z",
+    adjustedAges: 0,
   });
+  const routine = [
+    { fromMonth: 2, wakeWindow: { min: 90, max: 135 } },
+    { fromMonth: 4, wakeWindow: { min: 105, max: 135 } },
+  ];
+  assert.equal(summarizeSnapshot(snapshotOf({ ...withEntries, routine })).adjustedAges, 2);
+});
+
+test("the routine figures are in the copy and the hash, and a log without them hashes as before", () => {
+  const adjusted: LogState = {
+    ...withEntries,
+    routine: [{ fromMonth: 4, wakeWindow: { min: 105, max: 135 } }],
+  };
+  assert.notEqual(hashState(adjusted), hashState(withEntries));
+  const json = JSON.parse(snapshotJson(snapshotOf(adjusted)));
+  assert.deepEqual(Object.keys(json), ["version", "eventTypes", "entries", "routine"]);
+  assert.deepEqual(json.routine, adjusted.routine);
+  // No changed figure: no key, so a copy made before ADR 0010 still matches and is not re-uploaded.
+  const before = JSON.stringify({ version: 1, eventTypes: withEntries.eventTypes, entries: withEntries.entries });
+  assert.equal(snapshotJson(snapshotOf(withEntries)), before);
+  assert.equal(hashState(withEntries), sha256Hex(before));
+});
+
+test("a stored figure equal to the reference hashes like no figure at all", () => {
+  const same: LogState = { ...withEntries, routine: [{ fromMonth: 4, wakeWindow: { min: 120, max: 150 } }] };
+  assert.equal(hashState(same), hashState(withEntries));
+});
+
+test("routine figures in memory and read back from storage have one hash", () => {
+  const adjusted: LogState = {
+    ...emptyState(),
+    // Key order the parser does not keep: it writes fromMonth first and the fields in its order.
+    routine: [{ wakeWindow: { max: 135, min: 105 }, fromMonth: 4 } as LogState["routine"][number]],
+  };
+  const saved = parseLog(JSON.parse(snapshotJson(snapshotOf(adjusted)))) as LogState;
+  assert.equal(hashState(adjusted), hashState(saved));
 });

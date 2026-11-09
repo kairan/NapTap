@@ -4,7 +4,7 @@ import type { NowState } from "@/naptap/domain/now-state.ts";
 import { formatClock, formatLiveDuration } from "@/naptap/domain/time.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import type { WakeWindowHint } from "@/naptap/domain/wake-window.ts";
-import { gaugeDescription, stateKicker } from "./labels.ts";
+import { gaugeDescription, nextSleepText, stateKicker, type NextSleep } from "./labels.ts";
 import { SunPath, sunAnchor } from "./sun-path.tsx";
 
 function LiveDuration({ ms }: { ms: number }) {
@@ -23,12 +23,14 @@ export function SkyArc({
   journal,
   hint,
   wakeBand,
+  nextSleep,
   state,
 }: {
   locale: Locale;
   journal: DayJournal;
   hint: WakeWindowHint;
   wakeBand: { startMinute: number; endMinute: number } | null;
+  nextSleep: NextSleep | null;
   state: NowState;
 }) {
   // The meta line is left out when it would be empty, so it does not keep its top margin.
@@ -64,6 +66,11 @@ export function SkyArc({
                 })}
               </span>
             ) : null}
+          </p>
+        ) : null}
+        {nextSleep ? (
+          <p className="sky-center-next" data-testid="next-sleep">
+            {nextSleepText(nextSleep, locale)}
           </p>
         ) : null}
       </div>

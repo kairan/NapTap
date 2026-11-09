@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { LogEntry } from "./types.ts";
-import { awakeBeforeSleepMs, wakeBandMinutes, wakeWindowHint, wakeWindowMs } from "./wake-window.ts";
+import {
+  awakeBeforeSleepMs,
+  nextSleepWindow,
+  wakeBandMinutes,
+  wakeWindowHint,
+} from "./wake-window.ts";
 
 function d(
   year: number,
@@ -28,7 +33,7 @@ function sleep(
   };
 }
 
-test("awake 2h after wake, 5-month baby → hint inside band", () => {
+test("awake 2h after wake, 5-month baby → hint inside the reference 2h – 2h45", () => {
   const now = d(2026, 8, 28, 12, 0);
   const wakeEnd = d(2026, 8, 28, 10, 0);
   const entries: LogEntry[] = [
@@ -38,8 +43,8 @@ test("awake 2h after wake, 5-month baby → hint inside band", () => {
   assert.deepEqual(hint, {
     kind: "hint",
     elapsedMs: 7_200_000,
-    bandMinMs: 6_300_000,
-    bandMaxMs: 8_100_000,
+    bandMinMs: 7_200_000,
+    bandMaxMs: 9_900_000,
     place: "inside",
   });
 });
@@ -147,11 +152,41 @@ test("the typical band lands on the arc from when the baby woke, and is cut to t
   assert.ok(wakeBandMinutes(d(2026, 8, 27, 12).getTime(), hint, dayStart) === null);
 });
 
-test("wake window grows with age", () => {
-  const now = d(2026, 8, 24, 12, 0);
-  assert.equal(wakeWindowMs("2026-09-10", now), 45 * 60 * 1000);
-  assert.equal(wakeWindowMs("2026-04-24", now), 2 * 60 * 60 * 1000);
-  assert.equal(wakeWindowMs(null, now), 2 * 60 * 60 * 1000);
+test("the band follows the reference for the age, and the parent's figures for it", () => {
+  const now = d(2026, 8, 28, 12, 0);
+  const entries: LogEntry[] = [sleep("s1", d(2026, 8, 28, 8, 0), d(2026, 8, 28, 11, 0))];
+  // 2 months old on 28 September: the reference is 1h15 – 2h.
+  const reference = wakeWindowHint(entries, "2026-07-20", now);
+  assert.equal(reference.kind, "hint");
+  assert.equal(reference.kind === "hint" && reference.bandMinMs, 75 * 60_000);
+  assert.equal(reference.kind === "hint" && reference.bandMaxMs, 120 * 60_000);
+  // The parent set 1h30 – 2h15 for 2–3 months.
+  const adjusted = wakeWindowHint(entries, "2026-07-20", now, [
+    { fromMonth: 2, wakeWindow: { min: 90, max: 135 } },
+  ]);
+  assert.equal(adjusted.kind === "hint" && adjusted.bandMinMs, 90 * 60_000);
+  assert.equal(adjusted.kind === "hint" && adjusted.bandMaxMs, 135 * 60_000);
+  assert.equal(adjusted.kind === "hint" && adjusted.place, "before");
+  // Figures for another age change nothing today.
+  const other = wakeWindowHint(entries, "2026-07-20", now, [
+    { fromMonth: 4, wakeWindow: { min: 10, max: 20 } },
+  ]);
+  assert.deepEqual(other, reference);
+});
+
+test("the next sleep is the wake-up time plus the wake window", () => {
+  const woke = d(2026, 8, 28, 11, 0).getTime();
+  const window = nextSleepWindow(woke, {
+    kind: "hint",
+    elapsedMs: 0,
+    bandMinMs: 75 * 60_000,
+    bandMaxMs: 120 * 60_000,
+    place: "before",
+  });
+  assert.equal(new Date(window.startMs).getHours(), 12);
+  assert.equal(new Date(window.startMs).getMinutes(), 15);
+  assert.equal(new Date(window.endMs).getHours(), 13);
+  assert.equal(new Date(window.endMs).getMinutes(), 0);
 });
 
 test("the typical band is in clock minutes on a 25-hour day", () => {

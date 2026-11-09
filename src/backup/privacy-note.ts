@@ -21,7 +21,7 @@ export type PrivacySection = { heading: string; paragraphs: string[] };
 
 export const PRIVACY_NOTE: { title: string; version: string; intro: string; sections: PrivacySection[] } = {
   title: "Nota de privacidade",
-  version: "6 de novembro de 2026",
+  version: "9 de novembro de 2026",
   intro:
     "Esta nota explica o que acontece aos seus dados quando liga o NapTap à cópia na nuvem. Sem a cópia na nuvem, o diário fica só neste telemóvel e nada disto se aplica.",
   sections: [
@@ -34,7 +34,7 @@ export const PRIVACY_NOTE: { title: string; version: string; intro: string; sect
     {
       heading: "O que é guardado",
       paragraphs: [
-        "O seu email. O diário do bebé tal como está no telemóvel: os registos de sono, mamadas, fraldas, medicamentos com as doses, e as notas que escreveu, incluindo notas de saúde. São dados de saúde de uma criança. O nome e a data de nascimento do bebé ficam só no telemóvel e não vão para a cópia; se os escrever numa nota ou no nome de um tipo de registo, vão com ela.",
+        "O seu email. O diário do bebé tal como está no telemóvel: os registos de sono, mamadas, fraldas, medicamentos com as doses, e as notas que escreveu, incluindo notas de saúde, e os valores da rotina de sono que ajustou para a idade do bebé. São dados de saúde de uma criança. O nome e a data de nascimento do bebé ficam só no telemóvel e não vão para a cópia; se os escrever numa nota ou no nome de um tipo de registo, vão com ela.",
         "Se usar o assistente, os registos que ele lhe envia e a chave do assistente. Um cookie com a sessão neste telemóvel.",
       ],
     },

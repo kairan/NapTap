@@ -19,7 +19,7 @@ import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import type { EventType } from "@/naptap/domain/types.ts";
 import { ageLineLong, homeRows, lastCustomAgo, lastRunLabel } from "@/naptap/domain/view.ts";
-import { wakeBandMinutes, wakeWindowHint } from "@/naptap/domain/wake-window.ts";
+import { nextSleepWindow, wakeBandMinutes, wakeWindowHint } from "@/naptap/domain/wake-window.ts";
 import { BreastPanel } from "./breast-panel.tsx";
 import { CustomPanel } from "./custom-panel.tsx";
 import { DiaperPanel, HealthPanel, MedicinePanel } from "./instant-panels.tsx";
@@ -61,10 +61,12 @@ export function TodayScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` is read when the log or the minute changes
   }, [store.entries, minute]);
   const state = nowState(store.entries, nowDate);
-  const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate);
-  const wakeBand =
+  const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate, store.routine);
+  const awake = hint.kind === "hint" && state.kind === "awake";
+  const wakeBand = awake ? wakeBandMinutes(Date.parse(state.since), hint, today.getTime()) : null;
+  const nextSleep =
     hint.kind === "hint" && state.kind === "awake"
-      ? wakeBandMinutes(Date.parse(state.since), hint, today.getTime())
+      ? { ...nextSleepWindow(Date.parse(state.since), hint), past: hint.place === "after" }
       : null;
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
   const priorHealth = latestHealthAtOrBefore(store, nowDate);
@@ -108,7 +110,14 @@ export function TodayScreen({
       />
 
       <div className="sky-scroll">
-        <SkyArc locale={locale} journal={journal} hint={hint} wakeBand={wakeBand} state={state} />
+        <SkyArc
+          locale={locale}
+          journal={journal}
+          hint={hint}
+          wakeBand={wakeBand}
+          nextSleep={nextSleep}
+          state={state}
+        />
 
         <section className="sky-quick-wrap">
           <QuickOrbs

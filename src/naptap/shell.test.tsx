@@ -99,12 +99,12 @@ function viewSwitch(container: ParentNode): HTMLElement {
   return button;
 }
 
-test("the bottom nav has three tabs, Hoje, Dia and Conta, and opens on Hoje", async () => {
+test("the bottom nav has four tabs, Hoje, Dia, Rotina and Conta, and opens on Hoje", async () => {
   const { container, root } = await renderSky(emptyState());
   const buttons = navButtons(container);
   assert.deepEqual(
     buttons.map((button) => button.textContent?.trim()),
-    ["Hoje", "Dia", "Conta"],
+    ["Hoje", "Dia", "Rotina", "Conta"],
   );
   assert.equal(
     container.querySelector('nav button[aria-current="page"]')?.textContent?.trim(),
@@ -122,7 +122,7 @@ test("the nav names follow the language", async () => {
   const { container, root } = await renderSky({ ...emptyState(), locale: "en" });
   assert.deepEqual(
     navButtons(container).map((button) => button.textContent?.trim()),
-    ["Today", "Day", "Account"],
+    ["Today", "Day", "Routine", "Account"],
   );
   await act(async () => {
     root.unmount();

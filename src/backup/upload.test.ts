@@ -246,7 +246,7 @@ test("nothing waiting means the copy already holds the log, and says so", async 
 test("nothing is announced for an upload that did not land, or a phone that is not linked", async () => {
   fake.put = { kind: "failed" };
   await run();
-  fake.put = { kind: "conflict", version: 4, hash: "h", summary: { entryCount: 0, latestEntryAt: null } };
+  fake.put = { kind: "conflict", version: 4, hash: "h", summary: { entryCount: 0, latestEntryAt: null, adjustedAges: 0 } };
   await run();
   fake.record = null;
   await run();
@@ -274,7 +274,7 @@ test("a record another tab wrote during the request is not overwritten by a 409"
   const restored = newRecord("acc", logOf("cloud"), 7, "2026-10-22T14:00:00.000Z");
   fake.put = () => {
     fake.record = restored;
-    return { kind: "conflict", version: 7, hash: "h", summary: { entryCount: 1, latestEntryAt: null } };
+    return { kind: "conflict", version: 7, hash: "h", summary: { entryCount: 1, latestEntryAt: null, adjustedAges: 0 } };
   };
   const outcome = await run();
   assert.equal(outcome.kind, "superseded");

@@ -1,6 +1,6 @@
-import { startOfDay } from "@/lib/time.ts";
 import { minuteOfDay } from "./journal-layout.ts";
 import { nowState } from "./now-state.ts";
+import { routineFor, type RoutineAdjustment } from "./routine.ts";
 import type { LogEntry } from "./types.ts";
 
 export type WakeWindowHint =
@@ -31,50 +31,13 @@ export function awakeBeforeSleepMs(
   return prevEndMs === null ? null : startMs - prevEndMs;
 }
 
-function ageMonths(birthDate: string | null, now: Date): number | null {
-  if (!birthDate) return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate);
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const birth = new Date(year, month - 1, day);
-  if (
-    birth.getFullYear() !== year ||
-    birth.getMonth() !== month - 1 ||
-    birth.getDate() !== day
-  ) {
-    return null;
-  }
-  const today = startOfDay(now);
-  if (birth > today) return null;
-  let months =
-    (today.getFullYear() - birth.getFullYear()) * 12 + (today.getMonth() - birth.getMonth());
-  if (today.getDate() < birth.getDate()) months -= 1;
-  return Math.max(0, months);
-}
-
-// The typical time awake for the baby's age, in ms. The centre of the band the Início arc shows.
-export function wakeWindowMs(birthDate: string | null, now: Date): number {
-  const months = ageMonths(birthDate, now);
-  if (months === null) return 2 * 60 * 60 * 1000;
-  if (months < 1) return 45 * 60 * 1000;
-  if (months < 2) return 60 * 60 * 1000;
-  if (months < 3) return 75 * 60 * 1000;
-  if (months < 4) return 90 * 60 * 1000;
-  if (months < 6) return 2 * 60 * 60 * 1000;
-  if (months < 8) return 150 * 60 * 1000;
-  if (months < 12) return 3 * 60 * 60 * 1000;
-  if (months < 18) return 4 * 60 * 60 * 1000;
-  return 5 * 60 * 60 * 1000;
-}
-
-const FIFTEEN_MIN_MS = 15 * 60 * 1000;
-
+// The band is the wake window for the baby's age: the reference, or the parent's own figures for
+// that age from Rotina.
 export function wakeWindowHint(
   entries: readonly LogEntry[],
   birthDate: string | null,
   now: Date,
+  adjustments: readonly RoutineAdjustment[] = [],
 ): WakeWindowHint {
   const state = nowState(entries, now);
 
@@ -82,7 +45,8 @@ export function wakeWindowHint(
     return { kind: "yield" };
   }
 
-  if (birthDate === null || birthDate === "") {
+  const routine = routineFor(birthDate, adjustments, now);
+  if (routine === null) {
     return { kind: "needs-birth-date" };
   }
 
@@ -91,9 +55,8 @@ export function wakeWindowHint(
   }
 
   const elapsedMs = state.elapsedMs;
-  const center = wakeWindowMs(birthDate, now);
-  const bandMinMs = Math.max(0, center - FIFTEEN_MIN_MS);
-  const bandMaxMs = center + FIFTEEN_MIN_MS;
+  const bandMinMs = routine.values.wakeWindow.min * 60_000;
+  const bandMaxMs = routine.values.wakeWindow.max * 60_000;
 
   let place: "before" | "inside" | "after";
   if (elapsedMs < bandMinMs) {
@@ -105,6 +68,14 @@ export function wakeWindowHint(
   }
 
   return { kind: "hint", elapsedMs, bandMinMs, bandMaxMs, place };
+}
+
+/** When the next sleep is due: the time the baby woke plus the wake window, as clock instants. */
+export function nextSleepWindow(
+  awakeSinceMs: number,
+  hint: Extract<WakeWindowHint, { kind: "hint" }>,
+): { startMs: number; endMs: number } {
+  return { startMs: awakeSinceMs + hint.bandMinMs, endMs: awakeSinceMs + hint.bandMaxMs };
 }
 
 // The typical band as minutes of the day, for the arc: from when the baby woke, plus the band's

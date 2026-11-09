@@ -5,6 +5,42 @@ export type MessageKey =
   | "account.language"
   | "nav.today"
   | "nav.label"
+  | "nav.routine"
+  | "routine.title"
+  | "routine.intro"
+  | "routine.needsBirthDate"
+  | "routine.disclaimer"
+  | "routine.now"
+  | "routine.allAges"
+  | "routine.adjust"
+  | "routine.adjusted"
+  | "routine.field.wakeWindow"
+  | "routine.field.napCount"
+  | "routine.field.napTotal"
+  | "routine.field.nightSleep"
+  | "routine.field.totalSleep"
+  | "routine.field.nightFeedGap"
+  | "routine.min"
+  | "routine.max"
+  | "routine.count"
+  | "routine.reference"
+  | "routine.reset"
+  | "routine.close"
+  | "routine.problem.order"
+  | "routine.problem.range"
+  | "routine.notes"
+  | "routine.note1"
+  | "routine.note2"
+  | "routine.note3"
+  | "routine.note4"
+  | "routine.note5"
+  | "routine.note6"
+  | "routine.note7"
+  | "routine.nextSleep"
+  | "routine.nextSleepAround"
+  | "routine.nextSleepPast"
+  | "cloud.routine.one"
+  | "cloud.routine.other"
   | "timer.start"
   | "timer.stop"
   | "timer.resume"
@@ -318,6 +354,42 @@ const PT: Record<MessageKey, string> = {
   "account.language": "Idioma",
   "nav.today": "Hoje",
   "nav.label": "Navegação principal",
+  "nav.routine": "Rotina",
+  "routine.title": "Rotina de sono",
+  "routine.intro": "A referência para cada idade. Ajuste-a ao seu bebé: o Hoje usa estes valores para indicar o próximo sono.",
+  "routine.needsBirthDate": "Defina a data de nascimento para ver a rotina da idade do bebé.",
+  "routine.disclaimer": "Estes valores são uma orientação, não uma regra. Cada bebé é diferente: é normal dormir um pouco mais ou menos, ou ficar acordado mais ou menos tempo. Na dúvida, fale com o pediatra.",
+  "routine.now": "Agora · {age}",
+  "routine.allAges": "Todas as idades",
+  "routine.adjust": "Ajustar",
+  "routine.adjusted": "Ajustado",
+  "routine.field.wakeWindow": "Tempo acordado",
+  "routine.field.napCount": "Sestas",
+  "routine.field.napTotal": "Tempo de sestas",
+  "routine.field.nightSleep": "Sono noturno",
+  "routine.field.totalSleep": "Sono total",
+  "routine.field.nightFeedGap": "Jejum noturno",
+  "routine.min": "Mín.",
+  "routine.max": "Máx.",
+  "routine.count": "Número",
+  "routine.reference": "Referência: {value}",
+  "routine.reset": "Repor referência",
+  "routine.close": "Fechar",
+  "routine.problem.order": "{field}: o mínimo não pode passar do máximo.",
+  "routine.problem.range": "{field}: o máximo tem de ser maior que zero.",
+  "routine.notes": "Notas",
+  "routine.note1": "Adormecer leva, em média, 15 a 20 minutos.",
+  "routine.note2": "O dia começa entre as 6h00 e as 8h00: acorde o bebé até às 8h00, no máximo.",
+  "routine.note3": "Até aos 4 meses, deite o bebé para a noite entre as 18h30 e as 21h00. Com muitas sestas de dia, fica acordado até mais tarde.",
+  "routine.note4": "Até aos 2–3 meses, as sestas podem ser com luz. Por volta dos 3 meses, o bebé quer olhar à volta e distrai-se.",
+  "routine.note5": "Por volta das 4–6 semanas, o sono pode mudar de repente: o bebé fica mais desperto e precisa de ajuda para adormecer.",
+  "routine.note6": "Mamadas de 2 em 2 horas (3 no máximo) até aos 3–4 meses, e de 3 em 3 horas a partir dos 4 meses.",
+  "routine.note7": "À noite, até aos 3 meses o bebé precisa de mamar. Dos 3 aos 6 meses, não necessariamente: se acordar antes do jejum mínimo, acalme-o até voltar a adormecer, sem mamar.",
+  "routine.nextSleep": "Próximo sono {time}",
+  "routine.nextSleepAround": "Próximo sono por volta das {time}",
+  "routine.nextSleepPast": "A janela de sono terminou às {time}",
+  "cloud.routine.one": "rotina ajustada em {n} idade",
+  "cloud.routine.other": "rotina ajustada em {n} idades",
   "timer.start": "Iniciar",
   "timer.stop": "Parar",
   "timer.resume": "Retomar",
@@ -635,6 +707,42 @@ const EN: Record<MessageKey, string> = {
   "account.language": "Language",
   "nav.today": "Today",
   "nav.label": "Main navigation",
+  "nav.routine": "Routine",
+  "routine.title": "Sleep routine",
+  "routine.intro": "The reference for each age. Adjust it to your baby: Today uses these figures to show the next sleep.",
+  "routine.needsBirthDate": "Set the birth date to see the routine for your baby's age.",
+  "routine.disclaimer": "These figures are a guide, not a rule. Every baby is different: sleeping a little more or less, or staying awake a little longer or shorter, is normal. If in doubt, talk to your paediatrician.",
+  "routine.now": "Now · {age}",
+  "routine.allAges": "Every age",
+  "routine.adjust": "Adjust",
+  "routine.adjusted": "Adjusted",
+  "routine.field.wakeWindow": "Time awake",
+  "routine.field.napCount": "Naps",
+  "routine.field.napTotal": "Nap time",
+  "routine.field.nightSleep": "Night sleep",
+  "routine.field.totalSleep": "Total sleep",
+  "routine.field.nightFeedGap": "Night feeding gap",
+  "routine.min": "Min",
+  "routine.max": "Max",
+  "routine.count": "Number",
+  "routine.reference": "Reference: {value}",
+  "routine.reset": "Reset to reference",
+  "routine.close": "Close",
+  "routine.problem.order": "{field}: the minimum cannot be above the maximum.",
+  "routine.problem.range": "{field}: the maximum has to be above zero.",
+  "routine.notes": "Notes",
+  "routine.note1": "Falling asleep takes 15 to 20 minutes on average.",
+  "routine.note2": "The day starts between 06:00 and 08:00: wake the baby by 08:00 at the latest.",
+  "routine.note3": "Up to 4 months, put the baby down for the night between 18:30 and 21:00. After many daytime naps, they stay awake later.",
+  "routine.note4": "Up to 2–3 months, naps can be in daylight. Around 3 months the baby wants to look around and gets distracted.",
+  "routine.note5": "Around 4–6 weeks sleep can change suddenly: the baby is more alert and needs help to fall asleep.",
+  "routine.note6": "Feeds every 2 hours (3 at most) up to 3–4 months, and every 3 hours from 4 months.",
+  "routine.note7": "At night, up to 3 months the baby needs to feed. From 3 to 6 months not necessarily: if they wake before the minimum gap, comfort them back to sleep without a feed.",
+  "routine.nextSleep": "Next sleep {time}",
+  "routine.nextSleepAround": "Next sleep around {time}",
+  "routine.nextSleepPast": "The sleep window ended at {time}",
+  "cloud.routine.one": "routine adjusted for {n} age",
+  "cloud.routine.other": "routine adjusted for {n} ages",
   "timer.start": "Start",
   "timer.stop": "Stop",
   "timer.resume": "Resume",

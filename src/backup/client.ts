@@ -94,10 +94,12 @@ export const backupApi: BackupApi = {
 };
 
 function summaryOf(value: unknown): SnapshotSummary {
-  if (!isRecord(value)) return { entryCount: 0, latestEntryAt: null };
+  if (!isRecord(value)) return { entryCount: 0, latestEntryAt: null, adjustedAges: 0 };
   return {
     entryCount: typeof value.entryCount === "number" ? value.entryCount : 0,
     latestEntryAt: typeof value.latestEntryAt === "string" ? value.latestEntryAt : null,
+    // A server from before ADR 0010 sends none.
+    adjustedAges: typeof value.adjustedAges === "number" ? value.adjustedAges : 0,
   };
 }
 

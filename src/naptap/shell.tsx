@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Home, User } from "lucide-react";
+import { CalendarDays, Home, Moon, User } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { startOfDay } from "@/lib/time.ts";
@@ -24,6 +24,7 @@ const loaders = {
   new: () => import("@/naptap/logger/new-entry-screen").then((m) => m.NewEntryScreen),
   timeline: () => import("@/naptap/day/timeline-screen").then((m) => m.TimelineScreen),
   baby: () => import("@/naptap/account/baby-sheet").then((m) => m.BabySheet),
+  routine: () => import("@/naptap/routine/routine-screen").then((m) => m.RoutineScreen),
 };
 const AccountScreen = dynamic(loaders.account);
 const DayScreen = dynamic(loaders.dia);
@@ -32,9 +33,10 @@ const EventTypeScreen = dynamic(loaders.eventType);
 const NewEntryScreen = dynamic(loaders.new);
 const TimelineScreen = dynamic(loaders.timeline);
 const BabySheet = dynamic(loaders.baby);
+const RoutineScreen = dynamic(loaders.routine);
 
-// Hoje, Dia and Conta. The week list lives inside Dia.
-type Tab = "inicio" | "dia" | "account";
+// Hoje, Dia, Rotina and Conta. The week list lives inside Dia.
+type Tab = "inicio" | "dia" | "routine" | "account";
 
 function loggerKey(logger: LoggerTarget): string {
   if (logger.kind === "new-type") return "new-type";
@@ -199,6 +201,9 @@ export function AppShell() {
         />
       );
     }
+    if (tab === "routine") {
+      return <RoutineScreen onOpenBaby={() => setBabyOpen(true)} container={mainRef} />;
+    }
     return <AccountScreen onOpenBaby={() => setBabyOpen(true)} />;
   }
 
@@ -260,6 +265,14 @@ export function AppShell() {
           >
             <CalendarDays aria-hidden="true" />
             {t(locale, "day.strip")}
+          </button>
+          <button
+            type="button"
+            aria-current={tab === "routine" ? "page" : undefined}
+            onClick={() => changeTab("routine")}
+          >
+            <Moon aria-hidden="true" />
+            {t(locale, "nav.routine")}
           </button>
           <button
             type="button"

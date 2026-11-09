@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import { useState, type FormEvent, type RefObject } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { dayKey, startOfDay } from "@/lib/time.ts";
 import { t } from "@/naptap/i18n.ts";
 import { saveBaby } from "@/naptap/domain/log/baby.ts";
@@ -10,6 +10,7 @@ import { ageParts, formatDayStamp } from "@/naptap/domain/time.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { ageLineLong, parseDayKey } from "@/naptap/domain/view.ts";
 import type { BabyProfile, Locale } from "@/naptap/domain/types.ts";
+import { DiscardQuestion, useCloseGuard } from "@/naptap/ui/discard-question.tsx";
 
 /** The draft and the save of the baby's details. */
 function useBabyForm({
@@ -22,36 +23,83 @@ function useBabyForm({
   onClose: () => void;
 }) {
   const { commit } = useLog();
-  const [name, setName] = useState(baby.name);
+  const [name, setNameValue] = useState(baby.name);
   const [birthDate, setBirthDateValue] = useState(baby.birthDate ?? "");
+  // Only what the parent typed is theirs: a field left alone keeps what another tab may have
+  // saved since the sheet opened, and is not a change to ask about.
+  const [nameTouched, setNameTouched] = useState(false);
+  const [dateTouched, setDateTouched] = useState(false);
   // True once a save put the requested date back to the stored one; any edit clears it.
   const [snapped, setSnapped] = useState(false);
+  // The last Guardar did not reach storage. The shell's notice sits under the sheet.
+  const [failed, setFailed] = useState(false);
+
+  function setName(value: string) {
+    setNameTouched(true);
+    setNameValue(value);
+  }
 
   function setBirthDate(value: string) {
     setSnapped(false);
+    setDateTouched(true);
     setBirthDateValue(value);
   }
 
-  function save(event: FormEvent) {
-    event.preventDefault();
+  // Compared as Save would store it: the name is trimmed, and an empty date keeps the stored one
+  // (saveBaby), so neither spaces nor a cleared date is a change.
+  const dirty =
+    (nameTouched && name.trim() !== baby.name) ||
+    (dateTouched && birthDate !== "" && birthDate !== (baby.birthDate ?? ""));
+
+  /** True when the sheet closed; false when it stays open to say why. */
+  function save(event?: FormEvent): boolean {
+    event?.preventDefault();
+    // Clear the last attempt's notices first, so a refusal never sits under an old one.
+    setFailed(false);
+    setSnapped(false);
     const requestedBirthDate = birthDate || null;
     const today = startOfDay(new Date(now));
     let storedBirthDate = baby.birthDate;
     const saved = commit((state) => {
-      const next = saveBaby(state, { name, birthDate: requestedBirthDate }, today);
+      const next = saveBaby(
+        state,
+        {
+          name: nameTouched ? name : state.baby.name,
+          birthDate: dateTouched ? requestedBirthDate : state.baby.birthDate,
+        },
+        today,
+      );
       storedBirthDate = next.baby.birthDate;
       return next;
     });
-    if (!saved) return;
-    if (birthDate && birthDate !== (storedBirthDate ?? "")) {
+    if (!saved) {
+      setFailed(true);
+      return false;
+    }
+    if (dateTouched && birthDate && birthDate !== (storedBirthDate ?? "")) {
+      // Put back to the stored date, which is not the parent's typing: the field follows the log
+      // again, so another tab's date shows there and is neither asked about nor written back.
+      setDateTouched(false);
       setBirthDateValue(storedBirthDate ?? "");
       setSnapped(true);
-      return;
+      return false;
     }
     onClose();
+    return true;
   }
 
-  return { name, setName, birthDate, setBirthDate, snapped, save };
+  // A field the parent has not typed in shows the log as it is now, so another tab's change shows
+  // up there and is what an edit starts from.
+  return {
+    name: nameTouched ? name : baby.name,
+    setName,
+    birthDate: dateTouched ? birthDate : (baby.birthDate ?? ""),
+    setBirthDate,
+    snapped,
+    failed,
+    save,
+    dirty,
+  };
 }
 
 /**
@@ -63,17 +111,20 @@ function BabyForm({
   locale,
   now,
   onClose,
+  closeRef,
 }: {
   baby: BabyProfile;
   locale: Locale;
   now: number;
   onClose: () => void;
+  closeRef: { current: (event?: Event) => void };
 }) {
-  const { name, setName, birthDate, setBirthDate, snapped, save } = useBabyForm({
+  const { name, setName, birthDate, setBirthDate, snapped, failed, save, dirty } = useBabyForm({
     baby,
     now,
     onClose,
   });
+  const { asking, stopAsking } = useCloseGuard(dirty, onClose, closeRef);
   const born = birthDate ? parseDayKey(birthDate) : null;
   // The saved baby, not the draft: the line only moves once a save has gone through.
   const saved = baby.birthDate ? ageParts(baby.birthDate, new Date(now)) : null;
@@ -95,7 +146,28 @@ function BabyForm({
       </header>
       {/* noValidate: the browser would block a future date with its own bubble; the save
           puts it back and the sheet says so, the same in every browser. */}
-      <form className="sky-baby-form" noValidate onSubmit={save}>
+      {asking ? (
+        <DiscardQuestion
+          locale={locale}
+          onDiscard={() => {
+            stopAsking();
+            onClose();
+          }}
+          onSave={() => {
+            // A future date or a failed save is said on the form, so the question gives way to it
+            // and focus goes back there; a save that closes the sheet moves no focus.
+            stopAsking(!save());
+          }}
+        />
+      ) : null}
+      <form
+        className="sky-baby-form"
+        noValidate
+        hidden={asking}
+        onSubmit={(event) => {
+          save(event);
+        }}
+      >
         <div className="sky-glass sky-ed-card">
           <div className="sky-ed-row">
             <label className="sky-ed-label" htmlFor="sky-baby-name">
@@ -133,6 +205,11 @@ function BabyForm({
             {t(locale, "baby.futureDate")}
           </p>
         ) : null}
+        {failed ? (
+          <p role="alert" className="sky-ed-problem">
+            {t(locale, "notice.saveFailed")}
+          </p>
+        ) : null}
         <button type="submit" className="sky-btn sky-btn-pri sky-ed-save">
           {t(locale, "timer.save")}
         </button>
@@ -152,12 +229,14 @@ export function BabySheet({
   container: RefObject<HTMLElement | null>;
 }) {
   const { store, now } = useLog();
+  // The X, Escape and a tap outside all come through here; the form decides whether to ask.
+  const closeRef = useRef<(event?: Event) => void>(onClose);
 
   return (
     <Dialog.Root
       open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
+      onOpenChange={(next, details) => {
+        if (!next) closeRef.current(details.event);
       }}
     >
       <Dialog.Portal container={container}>
@@ -169,6 +248,7 @@ export function BabySheet({
             locale={store.locale}
             now={now}
             onClose={onClose}
+            closeRef={closeRef}
           />
         </Dialog.Popup>
       </Dialog.Portal>

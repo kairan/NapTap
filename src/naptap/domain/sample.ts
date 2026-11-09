@@ -190,6 +190,7 @@ function buildSampleState(anchor: Date, options: SampleOptions = {}): LogState {
     locale: "pt",
     skyTheme: "auto",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
+    routine: [],
     eventTypes: [],
     entries,
   };
