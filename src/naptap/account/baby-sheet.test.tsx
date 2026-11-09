@@ -459,3 +459,29 @@ test("a new Guardar clears the last attempt's future-date notice", async () => {
   const alerts = [...dialog.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent);
   assert.deepEqual(alerts, ["Não foi possível guardar neste telemóvel."]);
 });
+
+test("a failed Guardar from the question gives focus back to the field it came from", async () => {
+  const { container } = await mount(isaac, { failWrites: true });
+  const dialog = await openBaby(container);
+  const input = dialog.querySelector<HTMLInputElement>("#sky-baby-name");
+  await type(input, "Outro");
+  input?.focus();
+  await pressEscape();
+  await click(document.querySelector('[data-action="discard-save"]'));
+  assert.ok(dialog.querySelector('[role="alert"]'));
+  assert.equal(document.activeElement?.id, "sky-baby-name");
+});
+
+test("a future date put back follows the stored date again, and is not a change to ask about", async () => {
+  const { container, followOtherTab } = await mount(isaac);
+  const dialog = await openBaby(container);
+  const date = dialog.querySelector<HTMLInputElement>("#naptap-baby-birth");
+  await type(date, "2027-01-01");
+  await click(dialog.querySelector('button[type="submit"]'));
+  assert.equal(date?.value, "2026-04-28");
+  await followOtherTab({ ...isaac, baby: { name: "Isaac", birthDate: "2026-04-20" } });
+  assert.equal(date?.value, "2026-04-20");
+  await pressEscape();
+  assert.ok(question() === null);
+  assert.ok(document.querySelector('[role="dialog"]') === null);
+});

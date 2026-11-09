@@ -51,7 +51,8 @@ function useBabyForm({
     (nameTouched && name.trim() !== baby.name) ||
     (dateTouched && birthDate !== "" && birthDate !== (baby.birthDate ?? ""));
 
-  function save(event?: FormEvent) {
+  /** True when the sheet closed; false when it stays open to say why. */
+  function save(event?: FormEvent): boolean {
     event?.preventDefault();
     // Clear the last attempt's notices first, so a refusal never sits under an old one.
     setFailed(false);
@@ -73,14 +74,18 @@ function useBabyForm({
     });
     if (!saved) {
       setFailed(true);
-      return;
+      return false;
     }
     if (dateTouched && birthDate && birthDate !== (storedBirthDate ?? "")) {
+      // Put back to the stored date, which is not the parent's typing: the field follows the log
+      // again, so another tab's date shows there and is neither asked about nor written back.
+      setDateTouched(false);
       setBirthDateValue(storedBirthDate ?? "");
       setSnapped(true);
-      return;
+      return false;
     }
     onClose();
+    return true;
   }
 
   // A field the parent has not typed in shows the log as it is now, so another tab's change shows
@@ -149,13 +154,20 @@ function BabyForm({
             onClose();
           }}
           onSave={() => {
-            // A future date or a failed save is said on the form, so the question gives way to it.
-            stopAsking();
-            save();
+            // A future date or a failed save is said on the form, so the question gives way to it
+            // and focus goes back there; a save that closes the sheet moves no focus.
+            stopAsking(!save());
           }}
         />
       ) : null}
-      <form className="sky-baby-form" noValidate hidden={asking} onSubmit={save}>
+      <form
+        className="sky-baby-form"
+        noValidate
+        hidden={asking}
+        onSubmit={(event) => {
+          save(event);
+        }}
+      >
         <div className="sky-glass sky-ed-card">
           <div className="sky-ed-row">
             <label className="sky-ed-label" htmlFor="sky-baby-name">

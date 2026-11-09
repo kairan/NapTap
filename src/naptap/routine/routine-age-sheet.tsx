@@ -60,14 +60,14 @@ function RoutineAgeForm({
     save();
   }
 
-  // Guardar on the form and on the discard question. A problem goes back to the form to show it.
-  function save() {
-    stopAsking();
+  // Guardar on the form and on the discard question. True when the sheet closed; false when it
+  // stays open to say why.
+  function save(): boolean {
     setProblem(null);
     const found = routineDraftProblem(row, draft);
     if (found) {
       setProblem(problemLabel(found, locale));
-      return;
+      return false;
     }
     // Figures the log already holds change nothing and are not a failure: the sheet closes. It is
     // read from the figures of the log the commit starts from, so another tab that saved the same
@@ -82,10 +82,11 @@ function RoutineAgeForm({
     });
     if (saved || nothingToDo) {
       onClose();
-      return;
+      return true;
     }
     // The shell's save-failed notice sits under this sheet, so the sheet says it too.
     setProblem(t(locale, "notice.saveFailed"));
+    return false;
   }
 
   function reset() {
@@ -112,7 +113,11 @@ function RoutineAgeForm({
             stopAsking();
             onClose();
           }}
-          onSave={save}
+          onSave={() => {
+            // A problem is said on the form, so the question gives way to it and focus goes back
+            // there; a save that closes the sheet moves no focus.
+            stopAsking(!save());
+          }}
         />
       ) : null}
       <form className="sky-baby-form" noValidate hidden={asking} onSubmit={submit}>

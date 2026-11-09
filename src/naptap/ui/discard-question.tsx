@@ -23,8 +23,9 @@ export function useCloseGuard(
   const [asking, setAsking] = useState(false);
   // When the question last opened or went away: both are flips of the same X.
   const flippedAt = useRef<number | null>(null);
-  // Where focus was when the question opened, to go back to with the form; set only on the way
-  // back, so a Descartar or a Guardar that closes the sheet does not focus a field leaving.
+  // Where focus was when the question opened, to go back to with the form. Only when the form
+  // stays (going back, or a Guardar that did not close): a Descartar or a Guardar that closes the
+  // sheet must not focus a field that is leaving.
   const returnTo = useRef<HTMLElement | null>(null);
   const restoreFocus = useRef(false);
 
@@ -67,7 +68,13 @@ export function useCloseGuard(
     if (returnTo.current?.isConnected) returnTo.current.focus();
   }, [asking]);
 
-  return { asking, stopAsking: () => setAsking(false) };
+  /** The question goes; with `formStays`, focus goes back where it was, as on the way back. */
+  function stopAsking(formStays = false) {
+    if (formStays) restoreFocus.current = true;
+    setAsking(false);
+  }
+
+  return { asking, stopAsking };
 }
 
 /**
