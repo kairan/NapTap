@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import { useState, type FormEvent, type RefObject } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { dayKey, startOfDay } from "@/lib/time.ts";
 import { t } from "@/naptap/i18n.ts";
 import { saveBaby } from "@/naptap/domain/log/baby.ts";
@@ -10,6 +10,7 @@ import { ageParts, formatDayStamp } from "@/naptap/domain/time.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { ageLineLong, parseDayKey } from "@/naptap/domain/view.ts";
 import type { BabyProfile, Locale } from "@/naptap/domain/types.ts";
+import { DiscardQuestion, useCloseGuard } from "@/naptap/ui/discard-question.tsx";
 
 /** The draft and the save of the baby's details. */
 function useBabyForm({
@@ -32,8 +33,11 @@ function useBabyForm({
     setBirthDateValue(value);
   }
 
-  function save(event: FormEvent) {
-    event.preventDefault();
+  // Compared as Save would store it: the name is trimmed there.
+  const dirty = name.trim() !== baby.name || birthDate !== (baby.birthDate ?? "");
+
+  function save(event?: FormEvent) {
+    event?.preventDefault();
     const requestedBirthDate = birthDate || null;
     const today = startOfDay(new Date(now));
     let storedBirthDate = baby.birthDate;
@@ -51,7 +55,7 @@ function useBabyForm({
     onClose();
   }
 
-  return { name, setName, birthDate, setBirthDate, snapped, save };
+  return { name, setName, birthDate, setBirthDate, snapped, save, dirty };
 }
 
 /**
@@ -63,17 +67,20 @@ function BabyForm({
   locale,
   now,
   onClose,
+  closeRef,
 }: {
   baby: BabyProfile;
   locale: Locale;
   now: number;
   onClose: () => void;
+  closeRef: { current: () => void };
 }) {
-  const { name, setName, birthDate, setBirthDate, snapped, save } = useBabyForm({
+  const { name, setName, birthDate, setBirthDate, snapped, save, dirty } = useBabyForm({
     baby,
     now,
     onClose,
   });
+  const { asking, stopAsking } = useCloseGuard(dirty, onClose, closeRef);
   const born = birthDate ? parseDayKey(birthDate) : null;
   // The saved baby, not the draft: the line only moves once a save has gone through.
   const saved = baby.birthDate ? ageParts(baby.birthDate, new Date(now)) : null;
@@ -95,7 +102,18 @@ function BabyForm({
       </header>
       {/* noValidate: the browser would block a future date with its own bubble; the save
           puts it back and the sheet says so, the same in every browser. */}
-      <form className="sky-baby-form" noValidate onSubmit={save}>
+      {asking ? (
+        <DiscardQuestion
+          locale={locale}
+          onDiscard={onClose}
+          onSave={() => {
+            // A future date is put back and said on the form, so the question gives way to it.
+            stopAsking();
+            save();
+          }}
+        />
+      ) : null}
+      <form className="sky-baby-form" noValidate hidden={asking} onSubmit={save}>
         <div className="sky-glass sky-ed-card">
           <div className="sky-ed-row">
             <label className="sky-ed-label" htmlFor="sky-baby-name">
@@ -152,12 +170,14 @@ export function BabySheet({
   container: RefObject<HTMLElement | null>;
 }) {
   const { store, now } = useLog();
+  // The X, Escape and a tap outside all come through here; the form decides whether to ask.
+  const closeRef = useRef<() => void>(onClose);
 
   return (
     <Dialog.Root
       open={open}
       onOpenChange={(next) => {
-        if (!next) onClose();
+        if (!next) closeRef.current();
       }}
     >
       <Dialog.Portal container={container}>
@@ -169,6 +189,7 @@ export function BabySheet({
             locale={store.locale}
             now={now}
             onClose={onClose}
+            closeRef={closeRef}
           />
         </Dialog.Popup>
       </Dialog.Portal>

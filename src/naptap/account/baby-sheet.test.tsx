@@ -251,3 +251,56 @@ test("a failed write changes nothing and keeps the sheet open", async () => {
   );
 });
 
+
+async function pressEscape() {
+  await act(async () => {
+    document.dispatchEvent(
+      new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }) as unknown as Event,
+    );
+  });
+}
+
+function question(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-action="discard-confirm"]');
+}
+
+test("closing with a changed name asks first; Escape goes back to the form with the change kept", async () => {
+  const { container, getStore } = await mount(isaac);
+  const dialog = await openBaby(container);
+  await type(dialog.querySelector("#sky-baby-name"), "Isaac Lucas");
+  await click(dialog.querySelector('button[aria-label="Fechar"]'));
+  assert.ok(document.querySelector('[role="dialog"]'), "the sheet stays");
+  assert.match(question()?.textContent ?? "", /Alterações por guardar/);
+  assert.ok(dialog.querySelector("form")?.hidden);
+  await pressEscape();
+  assert.ok(question() === null);
+  assert.equal(dialog.querySelector<HTMLInputElement>("#sky-baby-name")?.value, "Isaac Lucas");
+  assert.equal(getStore().baby.name, "Isaac");
+});
+
+test("Descartar closes without saving, and Guardar saves and closes", async () => {
+  const discard = await mount(isaac);
+  const first = await openBaby(discard.container);
+  await type(first.querySelector("#sky-baby-name"), "Outro");
+  await pressEscape();
+  await click(document.querySelector('[data-action="discard-leave"]'));
+  assert.ok(document.querySelector('[role="dialog"]') === null);
+  assert.equal(discard.getStore().baby.name, "Isaac");
+
+  const keep = await mount(isaac);
+  const second = await openBaby(keep.container);
+  await type(second.querySelector("#sky-baby-name"), "Isaac Lucas");
+  await pressEscape();
+  await click(document.querySelector('[data-action="discard-save"]'));
+  assert.ok(document.querySelector('[role="dialog"]') === null);
+  assert.equal(keep.getStore().baby.name, "Isaac Lucas");
+});
+
+test("closing without a change, or with only spaces added, does not ask", async () => {
+  const { container } = await mount(isaac);
+  const dialog = await openBaby(container);
+  await type(dialog.querySelector("#sky-baby-name"), "Isaac  ");
+  await pressEscape();
+  assert.ok(question() === null);
+  assert.ok(document.querySelector('[role="dialog"]') === null);
+});

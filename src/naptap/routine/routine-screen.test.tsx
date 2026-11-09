@@ -315,3 +315,72 @@ test("another tab's change to a field this sheet did not touch survives the save
     { fromMonth: 5, wakeWindow: { min: 105, max: 165 }, nightSleep: { min: 600, max: 660 } },
   ]);
 });
+
+async function pressEscape() {
+  await act(async () => {
+    document.dispatchEvent(
+      new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }) as unknown as Event,
+    );
+  });
+}
+
+function question(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-action="discard-confirm"]');
+}
+
+test("closing the age sheet with a moved figure asks first, and going back keeps it", async () => {
+  const { container, getStore } = await mount(isaac);
+  const screen = await openRoutine(container);
+  await click(buttonNamed(screen, "Ajustar"));
+  await pick("routine-wakeWindow-max", "hour", 3);
+  await click(document.querySelector('button[aria-label="Fechar"]'));
+  assert.ok(document.querySelector('[role="dialog"]'), "the sheet stays");
+  assert.match(question()?.textContent ?? "", /Alterações por guardar/);
+  // Escape (or a tap outside) answers "back to the form".
+  await pressEscape();
+  assert.ok(question() === null);
+  assert.equal(document.getElementById("routine-wakeWindow-max")?.textContent, "3h45");
+  assert.deepEqual(getStore().routine, []);
+});
+
+test("Descartar drops the moved figures; Guardar from the question saves them", async () => {
+  const discard = await mount(isaac);
+  await click(buttonNamed(await openRoutine(discard.container), "Ajustar"));
+  await pick("routine-wakeWindow-max", "hour", 3);
+  await pressEscape();
+  await click(document.querySelector('[data-action="discard-leave"]'));
+  assert.ok(document.querySelector('[role="dialog"]') === null);
+  assert.deepEqual(discard.getStore().routine, []);
+
+  const keep = await mount(isaac);
+  await click(buttonNamed(await openRoutine(keep.container), "Ajustar"));
+  await pick("routine-wakeWindow-max", "hour", 3);
+  await pressEscape();
+  await click(document.querySelector('[data-action="discard-save"]'));
+  assert.ok(document.querySelector('[role="dialog"]') === null);
+  assert.deepEqual(keep.getStore().routine, [{ fromMonth: 5, wakeWindow: { min: 120, max: 225 } }]);
+});
+
+test("Guardar from the question with a refused figure goes back to the form and says why", async () => {
+  const { container, getStore } = await mount(isaac);
+  await click(buttonNamed(await openRoutine(container), "Ajustar"));
+  await pick("routine-nightSleep-min", "hour", 13);
+  await pressEscape();
+  await click(document.querySelector('[data-action="discard-save"]'));
+  assert.ok(question() === null);
+  assert.equal(
+    dialog().querySelector('[role="alert"]')?.textContent,
+    "Sono noturno: o mínimo não pode passar do máximo.",
+  );
+  assert.deepEqual(getStore().routine, []);
+});
+
+test("closing with no figure changed, or one moved and back, does not ask", async () => {
+  const { container } = await mount(isaac);
+  await click(buttonNamed(await openRoutine(container), "Ajustar"));
+  await pick("routine-wakeWindow-max", "hour", 3);
+  await pick("routine-wakeWindow-max", "hour", 2);
+  await pressEscape();
+  assert.ok(question() === null);
+  assert.ok(document.querySelector('[role="dialog"]') === null);
+});

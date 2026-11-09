@@ -3884,6 +3884,26 @@ button.sky-wk-chip {
   gap: 14px;
 }
 
+/* .sky-baby-form's display would show it through the hidden attribute while the discard
+   question stands in its place. */
+.sky-baby-form[hidden] {
+  display: none;
+}
+
+/* The discard question inside a sheet (ui/discard-question.tsx), in the form's place. */
+.sky-discard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 4px 4px;
+}
+
+.sky-discard h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
 /* .sky-ed-save is flex: 1 for the edit dock's row; in this column it would shrink Guardar to its
    text (27px). It keeps the button's own 46px, like the dock's lone Guardar. */
 .sky-baby-form .sky-ed-save,

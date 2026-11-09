@@ -135,7 +135,7 @@ The parent's own reference, adjusted to their baby. The changed figures go in th
 
 | Term | Definition |
 | --- | --- |
-| **Discard changes dialog** | Unsaved logger edits: discard or save. Header Back stays above the dimmer and closes the topmost confirm (delete/remove first, then an open discard). |
+| **Discard changes dialog** | Unsaved edits on a logger, the **baby sheet** or a Rotina age sheet: discard or save. On a logger, header Back stays above the dimmer and closes the topmost confirm (delete/remove first, then an open discard). On a sheet the question takes the form's place, and the X, Escape or a tap outside go back to the form. |
 | **Delete entry dialog** | Before removing an entry: keep or remove. Failed save keeps entry and dialog open. |
 | **Remove event type dialog** | Before removing a type and its custom entries: keep or remove. Failed save keeps type and dialog open. |
 | **Recovered log notice** | Unreadable save cleared; empty log saved on this phone. |

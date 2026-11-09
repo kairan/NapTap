@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import { useState, type FormEvent, type RefObject } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { t } from "@/naptap/i18n.ts";
 import { applyRoutineEdits, routineEditsChange } from "@/naptap/domain/log/routine.ts";
 import {
@@ -18,6 +18,7 @@ import {
 } from "@/naptap/domain/routine.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
+import { DiscardQuestion, useCloseGuard } from "@/naptap/ui/discard-question.tsx";
 import { fieldLabel, problemLabel } from "./labels.ts";
 import { SpanRow } from "./span-row.tsx";
 
@@ -25,10 +26,12 @@ function RoutineAgeForm({
   row,
   locale,
   onClose,
+  closeRef,
 }: {
   row: RoutineAge;
   locale: Locale;
   onClose: () => void;
+  closeRef: { current: () => void };
 }) {
   const { store, commit } = useLog();
   const [draft, setDraft] = useState(() => routineDraft(resolveAge(row, store.routine)));
@@ -37,23 +40,34 @@ function RoutineAgeForm({
   const [problem, setProblem] = useState<string | null>(null);
   const fields = ROUTINE_FIELDS.filter((field) => row.values[field] !== null);
 
+  const edits: Partial<Record<RoutineField, Span>> = {};
+  for (const field of touched) {
+    const span = draft[field];
+    if (span) edits[field] = span;
+  }
+  // Read from the figures, so moving a wheel and back, or Repor on an age already at the
+  // reference, closes without asking.
+  const dirty = routineEditsChange(store, row.fromMonth, edits);
+  const { asking, stopAsking } = useCloseGuard(dirty, onClose, closeRef);
+
   function change(field: RoutineField, span: Span) {
     setDraft((current) => ({ ...current, [field]: span }));
     setTouched((current) => new Set(current).add(field));
   }
 
-  function save(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
+    save();
+  }
+
+  // Guardar on the form and on the discard question. A problem goes back to the form to show it.
+  function save() {
+    stopAsking();
     setProblem(null);
     const found = routineDraftProblem(row, draft);
     if (found) {
       setProblem(problemLabel(found, locale));
       return;
-    }
-    const edits: Partial<Record<RoutineField, Span>> = {};
-    for (const field of touched) {
-      const span = draft[field];
-      if (span) edits[field] = span;
     }
     // Figures the log already holds change nothing and are not a failure: the sheet closes. It is
     // read from the figures of the log the commit starts from, so another tab that saved the same
@@ -91,7 +105,8 @@ function RoutineAgeForm({
           <X aria-hidden="true" size={20} />
         </Dialog.Close>
       </header>
-      <form className="sky-baby-form" noValidate onSubmit={save}>
+      {asking ? <DiscardQuestion locale={locale} onDiscard={onClose} onSave={save} /> : null}
+      <form className="sky-baby-form" noValidate hidden={asking} onSubmit={submit}>
         <div className="sky-glass sky-ed-card">
           {fields.map((field) => {
             const span = draft[field];
@@ -139,12 +154,14 @@ export function RoutineAgeSheet({
 }) {
   const { store } = useLog();
   const row = fromMonth === null ? null : referenceAgeFrom(fromMonth);
+  // The X, Escape and a tap outside all come through here; the form decides whether to ask.
+  const closeRef = useRef<() => void>(onClose);
 
   return (
     <Dialog.Root
       open={row !== null}
       onOpenChange={(next) => {
-        if (!next) onClose();
+        if (!next) closeRef.current();
       }}
     >
       <Dialog.Portal container={container}>
@@ -157,6 +174,7 @@ export function RoutineAgeSheet({
               row={row}
               locale={store.locale}
               onClose={onClose}
+              closeRef={closeRef}
             />
           ) : null}
         </Dialog.Popup>
