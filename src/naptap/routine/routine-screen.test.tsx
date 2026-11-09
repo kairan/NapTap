@@ -32,13 +32,20 @@ function Harness({
 }: {
   initial: LogState;
   failWrites?: boolean;
-  onStore: (read: () => LogState) => void;
+  onStore: (read: () => LogState, writeElsewhere: (state: LogState) => void) => void;
   children: React.ReactNode;
 }) {
   const storeRef = useRef(initial);
   const [store, setStore] = useState(initial);
   useEffect(() => {
-    onStore(() => storeRef.current);
+    // writeElsewhere: another tab saved, and this tab has not followed it yet. The next commit
+    // starts from it, while the screen still shows the old log.
+    onStore(
+      () => storeRef.current,
+      (state) => {
+        storeRef.current = state;
+      },
+    );
   }, [onStore]);
   const api: LogApi = {
     now: nowMs,
@@ -80,20 +87,27 @@ async function mount(
   const root: Root = createRoot(container);
   mounted.push({ root, container });
   let getStore: () => LogState = () => initial;
+  let writeElsewhere: (state: LogState) => void = () => undefined;
   await act(async () => {
     root.render(
       <Harness
         initial={initial}
         failWrites={options.failWrites}
-        onStore={(read) => {
+        onStore={(read, write) => {
           getStore = read;
+          writeElsewhere = write;
         }}
       >
         <AppShell />
       </Harness>,
     );
   });
-  return { container, root, getStore: () => getStore() };
+  return {
+    container,
+    root,
+    getStore: () => getStore(),
+    writeElsewhere: (state: LogState) => writeElsewhere(state),
+  };
 }
 
 async function click(target: Element | null) {
@@ -274,4 +288,30 @@ test("Rotina speaks English", async () => {
   await click(buttonNamed(screen, "Adjust"));
   assert.match(dialog().textContent ?? "", /Reference: 2h – 2h45/);
   assert.ok(buttonNamed(dialog(), "Reset to reference"));
+});
+
+test("another tab that saved the same figures first leaves nothing to do: the sheet closes", async () => {
+  const { container, getStore, writeElsewhere } = await mount(isaac);
+  const screen = await openRoutine(container);
+  await click(buttonNamed(screen, "Ajustar"));
+  await pick("routine-wakeWindow-min", "hour", 1);
+  await pick("routine-wakeWindow-min", "minute", 45);
+  const same = [{ fromMonth: 5, wakeWindow: { min: 105, max: 165 } }];
+  writeElsewhere({ ...isaac, routine: same });
+  await click(buttonNamed(dialog(), "Guardar"));
+  assert.ok(document.querySelector('[role="dialog"]') === null);
+  assert.deepEqual(getStore().routine, same);
+});
+
+test("another tab's change to a field this sheet did not touch survives the save", async () => {
+  const { container, getStore, writeElsewhere } = await mount(isaac);
+  const screen = await openRoutine(container);
+  await click(buttonNamed(screen, "Ajustar"));
+  await pick("routine-wakeWindow-min", "hour", 1);
+  await pick("routine-wakeWindow-min", "minute", 45);
+  writeElsewhere({ ...isaac, routine: [{ fromMonth: 5, nightSleep: { min: 600, max: 660 } }] });
+  await click(buttonNamed(dialog(), "Guardar"));
+  assert.deepEqual(getStore().routine, [
+    { fromMonth: 5, wakeWindow: { min: 105, max: 165 }, nightSleep: { min: 600, max: 660 } },
+  ]);
 });

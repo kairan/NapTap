@@ -55,13 +55,18 @@ function RoutineAgeForm({
       const span = draft[field];
       if (span) edits[field] = span;
     }
-    // Figures the log already holds change nothing and are not a failure: the sheet closes. This
-    // is read from the figures, so a refused save below is never taken for "nothing to do".
-    if (!routineEditsChange(store, row.fromMonth, edits)) {
-      onClose();
-      return;
-    }
-    if (commit((state) => applyRoutineEdits(state, row.fromMonth, edits))) {
+    // Figures the log already holds change nothing and are not a failure: the sheet closes. It is
+    // read from the figures of the log the commit starts from, so another tab that saved the same
+    // figures first is "nothing to do", and a refused save is never taken for it.
+    let nothingToDo = false;
+    const saved = commit((state) => {
+      if (!routineEditsChange(state, row.fromMonth, edits)) {
+        nothingToDo = true;
+        return state;
+      }
+      return applyRoutineEdits(state, row.fromMonth, edits);
+    });
+    if (saved || nothingToDo) {
       onClose();
       return;
     }
