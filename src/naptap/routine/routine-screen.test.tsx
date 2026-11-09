@@ -386,9 +386,12 @@ test("Guardar from the question with a refused figure goes back to the form and 
   const { container, getStore } = await mount(isaac);
   await click(buttonNamed(await openRoutine(container), "Ajustar"));
   await pick("routine-nightSleep-min", "hour", 13);
+  document.getElementById("routine-nightSleep-min")?.focus();
   await pressEscape();
   await click(document.querySelector('[data-action="discard-save"]'));
   assert.ok(question() === null);
+  // The form stays, so focus goes back where it was before the question.
+  assert.equal(document.activeElement?.id, "routine-nightSleep-min");
   assert.equal(
     dialog().querySelector('[role="alert"]')?.textContent,
     "Sono noturno: o mínimo não pode passar do máximo.",
