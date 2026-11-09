@@ -2,16 +2,13 @@ import {
   ROUTINE_FIELDS,
   ROUTINE_REFERENCE,
   referenceAgeFrom,
+  sameSpan,
   spanProblem,
   type RoutineAdjustment,
   type RoutineField,
   type Span,
 } from "../routine.ts";
 import type { LogState } from "../types.ts";
-
-function sameSpan(a: Span | null | undefined, b: Span | null | undefined): boolean {
-  return !!a && !!b && a.min === b.min && a.max === b.max;
-}
 
 function sameAdjustment(a: RoutineAdjustment | undefined, b: RoutineAdjustment | undefined) {
   if (!a || !b) return a === b;

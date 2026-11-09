@@ -17,6 +17,7 @@ import { afterEach, test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { AppShell } from "@/naptap/shell";
+import { t } from "@/naptap/i18n.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
 import type { LogState } from "@/naptap/domain/types.ts";
@@ -249,13 +250,14 @@ test("any age can be adjusted from the list, and reset to the reference", async 
   assert.deepEqual(getStore().routine, []);
 });
 
-test("a failed save keeps the sheet open and the routine as it was", async () => {
+test("a failed save keeps the sheet open, says so in it, and keeps the routine as it was", async () => {
   const { container, getStore } = await mount(isaac, { failWrites: true });
   const screen = await openRoutine(container);
   await click(buttonNamed(screen, "Ajustar"));
   await pick("routine-wakeWindow-max", "hour", 3);
   await click(buttonNamed(dialog(), "Guardar"));
   assert.ok(document.querySelector('[role="dialog"]'));
+  assert.equal(dialog().querySelector('[role="alert"]')?.textContent, t("pt", "notice.saveFailed"));
   assert.deepEqual(getStore().routine, []);
 });
 

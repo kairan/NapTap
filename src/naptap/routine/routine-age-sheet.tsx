@@ -54,7 +54,12 @@ function RoutineAgeForm({
       changed = next !== state;
       return next;
     });
-    if (saved || !changed) onClose();
+    if (saved || !changed) {
+      onClose();
+      return;
+    }
+    // The shell's save-failed notice sits under this sheet, so the sheet says it too.
+    setProblem(t(locale, "notice.saveFailed"));
   }
 
   function reset() {

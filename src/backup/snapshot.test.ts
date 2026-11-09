@@ -91,6 +91,11 @@ test("the routine figures are in the copy and the hash, and a log without them h
   assert.equal(hashState(withEntries), sha256Hex(before));
 });
 
+test("a stored figure equal to the reference hashes like no figure at all", () => {
+  const same: LogState = { ...withEntries, routine: [{ fromMonth: 4, wakeWindow: { min: 120, max: 150 } }] };
+  assert.equal(hashState(same), hashState(withEntries));
+});
+
 test("routine figures in memory and read back from storage have one hash", () => {
   const adjusted: LogState = {
     ...emptyState(),

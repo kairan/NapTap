@@ -58,6 +58,13 @@ test("the parent's figures replace only the fields they changed", () => {
   assert.deepEqual([...resolved.adjusted], ["wakeWindow"]);
 });
 
+test("a stored figure equal to the reference is not marked as adjusted", () => {
+  const row = referenceAge(4);
+  const resolved = resolveAge(row, [{ fromMonth: 4, wakeWindow: { min: 120, max: 150 } }]);
+  assert.equal(resolved.adjusted.size, 0);
+  assert.deepEqual(resolved.values.wakeWindow, row.values.wakeWindow);
+});
+
 test("routineFor is null without a birth date", () => {
   assert.ok(routineFor(null, [], new Date(2026, 8, 28)) === null);
   assert.equal(routineFor("2026-07-20", [], new Date(2026, 8, 28))?.age.fromMonth, 2);
@@ -95,6 +102,8 @@ test("parseRoutine keeps known ages once and valid spans only", () => {
     { fromMonth: 14, napCount: { min: 1, max: 1 } },
     { fromMonth: 0, nightSleep: { min: "8h", max: 600 } },
     { fromMonth: 2, totalSleep: { min: 800, max: 900 } },
+    // The 1–2 months reference wake window: not a change, so the age has nothing to keep.
+    { fromMonth: 1, wakeWindow: { min: 60, max: 90 } },
     "__proto__",
     null,
   ]);

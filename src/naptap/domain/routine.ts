@@ -113,6 +113,10 @@ export function ageInMonths(birthDate: string | null, now: Date): number | null 
   return Math.max(0, months);
 }
 
+export function sameSpan(a: Span | null | undefined, b: Span | null | undefined): boolean {
+  return !!a && !!b && a.min === b.min && a.max === b.max;
+}
+
 export function referenceAge(months: number): RoutineAge {
   let found = ROUTINE_REFERENCE[0];
   for (const row of ROUTINE_REFERENCE) {
@@ -136,7 +140,8 @@ export function resolveAge(
   if (adjustment) {
     for (const field of ROUTINE_FIELDS) {
       const span = adjustment[field];
-      if (span && row.values[field] !== null) {
+      const reference = row.values[field];
+      if (span && reference !== null && !sameSpan(span, reference)) {
         values[field] = span;
         adjusted.add(field);
       }
@@ -182,7 +187,9 @@ function parseSpan(field: RoutineField, value: unknown): Span | null {
 
 /**
  * The saved changes, keeping what still fits the reference: a known age, once, and fields the
- * reference has a figure for. Ages come back in reference order.
+ * reference has a figure for that differ from it. Ages come back in reference order. A figure equal
+ * to the reference is not a change (a hand-edited save, or a reference corrected since), so it is
+ * dropped here too: the hash, `phoneHasLog` and the Ajustado badge then agree with `saveRoutineAge`.
  */
 export function parseRoutine(value: unknown): RoutineAdjustment[] {
   if (!Array.isArray(value)) return [];
@@ -194,9 +201,10 @@ export function parseRoutine(value: unknown): RoutineAdjustment[] {
     const adjustment: RoutineAdjustment = { fromMonth: row.fromMonth };
     let any = false;
     for (const field of ROUTINE_FIELDS) {
-      if (row.values[field] === null) continue;
+      const reference = row.values[field];
+      if (reference === null) continue;
       const span = parseSpan(field, item[field]);
-      if (span) {
+      if (span && !sameSpan(span, reference)) {
         adjustment[field] = span;
         any = true;
       }
