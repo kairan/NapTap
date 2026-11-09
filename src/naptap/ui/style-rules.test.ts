@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
+import { readStylesheets } from "@/naptap/stylesheets.ts";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-const css = readFileSync(path.join(process.cwd(), "src/naptap/sky.css"), "utf8");
+const css = readStylesheets();
 
 function tokenPx(name: string): number {
   const match = css.match(new RegExp(`${name}:\\s*(\\d+(?:\\.\\d+)?)px`));
@@ -59,7 +60,7 @@ test("the week strip draws no sun or moon on the hour numbers", () => {
 
 test("every event type icon has its own colour", async () => {
   const { EVENT_ICONS } = await import("@/naptap/domain/types.ts");
-  const tokensCss = readFileSync(path.join(process.cwd(), "src/naptap/naptap.css"), "utf8");
+  const tokensCss = readStylesheets();
   for (const icon of EVENT_ICONS) {
     assert.match(tokensCss, new RegExp(`--naptap-icon-${icon}:`), icon);
     assert.match(tokensCss, new RegExp(`--tone: var\\(--naptap-icon-${icon}\\)`), icon);
@@ -83,7 +84,7 @@ function oklab(hex: string): [number, number, number] {
 }
 
 test("no two event type icon tones look alike on the Semana strip", () => {
-  const tokensCss = readFileSync(path.join(process.cwd(), "src/naptap/naptap.css"), "utf8");
+  const tokensCss = readStylesheets();
   const tones = [...tokensCss.matchAll(/--naptap-icon-([a-z]+): (#[0-9a-f]{6});/g)].map(
     ([, name, hex]) => ({ name, lab: oklab(hex) }),
   );
@@ -100,7 +101,7 @@ test("no two event type icon tones look alike on the Semana strip", () => {
 test("every event type colour has its swatch colour and a name", async () => {
   const { EVENT_COLORS } = await import("@/naptap/domain/types.ts");
   const { colorLabel } = await import("./event-color.ts");
-  const skyCss = readFileSync(path.join(process.cwd(), "src/naptap/sky.css"), "utf8");
+  const skyCss = readStylesheets();
   const labels = { pt: new Set<string>(), en: new Set<string>() };
   for (const color of EVENT_COLORS) {
     if (color !== "white") {

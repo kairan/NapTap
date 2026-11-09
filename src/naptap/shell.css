@@ -1,0 +1,571 @@
+.naptap {
+  --naptap-sleep: oklch(0.72 0.16 145);
+  --naptap-breast: oklch(0.74 0.14 350);
+  --naptap-medicine: oklch(0.64 0.2 25);
+  --naptap-diaper: oklch(0.7 0.11 195);
+  --naptap-health: oklch(0.72 0.12 40);
+  --naptap-icon-bottle: #7eb6e0;
+  --naptap-icon-bath: #5ec4d4;
+  --naptap-icon-baby: #e3a15a;
+  --naptap-icon-solids: #e08a4f;
+  --naptap-icon-star: #e2c15a;
+  --naptap-icon-spark: #b794f6;
+  --naptap-icon-weight: #9ad1a8;
+  --naptap-icon-height: #c9b28a;
+  --naptap-icon-vaccine: #f08fa8;
+  --naptap-icon-doctor: #7fc8c0;
+  --naptap-icon-walk: #d9a97a;
+  --naptap-icon-sun: #f2c86b;
+  --naptap-icon-play: #8fb4f0;
+  --naptap-icon-book: #c5a3e8;
+  --naptap-icon-nails: #b8c2cc;
+  --naptap-icon-car: #e89a8a;
+  --naptap-icon-clothes: #93c6e8;
+  --naptap-icon-toy: #e8b86b;
+  --naptap-icon-apple: #e18888;
+  --naptap-icon-carrot: #fa9d68;
+  --naptap-icon-water: #64c4f0;
+  --naptap-icon-cake: #eba6c6;
+  --naptap-icon-music: #aaa7f4;
+  --naptap-icon-camera: #a8b8d8;
+  --naptap-icon-park: #87c293;
+  --naptap-icon-swim: #50b9df;
+  --naptap-icon-trophy: #fab72a;
+  --naptap-icon-art: #eead89;
+  --naptap-icon-smile: #ecd78a;
+  --naptap-icon-cry: #9da8d8;
+  --naptap-icon-bandage: #f2a7a1;
+  --naptap-icon-hospital: #aad1e5;
+  --naptap-icon-house: #d9b5a2;
+  --naptap-icon-visit: #c3add5;
+  --naptap-icon-plane: #acbaf8;
+  --naptap-icon-toothbrush: #9ed8cf;
+}
+
+/* Each custom icon names its colour in --tone; the glyph and the strip mark both read it. */
+.naptap [class*="naptap-glyph-icon-"] {
+  background: color-mix(in srgb, var(--tone) 26%, transparent);
+  color: var(--tone);
+}
+
+.naptap [class*="naptap-strip-mark-icon-"] {
+  color: var(--cc, var(--tone));
+}
+
+.naptap-sheet-in,
+.naptap-sheet-out,
+.naptap-fade-in {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.naptap-sheet-in {
+  animation-name: naptap-sheet-in;
+}
+
+.naptap-sheet-out {
+  animation-duration: 0.2s;
+  animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  animation-name: naptap-sheet-out;
+}
+
+.naptap-fade-in {
+  animation-name: naptap-fade-in;
+}
+
+@keyframes naptap-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(16%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes naptap-sheet-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(12%);
+  }
+}
+
+@keyframes naptap-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .naptap-sheet-in,
+  .naptap-sheet-out,
+  .naptap-fade-in {
+    animation: none;
+  }
+}
+
+/* The sky follows the local clock (see appearance.ts), or the theme chosen in Conta. */
+.sky-dawn {
+  color: #fff;
+  background: linear-gradient(180deg, #1f2b63 0%, #3d4c8c 50%, #7d72a8 80%, #d49a8c 100%);
+}
+
+.sky-day {
+  color: #fff;
+  background: linear-gradient(180deg, #25528f 0%, #3a70ae 45%, #5890c8 80%, #7fa9d8 100%);
+}
+
+.sky-dusk {
+  color: #fff;
+  background: linear-gradient(180deg, #1c1d4a 0%, #45387a 32%, #9a5d8d 64%, #eb9f80 100%);
+}
+
+.sky-night {
+  color: #d9daf2;
+  background: linear-gradient(180deg, #03051a 0%, #0a0f2e 55%, #16163c 100%);
+}
+
+.sky {
+  --c: #fff;
+  /* Two text roles under the 16px body: meta (hints, times, tile and axis labels) never goes
+     below 13px; a label inside its own solid pill may sit at 12px. Nothing is smaller. */
+  --sky-fs-meta: 13px;
+  --sky-fs-chip: 12px;
+  /* The home indicator's height on a phone that has one (the viewport is viewport-fit: cover).
+     The tab bar and everything that clears it add it, so nothing ends up behind either. */
+  --sky-safe: env(safe-area-inset-bottom, 0px);
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.sky button {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+.sky :is(a[href], button, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.92);
+  outline-offset: 2px;
+}
+
+.sky.sky-night :is(a[href], button, input, select, textarea):focus-visible {
+  outline-color: rgba(200, 196, 255, 0.95);
+}
+
+/* The ring is drawn outside the white selected pill, on the dark track, so it stays white. */
+.sky-nav button[aria-current="page"]:focus-visible {
+  outline-color: rgba(255, 255, 255, 0.92);
+}
+
+.sky-save-alert {
+  position: relative;
+  z-index: 60;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  color: #4a1208;
+  background: rgba(255, 220, 210, 0.94);
+  border-bottom: 1px solid rgba(180, 60, 40, 0.35);
+}
+
+.sky.sky-night .sky-save-alert {
+  color: #ffd2c6;
+  background: rgba(48, 14, 22, 0.88);
+  border-bottom-color: rgba(255, 160, 140, 0.28);
+}
+
+.sky .sky-muted {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.sky.sky-night .sky-muted {
+  color: rgba(217, 218, 242, 0.82);
+}
+
+.sky.sky-day .sky-nav {
+  background: rgba(14, 36, 80, 0.5);
+}
+
+.sky.sky-day .sky-tl {
+  background: rgba(12, 34, 78, 0.62);
+}
+
+.sky.sky-dawn .sky-nav,
+.sky.sky-dusk .sky-nav {
+  background: rgba(18, 14, 52, 0.72);
+}
+
+.sky.sky-dawn .sky-tl,
+.sky.sky-dusk .sky-tl {
+  background: rgba(18, 14, 52, 0.66);
+}
+
+.sky.sky-dawn .sky-nav {
+  background: rgba(24, 22, 70, 0.66);
+}
+
+.sky.sky-dawn .sky-tl {
+  background: rgba(24, 22, 70, 0.62);
+}
+
+.sky-btn {
+  position: relative;
+  box-sizing: border-box;
+  height: 46px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+button.sky-btn {
+  font-size: 14px;
+}
+
+/* .sky button { font: inherit } would otherwise flatten both actions to weight 400. */
+.sky button.sky-btn {
+  font-weight: 400;
+}
+
+/* Night stays a tint, not a lamp: stronger than the secondary fill, still dark. */
+.sky.sky-night button.sky-btn {
+  background: rgba(255, 255, 255, 0.07);
+  font-weight: 600;
+}
+
+.sky-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.sky-nav {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + var(--sky-safe));
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 28px;
+  background: rgba(28, 18, 52, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(20px) saturate(140%);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sky-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.sky-nav button {
+  flex: 1 0 auto;
+  min-width: max-content;
+  height: 46px;
+  padding: 0 8px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: none;
+  font-size: var(--sky-fs-meta);
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  opacity: 0.92;
+}
+
+.sky-nav button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.sky-nav button svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.sky-nav button[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.92);
+  color: #2b1f4d;
+  opacity: 1;
+}
+
+.sky.sky-night .sky-nav button[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.sky.sky-night .sky-nav {
+  background: rgba(8, 10, 36, 0.78);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.sky-account > .sky-btn {
+  width: 100%;
+}
+
+.sky-dock-inset {
+  padding-bottom: calc(92px + var(--sky-safe));
+}
+
+.sky-tl {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+  margin: 12px 12px calc(92px + var(--sky-safe));
+  border-radius: 26px;
+  background: rgba(28, 18, 52, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(20px) saturate(140%);
+  scrollbar-width: none;
+}
+
+.sky.sky-night .sky-tl {
+  background: rgba(8, 10, 36, 0.68);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.sky-tl::-webkit-scrollbar {
+  display: none;
+}
+
+/* The sheet is modal: it covers the tab bar instead of sliding under it. */
+.sky:has(.is-open-sheet) .sky-nav {
+  opacity: 0;
+  pointer-events: none;
+  /* Keeps the tabs and the view switch out of the tab order and the accessibility tree too. */
+  visibility: hidden;
+}
+
+.sky .sky-day-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sky .sky-day-pick input[type="date"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.sky .sky-filter {
+  color: #fff;
+  font-size: var(--sky-fs-chip);
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.sky .sky-filter > span {
+  max-width: 4.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sky .sky-filter:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.sky-ed-stop-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.sky-ed-choices .sky-btn {
+  height: 48px;
+}
+
+.sky-ed-sides .sky-btn {
+  padding: 0 8px;
+}
+
+/* A button that is not the page's main action needs its own ground: the glass of
+   .sky-btn is white on white at the light end of dawn, day and dusk. */
+.sky:not(.sky-night) .sky-ed-form .sky-btn:where(:not(.sky-btn-pri, [aria-pressed="true"], .is-on)) {
+  background: rgba(14, 10, 40, 0.6);
+}
+
+.sky .sky-ed-sides .sky-btn.is-on {
+  background: #fff;
+  color: #2b1f4d;
+}
+
+.sky.sky-night .sky-ed-sides .sky-btn.is-on {
+  background: rgba(200, 196, 255, 0.16);
+  color: #e9e7ff;
+}
+
+.sky .sky-ed-choices .sky-btn[aria-pressed="true"] {
+  background: #fff;
+  color: #2b1f4d;
+}
+
+.sky.sky-night .sky-ed-choices .sky-btn[aria-pressed="true"] {
+  background: rgba(200, 196, 255, 0.16);
+  color: #e9e7ff;
+}
+
+.sky-cloud-account .sky-btn {
+  flex-shrink: 0;
+  padding: 0 16px;
+}
+
+.sky-assistant-actions .sky-btn {
+  padding: 0 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky .naptap-sheet-in,
+  .sky .naptap-sheet-out,
+  .sky .naptap-fade-in {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky .log-press[data-log-alive] .log-press-visual,
+  .sky .log-confirm {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Log-button springs (see src/motion/springs.ts). Squash is a transform on
+   .log-press-visual; the button's box stays put so a second tap still hits. */
+.log-press {
+  position: relative;
+}
+
+.log-press-visual {
+  display: flex;
+  flex-direction: inherit;
+  align-items: inherit;
+  justify-content: inherit;
+  gap: inherit;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* A running timer's button carries its stop as a filled disc with the square cut out of it, so
+   it reads as a stop control at a glance rather than a dot beside the word. --stop-ink is the
+   button's own fill, so the square is a hole in the disc. */
+.sky :is(button.sky-btn, .sky-live > button)[data-running] .log-timer-glyph {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: currentColor;
+  color: inherit;
+}
+
+.sky :is(button.sky-btn, .sky-live > button)[data-running] .log-timer-glyph path {
+  fill: var(--stop-ink, #fff);
+  stroke: var(--stop-ink, #fff);
+}
+
+/* On a white button the disc is dark and the square white; on a tinted one, the other way. */
+.sky button.sky-btn[data-running] {
+  --stop-ink: #2b1f4d;
+}
+
+.sky button.sky-btn-pri[data-running],
+.sky .sky-ed-sides button.sky-btn.is-on[data-running] {
+  --stop-ink: #fff;
+}
+
+.sky.sky-night button.sky-btn[data-running],
+.sky.sky-night .sky-ed-sides button.sky-btn.is-on[data-running] {
+  --stop-ink: #1c1d4a;
+}
+
+.log-timer-glyph {
+  flex-shrink: 0;
+}
+
+.log-confirm {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  color: #fff;
+  background: rgba(36, 28, 72, 0.42);
+  pointer-events: none;
+}
+
+.sky.sky-night .log-confirm {
+  background: rgba(8, 10, 36, 0.5);
+  color: #e8e9ff;
+}
+
+@keyframes log-alive {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18);
+  }
+}
+
+@keyframes log-alive-night {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 228, 255, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(232, 228, 255, 0.1);
+  }
+}
+
+.log-press[data-log-alive] .log-press-visual {
+  animation: log-alive 1.7s ease-in-out infinite;
+}
+
+.sky.sky-night .log-press[data-log-alive] .log-press-visual {
+  animation-name: log-alive-night;
+  animation-duration: 2.5s;
+}

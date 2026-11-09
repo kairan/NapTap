@@ -1,0 +1,963 @@
+.naptap .naptap-glyph-sleep {
+  background: color-mix(in oklch, var(--naptap-sleep) 26%, transparent);
+  color: var(--naptap-sleep);
+}
+
+.naptap .naptap-glyph-breast {
+  background: color-mix(in oklch, var(--naptap-breast) 26%, transparent);
+  color: var(--naptap-breast);
+}
+
+.naptap .naptap-glyph-medicine {
+  background: color-mix(in oklch, var(--naptap-medicine) 26%, transparent);
+  color: var(--naptap-medicine);
+}
+
+.naptap .naptap-glyph-diaper {
+  background: color-mix(in oklch, var(--naptap-diaper) 26%, transparent);
+  color: var(--naptap-diaper);
+}
+
+.naptap .naptap-glyph-health {
+  background: color-mix(in oklch, var(--naptap-health) 26%, transparent);
+  color: var(--naptap-health);
+}
+
+.naptap .naptap-glyph-icon-bottle {
+  --tone: var(--naptap-icon-bottle);
+}
+
+.naptap .naptap-glyph-icon-bath {
+  --tone: var(--naptap-icon-bath);
+}
+
+.naptap .naptap-glyph-icon-baby {
+  --tone: var(--naptap-icon-baby);
+}
+
+.naptap .naptap-glyph-icon-solids {
+  --tone: var(--naptap-icon-solids);
+}
+
+.naptap .naptap-glyph-icon-star {
+  --tone: var(--naptap-icon-star);
+}
+
+.naptap .naptap-glyph-icon-spark {
+  --tone: var(--naptap-icon-spark);
+}
+
+.naptap .naptap-glyph-icon-weight {
+  --tone: var(--naptap-icon-weight);
+}
+
+.naptap .naptap-glyph-icon-height {
+  --tone: var(--naptap-icon-height);
+}
+
+.naptap .naptap-glyph-icon-vaccine {
+  --tone: var(--naptap-icon-vaccine);
+}
+
+.naptap .naptap-glyph-icon-doctor {
+  --tone: var(--naptap-icon-doctor);
+}
+
+.naptap .naptap-glyph-icon-walk {
+  --tone: var(--naptap-icon-walk);
+}
+
+.naptap .naptap-glyph-icon-sun {
+  --tone: var(--naptap-icon-sun);
+}
+
+.naptap .naptap-glyph-icon-play {
+  --tone: var(--naptap-icon-play);
+}
+
+.naptap .naptap-glyph-icon-book {
+  --tone: var(--naptap-icon-book);
+}
+
+.naptap .naptap-glyph-icon-nails {
+  --tone: var(--naptap-icon-nails);
+}
+
+.naptap .naptap-glyph-icon-car {
+  --tone: var(--naptap-icon-car);
+}
+
+.naptap .naptap-glyph-icon-clothes {
+  --tone: var(--naptap-icon-clothes);
+}
+
+.naptap .naptap-glyph-icon-toy {
+  --tone: var(--naptap-icon-toy);
+}
+
+.naptap .naptap-glyph-icon-apple {
+  --tone: var(--naptap-icon-apple);
+}
+
+.naptap .naptap-glyph-icon-carrot {
+  --tone: var(--naptap-icon-carrot);
+}
+
+.naptap .naptap-glyph-icon-water {
+  --tone: var(--naptap-icon-water);
+}
+
+.naptap .naptap-glyph-icon-cake {
+  --tone: var(--naptap-icon-cake);
+}
+
+.naptap .naptap-glyph-icon-music {
+  --tone: var(--naptap-icon-music);
+}
+
+.naptap .naptap-glyph-icon-camera {
+  --tone: var(--naptap-icon-camera);
+}
+
+.naptap .naptap-glyph-icon-park {
+  --tone: var(--naptap-icon-park);
+}
+
+.naptap .naptap-glyph-icon-swim {
+  --tone: var(--naptap-icon-swim);
+}
+
+.naptap .naptap-glyph-icon-trophy {
+  --tone: var(--naptap-icon-trophy);
+}
+
+.naptap .naptap-glyph-icon-art {
+  --tone: var(--naptap-icon-art);
+}
+
+.naptap .naptap-glyph-icon-smile {
+  --tone: var(--naptap-icon-smile);
+}
+
+.naptap .naptap-glyph-icon-cry {
+  --tone: var(--naptap-icon-cry);
+}
+
+.naptap .naptap-glyph-icon-bandage {
+  --tone: var(--naptap-icon-bandage);
+}
+
+.naptap .naptap-glyph-icon-hospital {
+  --tone: var(--naptap-icon-hospital);
+}
+
+.naptap .naptap-glyph-icon-house {
+  --tone: var(--naptap-icon-house);
+}
+
+.naptap .naptap-glyph-icon-visit {
+  --tone: var(--naptap-icon-visit);
+}
+
+.naptap .naptap-glyph-icon-plane {
+  --tone: var(--naptap-icon-plane);
+}
+
+.naptap .naptap-glyph-icon-toothbrush {
+  --tone: var(--naptap-icon-toothbrush);
+}
+
+.naptap-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.naptap-glyph-circle {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+}
+
+.naptap-glyph-circle svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.naptap-glyph-row {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+}
+
+.naptap-glyph-row svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.sky .sky-serif {
+  font-family: var(--font-sky-serif), Georgia, serif;
+}
+
+.sky .sky-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sky .sky-k-sleep { --c: #ddd6ff; }
+
+.sky .sky-k-breast { --c: #ffb3cf; }
+
+.sky .sky-k-diaper { --c: #8fe8dc; }
+
+.sky .sky-k-medicine { --c: #ffb08f; }
+
+.sky .sky-k-health { --c: #ffe08f; }
+
+.sky .sky-k-custom { --c: var(--cc, #fff); }
+
+/* An event type's chosen colour, in --cc so that white (no class) falls back per place.
+   Each hue in a light, a mid and a deep shade, none so dark it is lost on the night glass. */
+.sky-c-pearl { --cc: oklch(93% 0.025 90); }
+
+.sky-c-sand { --cc: oklch(85% 0.05 75); }
+
+.sky-c-stone { --cc: oklch(78% 0.025 60); }
+
+.sky-c-silver { --cc: oklch(82% 0 0); }
+
+.sky-c-slate { --cc: oklch(76% 0.035 250); }
+
+.sky-c-raspberry-light { --cc: oklch(88% 0.075 0); }
+
+.sky-c-raspberry { --cc: oklch(78% 0.13 0); }
+
+.sky-c-raspberry-deep { --cc: oklch(69% 0.16 0); }
+
+.sky-c-red-light { --cc: oklch(88% 0.075 20); }
+
+.sky-c-red { --cc: oklch(78% 0.13 20); }
+
+.sky-c-red-deep { --cc: oklch(69% 0.16 20); }
+
+.sky-c-coral-light { --cc: oklch(88% 0.075 40); }
+
+.sky-c-coral { --cc: oklch(78% 0.13 40); }
+
+.sky-c-coral-deep { --cc: oklch(69% 0.16 40); }
+
+.sky-c-orange-light { --cc: oklch(88% 0.075 60); }
+
+.sky-c-orange { --cc: oklch(78% 0.13 60); }
+
+.sky-c-orange-deep { --cc: oklch(69% 0.16 60); }
+
+.sky-c-amber-light { --cc: oklch(88% 0.075 80); }
+
+.sky-c-amber { --cc: oklch(78% 0.13 80); }
+
+.sky-c-amber-deep { --cc: oklch(69% 0.16 80); }
+
+.sky-c-yellow-light { --cc: oklch(88% 0.075 100); }
+
+.sky-c-yellow { --cc: oklch(78% 0.13 100); }
+
+.sky-c-yellow-deep { --cc: oklch(69% 0.16 100); }
+
+.sky-c-lime-light { --cc: oklch(88% 0.075 120); }
+
+.sky-c-lime { --cc: oklch(78% 0.13 120); }
+
+.sky-c-lime-deep { --cc: oklch(69% 0.16 120); }
+
+.sky-c-green-light { --cc: oklch(88% 0.075 140); }
+
+.sky-c-green { --cc: oklch(78% 0.13 140); }
+
+.sky-c-green-deep { --cc: oklch(69% 0.16 140); }
+
+.sky-c-emerald-light { --cc: oklch(88% 0.075 160); }
+
+.sky-c-emerald { --cc: oklch(78% 0.13 160); }
+
+.sky-c-emerald-deep { --cc: oklch(69% 0.16 160); }
+
+.sky-c-mint-light { --cc: oklch(88% 0.075 180); }
+
+.sky-c-mint { --cc: oklch(78% 0.13 180); }
+
+.sky-c-mint-deep { --cc: oklch(69% 0.16 180); }
+
+.sky-c-turquoise-light { --cc: oklch(88% 0.075 200); }
+
+.sky-c-turquoise { --cc: oklch(78% 0.13 200); }
+
+.sky-c-turquoise-deep { --cc: oklch(69% 0.16 200); }
+
+.sky-c-cyan-light { --cc: oklch(88% 0.075 220); }
+
+.sky-c-cyan { --cc: oklch(78% 0.13 220); }
+
+.sky-c-cyan-deep { --cc: oklch(69% 0.16 220); }
+
+.sky-c-sky-light { --cc: oklch(88% 0.075 240); }
+
+.sky-c-sky { --cc: oklch(78% 0.13 240); }
+
+.sky-c-sky-deep { --cc: oklch(69% 0.16 240); }
+
+.sky-c-blue-light { --cc: oklch(88% 0.075 260); }
+
+.sky-c-blue { --cc: oklch(78% 0.13 260); }
+
+.sky-c-blue-deep { --cc: oklch(69% 0.16 260); }
+
+.sky-c-indigo-light { --cc: oklch(88% 0.075 280); }
+
+.sky-c-indigo { --cc: oklch(78% 0.13 280); }
+
+.sky-c-indigo-deep { --cc: oklch(69% 0.16 280); }
+
+.sky-c-violet-light { --cc: oklch(88% 0.075 300); }
+
+.sky-c-violet { --cc: oklch(78% 0.13 300); }
+
+.sky-c-violet-deep { --cc: oklch(69% 0.16 300); }
+
+.sky-c-purple-light { --cc: oklch(88% 0.075 320); }
+
+.sky-c-purple { --cc: oklch(78% 0.13 320); }
+
+.sky-c-purple-deep { --cc: oklch(69% 0.16 320); }
+
+.sky-c-magenta-light { --cc: oklch(88% 0.075 340); }
+
+.sky-c-magenta { --cc: oklch(78% 0.13 340); }
+
+.sky-c-magenta-deep { --cc: oklch(69% 0.16 340); }
+
+.sky .sky-glass {
+  border-radius: 22px;
+  background: rgba(28, 18, 52, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+.sky.sky-day .sky-glass {
+  background: rgba(12, 34, 78, 0.5);
+}
+
+.sky.sky-night .sky-glass {
+  background: rgba(8, 10, 36, 0.68);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Dawn and dusk are lit skies: their lower half is peach or rose. Glass over it carries more
+   ink than Dia's or Noite's, so white text holds 4.5:1 wherever the card sits on the gradient. */
+.sky.sky-dawn .sky-glass,
+.sky.sky-dusk .sky-glass {
+  background: rgba(18, 14, 52, 0.62);
+}
+
+/* Dawn keeps its peach to a thin band at the horizon, so its cards take the sky's own violet
+   instead of reading as dark slabs on a bright field. Dusk keeps the shared tint above. */
+.sky.sky-dawn .sky-glass {
+  background: rgba(26, 24, 74, 0.58);
+}
+
+.sky button.sky-btn-pri {
+  font-weight: 600;
+  background: #fff;
+  color: #2b1f4d;
+  border-color: rgba(255, 255, 255, 0.95);
+}
+
+.sky.sky-dawn button.sky-btn-pri,
+.sky.sky-day button.sky-btn-pri,
+.sky.sky-dusk button.sky-btn-pri {
+  background: #fff;
+  color: #2b1f4d;
+  border-color: rgba(255, 255, 255, 0.95);
+}
+
+.sky.sky-day button.sky-btn-pri {
+  color: #133063;
+}
+
+/* Night stays dim. The primary is the heavier control: a ring and weight, not a bright fill. */
+.sky.sky-night button.sky-btn-pri {
+  background: rgba(200, 196, 255, 0.1);
+  color: #f3f1ff;
+  font-weight: 700;
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(232, 228, 255, 0.72);
+}
+
+.sky-q-orb .naptap-glyph,
+.sky-li-ic .naptap-glyph,
+.sky-ev-ic .naptap-glyph,
+.sky-live-ic .naptap-glyph,
+.sky-qcard-ic .naptap-glyph {
+  background: transparent;
+  color: var(--c);
+}
+
+.sky-q-orb .naptap-glyph,
+.sky-q-orb .naptap-glyph svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Beats .sky-glass and the day/night glass tints, including dusk. */
+.sky .sky-glass.sky-list {
+  background: rgba(6, 16, 40, 0.92);
+  color: #fff;
+}
+
+/* Dia and dawn lists take their sky's own tint, so the card sits in the sky and not on it. */
+.sky.sky-day .sky-glass.sky-list {
+  background: rgba(12, 34, 78, 0.8);
+}
+
+.sky.sky-dawn .sky-glass.sky-list {
+  background: rgba(26, 24, 74, 0.8);
+}
+
+.sky-account {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding: 20px 16px 24px;
+  scrollbar-width: none;
+}
+
+.sky-account::-webkit-scrollbar {
+  display: none;
+}
+
+.sky-account h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+.sky-journal .sky-k-sleep { --c: #ece8ff; --bg: rgba(62, 52, 148, 0.82); --bd: rgba(221, 214, 255, 0.5); }
+
+.sky-journal .sky-k-breast { --c: #ffb3cf; --bg: rgba(255, 179, 207, 0.18); --bd: rgba(255, 179, 207, 0.38); }
+
+.sky-journal .sky-k-diaper { --c: #8fe8dc; --bg: rgba(143, 232, 220, 0.16); --bd: rgba(143, 232, 220, 0.36); }
+
+.sky-journal .sky-k-medicine { --c: #ffb08f; --bg: rgba(255, 176, 143, 0.18); --bd: rgba(255, 176, 143, 0.38); }
+
+.sky-journal .sky-k-health { --c: #ffe08f; --bg: rgba(255, 224, 143, 0.16); --bd: rgba(255, 224, 143, 0.36); }
+
+.sky-journal .sky-k-custom { --c: var(--cc, #fff); --bg: rgba(255, 255, 255, 0.1); --bd: rgba(255, 255, 255, 0.22); }
+
+.sky-journal .sky-k-custom[class*="sky-c-"] { --bg: color-mix(in srgb, var(--cc) 17%, transparent); --bd: color-mix(in srgb, var(--cc) 37%, transparent); }
+
+.sky.sky-night .sky-journal .sky-k-sleep { --c: #cdd1f6; --bg: rgba(58, 70, 176, 0.6); --bd: rgba(205, 209, 246, 0.45); }
+
+.sky.sky-night .sky-journal .sky-k-breast { --c: #ffb3cf; --bg: rgba(184, 63, 99, 0.35); --bd: rgba(243, 200, 212, 0.4); }
+
+.sky.sky-night .sky-journal .sky-k-diaper { --c: #8fe8dc; --bg: rgba(35, 130, 124, 0.35); --bd: rgba(185, 224, 219, 0.4); }
+
+.sky.sky-night .sky-journal .sky-k-medicine { --c: #ffb08f; --bg: rgba(185, 80, 47, 0.35); --bd: rgba(239, 199, 184, 0.4); }
+
+.sky.sky-night .sky-journal .sky-k-health { --c: #ffe08f; --bg: rgba(154, 108, 18, 0.35); --bd: rgba(233, 216, 168, 0.4); }
+
+.sky.sky-night .sky-journal .sky-k-custom { --c: var(--cc, #d9daf2); --bg: rgba(255, 255, 255, 0.08); --bd: rgba(255, 255, 255, 0.14); }
+
+.sky.sky-night .sky-journal .sky-k-custom[class*="sky-c-"] { --bg: color-mix(in srgb, var(--cc) 14%, transparent); --bd: color-mix(in srgb, var(--cc) 32%, transparent); }
+
+.sky-b-av {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-family: var(--font-sky-serif), Georgia, serif;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+button.sky-b-av {
+  color: #fff;
+  font-family: var(--font-sky-serif), Georgia, serif;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.sky-live.sky-k-sleep {
+  background: #3a46b0;
+}
+
+.sky-live.sky-k-breast {
+  background: #b83f63;
+}
+
+.sky-live-ic .naptap-glyph,
+.sky-live-ic .naptap-glyph svg {
+  width: 18px;
+  height: 18px;
+  color: #fff;
+}
+
+.sky-span-ic .naptap-glyph,
+.sky-span-ic .naptap-glyph svg {
+  width: 11px;
+  height: 11px;
+}
+
+.sky-ev-ic .naptap-glyph,
+.sky-ev-ic .naptap-glyph svg {
+  width: 11px;
+  height: 11px;
+}
+
+.sky-sheet-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgba(10, 8, 30, 0.45);
+}
+
+.sky-sheet {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 5;
+  max-height: min(70vh, calc(100% - 16px));
+  overflow-y: auto;
+  padding: 10px 16px 24px;
+  border-radius: 34px;
+  background: #2b2257;
+  color: #fff;
+  box-shadow: 0 -10px 40px -10px rgba(10, 8, 30, 0.4);
+}
+
+.sky.sky-night .sky-sheet {
+  background: #16163c;
+  color: #d9daf2;
+}
+
+/* The day sky is blue, not violet: its sheets and their scrim are a deep navy from the same sky,
+   so a sheet reads as part of the page instead of a purple panel laid over it. */
+.sky.sky-day .sky-sheet {
+  background: #173564;
+  box-shadow: 0 -10px 40px -10px rgba(6, 18, 44, 0.45);
+}
+
+.sky.sky-day .sky-sheet-bg {
+  background: rgba(6, 18, 44, 0.45);
+}
+
+.sky-grab {
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 14px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.sky-sheet h2 {
+  margin: 0 4px 14px;
+  font-family: var(--font-sky-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.sky-qcard-ic .naptap-glyph,
+.sky-qcard-ic .naptap-glyph svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sky button.sky-btn-pri {
+  color: #2b1f4d;
+}
+
+.sky button.sky-b-av {
+  color: #fff;
+}
+
+.sky-ed-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.sky.sky-night .sky-ed-icon-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.sky-ed-ic .naptap-glyph {
+  background: transparent;
+  color: var(--c);
+}
+
+.sky-ed-ic .naptap-glyph,
+.sky-ed-ic .naptap-glyph svg {
+  width: 28px;
+  height: 28px;
+}
+
+.sky-ed-card {
+  padding: 2px 16px;
+}
+
+/* Dawn, day and dusk run light at the bottom of the screen, where a form can scroll to. */
+.sky:not(.sky-night) .sky-edit .sky-ed-card {
+  background: rgba(14, 10, 40, 0.6);
+}
+
+.sky-ed-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sky-ed-card > .sky-ed-row:first-child {
+  border-top: 0;
+}
+
+.sky-ed-label {
+  flex-shrink: 0;
+  font-size: var(--sky-fs-meta);
+  opacity: 0.85;
+}
+
+.sky-ed-val {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sky-ed-chip {
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  font-variant-numeric: tabular-nums;
+}
+
+button.sky-ed-chip {
+  font-variant-numeric: tabular-nums;
+}
+
+.sky.sky-night .sky-ed-chip {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* A chip that opens wheels under its row. It is 34px tall; an invisible ring makes the tap area
+   44px, inside the 48px row, so it never reaches the row above or below. */
+.sky-ed-time {
+  position: relative;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.sky-ed-time::before {
+  content: "";
+  position: absolute;
+  inset: -5px -2px;
+}
+
+.sky-ed-time:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.sky-ed-time:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.75);
+}
+
+.sky-ed-time[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.sky.sky-night .sky-ed-time[aria-expanded="true"] {
+  background: rgba(200, 196, 255, 0.2);
+}
+
+.sky-ed-pick:focus-within .sky-ed-chip {
+  outline: 2px solid rgba(255, 255, 255, 0.75);
+}
+
+.sky-ed-input {
+  min-width: 0;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.sky.sky-night .sky-ed-input {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sky-ed-input {
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 600;
+}
+
+.sky-ed-input {
+  flex: 1;
+  text-align: left;
+}
+
+/* A hint, not a value: dimmer and lighter than what the parent types, so an empty field never
+   reads as filled. */
+.sky-ed-input::placeholder {
+  color: inherit;
+  font-weight: 400;
+  font-style: italic;
+  opacity: 0.5;
+}
+
+.sky-ed-input:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.75);
+}
+
+.sky-ed-card > .sky-ed-note:first-child {
+  border-top: 0;
+}
+
+.sky-ed-problem {
+  align-self: center;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(14, 10, 40, 0.6);
+  text-align: center;
+  font-size: var(--sky-fs-meta);
+  font-weight: 600;
+  color: #ffe3da;
+}
+
+.sky-ed-save {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Alone in the dock's column, Guardar keeps its own height instead of sharing the row. */
+.sky-ed-dock .sky-ed-save {
+  flex: none;
+}
+
+.sky-ed-confirm-acts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* A confirm opened over a screen that has the tab bar (z-index 20) covers it, scrim and sheet. */
+.sky-sheet-bg.sky-confirm-bg {
+  z-index: 24;
+}
+
+.sky-sheet.sky-confirm-sheet {
+  z-index: 25;
+  bottom: calc(8px + var(--sky-safe));
+}
+
+/* A Guardar that waits for a name: quieter than the live one, never white on a light sky. */
+.sky button.sky-btn-pri:disabled {
+  background: rgba(14, 10, 40, 0.6);
+  color: rgba(255, 255, 255, 0.6);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+
+.sky.sky-night button.sky-btn-pri:disabled {
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(217, 218, 242, 0.55);
+}
+
+.sky-et-current .naptap-glyph {
+  background: transparent;
+  color: var(--c);
+}
+
+.sky-et-current .naptap-glyph,
+.sky-et-current .naptap-glyph svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sky-pick-sheet .sky-et-icons,
+.sky-pick-sheet .sky-et-colors {
+  padding-bottom: 4px;
+}
+
+.sky:not(.sky-night) .sky-edit .sky-et-limit {
+  background: rgba(14, 10, 40, 0.6);
+}
+
+.sky-et-tile .naptap-glyph {
+  background: transparent;
+  color: inherit;
+}
+
+.sky-et-tile[class*="sky-c-"] .naptap-glyph {
+  color: var(--cc);
+}
+
+.sky-et-tile .naptap-glyph,
+.sky-et-tile .naptap-glyph svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sky-wk-chip .naptap-glyph {
+  width: 18px;
+  height: 18px;
+  background: transparent;
+  color: var(--c);
+}
+
+.sky-wk-chip .naptap-glyph svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Conta: baby, language, sky. */
+.sky-account {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.sky-acc-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sky-acc-group h2 {
+  font-size: var(--sky-fs-meta);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
+.sky-routine-figures > .sky-ed-row:first-child {
+  border-top: 0;
+}
+
+/* The baby's details (baby-sheet.tsx): Registar's sheet, above the nav, with the close
+   beside the title instead of over the field. */
+.sky-baby-bg {
+  z-index: 30;
+}
+
+.sky-baby {
+  z-index: 31;
+  max-height: calc(100% - 16px);
+  outline: none;
+}
+
+.sky-baby[data-open],
+.sky-baby-bg[data-open] {
+  animation: sky-baby-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sky-baby-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sky-baby-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px 4px;
+}
+
+.sky-baby-head h2 {
+  margin: 0 0 6px;
+}
+
+.sky-baby-head p {
+  margin: 0;
+  font-size: var(--sky-fs-meta);
+}
+
+.sky-baby-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* .sky-baby-form's display would show it through the hidden attribute while the discard
+   question stands in its place. */
+.sky-baby-form[hidden] {
+  display: none;
+}
+
+/* The discard question inside a sheet (ui/discard-question.tsx), in the form's place. */
+.sky-discard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 4px 4px;
+}
+
+.sky-discard h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* .sky-ed-save is flex: 1 for the edit dock's row; in this column it would shrink Guardar to its
+   text (27px). It keeps the button's own 46px, like the dock's lone Guardar. */
+.sky-baby-form .sky-ed-save,
+.sky-baby-form .sky-routine-reset {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky .sky-baby,
+  .sky .sky-baby-bg {
+    animation: none !important;
+    transition: none !important;
+  }
+}

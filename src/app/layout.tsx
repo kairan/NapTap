@@ -1,8 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import "@/naptap/naptap.css";
-import "@/naptap/sky.css";
+// In cascade order; src/naptap/stylesheets.ts lists the same files.
+import "@/naptap/shell.css";
+import "@/naptap/ui/ui.css";
+import "@/naptap/today/today.css";
+import "@/naptap/day/day.css";
+import "@/naptap/logger/logger.css";
+import "@/naptap/event-type/event-type.css";
+import "@/naptap/routine/routine.css";
+import "@/naptap/account/account.css";
+import "@/naptap/contrast.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

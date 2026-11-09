@@ -1,4 +1,5 @@
 import { Window } from "happy-dom";
+import { readStylesheets } from "@/naptap/stylesheets.ts";
 
 const dom = new Window({ url: "http://localhost/" });
 Object.assign(globalThis, {
@@ -11,8 +12,6 @@ Object.assign(globalThis, {
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
@@ -25,8 +24,7 @@ import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
 
 const style = document.createElement("style");
 style.textContent =
-  readFileSync(path.join(process.cwd(), "src/naptap/naptap.css"), "utf8") +
-  readFileSync(path.join(process.cwd(), "src/naptap/sky.css"), "utf8");
+  readStylesheets();
 document.head.appendChild(style);
 
 const nowMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
