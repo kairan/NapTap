@@ -23,20 +23,33 @@ function useBabyForm({
   onClose: () => void;
 }) {
   const { commit } = useLog();
-  const [name, setName] = useState(baby.name);
+  const [name, setNameValue] = useState(baby.name);
   const [birthDate, setBirthDateValue] = useState(baby.birthDate ?? "");
+  // Only what the parent typed is theirs: a field left alone keeps what another tab may have
+  // saved since the sheet opened, and is not a change to ask about.
+  const [nameTouched, setNameTouched] = useState(false);
+  const [dateTouched, setDateTouched] = useState(false);
   // True once a save put the requested date back to the stored one; any edit clears it.
   const [snapped, setSnapped] = useState(false);
   // The last Guardar did not reach storage. The shell's notice sits under the sheet.
   const [failed, setFailed] = useState(false);
 
+  function setName(value: string) {
+    setNameTouched(true);
+    setNameValue(value);
+  }
+
   function setBirthDate(value: string) {
     setSnapped(false);
+    setDateTouched(true);
     setBirthDateValue(value);
   }
 
-  // Compared as Save would store it: the name is trimmed there.
-  const dirty = name.trim() !== baby.name || birthDate !== (baby.birthDate ?? "");
+  // Compared as Save would store it: the name is trimmed, and an empty date keeps the stored one
+  // (saveBaby), so neither spaces nor a cleared date is a change.
+  const dirty =
+    (nameTouched && name.trim() !== baby.name) ||
+    (dateTouched && birthDate !== "" && birthDate !== (baby.birthDate ?? ""));
 
   function save(event?: FormEvent) {
     event?.preventDefault();
@@ -45,7 +58,14 @@ function useBabyForm({
     const today = startOfDay(new Date(now));
     let storedBirthDate = baby.birthDate;
     const saved = commit((state) => {
-      const next = saveBaby(state, { name, birthDate: requestedBirthDate }, today);
+      const next = saveBaby(
+        state,
+        {
+          name: nameTouched ? name : state.baby.name,
+          birthDate: dateTouched ? requestedBirthDate : state.baby.birthDate,
+        },
+        today,
+      );
       storedBirthDate = next.baby.birthDate;
       return next;
     });
@@ -53,7 +73,7 @@ function useBabyForm({
       setFailed(true);
       return;
     }
-    if (birthDate && birthDate !== (storedBirthDate ?? "")) {
+    if (dateTouched && birthDate && birthDate !== (storedBirthDate ?? "")) {
       setBirthDateValue(storedBirthDate ?? "");
       setSnapped(true);
       return;
@@ -79,7 +99,7 @@ function BabyForm({
   locale: Locale;
   now: number;
   onClose: () => void;
-  closeRef: { current: () => void };
+  closeRef: { current: (event?: Event) => void };
 }) {
   const { name, setName, birthDate, setBirthDate, snapped, failed, save, dirty } = useBabyForm({
     baby,
@@ -185,13 +205,13 @@ export function BabySheet({
 }) {
   const { store, now } = useLog();
   // The X, Escape and a tap outside all come through here; the form decides whether to ask.
-  const closeRef = useRef<() => void>(onClose);
+  const closeRef = useRef<(event?: Event) => void>(onClose);
 
   return (
     <Dialog.Root
       open={open}
-      onOpenChange={(next) => {
-        if (!next) closeRef.current();
+      onOpenChange={(next, details) => {
+        if (!next) closeRef.current(details.event);
       }}
     >
       <Dialog.Portal container={container}>

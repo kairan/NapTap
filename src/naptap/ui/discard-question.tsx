@@ -5,6 +5,11 @@ import { t } from "@/naptap/i18n.ts";
 import { closeLogger } from "@/naptap/logger/logger-close.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 
+// The X turns into the question and a second close turns it back, so the bounce of a double tap
+// (or a held Escape) would undo the first. A close this soon after the question opened is that
+// bounce and is ignored, as on a timer circle (AGENTS.md, "A control that flips in place").
+export const QUESTION_TAP_WINDOW_MS = 600;
+
 /**
  * Whether closing a sheet asks first. The same order as a logger page (`closeLogger`): a close
  * while the question shows goes back to the form, a close with changes asks, and one without
@@ -13,22 +18,44 @@ import type { Locale } from "@/naptap/domain/types.ts";
 export function useCloseGuard(
   dirty: boolean,
   onClose: () => void,
-  closeRef: { current: () => void },
+  closeRef: { current: (event?: Event) => void },
 ) {
   const [asking, setAsking] = useState(false);
-  function requestClose() {
+  const askedAt = useRef(0);
+  // Where focus was when the question opened, to go back to with the form.
+  const returnTo = useRef<HTMLElement | null>(null);
+  const wasAsking = useRef(false);
+
+  function ask() {
+    askedAt.current = Date.now();
+    const active = document.activeElement;
+    returnTo.current = active && "focus" in active ? (active as HTMLElement) : null;
+    setAsking(true);
+  }
+
+  function requestClose(event?: Event) {
+    if (event && "repeat" in event && (event as KeyboardEvent).repeat) return;
+    const sinceAsked = Date.now() - askedAt.current;
+    if (asking && sinceAsked >= 0 && sinceAsked < QUESTION_TAP_WINDOW_MS) return;
     closeLogger({
       confirms: [{ open: asking, dismiss: () => setAsking(false) }],
       dirty,
-      askDiscard: () => setAsking(true),
+      askDiscard: ask,
       close: onClose,
     });
   }
+
   // The latest close, so the Dialog never runs one that read an older draft. A layout effect,
   // so it is in place before the browser can deliver the next Escape or tap.
   useLayoutEffect(() => {
     closeRef.current = requestClose;
   });
+
+  useEffect(() => {
+    if (wasAsking.current && !asking && returnTo.current?.isConnected) returnTo.current.focus();
+    wasAsking.current = asking;
+  }, [asking]);
+
   return { asking, stopAsking: () => setAsking(false) };
 }
 

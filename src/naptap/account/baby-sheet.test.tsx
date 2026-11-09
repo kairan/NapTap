@@ -13,13 +13,14 @@ Object.assign(globalThis, {
   true;
 
 import assert from "node:assert/strict";
-import { afterEach, test } from "vitest";
+import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { AppShell } from "@/naptap/shell";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
 import type { LogState } from "@/naptap/domain/types.ts";
+import { QUESTION_TAP_WINDOW_MS } from "@/naptap/ui/discard-question.tsx";
 
 const nowMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
 
@@ -31,13 +32,20 @@ function Harness({
 }: {
   initial: LogState;
   failWrites?: boolean;
-  onStore: (read: () => LogState) => void;
+  onStore: (read: () => LogState, follow: (state: LogState) => void) => void;
   children: React.ReactNode;
 }) {
   const storeRef = useRef(initial);
   const [store, setStore] = useState(initial);
   useEffect(() => {
-    onStore(() => storeRef.current);
+    // follow: another tab saved, and this tab has followed it (the storage event arrived).
+    onStore(
+      () => storeRef.current,
+      (state) => {
+        storeRef.current = state;
+        setStore(state);
+      },
+    );
   }, [onStore]);
   const api: LogApi = {
     now: nowMs,
@@ -60,7 +68,17 @@ function Harness({
 // left open by a failed test would otherwise fight the next test's modal for focus, forever.
 const mounted: { root: Root; container: HTMLElement }[] = [];
 
+// Date.now moved on past the question's tap window, so the next close is not taken for a bounce.
+let clockOffset = 0;
+const realNow = Date.now.bind(Date);
+function passTapWindow() {
+  clockOffset += QUESTION_TAP_WINDOW_MS;
+  vi.spyOn(Date, "now").mockImplementation(() => realNow() + clockOffset);
+}
+
 afterEach(async () => {
+  vi.restoreAllMocks();
+  clockOffset = 0;
   for (const { root, container } of mounted.splice(0)) {
     await act(async () => {
       root.unmount();
@@ -79,20 +97,29 @@ async function mount(
   const root: Root = createRoot(container);
   mounted.push({ root, container });
   let getStore: () => LogState = () => initial;
+  let follow: (state: LogState) => void = () => undefined;
   await act(async () => {
     root.render(
       <Harness
         initial={initial}
         failWrites={options.failWrites}
-        onStore={(read) => {
+        onStore={(read, followTab) => {
           getStore = read;
+          follow = followTab;
         }}
       >
         <AppShell />
       </Harness>,
     );
   });
-  return { container, root, getStore: () => getStore() };
+  return {
+    container,
+    root,
+    getStore: () => getStore(),
+    followOtherTab: async (state: LogState) => {
+      await act(async () => follow(state));
+    },
+  };
 }
 
 async function click(target: Element | null) {
@@ -272,6 +299,7 @@ test("closing with a changed name asks first; Escape goes back to the form with 
   assert.ok(document.querySelector('[role="dialog"]'), "the sheet stays");
   assert.match(question()?.textContent ?? "", /Alterações por guardar/);
   assert.ok(dialog.querySelector("form")?.hidden);
+  passTapWindow();
   await pressEscape();
   assert.ok(question() === null);
   assert.equal(dialog.querySelector<HTMLInputElement>("#sky-baby-name")?.value, "Isaac Lucas");
@@ -327,4 +355,61 @@ test("a failed Guardar from the question says so in the sheet and keeps the chan
   assert.equal(dialog.querySelector('[role="alert"]')?.textContent, "Não foi possível guardar neste telemóvel.");
   assert.equal(dialog.querySelector<HTMLInputElement>("#sky-baby-name")?.value, "Isaac Lucas");
   assert.equal(getStore().baby.name, "Isaac");
+});
+
+test("the bounce of a double tap on X, or a held Escape, does not undo the question", async () => {
+  const { container } = await mount(isaac);
+  const dialog = await openBaby(container);
+  await type(dialog.querySelector("#sky-baby-name"), "Outro");
+  const close = dialog.querySelector('button[aria-label="Fechar"]');
+  await click(close);
+  await click(close);
+  assert.ok(question(), "the second tap of a double tap is ignored");
+  passTapWindow();
+  await act(async () => {
+    document.dispatchEvent(
+      new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, repeat: true }) as unknown as Event,
+    );
+  });
+  assert.ok(question(), "a repeated Escape from a held key is ignored");
+  await click(close);
+  assert.ok(question() === null, "a later tap goes back to the form");
+});
+
+test("going back from the question puts focus where it was", async () => {
+  const { container } = await mount(isaac);
+  const dialog = await openBaby(container);
+  const input = dialog.querySelector<HTMLInputElement>("#sky-baby-name");
+  await type(input, "Outro");
+  input?.focus();
+  await pressEscape();
+  assert.ok(question());
+  passTapWindow();
+  await pressEscape();
+  assert.equal(document.activeElement?.id, "sky-baby-name");
+});
+
+test("another tab's rename is not this sheet's change: no question, and Guardar keeps it", async () => {
+  const { container, getStore, followOtherTab } = await mount(isaac);
+  const dialog = await openBaby(container);
+  await followOtherTab({ ...isaac, baby: { name: "Isaac Lucas", birthDate: "2026-04-28" } });
+  await type(dialog.querySelector("#naptap-baby-birth"), "2026-04-27");
+  await click(dialog.querySelector('button[type="submit"]'));
+  assert.deepEqual(getStore().baby, { name: "Isaac Lucas", birthDate: "2026-04-27" });
+
+  const second = await mount(isaac);
+  await openBaby(second.container);
+  await second.followOtherTab({ ...isaac, baby: { name: "Isaac Lucas", birthDate: "2026-04-28" } });
+  await pressEscape();
+  assert.ok(question() === null);
+  assert.ok(document.querySelector('[role="dialog"]') === null);
+});
+
+test("a cleared birth date is not a change Save could store, so closing does not ask", async () => {
+  const { container, getStore } = await mount(isaac);
+  const dialog = await openBaby(container);
+  await type(dialog.querySelector("#naptap-baby-birth"), "");
+  await pressEscape();
+  assert.ok(question() === null);
+  assert.equal(getStore().baby.birthDate, "2026-04-28");
 });

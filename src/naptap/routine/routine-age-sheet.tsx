@@ -31,7 +31,7 @@ function RoutineAgeForm({
   row: RoutineAge;
   locale: Locale;
   onClose: () => void;
-  closeRef: { current: () => void };
+  closeRef: { current: (event?: Event) => void };
 }) {
   const { store, commit } = useLog();
   const [draft, setDraft] = useState(() => routineDraft(resolveAge(row, store.routine)));
@@ -164,13 +164,13 @@ export function RoutineAgeSheet({
   const { store } = useLog();
   const row = fromMonth === null ? null : referenceAgeFrom(fromMonth);
   // The X, Escape and a tap outside all come through here; the form decides whether to ask.
-  const closeRef = useRef<() => void>(onClose);
+  const closeRef = useRef<(event?: Event) => void>(onClose);
 
   return (
     <Dialog.Root
       open={row !== null}
-      onOpenChange={(next) => {
-        if (!next) closeRef.current();
+      onOpenChange={(next, details) => {
+        if (!next) closeRef.current(details.event);
       }}
     >
       <Dialog.Portal container={container}>

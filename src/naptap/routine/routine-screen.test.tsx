@@ -13,11 +13,12 @@ Object.assign(globalThis, {
   true;
 
 import assert from "node:assert/strict";
-import { afterEach, test } from "vitest";
+import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { AppShell } from "@/naptap/shell";
 import { t } from "@/naptap/i18n.ts";
+import { QUESTION_TAP_WINDOW_MS } from "@/naptap/ui/discard-question.tsx";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
 import type { LogState } from "@/naptap/domain/types.ts";
@@ -68,7 +69,17 @@ function Harness({
 // left open by a failed test would otherwise fight the next test's modal for focus, forever.
 const mounted: { root: Root; container: HTMLElement }[] = [];
 
+// Date.now moved on past the question's tap window, so the next close is not taken for a bounce.
+let clockOffset = 0;
+const realNow = Date.now.bind(Date);
+function passTapWindow() {
+  clockOffset += QUESTION_TAP_WINDOW_MS;
+  vi.spyOn(Date, "now").mockImplementation(() => realNow() + clockOffset);
+}
+
 afterEach(async () => {
+  vi.restoreAllMocks();
+  clockOffset = 0;
   for (const { root, container } of mounted.splice(0)) {
     await act(async () => {
       root.unmount();
@@ -336,7 +347,8 @@ test("closing the age sheet with a moved figure asks first, and going back keeps
   await click(document.querySelector('button[aria-label="Fechar"]'));
   assert.ok(document.querySelector('[role="dialog"]'), "the sheet stays");
   assert.match(question()?.textContent ?? "", /Alterações por guardar/);
-  // Escape (or a tap outside) answers "back to the form".
+  // Escape (or a tap outside) answers "back to the form", once past the tap window.
+  passTapWindow();
   await pressEscape();
   assert.ok(question() === null);
   assert.equal(document.getElementById("routine-wakeWindow-max")?.textContent, "3h45");
