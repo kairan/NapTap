@@ -7,15 +7,24 @@ function at(hour: number, minute = 0): string {
   return new Date(2026, 8, 28, hour, minute, 0).toISOString();
 }
 
+function from(startedAt: string, sleepKind?: SleepEntry["sleepKind"]) {
+  return { startedAt, ...(sleepKind ? { sleepKind } : {}) };
+}
+
 test("an open sleep is asleep, and a finished one is a nap or a night", () => {
-  assert.equal(sleepEntryTitle(true, at(11), "pt"), "A dormir");
-  assert.equal(sleepEntryTitle(true, at(22), "en"), "Asleep");
-  assert.equal(sleepEntryTitle(false, at(10), "pt"), "Soneca");
-  assert.equal(sleepEntryTitle(false, at(10), "en"), "Nap");
-  assert.equal(sleepEntryTitle(false, at(7), "pt"), "Soneca");
-  assert.equal(sleepEntryTitle(false, at(18, 59), "en"), "Nap");
-  assert.equal(sleepEntryTitle(false, at(6, 59), "pt"), "Noite");
-  assert.equal(sleepEntryTitle(false, at(19), "en"), "Night");
+  assert.equal(sleepEntryTitle(true, from(at(11)), "pt"), "A dormir");
+  assert.equal(sleepEntryTitle(true, from(at(22)), "en"), "Asleep");
+  assert.equal(sleepEntryTitle(false, from(at(10)), "pt"), "Soneca");
+  assert.equal(sleepEntryTitle(false, from(at(10)), "en"), "Nap");
+  assert.equal(sleepEntryTitle(false, from(at(7)), "pt"), "Soneca");
+  assert.equal(sleepEntryTitle(false, from(at(18, 59)), "en"), "Nap");
+  assert.equal(sleepEntryTitle(false, from(at(6, 59)), "pt"), "Noite");
+  assert.equal(sleepEntryTitle(false, from(at(19)), "en"), "Night");
+});
+
+test("the parent's choice of nap or night outranks the start hour", () => {
+  assert.equal(sleepEntryTitle(false, from(at(20), "nap"), "pt"), "Soneca");
+  assert.equal(sleepEntryTitle(false, from(at(13), "night"), "en"), "Night");
 });
 
 test("the delete question names the entry and its time in both locales", () => {

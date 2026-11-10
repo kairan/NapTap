@@ -135,6 +135,26 @@ test("awake gaps distinguish between-sleeps duration from awake-for to-now copy"
   });
 });
 
+test("today's track shows when the next sleep is due, as Hoje does, once there is a birth date", async () => {
+  // Woke at 14:00, 5 months old: the reference wake window is 2h – 2h45.
+  const entries = [sleepEntry("nap", new Date(2026, 8, 28, 13, 0, 0), new Date(2026, 8, 28, 14, 0, 0))];
+  const withBirth = { ...emptyState(), baby: { name: "Isaac", birthDate: "2026-04-28" }, entries };
+  const { container, root } = await renderSky(withBirth);
+  const band = container.querySelector<HTMLElement>('[data-testid="sky-next-sleep"]');
+  assert.ok(band);
+  assert.match(band.textContent ?? "", /Próximo sono 16:00 – 16:45/);
+  assert.equal(band.getAttribute("aria-label"), "Próximo sono 16:00 – 16:45");
+  await act(async () => {
+    root.unmount();
+  });
+
+  const withoutBirth = await renderSky({ ...emptyState(), entries });
+  assert.ok(withoutBirth.container.querySelector('[data-testid="sky-next-sleep"]') === null);
+  await act(async () => {
+    withoutBirth.root.unmount();
+  });
+});
+
 test("a short awake-for gap puts its label and duration on one line", async () => {
   const short = [
     sleepEntry("sleep-short", new Date(2026, 8, 28, 13, 0, 0), new Date(2026, 8, 28, 14, 13, 0)),

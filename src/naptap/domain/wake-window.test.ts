@@ -3,6 +3,7 @@ import { test } from "vitest";
 import type { LogEntry } from "./types.ts";
 import {
   awakeBeforeSleepMs,
+  nextSleepOnDay,
   nextSleepWindow,
   wakeBandMinutes,
   wakeWindowHint,
@@ -221,4 +222,39 @@ test("a typical band across the repeated hour of a 25-hour day still draws", () 
   assert.ok(band);
   assert.ok(band.endMinute >= band.startMinute);
   assert.equal(band.startMinute, 115);
+});
+
+test("Dia places the next sleep on the day it falls on, and only while the baby is awake", () => {
+  // 5 months: the reference wake window is 2h – 2h45.
+  const entries: LogEntry[] = [sleep("s1", d(2026, 8, 28, 8, 0), d(2026, 8, 28, 10, 0))];
+  const now = d(2026, 8, 28, 11, 0);
+  const today = d(2026, 8, 28);
+  assert.deepEqual(nextSleepOnDay(entries, "2026-04-28", [], today, now), {
+    startMs: d(2026, 8, 28, 12, 0).getTime(),
+    endMs: d(2026, 8, 28, 12, 45).getTime(),
+    startMinute: 12 * 60,
+    endMinute: 12 * 60 + 45,
+    past: false,
+  });
+  // Another day holds none of it.
+  assert.ok(nextSleepOnDay(entries, "2026-04-28", [], d(2026, 8, 27), now) === null);
+  // Gone by and still awake: it stays on the day, marked past.
+  const late = nextSleepOnDay(entries, "2026-04-28", [], today, d(2026, 8, 28, 14, 0));
+  assert.equal(late?.past, true);
+  // No birth date, or asleep: nothing to place.
+  assert.ok(nextSleepOnDay(entries, null, [], today, now) === null);
+  const asleep: LogEntry[] = [...entries, sleep("s2", d(2026, 8, 28, 10, 50), null)];
+  assert.ok(nextSleepOnDay(asleep, "2026-04-28", [], today, now) === null);
+});
+
+test("a next sleep that crosses midnight is cut at each day's edge", () => {
+  // Woke at 21:30: the window runs 23:30 – 00:15.
+  const entries: LogEntry[] = [sleep("s1", d(2026, 8, 28, 20, 0), d(2026, 8, 28, 21, 30))];
+  const now = d(2026, 8, 28, 22, 30);
+  const first = nextSleepOnDay(entries, "2026-04-28", [], d(2026, 8, 28), now);
+  assert.deepEqual([first?.startMinute, first?.endMinute], [23 * 60 + 30, 1440]);
+  const second = nextSleepOnDay(entries, "2026-04-28", [], d(2026, 8, 29), now);
+  assert.deepEqual([second?.startMinute, second?.endMinute], [0, 15]);
+  // The label still reads the whole window, from the instants.
+  assert.equal(second?.startMs, d(2026, 8, 28, 23, 30).getTime());
 });

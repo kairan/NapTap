@@ -8,6 +8,8 @@ import type {
 } from "@/naptap/domain/journal-layout.ts";
 import { formatClock, formatSummaryDuration } from "@/naptap/domain/time.ts";
 import type { LogEntry, EventType, Locale } from "@/naptap/domain/types.ts";
+import type { DayNextSleep } from "@/naptap/domain/wake-window.ts";
+import { nextSleepText } from "@/naptap/today/labels.ts";
 import { awakeGapIsShort, SLEEP_THREE_LINES_PX, y } from "./journal-placement.ts";
 import {
   rowColor,
@@ -19,6 +21,32 @@ import {
   spanFace,
   spanMs,
 } from "./journal-labels.ts";
+
+/**
+ * The window the baby is due to sleep in, across the right of the track, with its times at the
+ * right. The same window Hoje names; it says Hoje's line to a screen reader.
+ */
+export function NextSleepBand({ locale, next }: { locale: Locale; next: DayNextSleep }) {
+  const top = y(next.startMinute);
+  const height = Math.max(2, y(next.endMinute) - top);
+  const from = formatClock(new Date(next.startMs));
+  const to = formatClock(new Date(next.endMs));
+  // From the instants: an hour-long window can read one clock time when the clocks go back.
+  const times = next.endMs - next.startMs < 60_000 ? from : `${from} – ${to}`;
+  return (
+    <div
+      className={`naptap-next-sleep${next.past ? " is-past" : ""}`}
+      style={{ top, height }}
+      role="note"
+      aria-label={nextSleepText(next, locale)}
+      data-testid="sky-next-sleep"
+    >
+      <span aria-hidden="true">
+        {t(locale, "journal.nextSleep")} <b>{times}</b>
+      </span>
+    </div>
+  );
+}
 
 export function AwakeGap({ locale, gap }: { locale: Locale; gap: JournalAwakeGap }) {
   const gapMs = gap.endMs - gap.startMs;

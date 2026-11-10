@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import { createCompletedSleep, openSleep, overlappingSleeps, resumeSleep, sleepActiveMs, startSleep, stopSleep } from "./sleep.ts";
+import {
+  createCompletedSleep,
+  openSleep,
+  overlappingSleeps,
+  resumeSleep,
+  saveSleepTimes,
+  sleepActiveMs,
+  sleepKindFromStart,
+  sleepKindOf,
+  startSleep,
+  stopSleep,
+} from "./sleep.ts";
 import type { LogEntry, SleepEntry } from "../types.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
@@ -40,6 +51,44 @@ test("startSleep creates one open sleep at now", () => {
   assert.equal(sleep.startedAt, now.toISOString());
   assert.ok(sleep.endedAt === null);
   assert.equal(state.entries.length, 1);
+});
+
+test("a sleep is a nap from 07:00 to 18:59 and a night otherwise, unless the parent chose", () => {
+  const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute).toISOString();
+  assert.equal(sleepKindFromStart(at(7)), "nap");
+  assert.equal(sleepKindFromStart(at(18, 59)), "nap");
+  assert.equal(sleepKindFromStart(at(19)), "night");
+  assert.equal(sleepKindFromStart(at(6, 59)), "night");
+  assert.equal(sleepKindOf({ startedAt: at(13) }), "nap");
+  assert.equal(sleepKindOf({ startedAt: at(13), sleepKind: "night" }), "night");
+  assert.equal(sleepKindOf({ startedAt: at(21), sleepKind: "nap" }), "nap");
+});
+
+test("a chosen kind is stored on a new sleep, and none is stored when the parent made no choice", () => {
+  const started = sleepEntry(startSleep(emptyState(), now, "night"));
+  assert.equal(started.sleepKind, "night");
+  assert.equal("sleepKind" in sleepEntry(startSleep(emptyState(), now)), false);
+  const start = new Date(2026, 8, 28, 12, 0).toISOString();
+  const end = new Date(2026, 8, 28, 13, 0).toISOString();
+  const [typed] = createCompletedSleep(emptyState(), start, end, now, "", "night").entries;
+  assert.equal(typed?.kind === "sleep" && typed.sleepKind, "night");
+  const [plain] = createCompletedSleep(emptyState(), start, end, now).entries;
+  assert.equal(plain && "sleepKind" in plain, false);
+});
+
+test("saving a sleep sets the kind the parent chose and keeps the stored one otherwise", () => {
+  const entry: SleepEntry = {
+    id: "s",
+    kind: "sleep",
+    startedAt: new Date(2026, 8, 28, 12, 0).toISOString(),
+    endedAt: new Date(2026, 8, 28, 13, 0).toISOString(),
+    sleepKind: "night",
+    note: "",
+  };
+  const kept = saveSleepTimes(entry, { note: "", startedAt: entry.startedAt }, "", now);
+  assert.equal(kept.sleepKind, "night");
+  const changed = saveSleepTimes(entry, { note: "", startedAt: entry.startedAt, sleepKind: "nap" }, "", now);
+  assert.equal(changed.sleepKind, "nap");
 });
 
 test("startSleep again returns the same state", () => {

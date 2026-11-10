@@ -414,6 +414,19 @@ test("the pause on a finished sleep can be edited and saved", async () => {
   });
 });
 
+test("a sleep's kind follows its start until the parent picks one, which is then saved", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(12))]);
+  const pressed = () => container.querySelector('button[data-sleep-kind][aria-pressed="true"]')?.textContent;
+  assert.equal(pressed(), "Sesta");
+  await click(container.querySelector('button[data-sleep-kind="night"]'));
+  assert.equal(pressed(), "Sono noturno");
+  await click(button(container, "Guardar"));
+  assert.equal((getStore().entries[0] as { sleepKind?: string }).sleepKind, "night");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("a stamp is picked on 24 hour wheels, whatever the phone's clock setting", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
   assert.equal(container.querySelectorAll('input[type="datetime-local"]').length, 0);

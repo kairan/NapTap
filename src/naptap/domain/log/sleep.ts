@@ -1,4 +1,4 @@
-import type { LogState, SleepEntry } from "../types.ts";
+import type { LogState, SleepEntry, SleepKind } from "../types.ts";
 import { isValidEnd, isValidStart, latestOpen, nextIntervalTimes, newId, trimNote } from "./shared.ts";
 import type { TimedInput } from "./shared.ts";
 
@@ -6,13 +6,25 @@ export function openSleep(state: LogState): SleepEntry | null {
   return latestOpen<SleepEntry>(state.entries, "sleep");
 }
 
-export function startSleep(state: LogState, now: Date): LogState {
+/** What a sleep from this start is when the parent has not said: a nap from 07:00 to 18:59. */
+export function sleepKindFromStart(startedAt: string): SleepKind {
+  const hour = new Date(startedAt).getHours();
+  return hour >= 7 && hour <= 18 ? "nap" : "night";
+}
+
+/** The parent's choice, or the start hour's when they made none. */
+export function sleepKindOf(entry: Pick<SleepEntry, "startedAt" | "sleepKind">): SleepKind {
+  return entry.sleepKind ?? sleepKindFromStart(entry.startedAt);
+}
+
+export function startSleep(state: LogState, now: Date, sleepKind?: SleepKind): LogState {
   if (openSleep(state)) return state;
   const entry: SleepEntry = {
     id: newId(),
     kind: "sleep",
     startedAt: now.toISOString(),
     endedAt: null,
+    ...(sleepKind ? { sleepKind } : {}),
     note: "",
   };
   return { ...state, entries: [...state.entries, entry] };
@@ -24,6 +36,7 @@ export function createCompletedSleep(
   endedAt: string,
   now: Date,
   note = "",
+  sleepKind?: SleepKind,
 ): LogState {
   if (openSleep(state)) return state;
   if (!isValidStart(startedAt, now, endedAt)) return state;
@@ -33,6 +46,7 @@ export function createCompletedSleep(
     kind: "sleep",
     startedAt,
     endedAt,
+    ...(sleepKind ? { sleepKind } : {}),
     note: trimNote(note),
   };
   return { ...state, entries: [...state.entries, entry] };
@@ -82,6 +96,7 @@ export function saveSleepTimes(entry: SleepEntry, input: TimedInput, note: strin
   const spanMs = Math.max(0, endMs - Date.parse(times.startedAt));
   const pausedMs = Math.max(0, Math.min(input.pauseMs ?? entry.pausedMs ?? 0, spanMs));
   const saved: SleepEntry = { ...entry, note, ...times };
+  if (input.sleepKind) saved.sleepKind = input.sleepKind;
   if (pausedMs > 0) saved.pausedMs = pausedMs;
   else delete saved.pausedMs;
   return saved;

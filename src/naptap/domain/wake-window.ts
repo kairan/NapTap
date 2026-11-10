@@ -1,4 +1,5 @@
 import { minuteOfDay } from "./journal-layout.ts";
+import { startOfDay } from "./time.ts";
 import { nowState } from "./now-state.ts";
 import { routineFor, type RoutineAdjustment } from "./routine.ts";
 import type { LogEntry } from "./types.ts";
@@ -92,4 +93,43 @@ export function wakeBandMinutes(
   const startMinute = minuteOfDay(awakeSinceMs + hint.bandMinMs, day);
   const endMinute = minuteOfDay(awakeSinceMs + hint.bandMaxMs, day);
   return endMinute > startMinute ? { startMinute, endMinute } : null;
+}
+
+/** The next sleep as Dia draws it: the window's instants, and its minutes on the day shown. */
+export type DayNextSleep = {
+  startMs: number;
+  endMs: number;
+  startMinute: number;
+  endMinute: number;
+  /** The window has gone by and the baby is still awake. */
+  past: boolean;
+};
+
+/**
+ * The window Hoje names as Próximo sono, placed on `day`: only while the baby is awake and has a
+ * routine for their age, and only when some of the window falls on that day. A window of one
+ * minute is a point, not nothing.
+ */
+export function nextSleepOnDay(
+  entries: readonly LogEntry[],
+  birthDate: string | null,
+  adjustments: readonly RoutineAdjustment[],
+  day: Date,
+  now: Date,
+): DayNextSleep | null {
+  const state = nowState(entries, now);
+  if (state.kind !== "awake") return null;
+  const hint = wakeWindowHint(entries, birthDate, now, adjustments);
+  if (hint.kind !== "hint") return null;
+  const window = nextSleepWindow(Date.parse(state.since), hint);
+  const dayStartMs = startOfDay(day).getTime();
+  const nextDayStartMs = startOfDay(new Date(dayStartMs + 36 * 3_600_000)).getTime();
+  if (window.endMs < dayStartMs || window.startMs >= nextDayStartMs) return null;
+  const startMinute = minuteOfDay(window.startMs, day);
+  return {
+    ...window,
+    startMinute,
+    endMinute: Math.max(startMinute, minuteOfDay(window.endMs, day)),
+    past: hint.place === "after",
+  };
 }

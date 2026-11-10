@@ -171,6 +171,7 @@ function parseSleep(value: Record<string, unknown>): SleepEntry | null {
     startedAt: value.startedAt,
     endedAt,
     ...(pausedMs > 0 ? { pausedMs } : {}),
+    ...(value.sleepKind === "nap" || value.sleepKind === "night" ? { sleepKind: value.sleepKind } : {}),
     note: noteOf(value.note),
   };
 }

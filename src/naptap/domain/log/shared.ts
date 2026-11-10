@@ -1,7 +1,14 @@
-import type { BreastEntry, LogEntry, SleepEntry } from "../types.ts";
+import type { BreastEntry, LogEntry, SleepEntry, SleepKind } from "../types.ts";
 
 /** What a form hands `saveTimed` for a sleep or a feed. */
-export type TimedInput = { note: string; startedAt: string; endedAt?: string; pauseMs?: number };
+export type TimedInput = {
+  note: string;
+  startedAt: string;
+  endedAt?: string;
+  pauseMs?: number;
+  /** A sleep's kind, when the parent chose one; left out, the stored one stays. */
+  sleepKind?: SleepKind;
+};
 
 export function newId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {

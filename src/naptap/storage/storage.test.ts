@@ -148,6 +148,27 @@ test("parseLog keeps a sleep's pause and drops one that is not a positive number
   assert.deepEqual(pauses, [300_000, undefined, undefined, undefined]);
 });
 
+test("parseLog keeps a sleep's chosen kind and drops one it does not know", () => {
+  const sleepWith = (id: string, sleepKind: unknown) => ({
+    id,
+    kind: "sleep",
+    startedAt: "2026-09-28T14:00:00.000Z",
+    endedAt: "2026-09-28T15:00:00.000Z",
+    sleepKind,
+    note: "",
+  });
+  const state = parseLog({
+    version: 1,
+    locale: "en",
+    baby: { name: "", birthDate: null },
+    entries: [sleepWith("a", "nap"), sleepWith("b", "night"), sleepWith("c", "evening"), sleepWith("d", undefined)],
+  });
+  assert.ok(state);
+  const kinds = state.entries.map((entry) => (entry.kind === "sleep" ? entry.sleepKind : "n/a"));
+  assert.deepEqual(kinds, ["nap", "night", undefined, undefined]);
+  assert.equal("sleepKind" in (state.entries[3] ?? {}), false);
+});
+
 test("parseLog drops unknown entry kinds", () => {
   const state = parseLog({
     version: 1,

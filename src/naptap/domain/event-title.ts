@@ -1,13 +1,18 @@
-import { sleepLabelFromStartedAt, type JournalEventKind } from "./journal-layout.ts";
+import type { JournalEventKind } from "./journal-layout.ts";
+import { sleepKindOf } from "./log/sleep.ts";
 import { fill, sideLetter, t } from "@/naptap/i18n.ts";
 import { formatClock } from "./time.ts";
 import { measureLabel } from "./view.ts";
-import type { LogEntry, EventType, Locale } from "./types.ts";
+import type { LogEntry, EventType, Locale, SleepEntry } from "./types.ts";
 
 // "A dormir" / "Asleep" only while the timer is open. A finished sleep is a nap or a night.
-export function sleepEntryTitle(open: boolean, startedAt: string, locale: Locale): string {
+export function sleepEntryTitle(
+  open: boolean,
+  entry: Pick<SleepEntry, "startedAt" | "sleepKind">,
+  locale: Locale,
+): string {
   if (open) return t(locale, "state.sleeping");
-  return t(locale, sleepLabelFromStartedAt(startedAt) === "soneca" ? "journal.nap" : "journal.night");
+  return t(locale, sleepKindOf(entry) === "nap" ? "journal.nap" : "journal.night");
 }
 
 function entryInstant(entry: LogEntry): Date {

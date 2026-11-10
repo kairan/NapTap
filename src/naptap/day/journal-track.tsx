@@ -2,13 +2,15 @@ import { useEffect, useRef } from "react";
 import type { DayJournal } from "@/naptap/domain/journal-layout.ts";
 import { formatClock } from "@/naptap/domain/time.ts";
 import type { LogEntry, EventType, Locale } from "@/naptap/domain/types.ts";
-import { AwakeGap, EventMark, SleepBlock, SpanBlock } from "./track-marks.tsx";
+import type { DayNextSleep } from "@/naptap/domain/wake-window.ts";
+import { AwakeGap, EventMark, NextSleepBand, SleepBlock, SpanBlock } from "./track-marks.tsx";
 import { CANVAS_TOP, HOUR_PX, nowScrollTop, placeEvents, placeSpans, y } from "./journal-placement.ts";
 
 // The day as a column of hours: sleeps and timed events on the left, instants on the right.
 export function JournalTrack({
   locale,
   journal,
+  nextSleep,
   entries,
   eventTypes,
   activeKey,
@@ -17,6 +19,8 @@ export function JournalTrack({
 }: {
   locale: Locale;
   journal: DayJournal;
+  /** The window the baby is due to sleep in, where it falls on this day. */
+  nextSleep: DayNextSleep | null;
   entries: readonly LogEntry[];
   eventTypes: EventType[];
   activeKey: string;
@@ -81,6 +85,8 @@ export function JournalTrack({
             }}
           />
         ) : null}
+
+        {nextSleep ? <NextSleepBand locale={locale} next={nextSleep} /> : null}
 
         {journal.awakeGaps.map((gap, index) => (
           <AwakeGap key={`gap-${index}`} locale={locale} gap={gap} />

@@ -6,6 +6,7 @@ import { babyInitial } from "@/naptap/domain/baby-initial.ts";
 import { dayJournal } from "@/naptap/domain/journal-layout.ts";
 import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
 import { nowState } from "@/naptap/domain/now-state.ts";
+import { nextSleepOnDay } from "@/naptap/domain/wake-window.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { parseDayKey } from "@/naptap/domain/view.ts";
@@ -52,6 +53,7 @@ export function DayScreen({
     [store.entries, activeKey, minute],
   );
   const state = nowState(store.entries, nowDate);
+  const nextSleep = nextSleepOnDay(store.entries, store.baby.birthDate, store.routine, day, nowDate);
   const [chooserOpen, setChooserOpen] = useState(false);
   const heading = journalTitle(day, nowDate, locale);
   const lives = liveSessions(state, store.entries, nowDate, isSameDay(day, nowDate), locale);
@@ -77,6 +79,7 @@ export function DayScreen({
       <JournalTrack
         locale={locale}
         journal={journal}
+        nextSleep={nextSleep}
         entries={store.entries}
         eventTypes={store.eventTypes}
         activeKey={activeKey}
