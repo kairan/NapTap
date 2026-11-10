@@ -1,4 +1,3 @@
-// @vitest-environment node
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { clientIpBucket } from "./client-ip.ts";

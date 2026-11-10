@@ -1,4 +1,3 @@
-// @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { deleteAccountAction, requestSignInLink } from "./actions.ts";

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "vitest";
 import { HOUR_MS, ITEM_TTL_MS, TOMBSTONE_TTL_MS } from "../inbox/limits.ts";

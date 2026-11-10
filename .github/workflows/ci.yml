@@ -55,6 +55,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # In CI, `pnpm run check` lints with ESLint's cache in .eslintcache, checked by content, so
+      # only files that changed since the last run on main are linted again. The key names
+      # everything a cached result depends on besides the file itself: a new rule, plugin or config
+      # starts empty. No rule reads another file (no type-aware rules), so an unchanged file keeps
+      # its result.
+      - name: Cache ESLint results
+        uses: actions/cache@v6
+        with:
+          path: .eslintcache
+          key: eslint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs', 'eslint-rules/**') }}-${{ github.sha }}
+          restore-keys: eslint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs', 'eslint-rules/**') }}-
+
       - name: Check (lint, typecheck, test, build)
         run: pnpm run check
 
@@ -71,8 +83,11 @@ jobs:
         run: pnpm run test:postgres
 
       # The browser download is ~30 s of a billed minute on every run. It is cached under the
-      # Playwright version, so a bump of @playwright/test fetches a new one. The system packages
-      # Chromium needs live outside the cache and are installed on every run (`install-deps`).
+      # Playwright version, so a bump of @playwright/test fetches a new one. Its system packages
+      # are not installed (`--with-deps`, `install-deps`): the runner image already has every
+      # library Chromium links, and all `install-deps` added was nine font packages (CJK, unifont)
+      # this app does not draw, two minutes at the Ubuntu mirror's speed. If an image drops a
+      # library, Chromium fails to launch and says which one.
       - name: Playwright version
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -86,11 +101,7 @@ jobs:
 
       - name: Install Chromium
         if: steps.chromium-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Install Chromium system packages
-        if: steps.chromium-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+        run: pnpm exec playwright install chromium
 
       # `pnpm run check` above already built the app, and this build is the same one (no flags set),
       # so the smoke server starts from it instead of building a second time.

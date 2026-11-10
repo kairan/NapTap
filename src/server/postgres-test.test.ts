@@ -1,4 +1,3 @@
-// @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, describe, test, vi } from "vitest";
 import { assertTestDatabaseUrl, openRealPostgres } from "./postgres-test.ts";
