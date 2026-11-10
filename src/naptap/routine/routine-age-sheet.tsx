@@ -180,7 +180,7 @@ export function RoutineAgeSheet({
     >
       <Dialog.Portal container={container}>
         <Dialog.Backdrop className="naptap-sheet-bg naptap-baby-bg" />
-        <Dialog.Popup className="naptap-sheet naptap-baby sky-routine-sheet">
+        <Dialog.Popup className="naptap-sheet naptap-baby">
           <div className="naptap-grab" />
           {row ? (
             <RoutineAgeForm

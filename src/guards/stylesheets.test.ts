@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
 import { STYLESHEETS, readStylesheets } from "@/naptap/stylesheets.ts";
@@ -51,4 +51,30 @@ test("the class check refuses the old prefix and the short codes", () => {
     ["sky-ed-save", "naptap-wk", "naptap-c-blue", "sky-glass"],
   );
   assert.deepEqual(badClasses(stylesheetClasses(".sky.sky-dawn .naptap-edit-save.is-on, .sky-arc-track {}")), []);
+});
+
+// The same rule for the markup's own classes (Tailwind's utilities are not ours to name): a class
+// no sheet styles still names a part, and one left in the old prefix is what the next reader
+// copies. Only the fixed words of a className are read; a class built at run time
+// (`naptap-color-${colour}`) is left to the sheets.
+const MARKUP = (readdirSync("src", { recursive: true }) as string[])
+  .map((path) => join("src", path).split("\\").join("/"))
+  .filter((path) => path.endsWith(".tsx") && !path.endsWith(".test.tsx"));
+
+function markupClasses(source: string): string[] {
+  const values = [...source.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\})/g)].map(([, plain, template]) =>
+    (plain ?? template).replace(/\$\{[^}]*\}/g, "${}"),
+  );
+  return [...new Set(values.flatMap((value) => value.split(/\s+/)).filter((name) => /^(sky|naptap)(-|$)/.test(name) && !name.includes("${}")))];
+}
+
+test("every class the markup writes follows the same rule (ADR 0011)", () => {
+  const bad = MARKUP.flatMap((path) => badClasses(markupClasses(readFileSync(path, "utf8"))).map((name) => `${path}: ${name}`));
+  assert.deepEqual(bad, []);
+});
+
+test("the markup check reads plain and template classNames, and skips the parts built at run time", () => {
+  const source = '<span className="sky-ed-shown" /><div className={`naptap-row ${on ? "is-on" : ""} naptap-color-${c} sky-q flex px-4`} />';
+  assert.deepEqual(markupClasses(source), ["sky-ed-shown", "naptap-row", "sky-q"]);
+  assert.deepEqual(badClasses(markupClasses(source)), ["sky-ed-shown", "sky-q"]);
 });

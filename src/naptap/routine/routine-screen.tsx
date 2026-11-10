@@ -52,7 +52,7 @@ export function RoutineScreen({
   const current = routineFor(store.baby.birthDate, store.routine, new Date(now));
 
   return (
-    <div className="naptap naptap-account sky-routine" data-testid="routine">
+    <div className="naptap naptap-account" data-testid="routine">
       <h1 className="naptap-serif text-2xl">{t(locale, "routine.title")}</h1>
       <p className="naptap-muted naptap-routine-intro">{t(locale, "routine.intro")}</p>
       {/* Said before any figure, so no range reads as a target the baby is failing. */}

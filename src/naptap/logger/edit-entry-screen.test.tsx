@@ -98,7 +98,7 @@ function rowChip(container: ParentNode, label: string): string {
     (item) => item.querySelector(".naptap-edit-label")?.textContent === label,
   );
   assert.ok(row);
-  return row.querySelector(".sky-ed-shown")?.textContent?.trim() ?? "";
+  return row.querySelector(".naptap-edit-shown")?.textContent?.trim() ?? "";
 }
 
 function rowValue(container: ParentNode, label: string): string {
@@ -433,7 +433,7 @@ test("a stamp is picked on 24 hour wheels, whatever the phone's clock setting", 
   await pickOnWheel(container, "sleep-start-hour", 22);
   await pickOnWheel(container, "sleep-start-minute", 30);
   assert.match(rowChip(container, "Começou"), /^28 set\.$/);
-  assert.equal(container.querySelector("#sleep-start-time .sky-ed-shown")?.textContent, "22:30");
+  assert.equal(container.querySelector("#sleep-start-time .naptap-edit-shown")?.textContent, "22:30");
   assert.ok(getStore().entries.length === 1);
   await act(async () => {
     (container.querySelector("#sleep-start-time") as HTMLElement).click();

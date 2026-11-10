@@ -119,7 +119,7 @@ export function TodayScreen({
           state={state}
         />
 
-        <section className="sky-quick-wrap">
+        <section>
           <QuickOrbs
             locale={locale}
             eventTypes={store.eventTypes}

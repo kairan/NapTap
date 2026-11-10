@@ -57,7 +57,7 @@ export function StampRow({
         <span className="naptap-edit-label">{label}</span>
         <span className="naptap-edit-value">
           <span className="naptap-edit-chip naptap-edit-over">
-            <span className="sky-ed-shown">{date ? formatDayStamp(date, locale) : "—"}</span>
+            <span className="naptap-edit-shown">{date ? formatDayStamp(date, locale) : "—"}</span>
             <input
               id={id}
               type="date"
@@ -85,7 +85,7 @@ export function StampRow({
             disabled={!day}
             onClick={toggle}
           >
-            <span className="sky-ed-shown">{date ? formatClock(date) : "—"}</span>
+            <span className="naptap-edit-shown">{date ? formatClock(date) : "—"}</span>
           </button>
         </span>
       </div>
@@ -173,7 +173,7 @@ export function DurationRow({
             aria-controls={`${id}-drum`}
             onClick={toggle}
           >
-            <span className="sky-ed-shown">{formatExactDuration(valueMs, locale)}</span>
+            <span className="naptap-edit-shown">{formatExactDuration(valueMs, locale)}</span>
           </button>
         </span>
       </div>

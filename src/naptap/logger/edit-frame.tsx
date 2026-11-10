@@ -254,7 +254,7 @@ function Confirm({
         aria-modal="true"
         aria-labelledby={titleId}
         data-action={`${name}-confirm`}
-        className="naptap-sheet sky-ed-confirm"
+        className="naptap-sheet"
       >
         <div className="naptap-grab" />
         <h2 id={titleId}>{title}</h2>

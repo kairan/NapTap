@@ -108,7 +108,7 @@ export function SpanRow({
             aria-label={`${label}, ${minLabel} ${shown(span.min)}`}
             onClick={toggleMin}
           >
-            <span className="sky-ed-shown">{shown(span.min)}</span>
+            <span className="naptap-edit-shown">{shown(span.min)}</span>
           </button>
           <span aria-hidden="true">–</span>
           <button
@@ -120,7 +120,7 @@ export function SpanRow({
             aria-label={`${label}, ${maxLabel} ${shown(span.max)}`}
             onClick={toggleMax}
           >
-            <span className="sky-ed-shown">{shown(span.max)}</span>
+            <span className="naptap-edit-shown">{shown(span.max)}</span>
           </button>
         </span>
       </div>

@@ -58,7 +58,7 @@ export function ConfirmSheet({
         aria-modal="true"
         aria-labelledby={titleId}
         data-action={`${name}-confirm`}
-        className="naptap-sheet sky-ed-confirm naptap-confirm-sheet"
+        className="naptap-sheet naptap-confirm-sheet"
       >
         <div className="naptap-grab" />
         <h2 id={titleId}>{title}</h2>
