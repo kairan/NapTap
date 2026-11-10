@@ -196,6 +196,15 @@ function BabyForm({
               max={dayKey(new Date(now))}
               value={birthDate}
               onChange={(event) => setBirthDate(event.target.value)}
+              onClick={(event) => {
+                // A desktop browser only opens its calendar from the input's tiny icon, which
+                // lies invisible somewhere on the row; a click anywhere on it opens the calendar.
+                try {
+                  event.currentTarget.showPicker?.();
+                } catch {
+                  // Not supported or not allowed here: the input itself still works.
+                }
+              }}
             />
           </label>
         </div>
