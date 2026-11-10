@@ -433,6 +433,81 @@ CREATE FUNCTION mig_probe_count() RETURNS bigint LANGUAGE sql AS $$ SELECT count
     assert.equal((await db.sql.query("SELECT 1 FROM accounts")).rows.length, 0);
   });
 
+  test("a released sign-in attempt frees one slot, even when two share the stamp", async () => {
+    const store = db.store();
+    const limits = { ipWindowMs: 60_000, ipMax: 2, hourMax: 10, dayMax: 12 };
+    assert.equal(await store.claimSignInAttempt("ip", T0, limits), "ok");
+    assert.equal(await store.claimSignInAttempt("ip", T0, limits), "ok");
+    assert.equal(await store.claimSignInAttempt("ip", T0, limits), "ip");
+    await store.releaseSignInAttempt("ip", T0);
+    assert.equal((await db.sql.query("SELECT 1 FROM signin_attempts")).rows.length, 1);
+    assert.equal(await store.claimSignInAttempt("ip", T0, limits), "ok");
+    // Nothing to give back: a no-op, not an error.
+    await store.releaseSignInAttempt("other", T0);
+    assert.equal((await db.sql.query("SELECT 1 FROM signin_attempts")).rows.length, 2);
+  });
+
+  test("a released link request lets the address ask again at once, and only that address", async () => {
+    const store = db.store();
+    assert.equal(await store.claimLinkRequest("a@b.co", T0, 30_000), true);
+    assert.equal(await store.claimLinkRequest("c@d.co", T0, 30_000), true);
+    await store.releaseLinkRequest("A@B.co ");
+    assert.equal(await store.claimLinkRequest("a@b.co", T0 + 1, 30_000), true);
+    assert.equal(await store.claimLinkRequest("c@d.co", T0 + 1, 30_000), false);
+  });
+
+  test("a deleted login token cannot be used, and the others still can", async () => {
+    const store = db.store();
+    const account = await store.accountForEmail("t@x.pt");
+    await store.saveLoginToken(account.id, "unsent", T0 + 60_000, "v1");
+    await store.saveLoginToken(account.id, "sent", T0 + 60_000, "v1");
+    await store.deleteLoginToken("unsent");
+    assert.ok((await store.consumeLoginToken("unsent", T0)) === null);
+    assert.ok((await store.consentVersion(account.id)) === null);
+    assert.deepEqual(await store.consumeLoginToken("sent", T0), account);
+  });
+
+  test("a session finds its account until it expires or is deleted", async () => {
+    const stores = [db.store(), db.store()];
+    const account = await stores[0].accountForEmail("s@x.pt");
+    await stores[0].createSession(account.id, "s1", T0 + 1_000);
+    await stores[0].createSession(account.id, "s2", T0 + 1_000);
+    assert.deepEqual(await stores[1].accountForSession("s1", T0 + 999), account);
+    assert.ok((await stores[1].accountForSession("s1", T0 + 1_000)) === null);
+    assert.ok((await stores[1].accountForSession("unknown", T0)) === null);
+    await stores[0].deleteSession("s1");
+    assert.ok((await stores[1].accountForSession("s1", T0)) === null);
+    assert.deepEqual(await stores[1].accountForSession("s2", T0), account);
+  });
+
+  test("dropOutcomeCounts drops the days before the one named, and keeps that day", async () => {
+    const store = db.store();
+    for (const day of ["2026-11-01", "2026-11-02", "2026-11-03"]) await store.countOutcome(day, "backup.put", "200");
+    await store.dropOutcomeCounts("2026-11-02");
+    assert.deepEqual(
+      (await store.outcomeCounts("2026-10-01", "2026-12-01")).map((count) => count.day),
+      ["2026-11-02", "2026-11-03"],
+    );
+  });
+
+  test("an assistant key finds its account, a new key replaces the old, and a revoked key finds nothing", async () => {
+    const store = db.store();
+    const account = await store.accountForEmail("k@x.pt");
+    assert.ok((await store.inboxKeyCreatedAt(account.id)) === null);
+    assert.ok((await store.inboxKeyCreatedAt("no-such-account")) === null);
+    assert.equal(await store.createInboxKey("no-such-account", "k0", T0), false);
+    assert.equal(await store.createInboxKey(account.id, "k1", T0), true);
+    assert.deepEqual(await store.accountForInboxKey("k1"), account);
+    assert.equal(await store.inboxKeyCreatedAt(account.id), T0);
+    assert.equal(await store.createInboxKey(account.id, "k2", T0 + 5), true);
+    assert.ok((await store.accountForInboxKey("k1")) === null);
+    assert.deepEqual(await store.accountForInboxKey("k2"), account);
+    assert.equal(await store.inboxKeyCreatedAt(account.id), T0 + 5);
+    await store.revokeInboxKey(account.id);
+    assert.ok((await store.accountForInboxKey("k2")) === null);
+    assert.ok((await store.inboxKeyCreatedAt(account.id)) === null);
+  });
+
   test("text with an emoji, a quote and a backslash round-trips through the inbox", async () => {
     const store = db.store();
     const account = await store.accountForEmail("a@b.co");
