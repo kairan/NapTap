@@ -185,6 +185,17 @@ test("the avatar opens a Sky sheet with a title, an age line and labeled fields"
   );
 });
 
+test("a click on the birth date opens the calendar, not only the input's own icon", async () => {
+  const { container } = await mount(isaac);
+  const dialog = await openBaby(container);
+  const birth = dialog.querySelector<HTMLInputElement>("#naptap-baby-birth");
+  assert.ok(birth);
+  const showPicker = vi.fn();
+  Object.assign(birth, { showPicker });
+  await click(birth);
+  assert.equal(showPicker.mock.calls.length, 1);
+});
+
 test("the close button has a localized name and does not sit over a field", async () => {
   const pt = await mount(isaac);
   const ptDialog = await openBaby(pt.container);
