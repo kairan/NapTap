@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
+import { toDatetimeLocal } from "@/naptap/domain/time.ts";
 import { test } from "vitest";
-import { toDatetimeLocal } from "@/lib/time.ts";
 import { elapsedMs, hourBefore, instantTime, intervalProblem, typedSpan } from "./time-rules.ts";
 
 const now = new Date(2026, 8, 28, 15, 0, 0);

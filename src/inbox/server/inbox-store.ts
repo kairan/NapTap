@@ -1,5 +1,5 @@
 import { sha256Hex } from "../../backup/snapshot.ts";
-import type { StoreData } from "../../backup/server/store.ts";
+import type { StoreData } from "../../server/store.ts";
 import type { LogEntry } from "@/naptap/domain/types.ts";
 import {
   HOUR_MS,

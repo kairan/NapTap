@@ -1,5 +1,5 @@
-import { startOfDay } from "@/lib/time.ts";
 import type { Locale } from "./types.ts";
+import { startOfDay } from "./time.ts";
 
 /** A range in whole minutes, or a count of naps, from min to max. */
 export type Span = { min: number; max: number };

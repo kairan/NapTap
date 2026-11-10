@@ -156,7 +156,7 @@ const eslintConfig = defineConfig([
   },
   {
     // The migrate CLI prints its progress.
-    files: ["src/backup/server/migrate.ts"],
+    files: ["src/server/migrate.ts"],
     rules: { "no-console": "off" },
   },
   {

@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { skyRedirects } from "./src/lib/sky-redirects";
+import { skyRedirects } from "./src/app/sky-redirects";
 
 const nextConfig: NextConfig = {
   // Lets a phone or laptop on the tailnet or the home Wi-Fi load the dev server.

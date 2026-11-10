@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:safe": "systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 vitest run",
     "test:watch": "vitest",
-    "test:postgres": "NAPTAP_REQUIRE_POSTGRES=1 vitest run src/backup/server/store.test.ts src/backup/server/postgres-real.test.ts src/backup/server/postgres.test.ts src/inbox/server/inbox-store.test.ts",
+    "test:postgres": "NAPTAP_REQUIRE_POSTGRES=1 vitest run src/server/store.test.ts src/server/postgres-real.test.ts src/server/postgres.test.ts src/inbox/server/inbox-store.test.ts",
     "prepare": "husky || true",
     "migrate": "tsx scripts/migrate.ts",
     "e2e": "playwright test",

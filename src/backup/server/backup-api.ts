@@ -4,10 +4,10 @@ import { parseLog } from "@/naptap/storage/storage.ts";
 import { ACCOUNT_HEADER } from "../client.ts";
 import { cloudBackupEnabled } from "../flag.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "../snapshot.ts";
-import { json, sameOrigin } from "./http.ts";
-import { respond, type Answers } from "./respond.ts";
-import { Store, signedInAccount, type Session } from "./services.ts";
-import type { Backup } from "./store.ts";
+import { json, sameOrigin } from "../../server/http.ts";
+import { respond, type Answers } from "../../server/respond.ts";
+import { Store, signedInAccount, type Session } from "../../server/services.ts";
+import type { Backup } from "../../server/store.ts";
 
 const MAX_BODY_CHARS = 4 * 1024 * 1024;
 

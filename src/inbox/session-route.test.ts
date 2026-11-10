@@ -1,11 +1,11 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { servicesOver } from "../backup/server/services.ts";
-import { sessionRoute } from "../backup/server/session-api.ts";
-import { createStore, memoryPersistence, type Account, type BackupStore } from "../backup/server/store.ts";
+import { servicesOver } from "../server/services.ts";
+import { sessionRoute } from "../server/session-api.ts";
+import { createStore, memoryPersistence, type Account, type ServerStore } from "../server/store.ts";
 
-let store: BackupStore;
+let store: ServerStore;
 let account: Account | null;
 let sessionFailure: Error | null = null;
 

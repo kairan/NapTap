@@ -2,13 +2,13 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { backupRoutes } from "../../backup/server/backup-api.ts";
-import { servicesOver } from "../../backup/server/services.ts";
-import { hashToken, newToken } from "../../backup/server/tokens.ts";
-import { createStore, memoryPersistence, type Account, type BackupStore } from "../../backup/server/store.ts";
+import { servicesOver } from "../../server/services.ts";
+import { hashToken, newToken } from "../../server/tokens.ts";
+import { createStore, memoryPersistence, type Account, type ServerStore } from "../../server/store.ts";
 import { MAX_BODY_BYTES } from "../limits.ts";
 import { inboxRoutes } from "./inbox-api.ts";
 
-let store: BackupStore;
+let store: ServerStore;
 // The signed-in parent's session; null is a caller with no cookie, such as the assistant.
 let session: Account | null;
 let sessionFailure: Error | null = null;

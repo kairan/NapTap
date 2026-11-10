@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { startOfDay } from "@/lib/time.ts";
+import { startOfDay } from "@/naptap/domain/time.ts";
 import { babyInitial } from "@/naptap/domain/baby-initial.ts";
 import { dayJournal } from "@/naptap/domain/journal-layout.ts";
 import { openBreast } from "@/naptap/domain/log/breast.ts";

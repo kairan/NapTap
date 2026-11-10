@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { keepStoredInstant, toDatetimeLocal } from "@/lib/time.ts";
+import { keepStoredInstant, toDatetimeLocal } from "@/naptap/domain/time.ts";
 
 /** Start, end and note state shared by every timer that is edited as an interval. */
 export function useInterval(entry: { startedAt: string; endedAt: string | null; note: string }) {

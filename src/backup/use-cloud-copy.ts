@@ -18,7 +18,6 @@ import {
   answerStands,
   askedVersionOf,
   copyRecord,
-  emptiedLog,
   keepAnswer,
   recordForPlan,
   restoreOutcome,
@@ -27,7 +26,7 @@ import {
   type RestoreOutcome,
   type RestoreStep,
 } from "./answers.ts";
-import { newRecord, phoneHasLog, planLink, type LinkPlan } from "./link.ts";
+import { clearLog, newRecord, phoneHasLog, planLink, type LinkPlan } from "./link.ts";
 import {
   BACKUP_KEY,
   backupRecordSnapshot,
@@ -336,7 +335,7 @@ export function useCloudCopy(): CloudCopy {
       // Clearing the log is not undone: only if nobody has answered since the question.
       if (!stillAsked()) return;
       let cleared = loadSavedState();
-      const saved = commit((current) => (cleared = emptiedLog(current)));
+      const saved = commit((current) => (cleared = clearLog(current)));
       if (!saved) return;
       saveBackupRecord(startEmptyRecord(accountId, cleared));
       setPlan(null);

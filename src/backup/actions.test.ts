@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { deleteAccountAction, requestSignInLink } from "./actions.ts";
 import { CONSENT_VERSION } from "./consent.ts";
-import { SIGN_IN_LIMITS, hashToken } from "./server/tokens.ts";
-import { createStore, memoryPersistence, type BackupStore, type Persistence } from "./server/store.ts";
+import { SIGN_IN_LIMITS, hashToken } from "../server/tokens.ts";
+import { createStore, memoryPersistence, type ServerStore, type Persistence } from "../server/store.ts";
 
 let persistence: Persistence;
-let store: BackupStore;
+let store: ServerStore;
 let ipBucket = "203.0.113.7";
 let canSend = true;
 let throwOnSend = false;
@@ -15,8 +15,8 @@ let origin: string | null = "http://naptap.test";
 let lastLink = "";
 const sent: { email: string; link: string }[] = [];
 
-vi.mock("./server/index.ts", () => ({ getStore: () => store }));
-vi.mock("./server/mailer.ts", () => ({
+vi.mock("../server/index.ts", () => ({ getStore: () => store }));
+vi.mock("../server/mailer.ts", () => ({
   getMailer: () => ({
     sendSignInLink: async (email: string, link: string) => {
       lastLink = link;
@@ -30,7 +30,7 @@ vi.mock("./server/mailer.ts", () => ({
 let signedInAs: string | null = null;
 let sessionEnded = false;
 
-vi.mock("./server/session.ts", () => ({
+vi.mock("../server/session.ts", () => ({
   currentAccount: async () => (signedInAs ? { id: signedInAs, email: "a@b.co", createdAt: "" } : null),
   endSession: async () => {
     sessionEnded = true;

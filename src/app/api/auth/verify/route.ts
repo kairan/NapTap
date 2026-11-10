@@ -1,4 +1,4 @@
-import { verifyRoute } from "@/backup/server/verify-api";
-import { StoreLive } from "@/backup/server/services";
+import { verifyRoute } from "@/server/verify-api";
+import { StoreLive } from "@/server/services";
 
 export const POST = verifyRoute(StoreLive);

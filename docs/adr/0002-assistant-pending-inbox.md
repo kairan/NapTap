@@ -16,7 +16,7 @@ The assistant does not use the email-link session. It authenticates with a per-a
 ### What is already built (ADR 0001)
 
 - `commit(recipe)` in `src/naptap/storage/commit.ts` still means: the recipe runs, `saveLog` writes `naptap.daybook.v1`, and the change is visible only if that write worked. Logging never waits on the network.
-- The cloud copy is one row per account (`backup` in `src/backup/server/store.ts`). `PUT /api/backup` is a compare-and-set on `baseVersion`. A 409 is a choice, never a merge.
+- The cloud copy is one row per account (`backup` in `src/server/store.ts`). `PUT /api/backup` is a compare-and-set on `baseVersion`. A 409 is a choice, never a merge.
 - Sign-in is an email magic link. The session is the `naptap_session` cookie: `HttpOnly`, `Secure` in production, `SameSite=Lax`. **`PUT /api/backup`** checks `Origin` against `Host` and requires `Content-Type: application/json`. **`GET /api/backup`** does neither: it trusts the session cookie and `SameSite=Lax` (browsers omit `Origin` on a same-origin GET, and `sameOrigin()` in `src/backup/server/backup-api.ts` is false when it is missing). Account flows (request a link, sign out, delete the account) are Server Actions. The one exception is `POST /api/auth/verify`, a Route Handler that the confirm page's button posts to; it needs `Sec-Fetch-Site: same-origin`, or, from a browser that sends no such header, an `Origin` on this host (ADR 0001).
 - A phone is **linked** only after the parent's first confirm (Copy, Start empty, Restore, or Keep), or when nothing is at stake. Signing in alone does not upload. Signing in to another account unlinks the phone.
 - Deleting the account removes the account, its snapshot, its login tokens and its sessions. The log on the phone stays.
@@ -80,7 +80,7 @@ sequenceDiagram
 ### 2. The assistant authenticates with a revocable key, not the email-link session
 
 - The parent creates the key on Conta, in the Cloud copy group, only while signed in. Creating a new key revokes the old one. There is **at most one** assistant key per account. The secret is shown **once**; after that Conta only says that a key exists, with **Revogar** / **Revoke**.
-- The server stores the SHA-256 of the key, the same way it stores login tokens and sessions (`hashToken` in `src/backup/server/tokens.ts`). The secret is a `newToken()` value (32 random bytes, base64url).
+- The server stores the SHA-256 of the key, the same way it stores login tokens and sessions (`hashToken` in `src/server/tokens.ts`). The secret is a `newToken()` value (32 random bytes, base64url).
 - The assistant sends `Authorization: Bearer <key>` on `POST /api/inbox`. That is the only thing the key can do. It cannot `GET` or `PUT /api/backup`, cannot read the inbox, cannot ask whether an item was applied, cannot request a sign-in link, cannot sign out, and cannot delete the account. `POST` means **queued**, not "in the log". The bot's copy should say the phone will add the rows when it opens.
 - Token create and revoke are **Server Actions** (one-off forms on Conta, session required), like `requestSignInLink` and `deleteAccountAction`.
 - `POST /api/inbox` is a **Route Handler**. There is no Origin check: the caller is a server, not this site. There is no CORS: a browser is not a supported caller. The handler still requires `Content-Type: application/json`, caps the body, and never logs the body or the raw key.
@@ -203,7 +203,7 @@ Classic `/` has no cloud-copy group today; this stays on `/sky`, like the rest o
 
 ### 9. Privacy and account deletion
 
-- **Deleting the account** removes the account, the snapshot, login tokens, sessions, the assistant key hash, every inbox item, every tombstone and the rate window. That extends `deleteAccount` in `src/backup/server/store.ts`. The log on the phone stays, including any entries already applied.
+- **Deleting the account** removes the account, the snapshot, login tokens, sessions, the assistant key hash, every inbox item, every tombstone and the rate window. That extends `deleteAccount` in `src/server/store.ts`. The log on the phone stays, including any entries already applied.
 - **Signing out** stops pulls and uploads. It does not revoke the key and does not empty the inbox. A new phone that signs in, links, and pulls will still apply what is waiting.
 - **Revoking the key** stops new POSTs. Items already in the inbox stay until apply, discard, or expiry.
 - The server never logs request bodies, `heard`, or the raw key (ADR 0001 operations rule).
@@ -219,13 +219,13 @@ Classic `/` has no cloud-copy group today; this stays on `/sky`, like the rest o
 - Push, email, or a badge that items are waiting while the app is closed.
 - Custom event types as a first-class assistant feature (apply will take a `custom` item whose `typeId` already exists; it will not create types or resolve types by name).
 - Browser callers, CORS, and using the email-link session as an API key.
-- Hosting, the database vendor and the email sender — answered in ADR 0001 (Vercel + Neon, Resend). The consent text is still open. The inbox uses the same `BackupStore` persistence.
+- Hosting, the database vendor and the email sender — answered in ADR 0001 (Vercel + Neon, Resend). The consent text is still open. The inbox uses the same `ServerStore` persistence.
 
 ## Implemented
 
 Shipped as four stacked PRs, in the order of the rollout in "Consequences". It stays **off by default**: a build must set `NEXT_PUBLIC_ASSISTANT_INBOX=1` as well as `NEXT_PUBLIC_CLOUD_BACKUP=1` (`src/inbox/flag.ts`), and with either off every new route returns 404 and the phone behaves as before.
 
-1. **Server** (`src/inbox/{parse,limits,types,actions}.ts`, `src/inbox/server/`, `src/app/api/inbox/`): the inbox parser, the store tables inside `BackupStore` (key, pending items, tombstones, rate window, the once-only expired list) with sweep-on-access, `POST /api/inbox` (bearer key), `GET /api/inbox` and `POST /api/inbox/ack` (session cookie; the ack checks Origin and JSON), key create and revoke as Server Actions, and `deleteAccount` removing all of it.
+1. **Server** (`src/inbox/{parse,limits,types,actions}.ts`, `src/inbox/server/`, `src/app/api/inbox/`): the inbox parser, the store tables inside `ServerStore` (key, pending items, tombstones, rate window, the once-only expired list) with sweep-on-access, `POST /api/inbox` (bearer key), `GET /api/inbox` and `POST /api/inbox/ack` (session cookie; the ack checks Origin and JSON), key create and revoke as Server Actions, and `deleteAccount` removing all of it.
 2. **Phone pull** (`src/inbox/{apply,record,client,pull,use-assistant-inbox}.ts`): `applyProposedEntry` and its skip rules, `naptap.daybook.inbox.v1`, the pull under the Web Lock `naptap.daybook.inbox`, applied acks held until the cloud copy holds the rows (`src/backup/copy-events.ts`, an optional `synced` hook on the upload), and Restore forgetting the applied ids.
 3. **Conta and the toast** (`src/inbox/{assistant-section,assistant-inbox,describe}.ts*`, `src/naptap/sky.css`): the key controls, the toast with Desfazer (including all-skip), Adicionar and Descartar for a batch over ten, the waiting line for a phone that is not linked, and the recent list. `e2e/inbox.spec.ts` runs on the same second server as `cloud.spec.ts`, which now has both flags on.
 4. **Docs**: `PRODUCT.md`, `docs/prd/daybook-as-built.md` and `GLOSSARY.md`.
@@ -290,4 +290,4 @@ Rejected for this version. It would tell the bot "applied" versus "skipped", but
 
 - The exact hourly numbers (6 POSTs / 20 items) can be tuned once a real host exists; the fact of a server-side hourly limit cannot.
 - **Whether the assistant may later read a redacted type list** (event type ids and names, no entries) so it can post custom entries by name. That is a new read surface and needs its own decision. Until then custom items work only if the assistant already knows the `typeId`. Status-by-id for the key is rejected for this version (option F).
-- The consent text in ADR 0001, including whether it must mention the assistant key. Hosting is Vercel + Neon, email is Resend, and auth stays in-house (ADR 0001, 26 October 2026). The inbox uses that same `BackupStore`.
+- The consent text in ADR 0001, including whether it must mention the assistant key. Hosting is Vercel + Neon, email is Resend, and auth stays in-house (ADR 0001, 26 October 2026). The inbox uses that same `ServerStore`.

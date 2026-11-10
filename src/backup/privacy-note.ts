@@ -1,4 +1,4 @@
-import { LOGIN_TOKEN_TTL_MS, SESSION_TTL_MS } from "./server/tokens.ts";
+import { LOGIN_TOKEN_TTL_MS, SESSION_TTL_MS } from "../server/tokens.ts";
 
 /**
  * The privacy note for the cloud copy (/privacidade), in pt-PT. It is data, so a test can read

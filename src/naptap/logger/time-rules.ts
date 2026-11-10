@@ -1,5 +1,5 @@
-import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "@/lib/time.ts";
 import type { MessageKey } from "@/naptap/i18n.ts";
+import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "@/naptap/domain/time.ts";
 
 /**
  * Why an interval cannot be saved as typed, or null. The log repairs a time it cannot hold

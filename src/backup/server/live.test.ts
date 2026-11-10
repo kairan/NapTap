@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { Effect } from "effect";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { backupRoutes } from "./backup-api.ts";
-import { resetStoreCache } from "./index.ts";
-import { ServerLive, Store } from "./services.ts";
+import { resetStoreCache } from "../../server/index.ts";
+import { ServerLive, Store } from "../../server/services.ts";
 
 // The JSON file store is for development: in production without DATABASE_URL the services the
 // routes run on cannot be built, and a route ends in a throw (Next answers 500), never an answer.

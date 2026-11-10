@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll } from "vitest";
 import { createPostgresStore } from "./postgres.ts";
 import { fromPool, type PgPoolLike, type SqlExecutor } from "./sql.ts";
-import type { BackupStore } from "./store.ts";
+import type { ServerStore } from "./store.ts";
 
 // Two layers run the same store suites (ADR 0001, Testing):
 //
@@ -16,7 +16,7 @@ import type { BackupStore } from "./store.ts";
 //
 // In CI neither layer may skip: a layer that cannot start fails the file.
 
-const migrationsDirectory = join(dirname(fileURLToPath(import.meta.url)), "../../../migrations");
+const migrationsDirectory = join(dirname(fileURLToPath(import.meta.url)), "../../migrations");
 // Every migration, in name order: the schema `pnpm run migrate` builds.
 const initSql = readdirSync(migrationsDirectory)
   .filter((name) => /^\d+.*\.sql$/.test(name))
@@ -97,7 +97,7 @@ export function assertTestDatabaseUrl(url: string, appUrl = process.env.DATABASE
 export type RealPostgres = {
   sql: SqlExecutor;
   /** A new store over the shared pool: another process, as far as the database can tell. */
-  store(): BackupStore;
+  store(): ServerStore;
   /** Empties every table, so the next test starts from nothing. */
   reset(): Promise<void>;
   /** Every table of the test schema, with its row count. */
@@ -163,7 +163,7 @@ export async function openRealPostgres(): Promise<RealPostgres | null> {
 
 export type StoreImplementation = {
   name: string;
-  make: () => BackupStore;
+  make: () => ServerStore;
   /** The database under `make`, for a test that watches the statements the store sends. */
   executor?: () => SqlExecutor;
   /** Run before each test, for an implementation that keeps its state between `make` calls. */

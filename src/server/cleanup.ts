@@ -3,11 +3,11 @@ import { timingSafeEqual } from "node:crypto";
 import { Data, Effect, type Layer } from "effect";
 import { recordOutcome } from "@/alerts/record";
 import { runDailyReport } from "@/alerts/report";
-import { cloudBackupEnabled } from "../flag.ts";
+import { cloudBackupEnabled } from "../backup/flag.ts";
 import { json } from "./http.ts";
 import { respond, type Answers } from "./respond.ts";
 import { Store } from "./services.ts";
-import type { BackupStore } from "./store.ts";
+import type { ServerStore } from "./store.ts";
 
 class NoSecret extends Data.TaggedError("NoSecret") {}
 class WrongBearer extends Data.TaggedError("WrongBearer") {}
@@ -59,7 +59,7 @@ export function cleanupRoute(services: Layer.Layer<Store>) {
 
 // Plain async on purpose (ADR 0004): a throw is counted for tomorrow's report and rethrown, so it
 // still fails the job in Vercel's list. Observing a defect inside Effect would be a second style.
-async function sweep(store: BackupStore, now: number) {
+async function sweep(store: ServerStore, now: number) {
   try {
     return await store.cleanupExpired(now);
   } catch (error) {

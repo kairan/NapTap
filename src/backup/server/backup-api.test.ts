@@ -6,10 +6,10 @@ import type { LogState } from "@/naptap/domain/types.ts";
 import { CONSENT_VERSION } from "../consent.ts";
 import { hashState, snapshotJson, snapshotOf } from "../snapshot.ts";
 import { backupRoutes } from "./backup-api.ts";
-import { servicesOver } from "./services.ts";
-import { createStore, memoryPersistence, type Account, type BackupStore } from "./store.ts";
+import { servicesOver } from "../../server/services.ts";
+import { createStore, memoryPersistence, type Account, type ServerStore } from "../../server/store.ts";
 
-let store: BackupStore;
+let store: ServerStore;
 let account: Account | null;
 let sessionFailure: Error | null;
 

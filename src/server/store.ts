@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { sha256Hex } from "../snapshot.ts";
-import { HOUR_MS } from "../../inbox/limits.ts";
+import { sha256Hex } from "../backup/snapshot.ts";
+import { HOUR_MS } from "../inbox/limits.ts";
 import {
   cleanupInboxData,
   createInboxStore,
@@ -9,7 +9,7 @@ import {
   removeInboxData,
   type InboxData,
   type InboxStore,
-} from "../../inbox/server/inbox-store.ts";
+} from "../inbox/server/inbox-store.ts";
 
 export type Account = { id: string; email: string };
 
@@ -67,7 +67,7 @@ export type PutResult =
 
 // Everything the server remembers. Tokens and sessions are stored as hashes only.
 // A real database vendor (ADR 0001, open questions) implements this same interface.
-export interface BackupStore extends InboxStore {
+export interface ServerStore extends InboxStore {
   accountForEmail(email: string): Promise<Account>;
   /**
    * True, and recorded, when the email has not asked for a link in the last `windowMs`. One
@@ -224,7 +224,7 @@ export function filePersistence(path: string): Persistence {
 export function createStore(
   persistence: Persistence,
   newId: () => string = () => crypto.randomUUID(),
-): BackupStore {
+): ServerStore {
   // One operation at a time, so a compare-and-set cannot interleave with another.
   let queue: Promise<unknown> = Promise.resolve();
 

@@ -4,8 +4,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, test } from "vitest";
-import { postgresImplementations, type StoreImplementation } from "../../backup/server/postgres-test.ts";
-import { createStore, filePersistence, memoryPersistence } from "../../backup/server/store.ts";
+import { postgresImplementations, type StoreImplementation } from "../../server/postgres-test.ts";
+import { createStore, filePersistence, memoryPersistence } from "../../server/store.ts";
 import type { LogEntry } from "@/naptap/domain/types.ts";
 import { HOUR_MS, ITEM_TTL_MS, TOMBSTONE_TTL_MS } from "../limits.ts";
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { CalendarDays } from "lucide-react";
+import { dayKey } from "@/naptap/domain/time.ts";
 import { useRef, type ReactNode } from "react";
-import { dayKey } from "@/lib/time.ts";
 import { minuteOfDay } from "@/naptap/domain/journal-layout.ts";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { colorClass } from "@/naptap/ui/event-color.ts";

@@ -1,9 +1,9 @@
 "use client";
 
 import { CalendarDays, Home, Moon, User } from "lucide-react";
+import { startOfDay } from "@/naptap/domain/time.ts";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { startOfDay } from "@/lib/time.ts";
 import { skyAppearance } from "@/naptap/domain/appearance.ts";
 import { quickLog, type QuickAction, type QuickLogResult } from "@/naptap/domain/quick-log.ts";
 import { TodayScreen } from "@/naptap/today/today-screen";
@@ -36,7 +36,7 @@ const BabySheet = dynamic(loaders.baby);
 const RoutineScreen = dynamic(loaders.routine);
 
 // Hoje, Dia, Rotina and Conta. The week list lives inside Dia.
-type Tab = "inicio" | "dia" | "routine" | "account";
+type Tab = "today" | "day" | "routine" | "account";
 
 function loggerKey(logger: LoggerTarget): string {
   if (logger.kind === "new-type") return "new-type";
@@ -55,7 +55,7 @@ export function AppShell() {
     readNow,
   } = useLog();
   const locale = store.locale;
-  const [tab, setTab] = useState<Tab>("inicio");
+  const [tab, setTab] = useState<Tab>("today");
   const [dayView, setDayView] = useState<DayView>("day");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [logger, setLogger] = useState<LoggerTarget | null>(null);
@@ -162,13 +162,13 @@ export function AppShell() {
     if (logger) {
       return <NewEntryScreen target={logger} onClose={closeLogger} />;
     }
-    if (tab === "inicio") {
+    if (tab === "today") {
       return (
         <TodayScreen
           onSeeDay={() => {
             setSelectedDay(null);
             setDayView("day");
-            changeTab("dia");
+            changeTab("day");
           }}
           onOpenLogger={openLogger}
           onQuickLog={runQuickLog}
@@ -177,7 +177,7 @@ export function AppShell() {
         />
       );
     }
-    if (tab === "dia" && dayView === "week") {
+    if (tab === "day" && dayView === "week") {
       return (
         <TimelineScreen
           filter={filter}
@@ -188,7 +188,7 @@ export function AppShell() {
         />
       );
     }
-    if (tab === "dia") {
+    if (tab === "day") {
       return (
         <DayScreen
           day={diaDay}
@@ -209,7 +209,7 @@ export function AppShell() {
 
   // The day journal clears the tab bar inside its own layout (.sky-tl), because its + sheet has
   // to reach the screen edge.
-  const dockInset = !logger && tab !== "inicio" && !(tab === "dia" && dayView === "day");
+  const dockInset = !logger && tab !== "today" && !(tab === "day" && dayView === "day");
 
   return (
     <LogMotionRoot night={sky === "night"}>
@@ -235,7 +235,7 @@ export function AppShell() {
         }`}
       >
         <div
-          key={logger ? loggerKey(logger) : `${tab}-${tab === "dia" ? dayView : ""}`}
+          key={logger ? loggerKey(logger) : `${tab}-${tab === "day" ? dayView : ""}`}
           className={`flex min-h-0 flex-1 flex-col ${
             closing
               ? "naptap-sheet-out pointer-events-none"
@@ -252,16 +252,16 @@ export function AppShell() {
         <nav className="sky-nav" aria-label={t(locale, "nav.label")}>
           <button
             type="button"
-            aria-current={tab === "inicio" ? "page" : undefined}
-            onClick={() => changeTab("inicio")}
+            aria-current={tab === "today" ? "page" : undefined}
+            onClick={() => changeTab("today")}
           >
             <Home aria-hidden="true" />
             {t(locale, "nav.today")}
           </button>
           <button
             type="button"
-            aria-current={tab === "dia" ? "page" : undefined}
-            onClick={() => changeTab("dia")}
+            aria-current={tab === "day" ? "page" : undefined}
+            onClick={() => changeTab("day")}
           >
             <CalendarDays aria-hidden="true" />
             {t(locale, "day.strip")}

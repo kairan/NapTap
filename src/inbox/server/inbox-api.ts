@@ -1,10 +1,10 @@
 import "server-only";
 import { Data, Effect, type Layer } from "effect";
-import { json, sameOrigin } from "../../backup/server/http.ts";
-import { respond, type Answers } from "../../backup/server/respond.ts";
-import { Store, signedInAccount, type Session } from "../../backup/server/services.ts";
-import { hashToken } from "../../backup/server/tokens.ts";
-import { allTextStorable } from "../../lib/storable-text.ts";
+import { json, sameOrigin } from "../../server/http.ts";
+import { respond, type Answers } from "../../server/respond.ts";
+import { Store, signedInAccount, type Session } from "../../server/services.ts";
+import { hashToken } from "../../server/tokens.ts";
+import { allTextStorable } from "../../server/storable-text.ts";
 import { assistantInboxEnabled } from "../flag.ts";
 import { MAX_ACKS_PER_REQUEST, MAX_BODY_BYTES } from "../limits.ts";
 import { parsePostBody } from "../parse.ts";

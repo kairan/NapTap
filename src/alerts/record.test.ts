@@ -1,11 +1,11 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { createStore, memoryPersistence, type BackupStore } from "@/backup/server/store";
+import { createStore, memoryPersistence, type ServerStore } from "@/server/store";
 import { counted, recordOutcome } from "./record.ts";
 
-let store: BackupStore;
-vi.mock("@/backup/server", () => ({ getStore: () => store }));
+let store: ServerStore;
+vi.mock("@/server", () => ({ getStore: () => store }));
 
 const NOW = Date.parse("2026-11-03T12:00:00Z");
 const today = () => store.outcomeCounts("2026-11-03", "2026-11-03");
@@ -60,7 +60,7 @@ test("a count that cannot be stored is logged, and the request it counts is not 
 test("with the cloud flag off nothing is counted, and the store is not even picked", async () => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
   const pick = vi.fn(() => store);
-  store.countOutcome = pick as unknown as BackupStore["countOutcome"];
+  store.countOutcome = pick as unknown as ServerStore["countOutcome"];
   await counted("session.get", async () => new Response(null, { status: 404 }))();
   await recordOutcome("cron.cleanup", "error");
   assert.equal(pick.mock.calls.length, 0);

@@ -1,6 +1,6 @@
 import { counted } from "@/alerts/record";
 import { backupRoutes } from "@/backup/server/backup-api";
-import { ServerLive } from "@/backup/server/services";
+import { ServerLive } from "@/server/services";
 
 const backup = backupRoutes(ServerLive);
 

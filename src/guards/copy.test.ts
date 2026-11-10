@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "vitest";
 import { CONSENT_VERSION } from "@/backup/consent";
 import { PRIVACY_CONTACT_EMAIL, PRIVACY_NOTE, privacyNoteText } from "@/backup/privacy-note";
-import { signInEmailText } from "@/backup/server/mailer";
+import { signInEmailText } from "@/server/mailer";
 import { t, type MessageKey } from "@/naptap/i18n";
 
 // The Portuguese is pt-PT and speaks to the parent formally ("Abra", "Escreva", "Tente"). Review

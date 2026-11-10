@@ -1,7 +1,7 @@
 import "server-only";
 import { Effect, type Layer } from "effect";
-import { assistantInboxEnabled } from "../../inbox/flag.ts";
-import { cloudBackupEnabled } from "../flag.ts";
+import { assistantInboxEnabled } from "../inbox/flag.ts";
+import { cloudBackupEnabled } from "../backup/flag.ts";
 import { json } from "./http.ts";
 import { respond } from "./respond.ts";
 import { Store, signedInAccount, type Session } from "./services.ts";

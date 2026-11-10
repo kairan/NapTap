@@ -2,10 +2,10 @@ import "server-only";
 import { Context, Effect, Layer } from "effect";
 import { getStore } from "./index.ts";
 import { currentAccount } from "./session.ts";
-import type { Account, BackupStore } from "./store.ts";
+import type { Account, ServerStore } from "./store.ts";
 
 /** The store a route program reads and writes (ADR 0004, step 2). */
-export class Store extends Context.Service<Store, BackupStore>()("naptap/backup/Store") {}
+export class Store extends Context.Service<Store, ServerStore>()("naptap/backup/Store") {}
 
 /** The account of this request's session cookie, or null when there is none. */
 export class Session extends Context.Service<Session, { readonly account: Effect.Effect<Account | null> }>()(
@@ -29,6 +29,6 @@ const SessionLive = Layer.effect(
 export const ServerLive = SessionLive.pipe(Layer.provideMerge(StoreLive));
 
 /** The same services over a given store and session, for tests: each run reads them afresh. */
-export function servicesOver(store: () => BackupStore, account: () => Promise<Account | null>) {
+export function servicesOver(store: () => ServerStore, account: () => Promise<Account | null>) {
   return Layer.mergeAll(Layer.sync(Store, store), Layer.succeed(Session, { account: Effect.promise(account) }));
 }

@@ -4,9 +4,9 @@ import { Layer } from "effect";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { cleanupRoute } from "./cleanup.ts";
 import { Store } from "./services.ts";
-import { createStore, memoryPersistence, type BackupStore } from "./store.ts";
+import { createStore, memoryPersistence, type ServerStore } from "./store.ts";
 
-let store: BackupStore;
+let store: ServerStore;
 
 const GET = cleanupRoute(Layer.sync(Store, () => store));
 

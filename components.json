@@ -13,11 +13,11 @@
   "iconLibrary": "lucide",
   "rtl": false,
   "aliases": {
-    "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/hooks"
+    "components": "@/naptap",
+    "utils": "cn",
+    "ui": "@/naptap/ui",
+    "lib": "@/naptap",
+    "hooks": "@/naptap"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

@@ -1,8 +1,7 @@
-import { isSameDay } from "@/lib/time.ts";
 import { eventRowTitle, sleepEntryTitle } from "@/naptap/domain/event-title.ts";
 import { fill, sideLetter, t } from "@/naptap/i18n.ts";
 import type { JournalEventRow, JournalSleepBlock } from "@/naptap/domain/journal-layout.ts";
-import { formatClock, formatSummaryDuration } from "@/naptap/domain/time.ts";
+import { formatClock, formatSummaryDuration, isSameDay } from "@/naptap/domain/time.ts";
 import type { LogEntry, EventIcon, EventType, Locale } from "@/naptap/domain/types.ts";
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { dateLine } from "@/naptap/domain/view.ts";

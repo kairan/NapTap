@@ -42,7 +42,7 @@ import {
   Utensils,
   Waves,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { ActivityKind, EventIcon } from "@/naptap/domain/types.ts";
 
 const GLYPH_ICON: Record<ActivityKind, LucideIcon> = {

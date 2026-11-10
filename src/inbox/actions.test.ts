@@ -1,15 +1,15 @@
 // @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
-import { createStore, memoryPersistence, type BackupStore } from "../backup/server/store.ts";
-import { hashToken } from "../backup/server/tokens.ts";
+import { createStore, memoryPersistence, type ServerStore } from "../server/store.ts";
+import { hashToken } from "../server/tokens.ts";
 import { createAssistantKeyAction, revokeAssistantKeyAction } from "./actions.ts";
 
-let store: BackupStore;
+let store: ServerStore;
 let signedInAs: string | null = null;
 
-vi.mock("../backup/server/index.ts", () => ({ getStore: () => store }));
-vi.mock("../backup/server/session.ts", () => ({
+vi.mock("../server/index.ts", () => ({ getStore: () => store }));
+vi.mock("../server/session.ts", () => ({
   currentAccount: async () => (signedInAs ? { id: signedInAs, email: "a@b.co" } : null),
 }));
 

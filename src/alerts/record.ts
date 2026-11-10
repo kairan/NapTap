@@ -1,7 +1,7 @@
 import "server-only";
 import { cloudBackupEnabled } from "@/backup/flag";
-import { getStore } from "@/backup/server";
-import type { BackupStore } from "@/backup/server/store";
+import { getStore } from "@/server";
+import type { ServerStore } from "@/server/store";
 import { dayOf, type CountedName } from "./outcomes.ts";
 
 /**
@@ -13,7 +13,7 @@ export async function recordOutcome(
   name: CountedName,
   outcome: string,
   now = Date.now(),
-  store?: BackupStore,
+  store?: ServerStore,
 ): Promise<void> {
   if (!cloudBackupEnabled()) return;
   try {

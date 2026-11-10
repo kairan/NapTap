@@ -158,7 +158,7 @@ export function QuickOrbs({
         <span className="sky-q-orb">
           <Plus aria-hidden="true" size={21} strokeWidth={2} />
         </span>
-        <span className="sky-q-label">{t(locale, "sky.newType")}</span>
+        <span className="sky-q-label">{t(locale, "eventType.new")}</span>
       </LogButton>
     </div>
   );

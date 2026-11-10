@@ -1,5 +1,5 @@
 import { isStorableAmount } from "@/naptap/domain/amount.ts";
-import { isBirthDate } from "@/lib/time.ts";
+import { isBirthDate } from "@/naptap/domain/time.ts";
 import type {
   BabyProfile,
   BreastEntry,
