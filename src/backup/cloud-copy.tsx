@@ -1,16 +1,16 @@
 "use client";
 
-import { useContext, useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { ConfirmSheet } from "@/naptap/ui/confirm-sheet.tsx";
 import { fill, t } from "../naptap/i18n.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { formatClock, formatDayStamp } from "@/naptap/domain/time.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
-import { requestSignInLink, signOutAction } from "./actions.ts";
+import { signOutAction } from "./actions.ts";
 import { AssistantSection } from "../inbox/assistant-section.tsx";
 import { CloudCopyContext } from "./cloud-copy-context.ts";
-import { CONSENT_VERSION } from "./consent.ts";
 import { cloudBackupEnabled } from "./flag.ts";
+import { SignInForm } from "./sign-in-form.tsx";
 import type { SnapshotSummary } from "./snapshot.ts";
 import { useCloudCopy, type CloudCopy } from "./use-cloud-copy.ts";
 
@@ -106,120 +106,6 @@ function statusLine(cloud: CloudCopy, locale: Locale): string {
   if (cloud.waiting) return t(locale, "cloud.waiting");
   if (!cloud.uploadedAt) return t(locale, "cloud.nothingYet");
   return fill(t(locale, "cloud.copiedAt"), { time: formatClock(new Date(cloud.uploadedAt)) });
-}
-
-function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState<string | null>(null);
-  const [invalid, setInvalid] = useState(false);
-  const [sendFailed, setSendFailed] = useState(false);
-  const [limited, setLimited] = useState(false);
-  const [consent, setConsent] = useState(false);
-  const [consentMissing, setConsentMissing] = useState(false);
-  const [consentStale, setConsentStale] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy || !email.trim()) return;
-    // Every notice belongs to the attempt before this one: none of them may sit under this
-    // attempt's answer, including the one that returns early below.
-    setSent(null);
-    setInvalid(false);
-    setLimited(false);
-    setSendFailed(false);
-    setConsentStale(false);
-    // Nothing is sent, and nothing is stored, until the parent has agreed to the privacy note.
-    setConsentMissing(!consent);
-    if (!consent) return;
-    setBusy(true);
-    // A rejection (offline, a server error, a stale action id) must not leave the button off.
-    const result = await requestSignInLink(email.trim(), CONSENT_VERSION)
-      .catch(() => null)
-      .finally(() => setBusy(false));
-    setConsentStale(result !== null && !result.ok && result.error === "consent-required");
-    setLimited(result !== null && !result.ok && result.error === "rate-limited");
-    setSendFailed(
-      result === null ||
-        (!result.ok &&
-          result.error !== "invalid-email" &&
-          result.error !== "rate-limited" &&
-          result.error !== "consent-required"),
-    );
-    setInvalid(result !== null && !result.ok && result.error === "invalid-email");
-    // A refusal must not sit under the notice of an earlier request that did go out.
-    setSent(result?.ok ? email.trim() : null);
-    if (result?.ok) cloud.refresh();
-  }
-
-  return (
-    <form className="sky-cloud-form" onSubmit={submit}>
-      <p className="sky-muted">{t(locale, "cloud.hint")}</p>
-      <label className="sky-ed-label" htmlFor="sky-cloud-email">
-        {t(locale, "cloud.email")}
-      </label>
-      <input
-        id="sky-cloud-email"
-        className="sky-ed-input sky-cloud-input"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-      />
-      <label className="sky-cloud-consent">
-        <input
-          type="checkbox"
-          checked={consent}
-          onChange={(event) => {
-            setConsent(event.target.checked);
-            setConsentMissing(false);
-          }}
-          aria-describedby={consentMissing ? "sky-cloud-consent-missing" : undefined}
-        />
-        <span>
-          {t(locale, "cloud.consent").split("{note}")[0]}
-          <a href="/privacidade" target="_blank" rel="noopener">
-            {t(locale, "cloud.privacyLink")}
-          </a>
-          {t(locale, "cloud.consent").split("{note}")[1]}
-        </span>
-      </label>
-      <button type="submit" className="sky-btn sky-btn-pri" disabled={busy}>
-        {t(locale, "cloud.signIn")}
-      </button>
-      {consentMissing ? (
-        <p id="sky-cloud-consent-missing" className="sky-muted" role="alert">
-          {t(locale, "cloud.consentRequired")}
-        </p>
-      ) : null}
-      {consentStale ? (
-        <p className="sky-muted" role="alert">
-          {t(locale, "cloud.consentStale")}
-        </p>
-      ) : null}
-      {invalid ? (
-        <p className="sky-muted" role="alert">
-          {t(locale, "cloud.invalidEmail")}
-        </p>
-      ) : null}
-      {limited ? (
-        <p className="sky-muted" role="alert">
-          {t(locale, "cloud.tooManyRequests")}
-        </p>
-      ) : null}
-      {sendFailed ? (
-        <p className="sky-muted" role="alert">
-          {t(locale, "cloud.sendFailed")}
-        </p>
-      ) : null}
-      {sent ? (
-        <p className="sky-muted" role="status">
-          {fill(t(locale, "cloud.linkSent"), { email: sent })}
-        </p>
-      ) : null}
-    </form>
-  );
 }
 
 function AskCopy({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
