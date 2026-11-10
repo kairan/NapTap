@@ -13,10 +13,24 @@ const SOURCE = (readdirSync("src", { recursive: true }) as string[])
   .map((path) => join("src", path).split("\\").join("/"))
   .filter((path) => /\.(ts|tsx)$/.test(path) && !/\.test\.(ts|tsx)$/.test(path));
 
-// A component file holds one screen, form or panel. Past this, a second thing has grown inside
-// it: move it to its own file in the same folder.
+// A component file holds one screen, form or panel, and a hook (`use-*.ts`) one job. Past this, a
+// second thing has grown inside it: move it to its own file in the same folder.
 const TSX_MAX_LINES = 400;
 const LONG_ON_PURPOSE = new Map<string, string>();
+const budgeted = (path: string) => path.endsWith(".tsx") || /(^|\/)use-[\w-]+\.ts$/.test(path);
+
+// A stylesheet belongs to one screen folder (ADR 0011). Past this, it is turning back into the
+// sheet for every screen that ADR split.
+const CSS_MAX_LINES = 1000;
+const CSS = (readdirSync("src", { recursive: true }) as string[])
+  .map((path) => join("src", path).split("\\").join("/"))
+  .filter((path) => path.endsWith(".css"));
+const LONG_CSS_ON_PURPOSE = new Map<string, string>([
+  [
+    "src/naptap/day/day.css",
+    "the journal track (blocks, pills, marks and their tap areas) is most of Dia; its rules lean on one another's order",
+  ],
+]);
 
 // A folder says its role. Past this, it is turning into the flat folder #143 took apart: give the
 // new files a subfolder named for what they are.
@@ -60,12 +74,21 @@ function retiredNames(path: string, text: string): string[] {
   });
 }
 
-test(`component files stay under ${TSX_MAX_LINES} lines`, () => {
-  const long = SOURCE.filter((path) => path.endsWith(".tsx") && !LONG_ON_PURPOSE.has(path)).flatMap((path) => {
+function overBudget(paths: string[], max: number): string[] {
+  return paths.flatMap((path) => {
     const lines = lineCount(readFileSync(path, "utf8"));
-    return lines > TSX_MAX_LINES ? [`${path}: ${lines} lines`] : [];
+    return lines > max ? [`${path}: ${lines} lines`] : [];
   });
-  assert.deepEqual(long, []);
+}
+
+test(`component files and hooks stay under ${TSX_MAX_LINES} lines`, () => {
+  assert.deepEqual(overBudget(SOURCE.filter((path) => budgeted(path) && !LONG_ON_PURPOSE.has(path)), TSX_MAX_LINES), []);
+});
+
+test(`stylesheets stay under ${CSS_MAX_LINES} lines`, () => {
+  assert.ok(CSS.length > 0, "found no stylesheet");
+  assert.deepEqual(overBudget(CSS.filter((path) => !LONG_CSS_ON_PURPOSE.has(path)), CSS_MAX_LINES), []);
+  for (const path of LONG_CSS_ON_PURPOSE.keys()) assert.ok(CSS.includes(path), `${path} is listed but gone`);
 });
 
 test(`no folder holds more than ${FOLDER_MAX_FILES} source files`, () => {
@@ -109,6 +132,12 @@ test("the retired-name checks catch the old names and pass the live ones (#150)"
   }
   for (const code of ["type T = SkyTheme;", "skyAppearance(now);", "<SkyArc />", "<Dialog />", "<DiaperPanel />", "// The app was called Daybook; useDaybook read this key.", " * DaybookProvider was the old name.", "        {/* SkyBabyDialog kept this close control. */}", 'type Tab = "today" | "day";', 'const s: ServerStore = getStore();', 't(locale, "sky.theme.dawn")', 'const x = "dial";']) {
     assert.deepEqual(retiredNames("x.tsx", code), [], code);
+  }
+  for (const path of ["src/naptap/day/day-screen.tsx", "src/backup/use-cloud-copy.ts", "src/naptap/ui/use-modal-focus.ts", "use-x.ts"]) {
+    assert.ok(budgeted(path), path);
+  }
+  for (const path of ["src/backup/answers.ts", "src/naptap/domain/user-settings.ts", "src/naptap/reuse-x.ts"]) {
+    assert.ok(!budgeted(path), path);
   }
   assert.equal(lineCount("a\n".repeat(400)), 400);
   assert.equal(lineCount("a\n".repeat(400) + "a"), 401);
