@@ -193,6 +193,9 @@ export type MessageKey =
   | "pick.minute"
   | "pick.second"
   | "card.started"
+  | "sleep.kind"
+  | "sleep.kind.nap"
+  | "sleep.kind.night"
   | "card.ended"
   | "card.entryTitle"
   | "card.notes"
@@ -319,6 +322,7 @@ export type MessageKey =
   | "journal.night"
   | "summary.diapers"
   | "journal.awakeFor"
+  | "journal.nextSleep"
   | "journal.add"
   | "journal.sleepOne"
   | "journal.sleepMany"
@@ -545,6 +549,9 @@ const PT: Record<MessageKey, string> = {
   "pick.minute": "Minutos",
   "pick.second": "Segundos",
   "card.started": "Começou",
+  "sleep.kind": "Tipo",
+  "sleep.kind.nap": "Sesta",
+  "sleep.kind.night": "Sono noturno",
   "card.ended": "Terminou",
   "card.entryTitle": "Título",
   "card.notes": "Notas",
@@ -671,6 +678,7 @@ const PT: Record<MessageKey, string> = {
   "journal.night": "Noite",
   "summary.diapers": "fraldas",
   "journal.awakeFor": "acordado há",
+  "journal.nextSleep": "Próximo sono",
   "journal.add": "Registar",
   "journal.sleepOne": "1 sono",
   "journal.sleepMany": "{n} sonos",
@@ -897,6 +905,9 @@ const EN: Record<MessageKey, string> = {
   "pick.minute": "Minutes",
   "pick.second": "Seconds",
   "card.started": "Started",
+  "sleep.kind": "Kind",
+  "sleep.kind.nap": "Nap",
+  "sleep.kind.night": "Night sleep",
   "card.ended": "Ended",
   "card.entryTitle": "Title",
   "card.notes": "Notes",
@@ -1023,6 +1034,7 @@ const EN: Record<MessageKey, string> = {
   "journal.night": "Night",
   "summary.diapers": "diapers",
   "journal.awakeFor": "awake for",
+  "journal.nextSleep": "Next sleep",
   "journal.add": "Log",
   "journal.sleepOne": "1 sleep",
   "journal.sleepMany": "{n} sleeps",

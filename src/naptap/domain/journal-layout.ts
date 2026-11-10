@@ -1,6 +1,7 @@
 import { sideTotals } from "./log/breast.ts";
 import { dayKey, isSameDay, startOfDay } from "./time.ts";
-import type { BreastEntry, LogEntry } from "./types.ts";
+import type { BreastEntry, LogEntry, SleepEntry } from "./types.ts";
+import { sleepKindOf } from "./log/sleep.ts";
 
 export type JournalSleepLabel = "soneca" | "noite";
 
@@ -116,10 +117,8 @@ export function minuteOfDay(ms: number, day: Date): number {
   return (after - dayStartMs) / 60_000;
 }
 
-export function sleepLabelFromStartedAt(startedAt: string): JournalSleepLabel {
-  const hour = new Date(startedAt).getHours();
-  if (hour >= 7 && hour <= 18) return "soneca";
-  return "noite";
+export function sleepLabelOf(entry: Pick<SleepEntry, "startedAt" | "sleepKind">): JournalSleepLabel {
+  return sleepKindOf(entry) === "nap" ? "soneca" : "noite";
 }
 
 function entryEndMs(entry: LogEntry, now: Date): number {
@@ -156,7 +155,7 @@ function clipSleepBlock(
   return {
     block: {
       id: entry.id,
-      label: sleepLabelFromStartedAt(entry.startedAt),
+      label: sleepLabelOf(entry),
       startMinute,
       endMinute: Math.max(startMinute, minuteOfDay(endMs, day)),
       startMs,

@@ -59,7 +59,7 @@ export function sleepBlockLabel(
   locale: Locale,
 ): string {
   const entry = entries.find((item) => item.id === block.id);
-  if (entry?.kind === "sleep") return sleepEntryTitle(block.open, entry.startedAt, locale);
+  if (entry?.kind === "sleep") return sleepEntryTitle(block.open, entry, locale);
   return block.label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night");
 }
 

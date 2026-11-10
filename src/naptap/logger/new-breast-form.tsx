@@ -112,7 +112,7 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
                 <button
                   key={side}
                   type="button"
-                  className="naptap-edit-chip naptap-edit-pick-side"
+                  className="naptap-edit-chip naptap-edit-pick-one"
                   data-first={side}
                   aria-pressed={first === side}
                   onClick={() => problem.edit(setFirstSide, side)}

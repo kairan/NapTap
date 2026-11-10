@@ -614,6 +614,24 @@ test("a past sleep is typed into the new page and saved with Guardar", async () 
   await unmount();
 });
 
+test("a past sleep can be marked Sono noturno although it started by day", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "sleep");
+  const pressed = () => container.querySelector('button[data-sleep-kind][aria-pressed="true"]')?.textContent;
+  // The card opens on the hour before 15:00, so the start hour reads as a nap.
+  assert.equal(pressed(), "Sesta");
+  // Tapping the chip already pressed is no change: Guardar still waits.
+  await click(container.querySelector('button[data-sleep-kind="nap"]'));
+  assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
+  await click(container.querySelector('button[data-sleep-kind="night"]'));
+  assert.equal(pressed(), "Sono noturno");
+  await click(byText(container, "Guardar"));
+  const [entry] = getStore().entries;
+  assert.ok(entry?.kind === "sleep");
+  assert.equal(entry.sleepKind, "night");
+  await unmount();
+});
+
 test("a past sleep that ends after now is refused with a message", async () => {
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "sleep");

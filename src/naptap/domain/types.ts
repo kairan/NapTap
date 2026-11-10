@@ -154,6 +154,9 @@ export type BabyProfile = {
   birthDate: string | null;
 };
 
+/** A nap (Sesta) or the night's sleep (Sono noturno). */
+export type SleepKind = "nap" | "night";
+
 export type SleepEntry = {
   id: string;
   kind: "sleep";
@@ -161,6 +164,8 @@ export type SleepEntry = {
   endedAt: string | null;
   /** Time inside start..end the baby was not asleep, from stopping and resuming. */
   pausedMs?: number;
+  /** Present only once the parent chose it; absent, the start hour decides (`sleepKindOf`). */
+  sleepKind?: SleepKind;
   note: string;
 };
 

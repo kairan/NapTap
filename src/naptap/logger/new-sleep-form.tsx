@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { t } from "@/naptap/i18n.ts";
-import { createCompletedSleep, openSleep, startSleep } from "@/naptap/domain/log/sleep.ts";
+import { createCompletedSleep, openSleep, sleepKindFromStart, startSleep } from "@/naptap/domain/log/sleep.ts";
+import type { SleepKind } from "@/naptap/domain/types.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { StartButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
 import { EditEntryScreen } from "./edit-entry-screen.tsx";
+import { SleepKindRow } from "./sleep-kind-row.tsx";
 import { SleepOverlapNote } from "./sleep-overlap-note.tsx";
 import { Card, NoteRow, StampRow } from "./rows.tsx";
 import { hourBefore, typedSpan } from "./time-rules.ts";
@@ -24,8 +26,12 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
   const [startLocal, setStartLocal] = useState(initial.start);
   const [endLocal, setEndLocal] = useState(initial.end);
   const [note, setNote] = useState("");
+  // Null until the parent taps a chip: the start hour picks the kind, and nothing is stored.
+  const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
   const problem = useFormProblem();
-  const dirty = startLocal !== initial.start || endLocal !== initial.end || note !== "";
+  // A tap on the chip already pressed is no change, so it does not wake Guardar on its own.
+  const kindChanged = chosenKind !== null && chosenKind !== sleepKindFromStart(startLocal);
+  const dirty = startLocal !== initial.start || endLocal !== initial.end || note !== "" || kindChanged;
 
   if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
 
@@ -37,7 +43,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
     const span = typedSpan({ start: startLocal, end: endLocal }, initial, nowDate, true);
     if ("problem" in span) return problem.refuse(t(locale, span.problem));
     const saved = commit((state) =>
-      createCompletedSleep(state, span.startedAt, span.endedAt, nowDate, note),
+      createCompletedSleep(state, span.startedAt, span.endedAt, nowDate, note, chosenKind ?? undefined),
     );
     return problem.stored(saved, locale);
   }
@@ -59,11 +65,20 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
         <StartButton
           label={t(locale, "timer.start")}
           action="start-sleep"
-          onClick={() => commit((state) => startSleep(state, new Date(readNow ? readNow() : now)))}
+          onClick={() =>
+            commit((state) =>
+              startSleep(state, new Date(readNow ? readNow() : now), chosenKind ?? undefined),
+            )
+          }
         />
       }
     >
       <Card>
+        <SleepKindRow
+          value={chosenKind ?? sleepKindFromStart(startLocal)}
+          locale={locale}
+          onChange={(value) => problem.edit(setChosenKind, value)}
+        />
         <StampRow
           id="sleep-start"
           label={t(locale, "card.started")}

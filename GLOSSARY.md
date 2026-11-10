@@ -87,6 +87,7 @@ Optional, inside the cloud copy group. An outside assistant proposes entries; th
 | Term | Definition |
 | --- | --- |
 | **Sleep** | Timer entry for one sleep period. Two sleeps may overlap after an edit or **Retomar**; the page that sets the times says so and saves them as typed. |
+| **Nap / night sleep** (Sesta / Sono noturno) | What a sleep is, picked on its page. Until the parent picks, the start hour decides: from 07:00 to 18:59 a nap, otherwise the night. Rows title it **Soneca** or **Noite**. Entries from the assistant carry no pick. |
 | **Breastfeeding session** | One breast timer entry from first side start through completion (one or more side runs). |
 | **Side run** | One continuous left or right stint inside a session. |
 | **Pause** | Gap between side runs; not in session duration; editable on breast logger when no side runs. |
@@ -104,7 +105,7 @@ The parent's own reference, adjusted to their baby. The changed figures go in th
 | **Reference** (Referência) | The figures the routine starts from, from the parent's sleep sheet. Built into the app; the parent cannot change it, only **adjust** over it. |
 | **Adjusted** (Ajustado) | A figure the parent set for an age in place of the reference. Setting it back to the reference figure, or **Repor referência**, removes the adjustment. |
 | **Time awake** (Tempo acordado) | The wake window: how long the baby is typically awake between sleeps at that age. The pale band on Hoje's arc and the **next sleep** come from it. |
-| **Next sleep** (Próximo sono) | On Hoje while the baby is awake: when the baby last woke plus the time awake for their age, as a clock window (**Próximo sono 13:45 – 14:30**). Never a countdown. |
+| **Next sleep** (Próximo sono) | While the baby is awake: when the baby last woke plus the time awake for their age, as a clock window (**Próximo sono 13:45 – 14:30**). Hoje says it under the arc; Dia draws it as a band on the track. Never a countdown. |
 | **Night feeding gap** (Jejum noturno) | The longest stretch at night the baby is expected to go between feeds at that age. Shown on Rotina; nothing on Hoje reads it. |
 
 ## Medicine, diaper, and health

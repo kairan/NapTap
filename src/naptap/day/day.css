@@ -697,6 +697,44 @@ button.naptap-journal-day {
   );
 }
 
+/* The window the baby is due to sleep in: a pale lavender band, times at the right. It starts at the
+   axis, so it never runs through the awake block or a sleep in the left column. */
+.naptap-next-sleep {
+  position: absolute;
+  left: 178px;
+  right: 10px;
+  box-sizing: border-box;
+  border-top: 1.5px solid rgba(190, 186, 255, 0.55);
+  border-bottom: 1.5px solid rgba(190, 186, 255, 0.55);
+  background: rgba(150, 146, 255, 0.14);
+  pointer-events: none;
+}
+
+.naptap-next-sleep span {
+  position: absolute;
+  top: 3px;
+  right: 8px;
+  font-size: var(--naptap-fs-chip);
+  line-height: 1.2;
+  color: #d6d4ff;
+  white-space: nowrap;
+}
+
+.naptap-next-sleep b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gone by and the baby still awake: the band stays, quieter, so the parent sees how late it is. */
+.naptap-next-sleep.is-past {
+  border-style: dashed;
+  background: rgba(150, 146, 255, 0.07);
+}
+
+.naptap-next-sleep.is-past span {
+  color: rgba(214, 212, 255, 0.7);
+}
+
 .naptap-sleep {
   position: absolute;
   left: 50px;
