@@ -8,7 +8,7 @@ The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an op
 | --- | --- |
 | **Bottom navigation** | **Hoje** (Today), **Dia**, **Rotina** (Routine), **Conta** (opens on Hoje). Hidden while a logger is open. |
 | **Timeline** | One 24-hour strip per day, newest first (**Semana** inside Dia); optional filter to one built-in or custom type at a time. |
-| **Account** | **Conta**: the baby, the language and the sky. In builds with the cloud copy it also holds the **Cloud copy** group, with the **Assistant** group inside it. |
+| **Account** | **Conta**: the baby, the language and the sky. Builds with the cloud copy add the **Cloud copy** group; builds that also have the assistant inbox add the **Assistant** group inside it. |
 | **Baby sheet** | Name and birth date, from the header avatar, the baby row on Conta, or **Definir nascimento** on Início. |
 | **Logger** | The page to log or edit a built-in activity, a custom type, or define a **new event type** (name, icon, colour, timer or instant). Saving a new type closes the page. |
 | **Hoje** / **Início** | The first tab (`today/`): the sky arc with the baby's wake window, and the **activity circles** that log with one tap or open a panel. |
@@ -65,7 +65,7 @@ Optional, inside the cloud copy group. An outside assistant proposes entries; th
 | **Assistant key** (Chave do assistente) | One secret per account that lets the assistant queue **proposed entries** and nothing else: it cannot read the log or the cloud copy, sign out, or delete the account. Shown once, when it is made on Conta; a new key or a revoke stops the old one. |
 | **Proposed entry** | One entry the assistant sends, in the log's own kinds and with absolute times (the assistant reads spoken times as Europe/Lisbon). It is in the log only once a linked phone adds it; the assistant is told only that it is queued. |
 | **Batch** | The entries of one message from the assistant. More than ten in one batch wait on Conta (“Adicionar N entradas do assistente?”, **Adicionar** or **Descartar**); ten or fewer are added at once. |
-| **Added / Not added** | What the phone does with a proposed entry: add it to the log through Save, or leave it out (the log already has it, it overlaps an entry of the same kind, or its event type is missing). It never edits, stops or deletes an existing entry. |
+| **Added / Not added** | What the phone does with a proposed entry: add it to the log through Save, or leave it out (the log already has it, it overlaps an entry of the same kind, a timer of its kind is already running, or its event type is missing). It never edits, stops or deletes an existing entry. |
 | **Assistant toast** | The short line after the phone adds or leaves out entries from the assistant: what was added (“Amamentação, 13:45–14:00”) with **Desfazer** for about eight seconds, or that nothing was added and why. The one exception to the no-toast rule for new rows, because the row did not come from a tap on this phone. |
 | **Recent assistant entries** | The last 20 outcomes (added, not added, undone, expired) for 7 days, listed on Conta with the phrase the assistant heard. Kept on this phone. |
 | **Waiting for the phone** | Entries queued that the phone has not added yet: while it is signed in but not linked (Conta says how many), a batch over ten (Conta asks), or an entry more than five minutes ahead of the phone's clock (nothing is shown; it is added once the clock catches up). An entry nobody adds in 7 days expires. |
