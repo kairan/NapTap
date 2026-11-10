@@ -61,20 +61,20 @@ export function JournalTrack({
   const placedEvents = placeEvents(journal.eventRows.filter((row) => row.endMs === null));
 
   return (
-    <div className="sky-tl" ref={tlRef}>
-      <div className="sky-canvas" style={{ height: trackHeight }} data-testid="sky-track">
+    <div className="naptap-timeline" ref={tlRef}>
+      <div className="naptap-canvas" style={{ height: trackHeight }} data-testid="sky-track">
         {Array.from({ length: 25 }, (_, hour) => (
           <div key={hour}>
-            <div className="sky-hour" style={{ top: y(hour * 60) }}>
+            <div className="naptap-hour" style={{ top: y(hour * 60) }}>
               {String(hour).padStart(2, "0")}
             </div>
-            <div className="sky-rule" style={{ top: y(hour * 60) }} />
+            <div className="naptap-rule" style={{ top: y(hour * 60) }} />
           </div>
         ))}
-        <div className="sky-axis" />
+        <div className="naptap-axis" />
         {journal.now ? (
           <div
-            className="sky-future"
+            className="naptap-future"
             style={{
               top: y(journal.now.minute),
               height: Math.max(0, trackHeight - y(journal.now.minute)),
@@ -114,7 +114,7 @@ export function JournalTrack({
         ))}
 
         {journal.now ? (
-          <div className="sky-now" style={{ top: y(journal.now.minute) }}>
+          <div className="naptap-now" style={{ top: y(journal.now.minute) }}>
             <span>{formatClock(nowDate)}</span>
           </div>
         ) : null}

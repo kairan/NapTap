@@ -23,7 +23,7 @@ export function DayViewSwitch({
   return (
     <button
       type="button"
-      className="sky-view-btn"
+      className="naptap-view-btn"
       data-testid="sky-view-switch"
       data-view={view}
       aria-label={t(locale, target === "week" ? "dia.view.week" : "dia.view.day")}

@@ -26,7 +26,7 @@ const CROWDED_ON_PURPOSE = new Map<string, string>();
 // Names #143 and #148 retired, in file and folder names and in code, and the forms the server
 // move left behind (the store was BackupStore, the tabs "inicio" and "dia", the copy keys under
 // sky.*, emptiedLog an alias of clearLog). "Sky" alone stays: it is the
-// background that follows the hour (SkyTheme, sky-arc.tsx, the sky-* CSS classes).
+// background that follows the hour (SkyTheme, sky-arc.tsx, and the few CSS classes that paint it, ADR 0011).
 const RETIRED_PATH_PART =
   /^(inicio-|dia-)|^sky-(app|shell|form|drum|logger|nav|[\w-]+-(screen|dialog|switch))(\.|$)|daybook/;
 const RETIRED_PATH_ON_PURPOSE = new Map<string, string>();

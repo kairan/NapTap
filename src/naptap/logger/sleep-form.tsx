@@ -67,7 +67,7 @@ export function SleepForm({
 
   return (
     <EditFrame
-      tone="sky-k-sleep"
+      tone="naptap-kind-sleep"
       glyph={<ActivityGlyph kind="sleep" size="row" />}
       title={t(locale, "orb.sleep")}
       subtitle={runningSubtitle(locale, entry.endedAt, now)}

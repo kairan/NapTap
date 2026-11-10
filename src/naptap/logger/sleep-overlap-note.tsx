@@ -25,7 +25,7 @@ export function SleepOverlapNote({
     ? overlappingSleeps(store, selfId, span.startedAt, span.endedAt, new Date(now))[0]
     : undefined;
   return (
-    <p role="status" className="sky-muted sky-ed-overlap">
+    <p role="status" className="naptap-muted naptap-edit-overlap">
       {first
         ? fill(t(locale, "form.sleepOverlap"), { span: timeSpan(new Date(first.startedAt), first, locale) })
         : null}

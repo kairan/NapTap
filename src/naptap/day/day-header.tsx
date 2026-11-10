@@ -22,16 +22,16 @@ export function DayHeader({
   onAvatar: () => void;
 }) {
   return (
-    <header className="sky-b-head">
+    <header className="naptap-journal-head">
       <h1>
         {title}
-        {isToday ? <span className="sky-b-today">{t(locale, "date.today")}</span> : null}
+        {isToday ? <span className="naptap-journal-today">{t(locale, "date.today")}</span> : null}
       </h1>
-      <div className="sky-b-tools">
+      <div className="naptap-journal-tools">
         {viewSwitch}
         <button
           type="button"
-          className="sky-b-av"
+          className="naptap-journal-avatar"
           aria-label={name || t(locale, "nav.account")}
           onClick={onAvatar}
         >

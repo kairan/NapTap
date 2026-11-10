@@ -17,12 +17,12 @@ export function LiveCards({
   return lives.map((live) => (
     <div
       key={live.kind}
-      className={`sky-live ${live.kind === "feeding" ? "sky-k-breast" : "sky-k-sleep"}`}
+      className={`naptap-live ${live.kind === "feeding" ? "naptap-kind-breast" : "naptap-kind-sleep"}`}
     >
-      <span className="sky-live-ic">
+      <span className="naptap-live-icon">
         <ActivityGlyph kind={live.kind === "feeding" ? "breast" : "sleep"} size="row" />
       </span>
-      <div className="sky-live-copy">
+      <div className="naptap-live-copy">
         <b>
           {live.title} · {live.elapsed}
         </b>

@@ -11,7 +11,7 @@ import {
 
 /** One number a wheel can land on is this tall; the wheel shows five of them. */
 const ITEM_PX = 44;
-const OPEN_EVENT = "sky-drum-open";
+const OPEN_EVENT = "naptap-drum-open";
 
 export const pad2 = (value: number) => String(value).padStart(2, "0");
 
@@ -38,9 +38,9 @@ export function useDrum(id: string): [boolean, () => void] {
 /** The drum under a row: its wheels sit in a band, and the number in the band is the pick. */
 export function Drum({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <div className="sky-drum" id={id}>
-      <div className="sky-drum-in">
-        <div className="sky-drum-body">{children}</div>
+    <div className="naptap-drum" id={id}>
+      <div className="naptap-drum-in">
+        <div className="naptap-drum-body">{children}</div>
       </div>
     </div>
   );
@@ -48,7 +48,7 @@ export function Drum({ id, children }: { id: string; children: ReactNode }) {
 
 export function WheelSep({ children }: { children: ReactNode }) {
   return (
-    <span className="sky-wheel-sep sky-serif" aria-hidden="true">
+    <span className="naptap-wheel-sep naptap-serif" aria-hidden="true">
       {children}
     </span>
   );
@@ -135,11 +135,11 @@ export function Wheel({
   }
 
   return (
-    <div className="sky-wheel-col">
+    <div className="naptap-wheel-col">
       <div
         id={id}
         ref={ref}
-        className="sky-wheel"
+        className="naptap-wheel"
         role="spinbutton"
         tabIndex={0}
         aria-label={label}
@@ -153,7 +153,7 @@ export function Wheel({
         {numbers.map((number) => (
           <div
             key={number}
-            className={`sky-wheel-item sky-serif${number === value ? " is-on" : ""}`}
+            className={`naptap-wheel-item naptap-serif${number === value ? " is-on" : ""}`}
             data-value={number}
             aria-hidden="true"
             onClick={() => onChange(number)}
@@ -163,7 +163,7 @@ export function Wheel({
         ))}
       </div>
       {unit ? (
-        <span className="sky-wheel-unit" aria-hidden="true">
+        <span className="naptap-wheel-unit" aria-hidden="true">
           {unit}
         </span>
       ) : null}

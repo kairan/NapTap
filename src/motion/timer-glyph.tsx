@@ -5,7 +5,7 @@ import { TAP_REST, useMotionPrefs } from "./prefs.tsx";
 
 /**
  * Play triangle ↔ stop square, same four-point path so Motion can morph `d`.
- * View box is 24×24, matching the 18px slot `.sky-btn svg` already uses.
+ * View box is 24×24, matching the 18px slot `.naptap-button svg` already uses.
  */
 const PLAY =
   "M8.2 6.1 L18.8 12 L18.8 12 L8.2 17.9 Z";

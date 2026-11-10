@@ -15,15 +15,15 @@ export function MeasureRow({
 }) {
   if (!field.takesAmount) return null;
   return (
-    <div className="sky-ed-row">
-      <label className="sky-ed-label" htmlFor="custom-amount">
+    <div className="naptap-edit-row">
+      <label className="naptap-edit-label" htmlFor="custom-amount">
         {t(locale, "eventType.amount")}
       </label>
-      <span className="sky-ed-val">
+      <span className="naptap-edit-value">
         <input
           id="custom-amount"
           data-field="custom-amount"
-          className="sky-ed-input sky-ed-amount"
+          className="naptap-edit-input naptap-edit-amount"
           inputMode="decimal"
           autoComplete="off"
           value={field.text}
@@ -34,7 +34,7 @@ export function MeasureRow({
         />
         <select
           aria-label={t(locale, "eventType.amount")}
-          className="sky-ed-unit"
+          className="naptap-edit-unit"
           value={field.unit}
           onChange={(event) => {
             field.setUnit(event.target.value as AmountUnit);

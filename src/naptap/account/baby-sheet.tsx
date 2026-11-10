@@ -130,16 +130,16 @@ function BabyForm({
 
   return (
     <>
-      <header className="sky-baby-head">
+      <header className="naptap-baby-head">
         <div>
-          <Dialog.Title className="sky-serif">{t(locale, "account.baby")}</Dialog.Title>
+          <Dialog.Title className="naptap-serif">{t(locale, "account.baby")}</Dialog.Title>
           {saved ? (
-            <Dialog.Description className="sky-muted">
+            <Dialog.Description className="naptap-muted">
               {ageLineLong(baby, new Date(now), locale)}
             </Dialog.Description>
           ) : null}
         </div>
-        <Dialog.Close className="sky-ed-icon-btn" aria-label={t(locale, "baby.close")}>
+        <Dialog.Close className="naptap-edit-icon-btn" aria-label={t(locale, "baby.close")}>
           <X aria-hidden="true" size={20} />
         </Dialog.Close>
       </header>
@@ -160,31 +160,31 @@ function BabyForm({
         />
       ) : null}
       <form
-        className="sky-baby-form"
+        className="naptap-baby-form"
         noValidate
         hidden={asking}
         onSubmit={(event) => {
           save(event);
         }}
       >
-        <div className="sky-glass sky-ed-card">
-          <div className="sky-ed-row">
-            <label className="sky-ed-label" htmlFor="sky-baby-name">
+        <div className="naptap-glass naptap-edit-card">
+          <div className="naptap-edit-row">
+            <label className="naptap-edit-label" htmlFor="sky-baby-name">
               {t(locale, "baby.name")}
             </label>
             <input
               id="sky-baby-name"
-              className="sky-ed-input"
+              className="naptap-edit-input"
               value={name}
               maxLength={80}
               autoComplete="off"
               onChange={(event) => setName(event.target.value)}
             />
           </div>
-          <label className="sky-ed-row sky-ed-pick" htmlFor="naptap-baby-birth">
-            <span className="sky-ed-label">{t(locale, "baby.birthDate")}</span>
-            <span className="sky-ed-val">
-              <span className="sky-ed-chip">
+          <label className="naptap-edit-row naptap-edit-pick" htmlFor="naptap-baby-birth">
+            <span className="naptap-edit-label">{t(locale, "baby.birthDate")}</span>
+            <span className="naptap-edit-value">
+              <span className="naptap-edit-chip">
                 {born && !Number.isNaN(born.getTime())
                   ? `${formatDayStamp(born, locale)} ${born.getFullYear()}`
                   : "—"}
@@ -200,16 +200,16 @@ function BabyForm({
           </label>
         </div>
         {snapped ? (
-          <p role="alert" className="sky-ed-problem">
+          <p role="alert" className="naptap-edit-problem">
             {t(locale, "baby.futureDate")}
           </p>
         ) : null}
         {failed ? (
-          <p role="alert" className="sky-ed-problem">
+          <p role="alert" className="naptap-edit-problem">
             {t(locale, "notice.saveFailed")}
           </p>
         ) : null}
-        <button type="submit" className="sky-btn sky-btn-pri sky-ed-save">
+        <button type="submit" className="naptap-button naptap-button-primary naptap-edit-save">
           {t(locale, "timer.save")}
         </button>
       </form>
@@ -239,9 +239,9 @@ export function BabySheet({
       }}
     >
       <Dialog.Portal container={container}>
-        <Dialog.Backdrop className="sky-sheet-bg sky-baby-bg" />
-        <Dialog.Popup className="sky-sheet sky-baby">
-          <div className="sky-grab" />
+        <Dialog.Backdrop className="naptap-sheet-bg naptap-baby-bg" />
+        <Dialog.Popup className="naptap-sheet naptap-baby">
+          <div className="naptap-grab" />
           <BabyForm
             baby={store.baby}
             locale={store.locale}

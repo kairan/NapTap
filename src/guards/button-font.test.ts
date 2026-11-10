@@ -1,24 +1,25 @@
 import assert from "node:assert/strict";
+import { readStylesheets } from "@/naptap/stylesheets.ts";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
 
 // `.sky button { font: inherit; color: inherit; letter-spacing: inherit }` has specificity
-// (0,1,1). A rule that styles a button through a bare class (`.sky-x`, (0,1,0)) loses to it for
+// (0,1,1). A rule that styles a button through a bare class (`.naptap-x`, (0,1,0)) loses to it for
 // font (and line-height, which the shorthand sets), colour and letter-spacing, so the button
-// silently gets the inherited look (#81). The fix is to name the element (`button.sky-x`).
-// A `font` shorthand on a button class (`button.sky-x { font: inherit }`, `{ font: 400 1rem serif }`)
+// silently gets the inherited look (#81). The fix is to name the element (`button.naptap-x`).
+// A `font` shorthand on a button class (`button.naptap-x { font: inherit }`, `{ font: 400 1rem serif }`)
 // resets the font longhands another class on the same button set at the same specificity
 // (#116: it cleared `tabular-nums`), so button classes use longhands only.
 //
 // Limits, kept pragmatic: classes come from the opening tag of each `<button` in src/**/*.tsx
 // (string literals, template literals and string literals of local identifiers used in className;
-// `${...}` pieces are dropped and a trailing-dash fragment such as `sky-k-` matches by prefix).
+// `${...}` pieces are dropped and a trailing-dash fragment such as `naptap-kind-` matches by prefix).
 // Classes a component receives as a prop (`<LogButton className=...>`) are read from the
 // `className="..."` of any JSX tag that names LogButton. A class built any other way is not seen.
 // CSS: comments, @media/@supports/@layer nesting, selector lists, :is/:not/:where/:has are read;
 // native CSS nesting, `!important`, and rules outside `.sky` are not modelled. A bare rule on a
-// class shared with non-buttons passes when a `button.sky-x` rule sets the same property.
+// class shared with non-buttons passes when a `button.naptap-x` rule sets the same property.
 
 type Spec = [number, number, number];
 const BUTTON_RULE: Spec = [0, 1, 1];
@@ -250,11 +251,11 @@ test("no class on a <button> sets font, line-height, colour or letter-spacing be
   for (const file of walk(join(process.cwd(), "src"))) {
     buttonClassTokens(readFileSync(file, "utf8")).forEach((c) => classes.add(c));
   }
-  assert.ok(classes.has("sky-btn") && classes.has("sky-fab"), "button classes were not found");
-  const css = readFileSync(join(process.cwd(), "src/naptap/sky.css"), "utf8");
+  assert.ok(classes.has("naptap-button") && classes.has("naptap-fab"), "button classes were not found");
+  const css = readStylesheets();
   assert.deepEqual(
     losingRules(css, classes),
     [],
-    "these lose to `.sky button`; write `.sky button.sky-x` (name the element)",
+    "these lose to `.sky button`; write `.sky button.naptap-x` (name the element)",
   );
 });

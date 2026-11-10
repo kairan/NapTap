@@ -91,36 +91,36 @@ export function SpanRow({
   const maxLabel = t(locale, "routine.max");
   return (
     <>
-      <div className="sky-ed-row sky-routine-row" role="group" aria-label={label}>
-        <span className="sky-ed-label sky-routine-label">
+      <div className="naptap-edit-row naptap-routine-row" role="group" aria-label={label}>
+        <span className="naptap-edit-label naptap-routine-label">
           {label}
-          <small className="sky-muted">
+          <small className="naptap-muted">
             {fill(t(locale, "routine.reference"), { value: formatSpan(field, reference) })}
           </small>
         </span>
-        <span className="sky-ed-val">
+        <span className="naptap-edit-value">
           <button
             type="button"
             id={`${id}-min`}
-            className="sky-ed-chip sky-ed-time sky-tabular"
+            className="naptap-edit-chip naptap-edit-time naptap-tabular"
             aria-expanded={minOpen}
             aria-controls={`${id}-min-drum`}
             aria-label={`${label}, ${minLabel} ${shown(span.min)}`}
             onClick={toggleMin}
           >
-            <span className="sky-ed-shown">{shown(span.min)}</span>
+            <span className="naptap-edit-shown">{shown(span.min)}</span>
           </button>
           <span aria-hidden="true">–</span>
           <button
             type="button"
             id={`${id}-max`}
-            className="sky-ed-chip sky-ed-time sky-tabular"
+            className="naptap-edit-chip naptap-edit-time naptap-tabular"
             aria-expanded={maxOpen}
             aria-controls={`${id}-max-drum`}
             aria-label={`${label}, ${maxLabel} ${shown(span.max)}`}
             onClick={toggleMax}
           >
-            <span className="sky-ed-shown">{shown(span.max)}</span>
+            <span className="naptap-edit-shown">{shown(span.max)}</span>
           </button>
         </span>
       </div>

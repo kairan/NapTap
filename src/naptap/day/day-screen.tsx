@@ -57,7 +57,7 @@ export function DayScreen({
   const lives = liveSessions(state, store.entries, nowDate, isSameDay(day, nowDate), locale);
 
   return (
-    <div className={`sky-journal${chooserOpen ? " is-open-sheet" : ""}`}>
+    <div className={`naptap-journal${chooserOpen ? " is-open-sheet" : ""}`}>
       <DayHeader
         locale={locale}
         title={heading.title}

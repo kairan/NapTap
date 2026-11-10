@@ -19,13 +19,13 @@ import { RoutineAgeSheet } from "./routine-age-sheet.tsx";
 
 function RoutineFigures({ routine, locale }: { routine: ResolvedRoutine; locale: Locale }) {
   return (
-    <dl className="sky-routine-figures">
+    <dl className="naptap-routine-figures">
       {ROUTINE_FIELDS.filter((field) => routine.values[field] !== null).map((field) => (
-        <div key={field} className="sky-ed-row">
-          <dt className="sky-ed-label">{fieldLabel(field, locale)}</dt>
-          <dd className="sky-ed-val sky-tabular">
+        <div key={field} className="naptap-edit-row">
+          <dt className="naptap-edit-label">{fieldLabel(field, locale)}</dt>
+          <dd className="naptap-edit-value naptap-tabular">
             {routine.adjusted.has(field) ? (
-              <span className="sky-routine-badge">{t(locale, "routine.adjusted")}</span>
+              <span className="naptap-routine-badge">{t(locale, "routine.adjusted")}</span>
             ) : null}
             {formatSpan(field, routine.values[field])}
           </dd>
@@ -52,43 +52,43 @@ export function RoutineScreen({
   const current = routineFor(store.baby.birthDate, store.routine, new Date(now));
 
   return (
-    <div className="naptap sky-account sky-routine" data-testid="routine">
-      <h1 className="sky-serif text-2xl">{t(locale, "routine.title")}</h1>
-      <p className="sky-muted sky-routine-intro">{t(locale, "routine.intro")}</p>
+    <div className="naptap naptap-account" data-testid="routine">
+      <h1 className="naptap-serif text-2xl">{t(locale, "routine.title")}</h1>
+      <p className="naptap-muted naptap-routine-intro">{t(locale, "routine.intro")}</p>
       {/* Said before any figure, so no range reads as a target the baby is failing. */}
-      <p className="sky-glass sky-routine-disclaimer" role="note">
+      <p className="naptap-glass naptap-routine-disclaimer" role="note">
         <Info aria-hidden="true" />
         <span>{t(locale, "routine.disclaimer")}</span>
       </p>
 
       {current ? (
-        <section className="sky-acc-group" aria-labelledby="routine-now">
+        <section className="naptap-account-group" aria-labelledby="routine-now">
           <h2 id="routine-now">
             {fill(t(locale, "routine.now"), { age: ageLabel(current.age, locale) })}
           </h2>
-          <div className="sky-glass sky-ed-card">
+          <div className="naptap-glass naptap-edit-card">
             <RoutineFigures routine={current} locale={locale} />
           </div>
           <button
             type="button"
-            className="sky-btn sky-btn-pri"
+            className="naptap-button naptap-button-primary"
             onClick={() => setEditing(current.age.fromMonth)}
           >
             {t(locale, "routine.adjust")}
           </button>
         </section>
       ) : (
-        <section className="sky-acc-group sky-glass sky-routine-missing">
+        <section className="naptap-account-group naptap-glass naptap-routine-missing">
           <p>{t(locale, "routine.needsBirthDate")}</p>
-          <button type="button" className="sky-btn sky-btn-pri" onClick={onOpenBaby}>
+          <button type="button" className="naptap-button naptap-button-primary" onClick={onOpenBaby}>
             {t(locale, "age.setBirthDate")}
           </button>
         </section>
       )}
 
-      <section className="sky-acc-group" aria-labelledby="routine-ages">
+      <section className="naptap-account-group" aria-labelledby="routine-ages">
         <h2 id="routine-ages">{t(locale, "routine.allAges")}</h2>
-        <ul className="sky-glass sky-routine-ages">
+        <ul className="naptap-glass naptap-routine-ages">
           {ROUTINE_REFERENCE.map((row) => {
             const resolved = resolveAge(row, store.routine);
             const isNow = current?.age.fromMonth === row.fromMonth;
@@ -96,19 +96,19 @@ export function RoutineScreen({
               <li key={row.fromMonth}>
                 <button
                   type="button"
-                  className="sky-routine-age"
+                  className="naptap-routine-age"
                   aria-current={isNow ? "true" : undefined}
                   onClick={() => setEditing(row.fromMonth)}
                 >
-                  <span className="sky-routine-age-text">
+                  <span className="naptap-routine-age-text">
                     <b>{ageLabel(row, locale)}</b>
-                    <small className="sky-muted sky-tabular">
+                    <small className="naptap-muted naptap-tabular">
                       {fieldLabel("wakeWindow", locale)}{" "}
                       {formatSpan("wakeWindow", resolved.values.wakeWindow)}
                     </small>
                   </span>
                   {resolved.adjusted.size > 0 ? (
-                    <span className="sky-routine-badge">{t(locale, "routine.adjusted")}</span>
+                    <span className="naptap-routine-badge">{t(locale, "routine.adjusted")}</span>
                   ) : null}
                   <ChevronRight aria-hidden="true" />
                 </button>
@@ -118,9 +118,9 @@ export function RoutineScreen({
         </ul>
       </section>
 
-      <section className="sky-acc-group" aria-labelledby="routine-notes">
+      <section className="naptap-account-group" aria-labelledby="routine-notes">
         <h2 id="routine-notes">{t(locale, "routine.notes")}</h2>
-        <ul className="sky-glass sky-routine-notes">
+        <ul className="naptap-glass naptap-routine-notes">
           {ROUTINE_NOTES.map((key) => (
             <li key={key}>{t(locale, key)}</li>
           ))}

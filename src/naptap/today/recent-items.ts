@@ -17,7 +17,7 @@ export type RecentItem = {
   when: string;
   title: string;
   kind: JournalEventKind | "sleep";
-  // " sky-c-…" for a custom type with a colour, else "".
+  // " naptap-color-…" for a custom type with a colour, else "".
   color: string;
   glyph: { kind: ActivityKind } | { kind: "custom"; icon: EventIcon };
   value: string;

@@ -116,11 +116,11 @@ export function EditFrame({
   }
 
   return (
-    <div className="sky-edit" data-testid="sky-edit">
-      <header className="sky-ed-top">
+    <div className="naptap-edit" data-testid="naptap-edit">
+      <header className="naptap-edit-top">
         <button
           type="button"
-          className="sky-ed-icon-btn"
+          className="naptap-edit-icon-btn"
           aria-label={t(locale, "edit.back")}
           data-action="back"
           onClick={requestClose}
@@ -130,7 +130,7 @@ export function EditFrame({
         {remove ? (
           <button
             type="button"
-            className="sky-ed-icon-btn"
+            className="naptap-edit-icon-btn"
             aria-label={t(locale, "edit.trash")}
             data-action="trash"
             onClick={() => setConfirmDelete(true)}
@@ -140,22 +140,22 @@ export function EditFrame({
         ) : null}
       </header>
 
-      <form className="sky-ed-form" onSubmit={submit}>
-        <div className={`sky-ed-body${children || after ? "" : " is-bare"}`}>
-          <div className="sky-ed-hero">
-            <span className={`sky-ed-ic ${tone}${running ? " is-running" : ""}`}>{glyph}</span>
-            <h1 className="sky-serif">{title}</h1>
-            {subtitle ? <p className="sky-muted">{subtitle}</p> : null}
-            {hero ? <span className="sky-ed-big sky-serif">{hero}</span> : null}
+      <form className="naptap-edit-form" onSubmit={submit}>
+        <div className={`naptap-edit-body${children || after ? "" : " is-bare"}`}>
+          <div className="naptap-edit-hero">
+            <span className={`naptap-edit-icon ${tone}${running ? " is-running" : ""}`}>{glyph}</span>
+            <h1 className="naptap-serif">{title}</h1>
+            {subtitle ? <p className="naptap-muted">{subtitle}</p> : null}
+            {hero ? <span className="naptap-edit-big naptap-serif">{hero}</span> : null}
           </div>
           {children}
           {after}
         </div>
 
         {problem || actions || save ? (
-          <div className="sky-ed-dock">
+          <div className="naptap-edit-dock">
             {problem ? (
-              <p role="alert" className="sky-ed-problem">
+              <p role="alert" className="naptap-edit-problem">
                 {problem}
               </p>
             ) : null}
@@ -163,7 +163,7 @@ export function EditFrame({
             {save ? (
               <button
                 type="submit"
-                className={`sky-btn${quietSave ? "" : " sky-btn-pri"} sky-ed-save`}
+                className={`naptap-button${quietSave ? "" : " naptap-button-primary"} naptap-edit-save`}
                 disabled={saveDisabled}
               >
                 <Check aria-hidden="true" size={18} strokeWidth={2.25} />
@@ -238,8 +238,8 @@ function Confirm({
   const secondaryAction = name === "discard" ? "discard-leave" : "delete-keep";
   const primaryAction = name === "discard" ? "discard-save" : "delete-remove";
   // Deleting cannot be undone, so Manter is the strong choice there.
-  const secondaryClass = danger ? "sky-btn sky-btn-pri" : "sky-btn";
-  const primaryClass = danger ? "sky-btn" : "sky-btn sky-btn-pri";
+  const secondaryClass = danger ? "naptap-button naptap-button-primary" : "naptap-button";
+  const primaryClass = danger ? "naptap-button" : "naptap-button naptap-button-primary";
   // Modal: focus lands on the first button, stays in the dialog, and goes back on close. No
   // return target is passed on purpose: the dialog opens from Voltar, the trash or Escape, so
   // it returns focus to whatever had it when it opened (the hook's default).
@@ -247,18 +247,18 @@ function Confirm({
   useModalFocus(dialogRef, true);
   return (
     <>
-      <div className="sky-sheet-bg" data-modal-scrim aria-hidden="true" onClick={onDismiss} />
+      <div className="naptap-sheet-bg" data-modal-scrim aria-hidden="true" onClick={onDismiss} />
       <div
         ref={dialogRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
         data-action={`${name}-confirm`}
-        className="sky-sheet sky-ed-confirm"
+        className="naptap-sheet"
       >
-        <div className="sky-grab" />
+        <div className="naptap-grab" />
         <h2 id={titleId}>{title}</h2>
-        <div className="sky-ed-confirm-acts">
+        <div className="naptap-edit-confirm-acts">
           <button
             type="button"
             className={secondaryClass}

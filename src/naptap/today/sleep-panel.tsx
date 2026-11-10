@@ -26,26 +26,26 @@ export function SleepPanel({
   onOpenLogger: (target: LoggerTarget) => void;
 }) {
   return (
-    <div id={id} className="sky-glass sky-diaper-panel" data-testid="sky-sleep-panel">
+    <div id={id} className="naptap-glass naptap-diaper-panel" data-testid="sky-sleep-panel">
       {asleep && runningSleep ? (
-        <p className="sky-medicine-dose">
+        <p className="naptap-medicine-dose">
           <span>
             {fill(t(locale, "panel.asleepSince"), {
               time: formatClock(new Date(runningSleep.startedAt)),
             })}
           </span>
-          <span className="sky-medicine-ago sky-tabular">
+          <span className="naptap-medicine-ago naptap-tabular">
             {formatLiveDuration(sleepActiveMs(runningSleep, now))}
           </span>
         </p>
       ) : lastSleep ? (
-        <p className="sky-medicine-dose">
+        <p className="naptap-medicine-dose">
           <span>{t(locale, "panel.lastSleep")}</span>
-          <span className="sky-medicine-ago">{lastSleep.ago}</span>
+          <span className="naptap-medicine-ago">{lastSleep.ago}</span>
         </p>
       ) : null}
       <LogButton
-        className="sky-btn sky-btn-pri sky-panel-wide"
+        className="naptap-button naptap-button-primary naptap-panel-wide"
         glyph={asleep ? "stop" : "start"}
         running={asleep}
         onClick={() => onTimer({ type: asleep ? "stop-sleep" : "start-sleep" }, "sleep")}
@@ -55,7 +55,7 @@ export function SleepPanel({
       {/* Asleep, it opens the running sleep; awake, a sleep to type in or start. */}
       <button
         type="button"
-        className="sky-form-link"
+        className="naptap-form-link"
         onClick={() =>
           onOpenLogger({ kind: "sleep", editId: asleep ? (runningSleep?.id ?? null) : null })
         }

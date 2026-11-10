@@ -94,12 +94,12 @@ export function TimelineScreen({
   ];
 
   return (
-    <div className="sky-wk" data-testid="sky-timeline">
+    <div className="naptap-week" data-testid="sky-timeline">
       <h1 className="sr-only">{t(locale, "dia.view.week")}</h1>
 
-      <div className="sky-wk-bar">
-        <div className="sky-wk-top">
-          <label className="sky-wk-date sky-glass">
+      <div className="naptap-week-bar">
+        <div className="naptap-week-top">
+          <label className="naptap-week-date naptap-glass">
             <CalendarDays aria-hidden="true" />
             <span>{dateLine(parseDayKey(shownDay), nowDate, locale)}</span>
             <input
@@ -118,7 +118,7 @@ export function TimelineScreen({
           {viewSwitch}
         </div>
 
-        <div className="sky-wk-filters" ref={filterRow}>
+        <div className="naptap-week-filters" ref={filterRow}>
           {filters.map((item) => (
             <button
               key={item.key}
@@ -127,7 +127,7 @@ export function TimelineScreen({
               data-kind={item.key}
               aria-label={item.label}
               aria-pressed={filter === item.key}
-              className={`sky-wk-chip sky-k-${item.tone}${
+              className={`naptap-week-chip naptap-kind-${item.tone}${
                 filter === "all" || filter === item.key ? "" : " is-dim"
               }`}
               onClick={() => pickFilter(item.key)}
@@ -139,12 +139,12 @@ export function TimelineScreen({
         </div>
       </div>
 
-      <div className="sky-wk-days">
+      <div className="naptap-week-days">
         {days.map((day, index) => (
           <section
             key={day.key}
             data-day={day.key}
-            className="naptap-rise sky-wk-day"
+            className="naptap-rise naptap-week-day"
             style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
           >
             <h2>{dateLine(parseDayKey(day.key), nowDate, locale)}</h2>

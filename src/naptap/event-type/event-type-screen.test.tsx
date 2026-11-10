@@ -151,7 +151,7 @@ async function type(target: Element | null, value: string) {
 
 
 function assertSkyPage(container: ParentNode) {
-  assert.ok(container.querySelector('[data-testid="sky-edit"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.ok(container.querySelector("nav") === null);
 }
 
@@ -191,17 +191,17 @@ function twelveTypes(): EventType[] {
 test("Novo opens the event-type page", async () => {
   const { container, unmount } = await renderSky();
   await openNovo(container);
-  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
-  assert.ok(container.querySelector(".sky-ed-ic.sky-k-custom"));
-  assert.ok(container.querySelector(".sky-glass.sky-ed-card"));
-  assert.ok(container.querySelector("button.sky-btn-pri.sky-ed-save"));
+  assert.match(container.querySelector("h1.naptap-serif")?.textContent ?? "", /Novo tipo de evento/);
+  assert.ok(container.querySelector(".naptap-edit-icon.naptap-kind-custom"));
+  assert.ok(container.querySelector(".naptap-glass.naptap-edit-card"));
+  assert.ok(container.querySelector("button.naptap-button-primary.naptap-edit-save"));
   await unmount();
 });
 
 test("Novo from the Dia + sheet opens the same Sky page", async () => {
   const { container, unmount } = await renderSky();
   await click(container.querySelectorAll("nav button")[1] ?? null);
-  await click(container.querySelector("button.sky-fab"));
+  await click(container.querySelector("button.naptap-fab"));
   await click(byText(container, "Novo tipo"));
   assertSkyPage(container);
   assert.ok(nameInput(container));
@@ -232,7 +232,7 @@ test("a new type is saved with its name, icon and timer, and the page closes", a
   assert.equal(saved.icon, "bath");
   assert.equal(saved.timed, true);
   await waitForClose();
-  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null);
   assert.ok(byText(container, "Passeio"));
   await unmount();
 });
@@ -271,18 +271,18 @@ test("a chosen colour is saved with the type and tints the page, Início and Dia
   const { container, getStore, unmount } = await renderSky();
   await openNovo(container);
   assert.match(container.querySelector('[data-action="event-type-color"]')?.textContent ?? "", /Branco/);
-  assert.ok(container.querySelector(".sky-ed-ic.sky-k-custom:not([class*='sky-c-'])"));
+  assert.ok(container.querySelector(".naptap-edit-icon.naptap-kind-custom:not([class*='naptap-color-'])"));
   await type(nameInput(container), "Passeio");
   await click(container.querySelector('[data-action="event-type-color"]'));
   assert.equal(byLabel(container, "Branco")?.getAttribute("aria-pressed"), "true");
   await click(byLabel(container, "Verde"));
   assert.match(container.querySelector('[data-action="event-type-color"]')?.textContent ?? "", /Verde/);
-  assert.ok(container.querySelector(".sky-ed-ic.sky-k-custom.sky-c-green"));
+  assert.ok(container.querySelector(".naptap-edit-icon.naptap-kind-custom.naptap-color-green"));
   await click(byText(container, "Guardar"));
   const [saved] = getStore().eventTypes;
   assert.equal(saved.color, "green");
   await waitForClose();
-  assert.ok(container.querySelector("button.sky-q.sky-k-custom.sky-c-green"));
+  assert.ok(container.querySelector("button.naptap-circle.naptap-kind-custom.naptap-color-green"));
   await unmount();
 });
 
@@ -313,7 +313,7 @@ test("the colour sheet holds the neutrals and every hue in three shades, and amo
   assert.equal(amount?.getAttribute("aria-checked"), "false");
   await click(amount);
   assert.equal(amount?.getAttribute("aria-checked"), "true");
-  assert.ok(container.querySelector(".sky-ed-ic.sky-c-turquoise-light"));
+  assert.ok(container.querySelector(".naptap-edit-icon.naptap-color-turquoise-light"));
   await click(byText(container, "Guardar"));
   assert.equal(getStore().eventTypes[0]?.color, "turquoise-light");
   assert.equal(getStore().eventTypes[0]?.amount, true);
@@ -325,10 +325,10 @@ test("the list of types shows each type in its colour", async () => {
     eventTypes: [bottle, { ...bath, color: "violet" }],
   });
   await openNovo(container);
-  const tiles = [...container.querySelectorAll(".sky-et-tile")];
+  const tiles = [...container.querySelectorAll(".naptap-event-type-tile")];
   assert.equal(tiles.length, 2);
-  assert.equal(tiles[0]?.className, "sky-et-tile");
-  assert.equal(tiles[1]?.className, "sky-et-tile sky-c-violet");
+  assert.equal(tiles[0]?.className, "naptap-event-type-tile");
+  assert.equal(tiles[1]?.className, "naptap-event-type-tile naptap-color-violet");
   await unmount();
 });
 
@@ -384,7 +384,7 @@ test("a failed write keeps the form open, the draft and the log unchanged", asyn
   assert.equal((nameInput(container) as HTMLInputElement).value, "Passeio");
   assert.match(container.querySelector('[data-action="event-type-icon"]')?.textContent ?? "", /Estrela/);
   assert.match(
-    container.querySelector(".sky-ed-problem")?.textContent ?? "",
+    container.querySelector(".naptap-edit-problem")?.textContent ?? "",
     new RegExp(t("pt", "notice.saveFailedRetry")),
   );
   await waitForClose();
@@ -401,13 +401,13 @@ test("after a failed save, removing a type clears the form retry notice", async 
   await type(nameInput(container), "Passeio");
   await click(byText(container, "Guardar"));
   assert.match(
-    container.querySelector(".sky-ed-problem")?.textContent ?? "",
+    container.querySelector(".naptap-edit-problem")?.textContent ?? "",
     new RegExp(t("pt", "notice.saveFailedRetry")),
   );
   await click(byLabel(container, "Remover Banho"));
   await click(container.querySelector('[data-action="delete-remove"]'));
   assert.deepEqual(getStore().eventTypes, [bottle]);
-  assert.ok(container.querySelector(".sky-ed-problem") === null);
+  assert.ok(container.querySelector(".naptap-edit-problem") === null);
   await unmount();
 });
 
@@ -418,14 +418,14 @@ test("leaving with a typed name asks first, and Descartar writes nothing", async
   assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
   assertSkyPage(container);
   await waitForClose();
-  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null);
   await openNovo(container);
   await type(nameInput(container), "Passeio");
   await click(byLabel(container, "Voltar"));
   assert.ok(container.querySelector('[data-action="discard-confirm"]'));
   await click(container.querySelector('[data-action="discard-leave"]'));
   await waitForClose();
-  assert.ok(container.querySelector('[data-testid="sky-edit"]') === null);
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null);
   assert.equal(getStore().eventTypes.length, 0);
   await unmount();
 });
@@ -433,13 +433,13 @@ test("leaving with a typed name asks first, and Descartar writes nothing", async
 test("a listed type is removed after a confirm, and Manter keeps it", async () => {
   const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle, bath] });
   await openNovo(container);
-  assert.equal(container.querySelectorAll(".sky-et-item").length, 2);
+  assert.equal(container.querySelectorAll(".naptap-event-type-item").length, 2);
   await click(byLabel(container, "Remover Banho"));
   assert.ok(container.querySelector('[data-action="delete-confirm"]'));
   // Removing a type also deletes its entries, so Manter is the strong button.
-  assert.ok(container.querySelector('[data-action="delete-keep"]')?.classList.contains("sky-btn-pri"));
+  assert.ok(container.querySelector('[data-action="delete-keep"]')?.classList.contains("naptap-button-primary"));
   assert.equal(
-    container.querySelector('[data-action="delete-remove"]')?.classList.contains("sky-btn-pri"),
+    container.querySelector('[data-action="delete-remove"]')?.classList.contains("naptap-button-primary"),
     false,
   );
   await click(container.querySelector('[data-action="delete-keep"]'));
@@ -448,7 +448,7 @@ test("a listed type is removed after a confirm, and Manter keeps it", async () =
   await click(container.querySelector('[data-action="delete-remove"]'));
   assert.deepEqual(getStore().eventTypes, [bottle]);
   assertSkyPage(container);
-  assert.equal(container.querySelectorAll(".sky-et-item").length, 1);
+  assert.equal(container.querySelectorAll(".naptap-event-type-item").length, 1);
   await unmount();
 });
 
@@ -486,12 +486,12 @@ test("Guardar docks at the bottom while the types already defined scroll above i
     eventTypes: [{ id: "t1", name: "Biberão", icon: "bottle", timed: false }],
   });
   await openNovo(container);
-  const dock = container.querySelector(".sky-ed-dock");
+  const dock = container.querySelector(".naptap-edit-dock");
   assert.ok(dock);
-  assert.ok(dock.querySelector("button.sky-ed-save"));
-  assert.ok(container.querySelector('.sky-ed-top button[aria-label="Voltar"]'));
-  assert.ok(container.querySelector(".sky-ed-body .sky-et-list"));
-  assert.ok(dock.querySelector(".sky-et-remove") === null);
+  assert.ok(dock.querySelector("button.naptap-edit-save"));
+  assert.ok(container.querySelector('.naptap-edit-top button[aria-label="Voltar"]'));
+  assert.ok(container.querySelector(".naptap-edit-body .naptap-event-type-list"));
+  assert.ok(dock.querySelector(".naptap-event-type-remove") === null);
   await unmount();
 });
 
@@ -499,10 +499,10 @@ test("a listed type opens in the form, every field can change, and Guardar comes
   const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle, bath] });
   await openNovo(container);
   await click(byLabel(container, "Editar Biberão"));
-  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
+  assert.match(container.querySelector("h1.naptap-serif")?.textContent ?? "", /Editar tipo de evento/);
   assert.equal((nameInput(container) as HTMLInputElement).value, "Biberão");
   // Editing shows the type alone; the list waits for Novo.
-  assert.equal(container.querySelectorAll(".sky-et-item").length, 0);
+  assert.equal(container.querySelectorAll(".naptap-event-type-item").length, 0);
   await type(nameInput(container), "Leite");
   await pick(container, "icon", "Banho");
   await pick(container, "color", "Azul");
@@ -517,7 +517,7 @@ test("a listed type opens in the form, every field can change, and Guardar comes
     timed: false,
   });
   assertSkyPage(container);
-  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
+  assert.match(container.querySelector("h1.naptap-serif")?.textContent ?? "", /Novo tipo de evento/);
   assert.equal((nameInput(container) as HTMLInputElement).value, "");
   assert.ok(byLabel(container, "Editar Leite"));
   await unmount();
@@ -533,7 +533,7 @@ test("editing refuses another type's name, and Voltar with no change leaves with
   await type(nameInput(container), "Biberão");
   await click(container.querySelector('[data-action="back"]'));
   assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
-  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
+  assert.match(container.querySelector("h1.naptap-serif")?.textContent ?? "", /Novo tipo de evento/);
   assert.deepEqual(getStore().eventTypes, [bottle, bath]);
   await unmount();
 });
@@ -582,13 +582,13 @@ test("turning Montante off asks first when entries carry an amount; Voltar and E
   });
   assert.ok(container.querySelector('[data-action="event-type-rewrite-confirm"]') === null);
   assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
-  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
+  assert.match(container.querySelector("h1.naptap-serif")?.textContent ?? "", /Editar tipo de evento/);
   await click(byText(container, "Guardar"));
   await click(container.querySelector('[data-action="event-type-rewrite-ok"]'));
   assert.equal("amount" in (getStore().eventTypes[0] ?? {}), false);
   const [saved] = getStore().entries;
   assert.ok(saved && !("amount" in saved));
-  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
+  assert.match(container.querySelector("h1.naptap-serif")?.textContent ?? "", /Novo tipo de evento/);
   await unmount();
 });
 
@@ -621,7 +621,7 @@ test("a type opened to edit can be removed from the trash, and the page comes ba
   assert.match(container.textContent ?? "", /Remover este tipo e os seus registos/);
   await click(container.querySelector('[data-action="delete-remove"]'));
   assert.deepEqual(getStore().eventTypes, [bottle]);
-  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Novo tipo de evento/);
+  assert.match(container.querySelector("h1.naptap-serif")?.textContent ?? "", /Novo tipo de evento/);
   await unmount();
 });
 
@@ -645,7 +645,7 @@ test("opening a listed type while the new type has a name asks first, and Voltar
   assert.equal((nameInput(container) as HTMLInputElement).value, "Passeio");
   await click(byLabel(container, "Editar Biberão"));
   await click(container.querySelector('[data-action="event-type-open-ok"]'));
-  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
+  assert.match(container.querySelector("h1.naptap-serif")?.textContent ?? "", /Editar tipo de evento/);
   assert.equal((nameInput(container) as HTMLInputElement).value, "Biberão");
   await unmount();
 });
@@ -686,7 +686,7 @@ test("the discard sheet's Guardar with an empty name raises no save-failed notic
   await click(container.querySelector('[data-action="discard-save"]'));
   assert.ok(container.querySelector('[role="alert"]') === null);
   assert.deepEqual(getStore().eventTypes, [bottle]);
-  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
+  assert.match(container.querySelector("h1.naptap-serif")?.textContent ?? "", /Editar tipo de evento/);
   await unmount();
 });
 
@@ -742,6 +742,6 @@ test("a timer started in another tab while the Montante question is open stops i
   await click(container.querySelector('[data-action="event-type-rewrite-ok"]'));
   assert.deepEqual(getStore().eventTypes, [withAmount]);
   assert.deepEqual(getStore().entries, [entry, running]);
-  assert.match(container.querySelector("h1.sky-serif")?.textContent ?? "", /Editar tipo de evento/);
+  assert.match(container.querySelector("h1.naptap-serif")?.textContent ?? "", /Editar tipo de evento/);
   await unmount();
 });

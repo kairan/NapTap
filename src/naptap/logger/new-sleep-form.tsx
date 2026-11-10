@@ -44,7 +44,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
 
   return (
     <EditFrame
-      tone="sky-k-sleep"
+      tone="naptap-kind-sleep"
       glyph={<ActivityGlyph kind="sleep" size="row" />}
       title={t(locale, "orb.sleep")}
       dirty={dirty}

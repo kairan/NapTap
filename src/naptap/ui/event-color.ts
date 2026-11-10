@@ -27,5 +27,5 @@ export function colorClass(
   type: Pick<EventType, "color"> | { color?: EventColor } | null | undefined,
 ): string {
   const color = type?.color;
-  return color && color !== "white" ? ` sky-c-${color}` : "";
+  return color && color !== "white" ? ` naptap-color-${color}` : "";
 }

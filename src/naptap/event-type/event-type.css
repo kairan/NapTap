@@ -1,0 +1,271 @@
+/* New event type: icon picker, timer switch and the list of types already defined. */
+/* Ícone and Cor: the label on the left, what is chosen on the right; a tap opens the sheet. */
+.sky button.naptap-event-type-pick-row {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+}
+
+.naptap-event-type-current {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sky.sky-night .naptap-event-type-current {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* In the icon sheet each icon is drawn in the colour already chosen. */
+.sky button.naptap-event-type-icon[class*="naptap-color-"]:not([aria-pressed="true"]) {
+  color: var(--cc);
+}
+
+.naptap-event-type-icons {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sky button.naptap-event-type-icon {
+  box-sizing: border-box;
+  height: 48px;
+  min-width: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+}
+
+.sky.sky-night button.naptap-event-type-icon {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.naptap-event-type-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sky button.naptap-event-type-icon[aria-pressed="true"] {
+  background: #fff;
+  color: #2b1f4d;
+  border-color: rgba(255, 255, 255, 0.95);
+}
+
+.sky.sky-night button.naptap-event-type-icon[aria-pressed="true"] {
+  background: rgba(200, 196, 255, 0.16);
+  color: #e9e7ff;
+  border-color: rgba(232, 228, 255, 0.6);
+}
+
+/* Round swatches on the same grid as the icons, so the two pickers line up. */
+.naptap-event-type-colors {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sky button.naptap-event-type-color {
+  box-sizing: border-box;
+  height: 48px;
+  min-width: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+}
+
+.sky.sky-night button.naptap-event-type-color {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.naptap-event-type-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cc, #fff);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.sky button.naptap-event-type-color[aria-pressed="true"] {
+  border-color: var(--cc, #fff);
+  background: color-mix(in srgb, var(--cc, #fff) 22%, transparent);
+}
+
+.naptap-event-type-pick-row:focus-visible,
+.naptap-event-type-color:focus-visible,
+.naptap-event-type-icon:focus-visible,
+.naptap-event-type-switch:focus-visible,
+.naptap-event-type-remove:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.75);
+  outline-offset: 2px;
+}
+
+.sky button.naptap-event-type-switch {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+}
+
+.naptap-event-type-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 50px;
+  height: 30px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.naptap-event-type-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(10, 8, 30, 0.35);
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.naptap-event-type-switch[aria-checked="true"] .naptap-event-type-track {
+  background: #fff;
+}
+
+.naptap-event-type-switch[aria-checked="true"] .naptap-event-type-thumb {
+  transform: translateX(20px);
+  background: #2b1f4d;
+  box-shadow: none;
+}
+
+.sky.sky-night .naptap-event-type-track {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sky.sky-night .naptap-event-type-switch[aria-checked="true"] .naptap-event-type-track {
+  background: rgba(214, 210, 255, 0.6);
+}
+
+.sky.sky-night .naptap-event-type-switch[aria-checked="true"] .naptap-event-type-thumb {
+  background: #14143a;
+}
+
+.naptap-event-type-limit {
+  margin: 0;
+  padding: 18px 16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.naptap-event-type-list {
+  margin-top: 26px;
+}
+
+.naptap-event-type-list-title {
+  margin: 0 4px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.naptap-event-type-list ul {
+  margin: 0;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  list-style: none;
+}
+
+.naptap-event-type-item {
+  min-height: 52px;
+}
+
+/* The tile, the name and a chevron: one tap target that opens the type to change it. */
+.sky button.naptap-event-type-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.naptap-event-type-chevron {
+  flex-shrink: 0;
+  margin-right: 4px;
+  opacity: 0.7;
+}
+
+.naptap-event-type-tile {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sky.sky-night .naptap-event-type-tile {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.naptap-event-type-name {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.naptap-event-type-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.naptap-event-type-sub {
+  font-size: var(--naptap-fs-meta);
+}
+
+.sky button.naptap-event-type-remove {
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffe3da;
+  font-size: var(--naptap-fs-meta);
+  font-weight: 600;
+}
+
+.sky.sky-night button.naptap-event-type-remove {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .naptap-event-type-track,
+  .naptap-event-type-thumb {
+    transition: none;
+  }
+}

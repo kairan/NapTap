@@ -52,21 +52,21 @@ export function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale
   }
 
   return (
-    <form className="sky-cloud-form" onSubmit={submit}>
-      <p className="sky-muted">{t(locale, "cloud.hint")}</p>
-      <label className="sky-ed-label" htmlFor="sky-cloud-email">
+    <form className="naptap-cloud-form" onSubmit={submit}>
+      <p className="naptap-muted">{t(locale, "cloud.hint")}</p>
+      <label className="naptap-edit-label" htmlFor="sky-cloud-email">
         {t(locale, "cloud.email")}
       </label>
       <input
         id="sky-cloud-email"
-        className="sky-ed-input sky-cloud-input"
+        className="naptap-edit-input naptap-cloud-input"
         type="email"
         inputMode="email"
         autoComplete="email"
         value={email}
         onChange={(event) => setEmail(event.target.value)}
       />
-      <label className="sky-cloud-consent">
+      <label className="naptap-cloud-consent">
         <input
           type="checkbox"
           checked={consent}
@@ -84,36 +84,36 @@ export function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale
           {t(locale, "cloud.consent").split("{note}")[1]}
         </span>
       </label>
-      <button type="submit" className="sky-btn sky-btn-pri" disabled={busy}>
+      <button type="submit" className="naptap-button naptap-button-primary" disabled={busy}>
         {t(locale, "cloud.signIn")}
       </button>
       {consentMissing ? (
-        <p id="sky-cloud-consent-missing" className="sky-muted" role="alert">
+        <p id="sky-cloud-consent-missing" className="naptap-muted" role="alert">
           {t(locale, "cloud.consentRequired")}
         </p>
       ) : null}
       {consentStale ? (
-        <p className="sky-muted" role="alert">
+        <p className="naptap-muted" role="alert">
           {t(locale, "cloud.consentStale")}
         </p>
       ) : null}
       {invalid ? (
-        <p className="sky-muted" role="alert">
+        <p className="naptap-muted" role="alert">
           {t(locale, "cloud.invalidEmail")}
         </p>
       ) : null}
       {limited ? (
-        <p className="sky-muted" role="alert">
+        <p className="naptap-muted" role="alert">
           {t(locale, "cloud.tooManyRequests")}
         </p>
       ) : null}
       {sendFailed ? (
-        <p className="sky-muted" role="alert">
+        <p className="naptap-muted" role="alert">
           {t(locale, "cloud.sendFailed")}
         </p>
       ) : null}
       {sent ? (
-        <p className="sky-muted" role="status">
+        <p className="naptap-muted" role="status">
           {fill(t(locale, "cloud.linkSent"), { email: sent })}
         </p>
       ) : null}

@@ -1,0 +1,130 @@
+/* Rotina (routine/routine-screen.tsx): Conta's groups, a list of ages and the notes. */
+.naptap-routine-intro {
+  margin: -8px 0 0;
+  font-size: var(--naptap-fs-meta);
+  line-height: 1.4;
+}
+
+.naptap-routine-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.naptap-routine-disclaimer > svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  opacity: 0.85;
+}
+
+.naptap-routine-figures {
+  margin: 0;
+}
+
+.naptap-routine-figures dd {
+  margin: 0;
+}
+
+.naptap-routine-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.naptap-routine-missing {
+  padding: 14px;
+}
+
+.naptap-routine-missing p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.naptap-routine-ages,
+.naptap-routine-notes {
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+}
+
+.naptap-routine-ages > li + li,
+.naptap-routine-notes > li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sky button.naptap-routine-age {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  text-align: left;
+}
+
+.sky button.naptap-routine-age[aria-current="true"] {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.naptap-routine-age-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.naptap-routine-age-text b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.naptap-routine-age-text small {
+  font-size: var(--naptap-fs-meta);
+}
+
+.naptap-routine-age > svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.naptap-routine-notes > li {
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* The label carries the reference under it, so the row is a little taller than a plain one. */
+.naptap-routine-row {
+  min-height: 56px;
+  padding: 6px 0;
+}
+
+.naptap-routine-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.naptap-routine-label small {
+  font-size: 12px;
+}
+
+.sky button.naptap-routine-reset {
+  background: none;
+  font-weight: 600;
+  opacity: 0.9;
+}

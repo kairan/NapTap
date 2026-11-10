@@ -10,7 +10,7 @@ import { SunPath, sunAnchor } from "./sun-path.tsx";
 function LiveDuration({ ms }: { ms: number }) {
   const parts = formatLiveDuration(ms).split(/(\d+)/);
   return (
-    <b className="sky-live-num">
+    <b className="naptap-live-num">
       {parts.map((part, index) =>
         /^\d+$/.test(part) ? <span key={index}>{part}</span> : <small key={index}>{part}</small>,
       )}
@@ -47,13 +47,13 @@ export function SkyArc({
         <SunPath journal={journal} wakeBand={wakeBand} />
         {journal.now ? <span className="sky-sun" style={sunAnchor(journal.now.minute)} /> : null}
       </div>
-      <div className="sky-center">
+      <div className="naptap-center">
         {/* Only the state is live: it speaks when a sleep or feed starts or stops, and the
             minutes below it change without a word. */}
         <small role="status">{stateKicker(state, locale)}</small>
         {state.kind !== "neutral" ? <LiveDuration ms={state.elapsedMs} /> : null}
         {showSince || showLastFeed ? (
-          <p className="sky-center-meta">
+          <p className="naptap-center-meta">
             {showSince ? (
               <span>
                 {t(locale, "state.since")} {formatClock(new Date(state.since))}
@@ -69,7 +69,7 @@ export function SkyArc({
           </p>
         ) : null}
         {nextSleep ? (
-          <p className="sky-center-next" data-testid="next-sleep">
+          <p className="naptap-center-next" data-testid="next-sleep">
             {nextSleepText(nextSleep, locale)}
           </p>
         ) : null}

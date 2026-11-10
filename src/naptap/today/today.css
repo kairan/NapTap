@@ -1,0 +1,700 @@
+@keyframes sky-glow {
+  0%,
+  100% {
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke-opacity: 0.55;
+  }
+}
+
+/* A running timer's orb: its outer ring breathes slowly between bright and faint. */
+@keyframes naptap-ring-breathe {
+  0%,
+  100% {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+  }
+  50% {
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+  }
+}
+
+.sky.sky-day .naptap-circle-orb {
+  background: rgba(14, 36, 80, 0.3);
+}
+
+.sky.sky-dawn .naptap-circle-orb,
+.sky.sky-dusk .naptap-circle-orb {
+  background: rgba(18, 14, 52, 0.5);
+}
+
+.sky.sky-dawn .naptap-circle-orb {
+  background: rgba(26, 24, 74, 0.46);
+}
+
+.naptap-home {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sky-stars {
+  position: absolute;
+  inset: 0 0 48% 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.45;
+  overflow: hidden;
+}
+
+.naptap-home > :not(.sky-stars) {
+  position: relative;
+  z-index: 1;
+}
+
+.sky.sky-day .sky-stars {
+  opacity: 0;
+}
+
+.sky.sky-dawn .sky-stars {
+  opacity: 0;
+}
+
+.sky.sky-night .sky-stars {
+  opacity: 1;
+  inset: 0 0 25% 0;
+}
+
+.sky-stars i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.naptap-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 16px 0;
+}
+
+.naptap-top b,
+.naptap-top h1 {
+  display: block;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.naptap-top small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--naptap-fs-meta);
+  opacity: 0.88;
+}
+
+/* .sky button { font: inherit } is more specific than a bare class, so name the element. */
+.sky button.naptap-top-link {
+  display: block;
+  margin: 0;
+  padding: 2px 0;
+  font-size: var(--naptap-fs-meta);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+}
+
+.naptap-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+button.naptap-avatar {
+  font-weight: 600;
+}
+
+.naptap-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* The tab bar is absolute. This margin ends the scroller above it, with a gap, so the last
+     row (Ver o dia todo) scrolls fully clear of it. */
+  margin-bottom: calc(84px + var(--naptap-safe));
+  padding: 0 16px 16px;
+  scrollbar-width: none;
+}
+
+.naptap-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.sky-arc {
+  position: relative;
+  margin-top: 2px;
+}
+
+.sky-arc-stage {
+  position: relative;
+  width: min(326px, 100%);
+  aspect-ratio: 358 / 202;
+  margin: 0 auto;
+}
+
+.sky-arc-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sky .sky-arc-horizon {
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 1;
+}
+
+.sky .sky-arc-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+}
+
+.sky .sky-arc-past {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1.5;
+}
+
+/* The typical time awake for the baby's age: a pale band on the track, under any sleep. */
+.sky .sky-arc-typical {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.34);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.sky .sky-arc-sleep {
+  fill: none;
+  stroke: #ddd6ff;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.sky .sky-arc-sleep-open {
+  stroke: #fff;
+  animation: sky-glow 2s ease-in-out infinite;
+}
+
+.sky.sky-night .sky-arc-sleep {
+  stroke: #9fa3e0;
+}
+
+.sky.sky-night .sky-arc-sleep-open {
+  stroke: #c9ccff;
+}
+
+.sky .sky-arc-feed { fill: #ffb3cf; }
+
+.sky .sky-arc-diaper { fill: #8fe8dc; }
+
+.sky .sky-arc-medicine { fill: #ffb08f; }
+
+.sky .sky-arc-health { fill: #ffe08f; }
+
+.sky .sky-arc-custom { fill: #fff; }
+
+.sky .sky-arc-label {
+  fill: #fff;
+  /* The labels sit on the bare sky, not on glass: a dark halo carries them over the lit part. */
+  paint-order: stroke;
+  stroke: rgba(10, 8, 40, 0.7);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  /* In viewBox units: the arc draws at 326/358 of its size, so 14 lands near 13px on screen. */
+  font-size: 14px;
+  font-weight: 600;
+  font-family: -apple-system, system-ui, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.sky-sun {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff7e2 0 40%, #ffcf8a 72%);
+  box-shadow:
+    0 0 0 8px rgba(255, 214, 150, 0.16),
+    0 0 44px 14px rgba(255, 190, 120, 0.45);
+}
+
+.sky.sky-night .sky-sun {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  background: radial-gradient(circle at 36% 36%, #fbfbff 0 45%, #cdd1f3 78%);
+  box-shadow:
+    0 0 0 7px rgba(200, 205, 255, 0.07),
+    0 0 30px 8px rgba(170, 180, 255, 0.22);
+}
+
+.naptap-center {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 28px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.naptap-center small {
+  font-size: var(--naptap-fs-meta);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.naptap-live-num {
+  display: block;
+  margin-top: 0;
+  font-size: clamp(32px, 11vw, 44px);
+  font-weight: 250;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.naptap-live-num small {
+  font-size: 18px;
+  font-weight: 300;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.75;
+  margin: 0 6px 0 2px;
+}
+
+/* On the lighter day sky the dimmed unit fell under 4.5:1; the other skies keep the soft one. */
+.sky.sky-day .naptap-live-num small {
+  opacity: 1;
+}
+
+/* "desde as 16:00" over "última amamentação há 15min", one part to a line. The sun rides the arc, and
+   near the horizon (late evening, early morning) it sits just inside the arc's ends, so the caption
+   keeps to the chord between them rather than the full width: a long Portuguese caption then wraps
+   instead of running under the marker. Stacking the parts also keeps the block the same shape as
+   the minutes tick over (5min, 1h 45min). The block grows upward, toward the sun at the top of the arc at
+   noon, so the margins around the number are kept small to leave the state word clear of it. */
+.naptap-center-meta {
+  box-sizing: border-box;
+  max-width: min(236px, calc((100vw - 32px) * 0.72));
+  margin: 2px auto 0;
+  font-size: var(--naptap-fs-meta);
+  line-height: 1.25;
+  opacity: 0.9;
+  text-wrap: balance;
+}
+
+.naptap-center-meta > span {
+  display: block;
+}
+
+/* The next sleep is the one line on the arc a parent plans by, so it reads before the meta. */
+.naptap-center-next {
+  box-sizing: border-box;
+  max-width: min(236px, calc((100vw - 32px) * 0.72));
+  margin: 4px auto 0;
+  font-size: var(--naptap-fs-meta);
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+/* The orb whose panel is open keeps a steady ring; a running timer's ring breathes instead. */
+.naptap-circle[aria-expanded="true"] .naptap-circle-orb,
+.naptap-circle[data-running] .naptap-circle-orb {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+.naptap-circle[data-running] .naptap-circle-orb {
+  animation: naptap-ring-breathe 2.2s ease-in-out infinite;
+}
+
+.naptap-button-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.naptap-button-copy small {
+  font-size: var(--naptap-fs-chip);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: inherit;
+}
+
+.naptap-form-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 2px;
+  opacity: 1;
+  background: none;
+}
+
+button.naptap-form-link {
+  font-size: var(--naptap-fs-meta);
+  font-weight: 600;
+}
+
+.naptap-quick {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  width: calc(100% + 32px);
+  /* overflow-x makes this clip on all sides: the top padding leaves room for an orb's ring. */
+  margin-top: 12px;
+  margin-left: -16px;
+  margin-right: -16px;
+  padding-top: 6px;
+  padding-left: 16px;
+  padding-right: 16px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.naptap-quick::-webkit-scrollbar {
+  display: none;
+}
+
+/* Fade whichever edge still hides orbs (set by useSideScroll). */
+.naptap-quick[data-more-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+}
+
+.naptap-quick[data-more-start] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 16px), transparent);
+}
+
+.naptap-quick[data-more-start][data-more-end] {
+  mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+
+/* Mouse and trackpad users get a thin scrollbar; touch keeps the clean row. */
+@media (hover: hover) and (pointer: fine) {
+  .naptap-quick {
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  }
+
+  .naptap-quick::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+
+  .naptap-quick::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.35);
+  }
+}
+
+.naptap-circle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  min-width: 52px;
+  min-height: 44px;
+  text-align: center;
+  opacity: 0.92;
+  background: none;
+}
+
+button.naptap-circle {
+  font-size: var(--naptap-fs-chip);
+  line-height: 1.15;
+}
+
+.sky:not(.sky-night) .naptap-circle {
+  opacity: 1;
+}
+
+.naptap-circle-label {
+  display: block;
+  max-width: 100%;
+  padding: 2px 5px;
+  border-radius: 8px;
+  background: rgba(6, 12, 32, 0.88);
+  color: #fff;
+  font-size: var(--naptap-fs-chip);
+  line-height: 1.2;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.sky.sky-night .naptap-circle-label {
+  background: rgba(4, 8, 24, 0.72);
+  color: #e8e9ff;
+}
+
+/* A dashed ring marks an orb that opens a form. Instant orbs stay solid. */
+.naptap-circle-form .naptap-circle-orb {
+  border-style: dashed;
+  border-width: 1.5px;
+}
+
+.naptap-diaper-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+}
+
+.naptap-diaper-panel .naptap-form-link {
+  /* In a panel the link is an outlined button under the primary action, so it reads as
+     tappable without competing with it. */
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 0;
+  justify-content: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 16px;
+}
+
+.naptap-diaper-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+/* Amamentação's panel: the two sides, the suggested one filled. */
+.naptap-diaper-acts-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.naptap-medicine-confirm,
+.naptap-panel-wide {
+  width: 100%;
+}
+
+.naptap-medicine-dose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 10px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.naptap-medicine-ago {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Novo tipo" defines a kind of event rather than logging one: a plus in the orb, set apart
+   from the loggers by a wider gap. */
+.naptap-circle-new {
+  margin-inline-start: 12px;
+}
+
+.naptap-circle-orb {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--c);
+  background: rgba(28, 18, 52, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+.sky.sky-night .naptap-circle-orb {
+  background: rgba(8, 10, 36, 0.62);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #b9bbe0;
+}
+
+.naptap-list {
+  margin-top: 10px;
+  padding: 2px 12px;
+}
+
+.naptap-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: none;
+  font-size: 13px;
+  text-align: left;
+}
+
+.naptap-list .naptap-item:first-child {
+  border-top: 0;
+}
+
+/* The row opens its entry; a running timer docks its stop to the right of that button. */
+.naptap-item-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: 12px;
+  min-width: 0;
+  /* The row's own 8px padding becomes the button's, so the tap target fills the whole row (44px+) and the rhythm stays put. */
+  margin: -8px 0;
+  padding: 8px 0;
+  background: none;
+  text-align: left;
+}
+
+.naptap-item-stop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--c) 24%, transparent);
+}
+
+button.naptap-item-stop {
+  color: var(--c);
+}
+
+/* The visible circle stays 40px so the row does not change; this invisible ring makes the tap
+   area 44px. It sits later in the row than the open button, so its 2px wins that overlap. */
+.naptap-item-stop::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+.naptap-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--c);
+}
+
+.naptap-item-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.naptap-item-grow small {
+  display: block;
+  font-size: var(--naptap-fs-meta);
+  color: #fff;
+  opacity: 1;
+}
+
+.sky.sky-night .naptap-item-grow small {
+  color: #e4e6ff;
+}
+
+.naptap-item-value {
+  flex-shrink: 0;
+  font-size: var(--naptap-fs-meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-align: right;
+}
+
+.naptap-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 0 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: none;
+  opacity: 1;
+  text-align: left;
+}
+
+button.naptap-more {
+  font-size: 16px;
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky .sky-arc-sleep-open,
+  .sky .naptap-circle[data-running] .naptap-circle-orb {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.naptap-circle.log-press .log-press-visual {
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: auto;
+}
+
+.naptap-item-stop.log-press {
+  display: grid;
+}
+
+.naptap-item-stop .log-press-visual {
+  display: grid;
+  place-items: center;
+}
+
+.naptap-item-stop .log-timer-glyph {
+  /* The stop square covers about 11/24 of the viewBox; 28px paints a 13px mark. */
+  width: 28px;
+  height: 28px;
+}

@@ -179,16 +179,16 @@ test("Rotina shows the figures for the baby's age and every age of the reference
   const screen = await openRoutine(container);
   assert.equal(screen.querySelector("h1")?.textContent, "Rotina de sono");
   assert.equal(screen.querySelector("#routine-now")?.textContent, "Agora · 5–6 meses");
-  const figures = screen.querySelector(".sky-routine-figures");
+  const figures = screen.querySelector(".naptap-routine-figures");
   assert.match(figures?.textContent ?? "", /Tempo acordado2h – 2h45/);
   assert.match(figures?.textContent ?? "", /Sestas2 – 3/);
   assert.match(figures?.textContent ?? "", /Jejum noturno9h/);
-  const ages = [...screen.querySelectorAll<HTMLElement>(".sky-routine-age")];
+  const ages = [...screen.querySelectorAll<HTMLElement>(".naptap-routine-age")];
   assert.equal(ages.length, 14);
   const current = ages.filter((age) => age.getAttribute("aria-current") === "true");
   assert.equal(current.length, 1);
   assert.match(current[0]?.textContent ?? "", /5–6 meses/);
-  assert.equal(screen.querySelectorAll(".sky-routine-notes li").length, 7);
+  assert.equal(screen.querySelectorAll(".naptap-routine-notes li").length, 7);
 });
 
 test("Rotina says, before any figure, that the figures are a guide and not a rule", async () => {
@@ -196,7 +196,7 @@ test("Rotina says, before any figure, that the figures are a guide and not a rul
   const screen = await openRoutine(container);
   const note = screen.querySelector('[role="note"]');
   assert.match(note?.textContent ?? "", /orientação, não uma regra.*normal dormir um pouco mais ou menos/);
-  const figures = screen.querySelector(".sky-routine-figures");
+  const figures = screen.querySelector(".naptap-routine-figures");
   assert.ok(note && figures);
   assert.ok(note.compareDocumentPosition(figures) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
 });
@@ -235,9 +235,9 @@ test("adjusting the wake window keeps it, marks the age and moves Hoje's next sl
 
   assert.ok(document.querySelector('[role="dialog"]') === null);
   assert.deepEqual(getStore().routine, [{ fromMonth: 5, wakeWindow: { min: 105, max: 150 } }]);
-  const figures = screen.querySelector(".sky-routine-figures");
+  const figures = screen.querySelector(".naptap-routine-figures");
   assert.match(figures?.textContent ?? "", /Tempo acordadoAjustado1h45 – 2h30/);
-  const current = screen.querySelector('.sky-routine-age[aria-current="true"]');
+  const current = screen.querySelector('.naptap-routine-age[aria-current="true"]');
   assert.match(current?.textContent ?? "", /Ajustado/);
 
   await click(buttonNamed(container, "Hoje"));
@@ -272,7 +272,7 @@ test("any age can be adjusted from the list, and reset to the reference", async 
     routine: [{ fromMonth: 2, wakeWindow: { min: 90, max: 135 } }],
   });
   const screen = await openRoutine(container);
-  const row = [...screen.querySelectorAll<HTMLElement>(".sky-routine-age")].find((age) =>
+  const row = [...screen.querySelectorAll<HTMLElement>(".naptap-routine-age")].find((age) =>
     /^2–3 meses/.test(age.textContent ?? ""),
   );
   assert.match(row?.textContent ?? "", /1h30 – 2h15.*Ajustado/);

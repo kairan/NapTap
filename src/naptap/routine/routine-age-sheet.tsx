@@ -97,12 +97,12 @@ function RoutineAgeForm({
 
   return (
     <>
-      <header className="sky-baby-head">
+      <header className="naptap-baby-head">
         <div>
-          <Dialog.Title className="sky-serif">{ageLabel(row, locale)}</Dialog.Title>
-          <Dialog.Description className="sky-muted">{t(locale, "routine.title")}</Dialog.Description>
+          <Dialog.Title className="naptap-serif">{ageLabel(row, locale)}</Dialog.Title>
+          <Dialog.Description className="naptap-muted">{t(locale, "routine.title")}</Dialog.Description>
         </div>
-        <Dialog.Close className="sky-ed-icon-btn" aria-label={t(locale, "routine.close")}>
+        <Dialog.Close className="naptap-edit-icon-btn" aria-label={t(locale, "routine.close")}>
           <X aria-hidden="true" size={20} />
         </Dialog.Close>
       </header>
@@ -120,8 +120,8 @@ function RoutineAgeForm({
           }}
         />
       ) : null}
-      <form className="sky-baby-form" noValidate hidden={asking} onSubmit={submit}>
-        <div className="sky-glass sky-ed-card">
+      <form className="naptap-baby-form" noValidate hidden={asking} onSubmit={submit}>
+        <div className="naptap-glass naptap-edit-card">
           {fields.map((field) => {
             const span = draft[field];
             const reference = row.values[field];
@@ -141,14 +141,14 @@ function RoutineAgeForm({
           })}
         </div>
         {problem ? (
-          <p role="alert" className="sky-ed-problem">
+          <p role="alert" className="naptap-edit-problem">
             {problem}
           </p>
         ) : null}
-        <button type="submit" className="sky-btn sky-btn-pri sky-ed-save">
+        <button type="submit" className="naptap-button naptap-button-primary naptap-edit-save">
           {t(locale, "timer.save")}
         </button>
-        <button type="button" className="sky-btn sky-routine-reset" onClick={reset}>
+        <button type="button" className="naptap-button naptap-routine-reset" onClick={reset}>
           {t(locale, "routine.reset")}
         </button>
       </form>
@@ -179,9 +179,9 @@ export function RoutineAgeSheet({
       }}
     >
       <Dialog.Portal container={container}>
-        <Dialog.Backdrop className="sky-sheet-bg sky-baby-bg" />
-        <Dialog.Popup className="sky-sheet sky-baby sky-routine-sheet">
-          <div className="sky-grab" />
+        <Dialog.Backdrop className="naptap-sheet-bg naptap-baby-bg" />
+        <Dialog.Popup className="naptap-sheet naptap-baby">
+          <div className="naptap-grab" />
           {row ? (
             <RoutineAgeForm
               key={row.fromMonth}

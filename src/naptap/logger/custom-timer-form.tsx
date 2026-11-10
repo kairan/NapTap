@@ -74,7 +74,7 @@ export function CustomTimerForm({
 
   return (
     <EditFrame
-      tone={`sky-k-custom${colorClass({ color })}`}
+      tone={`naptap-kind-custom${colorClass({ color })}`}
       glyph={<ActivityGlyph kind="custom" icon={icon} size="row" />}
       title={name}
       subtitle={runningSubtitle(locale, entry.endedAt, now)}

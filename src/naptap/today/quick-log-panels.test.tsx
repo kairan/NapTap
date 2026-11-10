@@ -1,4 +1,5 @@
 import { Window } from "happy-dom";
+import { readStylesheets } from "@/naptap/stylesheets.ts";
 
 const dom = new Window({ url: "http://localhost/" });
 Object.assign(globalThis, {
@@ -11,8 +12,6 @@ Object.assign(globalThis, {
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
@@ -26,8 +25,7 @@ import type { LogEntry, LogState, HealthEntry, MedicineEntry } from "@/naptap/do
 
 const style = document.createElement("style");
 style.textContent =
-  readFileSync(path.join(process.cwd(), "src/naptap/naptap.css"), "utf8") +
-  readFileSync(path.join(process.cwd(), "src/naptap/sky.css"), "utf8");
+  readStylesheets();
 document.head.appendChild(style);
 
 const nowMs = new Date(2026, 8, 28, 12, 0, 0).getTime();
@@ -113,7 +111,7 @@ async function openDiaperPanel(container: ParentNode): Promise<void> {
   await act(async () => {
     (orb as HTMLElement).click();
   });
-  assert.ok(container.querySelector('[data-testid="sky-diaper-panel"]'));
+  assert.ok(container.querySelector('[data-testid="naptap-diaper-panel"]'));
 }
 
 function diaperCount(state: LogState): number {
@@ -273,7 +271,7 @@ test("medicine Registar logs the repeat dose without a toast", async () => {
   await act(async () => {
     (orb as HTMLElement).click();
   });
-  const confirm = container.querySelector('[data-testid="sky-medicine-confirm"]');
+  const confirm = container.querySelector('[data-testid="naptap-medicine-confirm"]');
   assert.ok(confirm);
   assert.match(confirm.textContent ?? "", /Registar de novo/);
   assert.match(confirm.textContent ?? "", /5 gotas/);
@@ -314,7 +312,7 @@ test("medicine Registar ignores a second press in the same turn", async () => {
   await act(async () => {
     (orb as HTMLElement).click();
   });
-  const confirm = container.querySelector('[data-testid="sky-medicine-confirm"]') as HTMLElement;
+  const confirm = container.querySelector('[data-testid="naptap-medicine-confirm"]') as HTMLElement;
   assert.ok(confirm);
   await act(async () => {
     confirm.click();
@@ -516,8 +514,8 @@ test("an instant custom type with an earlier entry opens a repeat panel, and Reg
     entries: [prior],
   });
   await openInicio(container);
-  const orb = [...container.querySelectorAll(".sky-quick .sky-q")].find(
-    (o) => o.querySelector(".sky-q-label")?.textContent === "Biberão",
+  const orb = [...container.querySelectorAll(".naptap-quick .naptap-circle")].find(
+    (o) => o.querySelector(".naptap-circle-label")?.textContent === "Biberão",
   ) as HTMLElement;
   await act(async () => {
     orb.click();
@@ -555,8 +553,8 @@ test("an instant custom type with no entry yet opens its form, and a timed one s
   });
   await openInicio(container);
   const orbFor = (name: string) =>
-    [...container.querySelectorAll(".sky-quick .sky-q")].find(
-      (o) => o.querySelector(".sky-q-label")?.textContent === name,
+    [...container.querySelectorAll(".naptap-quick .naptap-circle")].find(
+      (o) => o.querySelector(".naptap-circle-label")?.textContent === name,
     ) as HTMLElement;
   await act(async () => {
     orbFor("Banho").click();
@@ -592,8 +590,8 @@ test("an untimed type whose only entries are kept timers opens its panel, with w
     entries: [ended],
   });
   await openInicio(container);
-  const orb = [...container.querySelectorAll(".sky-quick .sky-q")].find(
-    (o) => o.querySelector(".sky-q-label")?.textContent === "Biberão",
+  const orb = [...container.querySelectorAll(".naptap-quick .naptap-circle")].find(
+    (o) => o.querySelector(".naptap-circle-label")?.textContent === "Biberão",
   ) as HTMLElement;
   await act(async () => {
     orb.click();

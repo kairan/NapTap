@@ -105,7 +105,7 @@ test("the assistant posts two entries with its key and the phone adds them", asy
   // Conta lists what the assistant sent, and the key is no longer shown.
   await page.getByText("Conta", { exact: true }).click();
   await expect(page.getByTestId("assistant-recent")).toContainText("mamou 15 minutos");
-  await expect(page.getByTestId("sky-assistant")).toContainText("O assistente tem uma chave");
+  await expect(page.getByTestId("naptap-assistant")).toContainText("O assistente tem uma chave");
 });
 
 test("Desfazer removes what the assistant added, and a retry of the same id does not bring it back", async ({

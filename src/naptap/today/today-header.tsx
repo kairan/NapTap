@@ -16,13 +16,13 @@ export function TodayHeader({
   onAvatar: () => void;
 }) {
   return (
-    <header className="sky-top">
+    <header className="naptap-top">
       <div>
         <h1>{name || " "}</h1>
         {/* The prompt is the age line whenever the date is missing, including during a sleep or a
             feed. The wake-window hint yields in those states, so it cannot decide this. */}
         {ageLine === t(locale, "age.setBirthDate") ? (
-          <button type="button" className="sky-top-link" onClick={onAvatar}>
+          <button type="button" className="naptap-top-link" onClick={onAvatar}>
             {ageLine}
           </button>
         ) : (
@@ -31,7 +31,7 @@ export function TodayHeader({
       </div>
       <button
         type="button"
-        className="sky-av"
+        className="naptap-avatar"
         aria-label={name || t(locale, "nav.account")}
         onClick={onAvatar}
       >

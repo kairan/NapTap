@@ -5,7 +5,7 @@ export const HOUR_PX = 44;
 const AWAKE_TWO_LINES_PX = 38;
 // A sleep block this tall holds its name, its duration and its times on three lines.
 export const SLEEP_THREE_LINES_PX = 66;
-// .sky-canvas margin-top. The scroller already ends above the tab bar, so the
+// .naptap-canvas margin-top. The scroller already ends above the tab bar, so the
 // scroll inset is 0; this margin is part of the now line's offset.
 export const CANVAS_TOP = 14;
 
