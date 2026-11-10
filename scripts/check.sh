@@ -10,7 +10,15 @@ step() {
 }
 
 step "lint"
-pnpm run lint
+# CI keeps ESLint's results between runs (.github/workflows/ci.yml restores .eslintcache under a
+# key that holds the config and eslint-rules/). Here there is no such key: ESLint's own check sees
+# a config change but not an edit to a rule in eslint-rules/, so a cached pass would hide what the
+# edited rule now finds.
+if [ -n "${CI:-}" ]; then
+  pnpm run lint --cache --cache-strategy content --cache-location .eslintcache
+else
+  pnpm run lint
+fi
 
 step "typecheck"
 pnpm run typecheck
@@ -27,7 +35,9 @@ else
   pnpm run test
 fi
 
+# The typecheck above ran tsc on the whole project, so the build skips its own pass
+# (next.config.ts reads NAPTAP_TYPECHECKED). Set -e stops before this line when it failed.
 step "build"
-pnpm run build
+NAPTAP_TYPECHECKED=1 pnpm run build
 
 printf '\n==> check: all steps passed\n'

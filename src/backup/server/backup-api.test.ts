@@ -1,4 +1,3 @@
-// @vitest-environment node
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";

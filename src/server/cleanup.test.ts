@@ -1,4 +1,3 @@
-// @vitest-environment node
 import assert from "node:assert/strict";
 import { Layer } from "effect";
 import { afterEach, beforeEach, test, vi } from "vitest";
