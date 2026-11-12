@@ -124,6 +124,8 @@ function BabyForm({
     onClose,
   });
   const { asking, stopAsking } = useCloseGuard(dirty, onClose, closeRef);
+  // What the last press on the birth date was made with: a click carries no pointer type.
+  const pressedWith = useRef<string | null>(null);
   const born = birthDate ? parseDayKey(birthDate) : null;
   // The saved baby, not the draft: the line only moves once a save has gone through.
   const saved = baby.birthDate ? ageParts(baby.birthDate, new Date(now)) : null;
@@ -196,9 +198,19 @@ function BabyForm({
               max={dayKey(new Date(now))}
               value={birthDate}
               onChange={(event) => setBirthDate(event.target.value)}
+              onPointerDown={(event) => {
+                pressedWith.current = event.pointerType;
+              }}
               onClick={(event) => {
                 // A desktop browser only opens its calendar from the input's tiny icon, which
                 // lies invisible somewhere on the row; a click anywhere on it opens the calendar.
+                // A phone opens its picker on the tap itself, so a finger or pen never opens a
+                // second one over it: on iOS that is the likely cause of a sheet that stopped
+                // taking taps.
+                // Read once: a later click with no press before it (a keyboard) is not this one.
+                const pointer = pressedWith.current;
+                pressedWith.current = null;
+                if (pointer === "touch" || pointer === "pen") return;
                 try {
                   event.currentTarget.showPicker?.();
                 } catch {
