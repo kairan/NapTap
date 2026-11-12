@@ -46,7 +46,7 @@ export type JournalTotals = {
   napCount: number;
   /** The time those naps hold inside the day, less their pauses. */
   napMs: number;
-  /** The sleeps marked Sono noturno in the night before the day (see `nightBounds`). */
+  /** The night sleeps (Sono noturno) of the night before the day (see `nightBounds`). */
   nightSleepCount: number;
   /** Their length, each whole, less its pause. */
   nightSleepMs: number;
@@ -204,9 +204,9 @@ export function nightBounds(
 }
 
 /**
- * Night sleep of the night before the day (`nightBounds`): the sleeps the parent marked as night
- * that start inside it, each counted whole, less its pause, a running one up to now. A sleep
- * without a mark is left out; the start hour that titles it on the journal is a clock rule.
+ * Night sleep of the night before the day (`nightBounds`): the night sleeps that start inside it,
+ * each counted whole, less its pause, a running one up to now. A sleep is night as its row is
+ * titled: the parent's mark, or its start hour while it has none (`sleepKindOf`).
  */
 export function nightSleepForDay(
   entries: readonly LogEntry[],
@@ -217,22 +217,13 @@ export function nightSleepForDay(
   let count = 0;
   let ms = 0;
   for (const entry of entries) {
-    if (entry.kind !== "sleep" || entry.sleepKind !== "night") continue;
+    if (entry.kind !== "sleep" || sleepKindOf(entry) !== "night") continue;
     const startMs = Date.parse(entry.startedAt);
     if (startMs < fromMs || startMs >= toMs) continue;
     count += 1;
     ms += sleepActiveMs(entry, now);
   }
   return { count, ms };
-}
-
-/** How much of a sleep the given day holds, less that day's share of its pause. */
-export function sleepShareMs(
-  entry: Extract<LogEntry, { kind: "sleep" }>,
-  day: Date,
-  now: Date,
-): number {
-  return clipSleepBlock(entry, day, now)?.durationMs ?? 0;
 }
 
 function sleepMsForDay(entries: readonly LogEntry[], day: Date, now: Date): number {

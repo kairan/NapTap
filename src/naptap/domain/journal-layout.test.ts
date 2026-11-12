@@ -313,9 +313,9 @@ test("day totals use clipped sleep and start-day feeds and diapers", () => {
   const j28 = dayJournal(day28Entries, d(2026, 8, 28), now);
   assert.equal(j28.totals.napCount, 2);
   assert.equal(j28.totals.napMs, 5_400_000);
-  // The overnight sleep carries no mark, so it is not counted as Sono noturno.
-  assert.equal(j28.totals.nightSleepCount, 0);
-  assert.equal(j28.totals.nightSleepMs, 0);
+  // The overnight sleep starts at 23:00, so it is a night sleep though it carries no mark.
+  assert.equal(j28.totals.nightSleepCount, 1);
+  assert.equal(j28.totals.nightSleepMs, 3 * 3_600_000);
   assert.equal(j28.totals.sleepMs, 5_400_000 + 7_200_000);
   assert.equal(j28.totals.feedCount, 1);
   assert.equal(j28.totals.feedMs, 600_000);
@@ -687,7 +687,7 @@ test("the day's total counts naps and night alike, while the nap count leaves a 
   assert.equal(totals.sleepMs, HOUR_MS + 30 * MIN_MS + 20 * MIN_MS + HOUR_MS);
 });
 
-test("a sleep the parent did not mark counts as a nap by its start hour, never as Sono noturno", () => {
+test("a sleep the parent did not mark is a nap or a night sleep by its start hour", () => {
   const now = d(2026, 8, 29);
   const entries = [
     sleep("a", d(2026, 8, 28, 7, 0), d(2026, 8, 28, 8, 0)),
@@ -697,8 +697,23 @@ test("a sleep the parent did not mark counts as a nap by its start hour, never a
   ];
   const { totals } = dayJournal(entries, d(2026, 8, 28), now);
   assert.equal(totals.napCount, 2);
-  assert.equal(totals.nightSleepCount, 0);
-  assert.equal(totals.nightSleepMs, 0);
+  // "d" (02:00) is last night's; "c" (19:00) is a night sleep too, but after the day's first nap.
+  assert.equal(totals.nightSleepCount, 1);
+  assert.equal(totals.nightSleepMs, HOUR_MS);
+});
+
+// Hoje showed "Noite 19:00 – 04:19" and "Noite 04:42 – 07:32", neither marked, and Dia read 0.
+test("unmarked night sleeps across midnight count whole in the next day's Sono noturno", () => {
+  const now = d(2026, 10, 12, 17, 37);
+  const entries = [
+    sleep("nap11", d(2026, 10, 11, 15), d(2026, 10, 11, 16)),
+    sleep("bed", d(2026, 10, 11, 19), d(2026, 10, 12, 4, 19)),
+    sleep("small-hours", d(2026, 10, 12, 4, 42), d(2026, 10, 12, 7, 32)),
+    sleep("nap12", d(2026, 10, 12, 10, 17), d(2026, 10, 12, 11, 21)),
+  ];
+  const { totals } = dayJournal(entries, d(2026, 10, 12), now);
+  assert.equal(totals.nightSleepCount, 2);
+  assert.equal(totals.nightSleepMs, 9 * HOUR_MS + 19 * MIN_MS + 2 * HOUR_MS + 50 * MIN_MS);
 });
 
 // A typical two days: naps on the 27th, a night broken by a feed, naps on the 28th, the next night.
