@@ -633,6 +633,8 @@ test("a sleep started after the shown second is in the recent list at once, not 
   });
   await openInicio(container);
   assert.equal(container.querySelectorAll(".naptap-item-value").length, 1);
+  // The hero follows the same clock, not the last tick.
+  assert.match(container.querySelector('[role="status"]')?.textContent ?? "", /A dormir/);
   await act(async () => {
     root.unmount();
   });
