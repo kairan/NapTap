@@ -139,6 +139,15 @@ async function click(target: Element | null) {
   });
 }
 
+/** A press as a browser sends it: the pointer goes down, then the click. */
+async function pressWith(target: HTMLElement, pointerType: string) {
+  const PointerEventCtor = dom.window.PointerEvent as unknown as typeof PointerEvent;
+  await act(async () => {
+    target.dispatchEvent(new PointerEventCtor("pointerdown", { bubbles: true, pointerType }));
+    target.click();
+  });
+}
+
 async function type(target: Element | null, value: string) {
   assert.ok(target);
   const setter = Object.getOwnPropertyDescriptor(
@@ -193,6 +202,21 @@ test("a click on the birth date opens the calendar, not only the input's own ico
   const showPicker = vi.fn();
   Object.assign(birth, { showPicker });
   await click(birth);
+  assert.equal(showPicker.mock.calls.length, 1);
+});
+
+test("a finger on the birth date leaves the calendar to the phone, which opens it itself", async () => {
+  const { container } = await mount(isaac);
+  const dialog = await openBaby(container);
+  const birth = dialog.querySelector<HTMLInputElement>("#naptap-baby-birth");
+  assert.ok(birth);
+  const showPicker = vi.fn();
+  Object.assign(birth, { showPicker });
+  await pressWith(birth, "touch");
+  await pressWith(birth, "pen");
+  assert.equal(showPicker.mock.calls.length, 0);
+  // A mouse after the finger opens it again: the last press decides.
+  await pressWith(birth, "mouse");
   assert.equal(showPicker.mock.calls.length, 1);
 });
 
