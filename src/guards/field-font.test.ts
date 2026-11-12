@@ -60,7 +60,7 @@ function customPx(css: string, name: string): number | null {
 }
 
 function px(value: string, css: string): number | null {
-  if (/\d(?:em\b|%)/.test(value)) return 0;
+  if (/\d(?:em\b|%)/i.test(value)) return 0;
   const length = value.match(/(?:^|\s)(\d*\.?\d+)(px|rem)\b/);
   if (length) return Number(length[1]) * (length[2] === "px" ? 1 : 16);
   const custom = value.match(/var\((--[\w-]+)\)/);
@@ -73,7 +73,9 @@ function fontSizes(body: string, css: string): number[] {
   const sizes: number[] = [];
   let inherits = false;
   for (const m of body.matchAll(/(?:^|[;{\s])(font-size|font):\s*([^;]+)/g)) {
-    const size = px(m[2].trim(), css);
+    // In the shorthand, what follows a slash is the line height, not the size.
+    const value = m[1] === "font" ? m[2].replace(/\/\s*\S+/, "") : m[2];
+    const size = px(value.trim(), css);
     if (size !== null) {
       sizes.push(size);
       inherits = false;
@@ -126,6 +128,8 @@ test("the field guard sees a small size on a field class, a field tag and a cust
   assert.deepEqual(fontSizes("font-size: 0.875rem;", css), [14]);
   assert.deepEqual(fontSizes("font-size: 1em;", css), [0]);
   assert.deepEqual(fontSizes("font-size: 100%;", css), [0]);
+  assert.deepEqual(fontSizes("font-size: 1EM;", css), [0]);
+  assert.deepEqual(fontSizes("font: 16px/1.5em system-ui;", css), [16]);
   assert.deepEqual(fontSizes("font: inherit; font-weight: 600;", css), [0]);
   const nested = rules("@media (max-width: 400px) {\n  .naptap-f {\n    font-size: 14px;\n  }\n}");
   assert.deepEqual(nested, [{ selector: ".naptap-f", body: "\n    font-size: 14px;\n  " }]);
