@@ -1,14 +1,17 @@
 import { eventRowTitle, sleepEntryTitle } from "@/naptap/domain/event-title.ts";
-import { fill, sideLetter, t } from "@/naptap/i18n.ts";
+import { sideLetter, t } from "@/naptap/i18n.ts";
 import type { JournalEventRow, JournalSleepBlock } from "@/naptap/domain/journal-layout.ts";
 import { formatClock, formatSummaryDuration, isSameDay } from "@/naptap/domain/time.ts";
 import type { LogEntry, EventIcon, EventType, Locale } from "@/naptap/domain/types.ts";
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { dateLine } from "@/naptap/domain/view.ts";
 
-export function sleepCountLine(locale: Locale, count: number): string {
-  if (count === 1) return t(locale, "journal.sleepOne");
-  return fill(t(locale, "journal.sleepMany"), { n: String(count) });
+export function napNoun(locale: Locale, count: number): string {
+  return t(locale, count === 1 ? "journal.napNoun" : "journal.napsNoun");
+}
+
+export function nightSleepNoun(locale: Locale, count: number): string {
+  return t(locale, count === 1 ? "journal.nightSleepNoun" : "journal.nightSleepsNoun");
 }
 
 export function feedNoun(locale: Locale, count: number): string {

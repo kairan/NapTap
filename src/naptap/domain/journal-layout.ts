@@ -1,7 +1,7 @@
 import { sideTotals } from "./log/breast.ts";
 import { dayKey, isSameDay, startOfDay } from "./time.ts";
 import type { BreastEntry, LogEntry, SleepEntry } from "./types.ts";
-import { sleepKindOf } from "./log/sleep.ts";
+import { sleepActiveMs, sleepKindOf } from "./log/sleep.ts";
 
 export type JournalSleepLabel = "soneca" | "noite";
 
@@ -40,8 +40,16 @@ export type JournalEventRow = {
 };
 
 export type JournalTotals = {
+  /** All sleep inside the calendar day, naps and night alike, a running one counted up to now. */
   sleepMs: number;
-  sleepCount: number;
+  /** The journal's sleep blocks of the day that are naps (Sesta); a night sleep is not counted. */
+  napCount: number;
+  /** The time those naps hold inside the day, less their pauses. */
+  napMs: number;
+  /** The sleeps marked Sono noturno in the night before the day (see `nightBounds`). */
+  nightSleepCount: number;
+  /** Their length, each whole, less its pause. */
+  nightSleepMs: number;
   feedMs: number;
   feedCount: number;
   diaperCount: number;
@@ -164,6 +172,58 @@ function clipSleepBlock(
     },
     durationMs: endMs - startMs - pausedMs,
   };
+}
+
+/**
+ * The night before a day is told apart by the naps around it, not by the clock: it runs from the
+ * end of the last nap that started the day before to the start of the first nap of the day
+ * itself. Where one of those days has no nap, its calendar edge stands in (the start of the day
+ * before, the end of the day), so on a day without naps the evening's night sleep joins it.
+ */
+export function nightBounds(
+  entries: readonly LogEntry[],
+  day: Date,
+  now: Date,
+): { fromMs: number; toMs: number } {
+  const dayStartMs = startOfDay(day).getTime();
+  const previous = new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1);
+  const previousStartMs = previous.getTime();
+  let fromMs = previousStartMs;
+  let lastNapStartMs = -Infinity;
+  let toMs = dayEndMs(day);
+  for (const entry of entries) {
+    if (entry.kind !== "sleep" || sleepKindOf(entry) !== "nap") continue;
+    const startMs = Date.parse(entry.startedAt);
+    if (startMs >= previousStartMs && startMs < dayStartMs && startMs > lastNapStartMs) {
+      lastNapStartMs = startMs;
+      fromMs = entryEndMs(entry, now);
+    }
+    if (startMs >= dayStartMs && startMs < toMs) toMs = startMs;
+  }
+  return { fromMs, toMs };
+}
+
+/**
+ * Night sleep of the night before the day (`nightBounds`): the sleeps the parent marked as night
+ * that start inside it, each counted whole, less its pause, a running one up to now. A sleep
+ * without a mark is left out; the start hour that titles it on the journal is a clock rule.
+ */
+export function nightSleepForDay(
+  entries: readonly LogEntry[],
+  day: Date,
+  now: Date,
+): { count: number; ms: number } {
+  const { fromMs, toMs } = nightBounds(entries, day, now);
+  let count = 0;
+  let ms = 0;
+  for (const entry of entries) {
+    if (entry.kind !== "sleep" || entry.sleepKind !== "night") continue;
+    const startMs = Date.parse(entry.startedAt);
+    if (startMs < fromMs || startMs >= toMs) continue;
+    count += 1;
+    ms += sleepActiveMs(entry, now);
+  }
+  return { count, ms };
 }
 
 /** How much of a sleep the given day holds, less that day's share of its pause. */
@@ -391,10 +451,13 @@ function buildTotals(
   sleepBlocks: readonly JournalSleepBlock[],
 ): JournalTotals {
   let sleepMs = 0;
+  let napMs = 0;
   for (const entry of entries) {
     if (entry.kind !== "sleep") continue;
     const clipped = clipSleepBlock(entry, day, now);
-    if (clipped) sleepMs += clipped.durationMs;
+    if (!clipped) continue;
+    sleepMs += clipped.durationMs;
+    if (clipped.block.label === "soneca") napMs += clipped.durationMs;
   }
 
   let feedCount = 0;
@@ -413,9 +476,14 @@ function buildTotals(
     if (isSameDay(new Date(entry.at), day)) diaperCount += 1;
   }
 
+  const night = nightSleepForDay(entries, day, now);
+
   return {
     sleepMs,
-    sleepCount: sleepBlocks.length,
+    napCount: sleepBlocks.filter((block) => block.label === "soneca").length,
+    napMs,
+    nightSleepCount: night.count,
+    nightSleepMs: night.ms,
     feedMs,
     feedCount,
     diaperCount,
