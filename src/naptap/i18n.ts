@@ -324,8 +324,11 @@ export type MessageKey =
   | "journal.awakeFor"
   | "journal.nextSleep"
   | "journal.add"
-  | "journal.sleepOne"
-  | "journal.sleepMany"
+  | "summary.sleepDay"
+  | "journal.nightSleepNoun"
+  | "journal.nightSleepsNoun"
+  | "journal.napNoun"
+  | "journal.napsNoun"
   | "journal.feedOne"
   | "journal.feedMany"
   | "journal.feedNoun"
@@ -680,8 +683,11 @@ const PT: Record<MessageKey, string> = {
   "journal.awakeFor": "acordado há",
   "journal.nextSleep": "Próximo sono",
   "journal.add": "Registar",
-  "journal.sleepOne": "1 sono",
-  "journal.sleepMany": "{n} sonos",
+  "summary.sleepDay": "sono no dia todo",
+  "journal.nightSleepNoun": "sono noturno",
+  "journal.nightSleepsNoun": "sonos noturnos",
+  "journal.napNoun": "sesta",
+  "journal.napsNoun": "sestas",
   "journal.feedOne": "1 amamentação",
   "journal.feedMany": "{n} amamentações",
   "journal.feedNoun": "amamentação",
@@ -1036,8 +1042,11 @@ const EN: Record<MessageKey, string> = {
   "journal.awakeFor": "awake for",
   "journal.nextSleep": "Next sleep",
   "journal.add": "Log",
-  "journal.sleepOne": "1 sleep",
-  "journal.sleepMany": "{n} sleeps",
+  "summary.sleepDay": "sleep all day",
+  "journal.nightSleepNoun": "night sleep",
+  "journal.nightSleepsNoun": "night sleeps",
+  "journal.napNoun": "nap",
+  "journal.napsNoun": "naps",
   "journal.feedOne": "1 feed",
   "journal.feedMany": "{n} feeds",
   "journal.feedNoun": "feed",

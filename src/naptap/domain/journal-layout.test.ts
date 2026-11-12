@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { dayEndMs, dayJournal, minuteOfDay, type DayJournal } from "./journal-layout.ts";
-import type { LogEntry } from "./types.ts";
+import {
+  dayEndMs,
+  dayJournal,
+  minuteOfDay,
+  nightBounds,
+  nightSleepForDay,
+  type DayJournal,
+} from "./journal-layout.ts";
+import type { LogEntry, SleepKind } from "./types.ts";
 
 function d(
   year: number,
@@ -23,12 +30,16 @@ function sleep(
   id: string,
   start: Date,
   end: Date | null,
+  sleepKind?: SleepKind,
+  pausedMs?: number,
 ): LogEntry {
   return {
     id,
     kind: "sleep",
     startedAt: start.toISOString(),
     endedAt: end ? end.toISOString() : null,
+    ...(sleepKind ? { sleepKind } : {}),
+    ...(pausedMs ? { pausedMs } : {}),
     note: "",
   };
 }
@@ -300,14 +311,18 @@ test("day totals use clipped sleep and start-day feeds and diapers", () => {
   ];
   const now = d(2026, 8, 29);
   const j28 = dayJournal(day28Entries, d(2026, 8, 28), now);
-  assert.equal(j28.totals.sleepCount, 3);
+  assert.equal(j28.totals.napCount, 2);
+  assert.equal(j28.totals.napMs, 5_400_000);
+  // The overnight sleep carries no mark, so it is not counted as Sono noturno.
+  assert.equal(j28.totals.nightSleepCount, 0);
+  assert.equal(j28.totals.nightSleepMs, 0);
   assert.equal(j28.totals.sleepMs, 5_400_000 + 7_200_000);
   assert.equal(j28.totals.feedCount, 1);
   assert.equal(j28.totals.feedMs, 600_000);
   assert.equal(j28.totals.diaperCount, 2);
 
   const j27 = dayJournal([overnight], d(2026, 8, 27), now);
-  assert.equal(j27.totals.sleepCount, 1);
+  assert.equal(j27.totals.napCount, 0);
   assert.equal(j27.totals.sleepMs, 3_600_000);
 });
 
@@ -454,7 +469,9 @@ test("today with no sleeps shows early toNow gap; past empty day has no gaps and
   const past = dayJournal([], d(2026, 8, 27), d(2026, 8, 28, 15, 0));
   assert.equal(past.awakeGaps.length, 0);
   assert.equal(past.totals.sleepMs, 0);
-  assert.equal(past.totals.sleepCount, 0);
+  assert.equal(past.totals.napCount, 0);
+  assert.equal(past.totals.nightSleepCount, 0);
+  assert.equal(past.totals.nightSleepMs, 0);
   assert.ok(past.now === null);
   assert.equal(past.week.length, 7);
 });
@@ -650,4 +667,103 @@ test("an awake gap is measured in real time, also when it starts in the second p
   const [gap] = journal.awakeGaps;
   assert.ok(gap);
   assert.equal(gap.endMs - gap.startMs, 50 * MINUTE_MS);
+});
+
+const HOUR_MS = 3_600_000;
+const MIN_MS = 60_000;
+
+test("the day's total counts naps and night alike, while the nap count leaves a night sleep out", () => {
+  const now = d(2026, 8, 29);
+  const entries = [
+    sleep("nap", d(2026, 8, 28, 10), d(2026, 8, 28, 11)),
+    // Marked as a nap by the parent although it starts at night; marked night at midday.
+    sleep("marked-nap", d(2026, 8, 28, 22), d(2026, 8, 28, 22, 30), "nap"),
+    sleep("marked-night", d(2026, 8, 28, 12), d(2026, 8, 28, 12, 20), "night"),
+    sleep("evening", d(2026, 8, 28, 20), d(2026, 8, 28, 21), "night"),
+  ];
+  const { totals } = dayJournal(entries, d(2026, 8, 28), now);
+  assert.equal(totals.napCount, 2);
+  assert.equal(totals.napMs, HOUR_MS + 30 * MIN_MS);
+  assert.equal(totals.sleepMs, HOUR_MS + 30 * MIN_MS + 20 * MIN_MS + HOUR_MS);
+});
+
+test("a sleep the parent did not mark counts as a nap by its start hour, never as Sono noturno", () => {
+  const now = d(2026, 8, 29);
+  const entries = [
+    sleep("a", d(2026, 8, 28, 7, 0), d(2026, 8, 28, 8, 0)),
+    sleep("b", d(2026, 8, 28, 18, 59), d(2026, 8, 28, 19, 30)),
+    sleep("c", d(2026, 8, 28, 19, 0), d(2026, 8, 28, 19, 30)),
+    sleep("d", d(2026, 8, 28, 2, 0), d(2026, 8, 28, 3, 0)),
+  ];
+  const { totals } = dayJournal(entries, d(2026, 8, 28), now);
+  assert.equal(totals.napCount, 2);
+  assert.equal(totals.nightSleepCount, 0);
+  assert.equal(totals.nightSleepMs, 0);
+});
+
+// A typical two days: naps on the 27th, a night broken by a feed, naps on the 28th, the next night.
+const twoDays = [
+  sleep("nap27", d(2026, 8, 27, 15), d(2026, 8, 27, 16, 30), "nap"),
+  sleep("bed", d(2026, 8, 27, 18, 30), d(2026, 8, 27, 23), "night"),
+  sleep("small-hours", d(2026, 8, 27, 23, 30), d(2026, 8, 28, 6, 45), "night"),
+  sleep("nap28", d(2026, 8, 28, 9, 30), d(2026, 8, 28, 10, 30), "nap"),
+  sleep("tonight", d(2026, 8, 28, 19), d(2026, 8, 29, 6), "night"),
+];
+
+test("the night before a day runs from the last nap of the day before to the day's first nap", () => {
+  const now = d(2026, 8, 30, 12);
+  assert.deepEqual(nightBounds(twoDays, d(2026, 8, 28), now), {
+    fromMs: d(2026, 8, 27, 16, 30).getTime(),
+    toMs: d(2026, 8, 28, 9, 30).getTime(),
+  });
+  // No clock cut: the 18:30 bedtime and the sleep past 06:00 count whole; tonight does not.
+  assert.deepEqual(nightSleepForDay(twoDays, d(2026, 8, 28), now), {
+    count: 2,
+    ms: 4.5 * HOUR_MS + 7.25 * HOUR_MS,
+  });
+  // Tonight is the next day's night.
+  assert.deepEqual(nightSleepForDay(twoDays, d(2026, 8, 29), now), { count: 1, ms: 11 * HOUR_MS });
+  assert.equal(dayJournal(twoDays, d(2026, 8, 28), now).totals.nightSleepCount, 2);
+});
+
+test("a day with no nap on either side falls back to the calendar edges", () => {
+  const now = d(2026, 8, 30, 12);
+  const entries = [
+    sleep("before", d(2026, 8, 27, 2), d(2026, 8, 27, 5), "night"),
+    sleep("last-night", d(2026, 8, 27, 21), d(2026, 8, 28, 6), "night"),
+    sleep("evening", d(2026, 8, 28, 20), d(2026, 8, 28, 23), "night"),
+    sleep("next", d(2026, 8, 29, 1), d(2026, 8, 29, 4), "night"),
+  ];
+  assert.deepEqual(nightBounds(entries, d(2026, 8, 28), now), {
+    fromMs: d(2026, 8, 27).getTime(),
+    toMs: d(2026, 8, 29).getTime(),
+  });
+  // From the start of the 27th to the end of the 28th: three of the four.
+  assert.deepEqual(nightSleepForDay(entries, d(2026, 8, 28), now), { count: 3, ms: 15 * HOUR_MS });
+});
+
+test("an open night sleep counts up to now, and a pause is left out", () => {
+  const entries = [
+    sleep("nap27", d(2026, 8, 27, 15), d(2026, 8, 27, 16), "nap"),
+    sleep("paused", d(2026, 8, 27, 19), d(2026, 8, 27, 23), "night", 30 * MIN_MS),
+    sleep("open", d(2026, 8, 28, 0), null, "night"),
+  ];
+  assert.deepEqual(nightSleepForDay(entries, d(2026, 8, 28), d(2026, 8, 28, 3)), {
+    count: 2,
+    ms: 3.5 * HOUR_MS + 3 * HOUR_MS,
+  });
+  // A night sleep that has only just started has no length yet, but is there.
+  assert.deepEqual(nightSleepForDay(entries, d(2026, 8, 28), d(2026, 8, 28, 0)), {
+    count: 2,
+    ms: 3.5 * HOUR_MS,
+  });
+});
+
+test("the last nap of the day before is the latest to start, and an open one closes at now", () => {
+  const entries = [
+    sleep("late", d(2026, 8, 27, 17), null, "nap"),
+    sleep("early", d(2026, 8, 27, 9), d(2026, 8, 27, 10), "nap"),
+  ];
+  const now = d(2026, 8, 27, 17, 40);
+  assert.equal(nightBounds(entries, d(2026, 8, 28), now).fromMs, now.getTime());
 });

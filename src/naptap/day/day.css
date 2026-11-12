@@ -522,7 +522,8 @@ button.naptap-journal-day {
 
 .naptap-summary {
   display: grid;
-  grid-template-columns: 1.15fr 1fr 0.8fr;
+  /* Row one 4 + 3 + 3, so the day's total fits its duration on one line; row two 5 + 5. */
+  grid-template-columns: repeat(10, 1fr);
   margin: 14px 20px 0;
   padding: 11px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
@@ -535,9 +536,26 @@ button.naptap-journal-day {
   border-left: 1px solid rgba(255, 255, 255, 0.18);
 }
 
-.naptap-summary > div:first-child {
+.naptap-summary > .naptap-summary-third {
+  grid-column: span 3;
+  padding-bottom: 11px;
+}
+
+.naptap-summary > .naptap-summary-third:first-child {
+  grid-column: span 4;
+}
+
+/* The first figure of each row starts at the edge, with no divider before it. */
+.naptap-summary > div:first-child,
+.naptap-summary > .naptap-summary-half:nth-child(4) {
   border-left: 0;
   padding-left: 0;
+}
+
+.naptap-summary > .naptap-summary-half {
+  grid-column: span 5;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .naptap-summary b {
@@ -548,6 +566,7 @@ button.naptap-journal-day {
   line-height: 1.1;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .naptap-summary span {
@@ -570,7 +589,8 @@ button.naptap-journal-day {
 }
 
 .sky.sky-night .naptap-summary,
-.sky.sky-night .naptap-summary > div {
+.sky.sky-night .naptap-summary > div,
+.sky.sky-night .naptap-summary > .naptap-summary-half {
   border-color: rgba(255, 255, 255, 0.12);
 }
 

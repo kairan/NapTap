@@ -22,7 +22,7 @@ import type { JournalEventRow } from "@/naptap/domain/journal-layout.ts";
 import { AppShell } from "@/naptap/shell";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
-import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
+import type { LogEntry, LogState, SleepKind } from "@/naptap/domain/types.ts";
 
 const style = document.createElement("style");
 style.textContent =
@@ -35,12 +35,14 @@ function sleepEntry(
   id: string,
   start: Date,
   end: Date | null,
+  sleepKind?: SleepKind,
 ): LogEntry {
   return {
     id,
     kind: "sleep",
     startedAt: start.toISOString(),
     endedAt: end ? end.toISOString() : null,
+    ...(sleepKind ? { sleepKind } : {}),
     note: "",
   };
 }
@@ -214,7 +216,13 @@ test("clicking a sleep block opens the sleep logger and hides nav", async () => 
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
   const summary = container.querySelector(".naptap-summary");
-  assert.match(summary?.textContent ?? "", /1 sono/);
+  assert.deepEqual(summaryFigures(summary), [
+    ["1h", "sono no dia todo"],
+    ["1", "1h sesta"],
+    ["0", "0min sonos noturnos"],
+    ["0", "0min amamentações"],
+    ["0", "fraldas"],
+  ]);
   assert.match(summary?.textContent ?? "", /0min amamentações/);
   assert.match(summary?.textContent ?? "", /fraldas/);
   assert.doesNotMatch(summary?.textContent ?? "", /A dormir/);
@@ -646,10 +654,20 @@ test("a feed past midnight counts only its part inside the day, as its clocks do
   });
 });
 
-test("summary nouns use journal sleep and feed phrases with counts", async () => {
+// Each figure of the Dia summary as [number, caption].
+function summaryFigures(summary: Element | null | undefined): [string, string][] {
+  return Array.from(summary?.children ?? []).map((cell) => [
+    cell.querySelector("b")?.textContent ?? "",
+    cell.querySelector("span")?.textContent ?? "",
+  ]);
+}
+
+test("the summary shows the whole day's sleep, the nap count and last night's sleep", async () => {
   const entries: LogEntry[] = [
     sleepEntry("s1", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
     sleepEntry("s2", new Date(2026, 8, 28, 13, 0, 0), new Date(2026, 8, 28, 14, 0, 0)),
+    // Last night: 21:00 to 06:00 is 9h of night sleep, of which 6h fall on this day.
+    sleepEntry("n", new Date(2026, 8, 27, 21, 0, 0), new Date(2026, 8, 28, 6, 0, 0), "night"),
     {
       id: "f1",
       kind: "breast",
@@ -668,7 +686,13 @@ test("summary nouns use journal sleep and feed phrases with counts", async () =>
   const { container, root } = await renderSky({ ...emptyState(), entries });
   const summary = container.querySelector(".naptap-summary");
   assert.ok(summary);
-  assert.match(summary.textContent ?? "", /2 sonos/);
+  assert.deepEqual(summaryFigures(summary), [
+    ["8h", "sono no dia todo"],
+    ["2", "2h sestas"],
+    ["1", "9h sono noturno"],
+    ["1", "20min amamentação"],
+    ["0", "fraldas"],
+  ]);
   const feedCaption = summary.querySelector(".naptap-kind-breast span")?.textContent ?? "";
   assert.match(feedCaption, /amamentação/);
   assert.doesNotMatch(feedCaption, /1 amamentação/);

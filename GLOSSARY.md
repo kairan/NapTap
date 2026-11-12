@@ -28,6 +28,8 @@ The baby-care log at `/` on NapTap: one phone, Portuguese or English, with an op
 | **Day strip** | 24-hour bar: sleep bars split at midnight; timed-custom spans on each day they touch; **breastfeeding only on the session start day**; instant entries as points; “now” line on today only. |
 | **Timeline filter** | One built-in or custom type at a time; clear control resets to all. Other kinds fade on strips. |
 | **Pinned day** | Date picker limits the day list to that day and earlier days in range. |
+| **Day summary** | The figures over Diário for the selected day: the whole day's sleep (naps and night, cut at midnight), the naps (how many and how long), **Sono noturno** (how many and how long), feeds and diapers. |
+| **Night before** (Sono noturno on Dia) | The sleeps the parent marked **Sono noturno** between the end of the last nap that started the day before and the start of the selected day's first nap, each counted whole. No clock bounds it; where a day has no nap, its calendar edge does. An unmarked sleep is not counted. |
 
 ## The log
 

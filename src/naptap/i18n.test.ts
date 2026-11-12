@@ -169,10 +169,12 @@ test("journal labels match Portuguese and English", () => {
   assert.equal(t("en", "journal.night"), "Night");
   assert.equal(t("pt", "journal.awakeFor"), "acordado há");
   assert.equal(t("en", "journal.awakeFor"), "awake for");
-  assert.equal(t("pt", "journal.sleepOne"), "1 sono");
-  assert.equal(t("en", "journal.sleepOne"), "1 sleep");
-  assert.equal(t("pt", "journal.sleepMany"), "{n} sonos");
-  assert.equal(t("en", "journal.sleepMany"), "{n} sleeps");
+  assert.equal(t("pt", "summary.sleepDay"), "sono no dia todo");
+  assert.equal(t("en", "summary.sleepDay"), "sleep all day");
+  assert.equal(t("pt", "journal.nightSleepNoun"), "sono noturno");
+  assert.equal(t("en", "journal.nightSleepsNoun"), "night sleeps");
+  assert.equal(t("pt", "journal.napsNoun"), "sestas");
+  assert.equal(t("en", "journal.napsNoun"), "naps");
   assert.equal(t("pt", "journal.feedOne"), "1 amamentação");
   assert.equal(t("en", "journal.feedOne"), "1 feed");
   assert.equal(t("pt", "journal.feedMany"), "{n} amamentações");
