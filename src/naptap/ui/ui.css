@@ -714,7 +714,8 @@ button.naptap-edit-chip {
   background: rgba(255, 255, 255, 0.12);
   color: inherit;
   font: inherit;
-  font-size: 14px;
+  /* Under 16px, iOS zooms the page in when the field takes focus (src/guards/field-font.test.ts). */
+  font-size: 16px;
 }
 
 .sky.sky-night .naptap-edit-input {

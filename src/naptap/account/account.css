@@ -106,6 +106,7 @@ button.sky-theme-opt {
   height: 100%;
   opacity: 0;
   cursor: pointer;
+  font-size: 16px;
 }
 
 .naptap-cloud {
