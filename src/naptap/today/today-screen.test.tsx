@@ -760,7 +760,7 @@ test("the arc shows the typical band when awake, and not while asleep", async ()
   });
 });
 
-test("a night that began yesterday keeps its real start and shows only today's slice", async () => {
+test("a night that began yesterday keeps its real start and shows its whole length", async () => {
   const entries = [
     sleepEntry(
       "night",
@@ -774,15 +774,15 @@ test("a night that began yesterday keeps its real start and shows only today's s
   assert.ok(row);
   assert.match(row.textContent ?? "", /22:00/);
   assert.doesNotMatch(row.textContent ?? "", /00:00/);
-  assert.match(row.querySelector(".naptap-item-value")?.textContent ?? "", /^7h$/);
+  // 22:00 to 07:00 is nine hours, not the seven that fall today.
+  assert.match(row.querySelector(".naptap-item-value")?.textContent ?? "", /^9h$/);
   await act(async () => {
     root.unmount();
   });
 });
 
-test("an overnight row leaves its share of the pause out and counts seconds while it runs", async () => {
-  // Asleep since 22:00 yesterday, paused for an hour; the clock is 12:00. Today holds 12 of
-  // the 14 hours, so today takes 12/14 of the hour off.
+test("an overnight row leaves its pause out and counts seconds while it runs", async () => {
+  // Asleep since 22:00 yesterday, paused for an hour; the clock is 12:00: 14 hours less 1.
   const open: LogEntry = {
     ...(sleepEntry("night", new Date(2026, 8, 27, 22, 0, 0), null) as Extract<
       LogEntry,
@@ -793,15 +793,18 @@ test("an overnight row leaves its share of the pause out and counts seconds whil
   const { container, root } = await renderSky({ ...emptyState(), entries: [open] });
   await openInicio(container);
   const value = container.querySelector(".naptap-item-value")?.textContent ?? "";
-  assert.equal(value, "11h 8min");
+  assert.equal(value, "13h");
   await act(async () => {
     root.unmount();
   });
-  // A night that began half a minute before midnight holds exactly today's 12 hours.
-  const shortNight = sleepEntry("short", new Date(2026, 8, 27, 23, 59, 30), null);
+  // A night that began 90 seconds before midnight counts them too: 12h 1min, not today's 12h.
+  const shortNight = sleepEntry("short", new Date(2026, 8, 27, 23, 58, 30), null);
   const again = await renderSky({ ...emptyState(), entries: [shortNight] });
   await openInicio(again.container);
-  assert.match(again.container.querySelector(".naptap-item-value")?.textContent ?? "", /^12h$/);
+  assert.match(
+    again.container.querySelector(".naptap-item-value")?.textContent ?? "",
+    /^12h 1min$/,
+  );
   await act(async () => {
     again.root.unmount();
   });

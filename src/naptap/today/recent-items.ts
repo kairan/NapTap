@@ -1,10 +1,9 @@
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { eventRowTitle, sleepEntryTitle } from "@/naptap/domain/event-title.ts";
-import { sleepShareMs } from "@/naptap/domain/journal-layout.ts";
 import type { DayJournal, JournalEventKind } from "@/naptap/domain/journal-layout.ts";
 import { t } from "@/naptap/i18n.ts";
 import { openBreast } from "@/naptap/domain/log/breast.ts";
-import { openSleep } from "@/naptap/domain/log/sleep.ts";
+import { openSleep, sleepActiveMs } from "@/naptap/domain/log/sleep.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import { formatDuration, formatSummaryDuration } from "@/naptap/domain/time.ts";
 import type { ActivityKind, LogState, EventIcon, Locale } from "@/naptap/domain/types.ts";
@@ -40,13 +39,12 @@ export function recentItems(
   const runningFeedId = openBreast(store)?.id ?? null;
   for (const block of journal.sleepBlocks) {
     const entry = store.entries.find((item) => item.id === block.id);
-    // A night that began yesterday is clipped to midnight in the journal. The row
-    // keeps its real start and, like Dia, counts only the part that falls today.
+    // A night that began yesterday is clipped to midnight in the journal. The row keeps its
+    // real start, so its length is the whole sleep's too: "19:00 – 04:19" reads 9h 19min.
     const carriedOver =
       entry?.kind === "sleep" && Date.parse(entry.startedAt) < today.getTime();
-    // The slice leaves out today's share of the pause, and a running one counts seconds.
-    const shareMs =
-      carriedOver && entry?.kind === "sleep" ? sleepShareMs(entry, today, nowDate) : 0;
+    // Less the pause, and a running one counts seconds.
+    const wholeMs = carriedOver && entry?.kind === "sleep" ? sleepActiveMs(entry, nowDate) : 0;
     items.push({
       id: block.id,
       minute: block.startMinute,
@@ -68,8 +66,8 @@ export function recentItems(
       glyph: { kind: "sleep" },
       value: carriedOver
         ? block.open
-          ? formatDuration(shareMs, locale)
-          : formatSummaryDuration(shareMs)
+          ? formatDuration(wholeMs, locale)
+          : formatSummaryDuration(wholeMs)
         : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
       stop:
         block.id === runningSleepId
