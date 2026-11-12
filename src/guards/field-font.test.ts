@@ -18,7 +18,8 @@ import { test } from "vitest";
 // checkboxes, radios or hidden inputs); their classes come from a plain `className="..."`. A rule
 // counts when the last part of one of its selectors names a field tag or one of those classes;
 // rules inside @media and other at-rules are read too. A size given as a custom property counts as
-// that property's px value; rem and em count as 16px each (the root and the base rule).
+// that property's px value, and rem as 16px (the root). An em or % size follows the parent, which
+// may be smaller, so on a field it counts as 0: size fields in px or rem.
 
 const NOT_TYPED = /type="(checkbox|radio|hidden)"/;
 
@@ -59,7 +60,8 @@ function customPx(css: string, name: string): number | null {
 }
 
 function px(value: string, css: string): number | null {
-  const length = value.match(/(?:^|\s)(\d*\.?\d+)(px|rem|em)\b/);
+  if (/\d(?:em\b|%)/.test(value)) return 0;
+  const length = value.match(/(?:^|\s)(\d*\.?\d+)(px|rem)\b/);
   if (length) return Number(length[1]) * (length[2] === "px" ? 1 : 16);
   const custom = value.match(/var\((--[\w-]+)\)/);
   return custom ? (customPx(css, custom[1]) ?? 0) : null;
@@ -122,6 +124,8 @@ test("the field guard sees a small size on a field class, a field tag and a cust
   assert.deepEqual(fontSizes("font: 600 14px/1 sans-serif;", css), [14]);
   assert.deepEqual(fontSizes("font: inherit; font-size: 16px;", css), [16]);
   assert.deepEqual(fontSizes("font-size: 0.875rem;", css), [14]);
+  assert.deepEqual(fontSizes("font-size: 1em;", css), [0]);
+  assert.deepEqual(fontSizes("font-size: 100%;", css), [0]);
   assert.deepEqual(fontSizes("font: inherit; font-weight: 600;", css), [0]);
   const nested = rules("@media (max-width: 400px) {\n  .naptap-f {\n    font-size: 14px;\n  }\n}");
   assert.deepEqual(nested, [{ selector: ".naptap-f", body: "\n    font-size: 14px;\n  " }]);
