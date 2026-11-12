@@ -47,18 +47,19 @@ export function TodayScreen({
   onEdit,
   onAvatar,
 }: TodayScreenProps) {
-  const { store, now } = useLog();
+  const { store, now, readNow } = useLog();
   const locale = store.locale;
   const nowDate = new Date(now);
   const today = startOfDay(nowDate);
   // The journal only changes when the log or the minute does, not on every one-second tick.
-  // It is read at the moment of the change, not the minute's start, so a sleep or timer begun
-  // seconds ago is already in the list instead of waiting for the next minute.
+  // It is read from the clock, not from `now`, which is up to a second old: a sleep or timer
+  // stamped after that tick would start in the journal's future and be left out of the list
+  // until the next minute.
   const minute = Math.floor(now / 60_000);
   const journal = useMemo(() => {
-    const at = new Date(now);
+    const at = new Date(Math.max(now, readNow?.() ?? now));
     return dayJournal(store.entries, startOfDay(at), at);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` is read when the log or the minute changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the clock is read when the log or the minute changes
   }, [store.entries, minute]);
   const state = nowState(store.entries, nowDate);
   const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate, store.routine);

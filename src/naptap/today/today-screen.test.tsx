@@ -623,6 +623,21 @@ test("a sleep started this very second is in the recent list at once", async () 
   });
 });
 
+test("a sleep started after the shown second is in the recent list at once, not at the next minute", async () => {
+  const wait = fakeClock();
+  // The tap was stamped with the real clock, which has moved on since the last one-second tick.
+  wait(800);
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    entries: [sleepEntry("sleep-new", new Date(nowMs + 400), null)],
+  });
+  await openInicio(container);
+  assert.equal(container.querySelectorAll(".naptap-item-value").length, 1);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("a running sleep row has a stop button that wakes the baby, and a finished row has none", async () => {
   const { container, root, getStore } = await renderSky({
     ...emptyState(),
