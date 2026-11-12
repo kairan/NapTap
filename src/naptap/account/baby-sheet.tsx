@@ -207,7 +207,10 @@ function BabyForm({
                 // A phone opens its picker on the tap itself, so a finger or pen never opens a
                 // second one over it: on iOS that is the likely cause of a sheet that stopped
                 // taking taps.
-                if (pressedWith.current === "touch" || pressedWith.current === "pen") return;
+                // Read once: a later click with no press before it (a keyboard) is not this one.
+                const pointer = pressedWith.current;
+                pressedWith.current = null;
+                if (pointer === "touch" || pointer === "pen") return;
                 try {
                   event.currentTarget.showPicker?.();
                 } catch {

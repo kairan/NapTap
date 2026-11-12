@@ -218,6 +218,10 @@ test("a finger on the birth date leaves the calendar to the phone, which opens i
   // A mouse after the finger opens it again: the last press decides.
   await pressWith(birth, "mouse");
   assert.equal(showPicker.mock.calls.length, 1);
+  // A click with no press before it (a keyboard, after a finger) is not the finger's.
+  await pressWith(birth, "touch");
+  await click(birth);
+  assert.equal(showPicker.mock.calls.length, 2);
 });
 
 test("the close button has a localized name and does not sit over a field", async () => {
