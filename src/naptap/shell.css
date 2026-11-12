@@ -150,6 +150,15 @@
   overflow: hidden;
 }
 
+/* Every field is 16px unless a rule makes it larger: under 16px, iOS zooms the page in when the
+   field takes focus. Set on the field itself, so a field never takes a smaller size from its
+   parent (src/guards/field-font.test.ts). */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
 .sky button {
   font: inherit;
   color: inherit;
@@ -379,7 +388,6 @@ button.naptap-button {
   cursor: pointer;
   width: 100%;
   height: 100%;
-  font-size: 16px;
 }
 
 .sky .naptap-filter {

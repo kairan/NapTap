@@ -9,10 +9,16 @@ import { test } from "vitest";
 // backdrop, Guardar and Descartar flipped the sheet to its discard question and back, and the
 // parent could neither save nor leave. So every field a parent types or picks in is 16px or more.
 //
+// One base rule sets 16px on the field tags themselves, so a field never inherits a smaller size
+// from its parent (a `font-size` on a wrapper does not reach a field that has its own). Then no
+// rule that styles a field may make it smaller, or hand it back to its parent with a `font`
+// shorthand that names no size.
+//
 // Limits: fields are the `<input>`, `<textarea>` and `<select>` tags in src/**/*.tsx (not
 // checkboxes, radios or hidden inputs); their classes come from a plain `className="..."`. A rule
-// counts when the last part of one of its selectors names a field tag or one of those classes.
-// A size given as a custom property counts as that property's px value.
+// counts when the last part of one of its selectors names a field tag or one of those classes;
+// rules inside @media and other at-rules are read too. A size given as a custom property counts as
+// that property's px value; rem and em count as 16px each (the root and the base rule).
 
 const NOT_TYPED = /type="(checkbox|radio|hidden)"/;
 
@@ -52,18 +58,28 @@ function customPx(css: string, name: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
+function px(value: string, css: string): number | null {
+  const length = value.match(/(?:^|\s)(\d*\.?\d+)(px|rem|em)\b/);
+  if (length) return Number(length[1]) * (length[2] === "px" ? 1 : 16);
+  const custom = value.match(/var\((--[\w-]+)\)/);
+  return custom ? (customPx(css, custom[1]) ?? 0) : null;
+}
+
+/** The sizes a rule gives, in px. A `font` shorthand with no size and no `font-size` after it
+ * inherits the parent's, which counts as 0: it undoes the base rule. */
 function fontSizes(body: string, css: string): number[] {
   const sizes: number[] = [];
-  for (const m of body.matchAll(/font-size:\s*([^;]+)/g)) {
-    const value = m[1].trim();
-    const px = value.match(/^(\d+(?:\.\d+)?)px$/);
-    const custom = value.match(/^var\((--[\w-]+)\)$/);
-    if (px) sizes.push(Number(px[1]));
-    else if (custom) sizes.push(customPx(css, custom[1]) ?? 0);
+  let inherits = false;
+  for (const m of body.matchAll(/(?:^|[;{\s])(font-size|font):\s*([^;]+)/g)) {
+    const size = px(m[2].trim(), css);
+    if (size !== null) {
+      sizes.push(size);
+      inherits = false;
+    } else if (m[1] === "font") {
+      inherits = true;
+    }
   }
-  for (const m of body.matchAll(/(?:^|[;\s])font:\s*[^;]*?(\d+(?:\.\d+)?)px/g)) {
-    sizes.push(Number(m[1]));
-  }
+  if (inherits) sizes.push(0);
   return sizes;
 }
 
@@ -78,6 +94,9 @@ function namesField(selector: string, classes: Set<string>): boolean {
 
 test("a field a parent types or picks in is never under 16px, so iOS does not zoom on it", () => {
   const css = readStylesheets();
+  const base = rules(css).find(({ selector }) => /^input,\s*textarea,\s*select$/.test(selector));
+  assert.ok(base, "the base rule names input, textarea and select");
+  assert.deepEqual(fontSizes(base.body, css), [16]);
   const classes = fieldClasses();
   assert.ok(classes.has("naptap-edit-input"), "the guard finds the fields' classes");
   const small: string[] = [];
@@ -102,4 +121,8 @@ test("the field guard sees a small size on a field class, a field tag and a cust
   assert.deepEqual(fontSizes("font-size: var(--x);", css), [13]);
   assert.deepEqual(fontSizes("font: 600 14px/1 sans-serif;", css), [14]);
   assert.deepEqual(fontSizes("font: inherit; font-size: 16px;", css), [16]);
+  assert.deepEqual(fontSizes("font-size: 0.875rem;", css), [14]);
+  assert.deepEqual(fontSizes("font: inherit; font-weight: 600;", css), [0]);
+  const nested = rules("@media (max-width: 400px) {\n  .naptap-f {\n    font-size: 14px;\n  }\n}");
+  assert.deepEqual(nested, [{ selector: ".naptap-f", body: "\n    font-size: 14px;\n  " }]);
 });
