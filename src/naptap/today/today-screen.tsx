@@ -55,7 +55,7 @@ export function TodayScreen({
   const nowDate = new Date(Math.max(now, readNow?.() ?? now));
   const today = startOfDay(nowDate);
   // The journal only changes when the log or the minute does, not on every one-second tick.
-  const minute = Math.floor(now / 60_000);
+  const minute = Math.floor(nowDate.getTime() / 60_000);
   const journal = useMemo(
     () => dayJournal(store.entries, startOfDay(nowDate), nowDate),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the clock is read when the log or the minute changes
