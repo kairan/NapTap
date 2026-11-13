@@ -208,6 +208,8 @@
   box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Mandatory, so a flick lands on a number. No scroll-snap-stop on the items: iOS stops a
+     flick at the very next number then, and the wheel never rolls (style-rules.test.ts). */
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
@@ -230,7 +232,6 @@
   height: 44px;
   place-items: center;
   scroll-snap-align: center;
-  scroll-snap-stop: always;
   font-size: 22px;
   font-variant-numeric: tabular-nums;
   color: rgba(255, 255, 255, 0.62);

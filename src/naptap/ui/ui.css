@@ -962,3 +962,20 @@ button.naptap-edit-chip {
     transition: none !important;
   }
 }
+
+/* Fralda's drops and pile beside a condition's word: on its buttons and on Hoje's list. */
+.naptap-diaper-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+span.naptap-diaper-icons svg {
+  width: 16px;
+  height: 16px;
+}
+
+.naptap-item-value .naptap-diaper-icons {
+  color: var(--c);
+}

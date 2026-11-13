@@ -3,6 +3,7 @@ import { fill, t } from "@/naptap/i18n.ts";
 import { formatAgo } from "@/naptap/domain/time.ts";
 import type { HealthEntry, Locale, MedicineEntry } from "@/naptap/domain/types.ts";
 import { medicineValueLabel } from "@/naptap/domain/view.ts";
+import { DiaperConditionIcons } from "@/naptap/ui/diaper-icons.tsx";
 import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
 
 type PanelProps = {
@@ -22,6 +23,7 @@ export function DiaperPanel({
       <div className="naptap-diaper-acts">
         {(["wet", "dirty", "both"] as const).map((condition) => (
           <LogButton key={condition} className="naptap-button" onClick={() => onLog(condition)}>
+            <DiaperConditionIcons condition={condition} />
             {t(locale, `diaper.${condition}`)}
           </LogButton>
         ))}

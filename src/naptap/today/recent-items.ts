@@ -6,7 +6,13 @@ import { openBreast } from "@/naptap/domain/log/breast.ts";
 import { openSleep, sleepActiveMs } from "@/naptap/domain/log/sleep.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import { formatDuration, formatSummaryDuration } from "@/naptap/domain/time.ts";
-import type { ActivityKind, LogState, EventIcon, Locale } from "@/naptap/domain/types.ts";
+import type {
+  ActivityKind,
+  DiaperCondition,
+  LogState,
+  EventIcon,
+  Locale,
+} from "@/naptap/domain/types.ts";
 import { recentValueLabel, timeSpan } from "./labels.ts";
 
 export type RecentItem = {
@@ -20,6 +26,8 @@ export type RecentItem = {
   color: string;
   glyph: { kind: ActivityKind } | { kind: "custom"; icon: EventIcon };
   value: string;
+  // What a diaper held, drawn beside its value; null for every other row.
+  condition: DiaperCondition | null;
   // The quick action that ends this row, for a timer that is still running.
   stop: { action: QuickAction; label: string; orb: string } | null;
 };
@@ -64,6 +72,7 @@ export function recentItems(
       kind: "sleep",
       color: "",
       glyph: { kind: "sleep" },
+      condition: null,
       value: carriedOver
         ? block.open
           ? formatDuration(wholeMs, locale)
@@ -89,6 +98,7 @@ export function recentItems(
       color: kind === "custom" ? colorClass(type) : "",
       glyph: kind === "custom" ? { kind: "custom", icon: type?.icon ?? "star" } : { kind },
       value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
+      condition: entry?.kind === "diaper" ? entry.condition : null,
       stop:
         row.id === runningFeedId
           ? { action: { type: "end-feed" }, label: t(locale, "action.end"), orb: "breast" }

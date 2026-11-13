@@ -50,6 +50,8 @@ test("rows run newest first, and a custom row carries its type's icon and colour
     orb: `custom:${typeId}`,
   });
   assert.deepEqual(diaper?.glyph, { kind: "diaper" });
+  assert.equal(diaper?.condition, "wet");
+  assert.ok(custom?.condition === null);
   assert.equal(diaper?.color, "");
   assert.ok(diaper?.stop === null);
 });

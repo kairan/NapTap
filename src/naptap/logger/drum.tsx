@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { copiesFor, homeIndex, loops, nearestIndex, recentredIndex, wrap } from "./wheel-loop.ts";
 
 /** One number a wheel can land on is this tall; the wheel shows five of them. */
 const ITEM_PX = 44;
@@ -55,9 +56,10 @@ export function WheelSep({ children }: { children: ReactNode }) {
 }
 
 /**
- * A column of numbers from 0 to max that scrolls and snaps. The number in the middle is
- * the value. It is a spinbutton for the keyboard and for a screen reader; the numbers
- * themselves are for the thumb.
+ * A column of numbers from 0 to max that scrolls and snaps, and wraps round: past the last
+ * number comes 0 again, as on a phone's own clock. The number in the middle is the value. It
+ * is a spinbutton for the keyboard and for a screen reader; the numbers themselves are for
+ * the thumb.
  */
 export function Wheel({
   id,
@@ -77,46 +79,100 @@ export function Wheel({
   const ref = useRef<HTMLDivElement>(null);
   const fromScroll = useRef(false);
   const programmatic = useRef(false);
+  const touching = useRef(false);
   const settle = useRef<number | undefined>(undefined);
-  const first = useRef(true);
-  const numbers = Array.from({ length: max + 1 }, (_, index) => index);
+  const rest = useRef<number | undefined>(undefined);
+  const placedCount = useRef<number | null>(null);
+  const target = useRef<number | null>(null);
+  const count = max + 1;
+  // The row in the band. Only it is drawn as the pick: a short wheel shows two copies of the
+  // same number at once, and both lit would read as two picks.
+  const [centre, setCentre] = useState<number | null>(null);
+  const loop = loops(count);
+  const lit = centre === null ? homeIndex(value, count) : loop ? nearestIndex(centre, value, count) : value;
+  const indices = Array.from({ length: count * copiesFor(count) }, (_, index) => index);
 
   // A value that did not come from the thumb's own scroll moves the wheel to it. Scrolling
   // the wheel to the value it just reported would fight the momentum of the gesture.
   useLayoutEffect(() => {
     const el = ref.current;
-    const instant = first.current;
-    first.current = false;
+    // The first placement, and a wheel whose numbers changed (a cap moved), jump: the copies
+    // moved under the wheel, so where it sits says nothing about where the value is.
+    const instant = placedCount.current !== count;
+    placedCount.current = count;
     if (!el) return;
-    if (fromScroll.current) {
+    if (fromScroll.current && !instant) {
       fromScroll.current = false;
       return;
     }
-    const top = value * ITEM_PX;
+    fromScroll.current = false;
+    const index = instant
+      ? homeIndex(value, count)
+      : loop
+        ? nearestIndex(Math.round(el.scrollTop / ITEM_PX), value, count)
+        : value;
+    const top = index * ITEM_PX;
+    setCentre(index);
     if (Math.abs(el.scrollTop - top) < 1) return;
+    // A jump lands on the value, so the scroll it fires reads the value back and changes
+    // nothing. Only a smooth scroll passes other numbers on its way, and must not report them.
+    if (instant || typeof el.scrollTo !== "function") {
+      el.scrollTop = top;
+      return;
+    }
+    // The wheel stays deaf until it arrives, however long the browser takes over a long turn
+    // (End from 30 is thirty rows). The timer only lets go of a scroll that never arrives.
     programmatic.current = true;
-    if (instant || typeof el.scrollTo !== "function") el.scrollTop = top;
-    else el.scrollTo({ top, behavior: "smooth" });
+    target.current = top;
+    el.scrollTo({ top, behavior: "smooth" });
     window.clearTimeout(settle.current);
-    settle.current = window.setTimeout(() => {
-      programmatic.current = false;
-    }, 450);
-  }, [value]);
+    settle.current = window.setTimeout(release, 1500);
+  }, [value, count, loop]);
 
-  // The timer is what lowers `programmatic`, so cancelling it must lower it too. Otherwise a
+  // The timers are what lower `programmatic`, so cancelling them must lower it too. Otherwise a
   // remount (React Strict Mode in dev) leaves the wheel deaf to scrolling until a click moves it.
   useEffect(
     () => () => {
       window.clearTimeout(settle.current);
+      window.clearTimeout(rest.current);
       programmatic.current = false;
+      target.current = null;
     },
     [],
   );
 
+  function release() {
+    window.clearTimeout(settle.current);
+    programmatic.current = false;
+    target.current = null;
+  }
+
+  // Once the wheel stops, put it back on the same number in the middle copy. Never under a
+  // finger: moving the scroll while it is held would jerk the gesture.
+  function recentre() {
+    const el = ref.current;
+    if (!el || !loop || touching.current || programmatic.current) return;
+    const index = Math.round(el.scrollTop / ITEM_PX);
+    const home = recentredIndex(index, count);
+    if (home !== index) el.scrollTop += (home - index) * ITEM_PX;
+  }
+
+  function scheduleRecentre() {
+    window.clearTimeout(rest.current);
+    if (loop) rest.current = window.setTimeout(recentre, 160);
+  }
+
   function onScroll() {
     const el = ref.current;
-    if (!el || programmatic.current) return;
-    const next = Math.max(0, Math.min(max, Math.round(el.scrollTop / ITEM_PX)));
+    if (!el) return;
+    if (programmatic.current) {
+      if (target.current === null || Math.abs(el.scrollTop - target.current) >= 1) return;
+      release();
+    }
+    scheduleRecentre();
+    const index = Math.round(el.scrollTop / ITEM_PX);
+    setCentre(index);
+    const next = loop ? wrap(index, count) : Math.max(0, Math.min(max, index));
     if (next === value) return;
     fromScroll.current = true;
     if (typeof navigator.vibrate === "function") navigator.vibrate(6);
@@ -126,12 +182,14 @@ export function Wheel({
   function onKeyDown(event: KeyboardEvent) {
     const steps: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, PageUp: -5, PageDown: 5 };
     let next: number | null = null;
-    if (event.key in steps) next = value + steps[event.key];
-    else if (event.key === "Home") next = 0;
+    if (event.key in steps) {
+      const moved = value + steps[event.key];
+      next = loop ? wrap(moved, count) : Math.max(0, Math.min(max, moved));
+    } else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = max;
     if (next === null) return;
     event.preventDefault();
-    onChange(Math.max(0, Math.min(max, next)));
+    onChange(next);
   }
 
   return (
@@ -148,19 +206,39 @@ export function Wheel({
         aria-valuenow={value}
         aria-valuetext={pad2(value)}
         onScroll={onScroll}
+        onScrollEnd={() => {
+          release();
+          recentre();
+        }}
+        onTouchStart={() => {
+          // A finger takes the wheel over from a turn still on its way.
+          release();
+          touching.current = true;
+        }}
+        onTouchEnd={() => {
+          touching.current = false;
+          scheduleRecentre();
+        }}
+        onTouchCancel={() => {
+          touching.current = false;
+          scheduleRecentre();
+        }}
         onKeyDown={onKeyDown}
       >
-        {numbers.map((number) => (
-          <div
-            key={number}
-            className={`naptap-wheel-item naptap-serif${number === value ? " is-on" : ""}`}
-            data-value={number}
-            aria-hidden="true"
-            onClick={() => onChange(number)}
-          >
-            {pad2(number)}
-          </div>
-        ))}
+        {indices.map((index) => {
+          const number = index % count;
+          return (
+            <div
+              key={index}
+              className={`naptap-wheel-item naptap-serif${index === lit ? " is-on" : ""}`}
+              data-value={number}
+              aria-hidden="true"
+              onClick={() => onChange(number)}
+            >
+              {pad2(number)}
+            </div>
+          );
+        })}
       </div>
       {unit ? (
         <span className="naptap-wheel-unit" aria-hidden="true">
