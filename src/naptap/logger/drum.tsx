@@ -83,8 +83,13 @@ export function Wheel({
   const settle = useRef<number | undefined>(undefined);
   const rest = useRef<number | undefined>(undefined);
   const placedCount = useRef<number | null>(null);
+  const target = useRef<number | null>(null);
   const count = max + 1;
+  // The row in the band. Only it is drawn as the pick: a short wheel shows two copies of the
+  // same number at once, and both lit would read as two picks.
+  const [centre, setCentre] = useState<number | null>(null);
   const loop = loops(count);
+  const lit = centre === null ? homeIndex(value, count) : loop ? nearestIndex(centre, value, count) : value;
   const indices = Array.from({ length: count * copiesFor(count) }, (_, index) => index);
 
   // A value that did not come from the thumb's own scroll moves the wheel to it. Scrolling
@@ -107,6 +112,7 @@ export function Wheel({
         ? nearestIndex(Math.round(el.scrollTop / ITEM_PX), value, count)
         : value;
     const top = index * ITEM_PX;
+    setCentre(index);
     if (Math.abs(el.scrollTop - top) < 1) return;
     // A jump lands on the value, so the scroll it fires reads the value back and changes
     // nothing. Only a smooth scroll passes other numbers on its way, and must not report them.
@@ -114,12 +120,13 @@ export function Wheel({
       el.scrollTop = top;
       return;
     }
+    // The wheel stays deaf until it arrives, however long the browser takes over a long turn
+    // (End from 30 is thirty rows). The timer only lets go of a scroll that never arrives.
     programmatic.current = true;
+    target.current = top;
     el.scrollTo({ top, behavior: "smooth" });
     window.clearTimeout(settle.current);
-    settle.current = window.setTimeout(() => {
-      programmatic.current = false;
-    }, 450);
+    settle.current = window.setTimeout(release, 1500);
   }, [value, count, loop]);
 
   // The timers are what lower `programmatic`, so cancelling them must lower it too. Otherwise a
@@ -129,9 +136,16 @@ export function Wheel({
       window.clearTimeout(settle.current);
       window.clearTimeout(rest.current);
       programmatic.current = false;
+      target.current = null;
     },
     [],
   );
+
+  function release() {
+    window.clearTimeout(settle.current);
+    programmatic.current = false;
+    target.current = null;
+  }
 
   // Once the wheel stops, put it back on the same number in the middle copy. Never under a
   // finger: moving the scroll while it is held would jerk the gesture.
@@ -150,9 +164,14 @@ export function Wheel({
 
   function onScroll() {
     const el = ref.current;
-    if (!el || programmatic.current) return;
+    if (!el) return;
+    if (programmatic.current) {
+      if (target.current === null || Math.abs(el.scrollTop - target.current) >= 1) return;
+      release();
+    }
     scheduleRecentre();
     const index = Math.round(el.scrollTop / ITEM_PX);
+    setCentre(index);
     const next = loop ? wrap(index, count) : Math.max(0, Math.min(max, index));
     if (next === value) return;
     fromScroll.current = true;
@@ -187,8 +206,13 @@ export function Wheel({
         aria-valuenow={value}
         aria-valuetext={pad2(value)}
         onScroll={onScroll}
-        onScrollEnd={recentre}
+        onScrollEnd={() => {
+          release();
+          recentre();
+        }}
         onTouchStart={() => {
+          // A finger takes the wheel over from a turn still on its way.
+          release();
           touching.current = true;
         }}
         onTouchEnd={() => {
@@ -206,7 +230,7 @@ export function Wheel({
           return (
             <div
               key={index}
-              className={`naptap-wheel-item naptap-serif${number === value ? " is-on" : ""}`}
+              className={`naptap-wheel-item naptap-serif${index === lit ? " is-on" : ""}`}
               data-value={number}
               aria-hidden="true"
               onClick={() => onChange(number)}

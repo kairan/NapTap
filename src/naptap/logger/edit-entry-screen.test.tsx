@@ -547,6 +547,64 @@ test("a wheel scrolled past 23 reads 00 again, and goes back to the middle once 
   });
 });
 
+test("a short wheel lights only the copy in the band, though another copy is in view", async () => {
+  const { Wheel } = await import("./drum");
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(<Wheel id="w" label="Minute" value={1} max={2} onChange={() => {}} />);
+  });
+  const lit = container.querySelectorAll("#w .is-on");
+  assert.equal(lit.length, 1);
+  assert.equal(lit[0]?.getAttribute("data-value"), "1");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a long turn to a tapped value reports none of the numbers it passes, however long it takes", async () => {
+  const { Wheel } = await import("./drum");
+  const { homeIndex } = await import("./wheel-loop.ts");
+  const seen: number[] = [];
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const render = (value: number) =>
+    root.render(<Wheel id="w" label="Minute" value={value} max={59} onChange={(next) => seen.push(next)} />);
+  await act(async () => {
+    render(30);
+  });
+  const wheel = container.querySelector("#w") as HTMLElement;
+  const turns: number[] = [];
+  wheel.scrollTo = ((options: ScrollToOptions) => {
+    turns.push(options.top ?? 0);
+  }) as typeof wheel.scrollTo;
+  const scrollTo = async (top: number) => {
+    await act(async () => {
+      wheel.scrollTop = top;
+      wheel.dispatchEvent(new dom.window.Event("scroll", { bubbles: true }) as unknown as Event);
+    });
+  };
+  // Home from 30: thirty rows the short way, which a phone takes longer than half a second over.
+  await act(async () => {
+    render(0);
+  });
+  // Thirty rows either way: it turns on, to the 00 after 59.
+  const arrival = (homeIndex(30, 60) + 30) * 44;
+  assert.deepEqual(turns, [arrival]);
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  await scrollTo((homeIndex(30, 60) + 14) * 44);
+  assert.deepEqual(seen, []);
+  await scrollTo(arrival);
+  // Arrived: the next scroll is the thumb's, and is reported.
+  await scrollTo(arrival + 2 * 44);
+  assert.deepEqual(seen, [2]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("opening one set of wheels closes the other", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
   await openDrum(container, "sleep-start-time");
