@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LogButton } from "@/motion/log-button.tsx";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
+import { DiaperConditionIcons } from "@/naptap/ui/diaper-icons.tsx";
 import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
 import { t, type MessageKey } from "@/naptap/i18n.ts";
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
@@ -113,6 +114,7 @@ export function InstantForm({
                 className="naptap-button"
                 onClick={() => problem.edit(setCondition, choice)}
               >
+                <DiaperConditionIcons condition={choice} />
                 {t(locale, DIAPER_KEYS[choice])}
               </LogButton>
             ))}

@@ -1,6 +1,7 @@
-import { Droplets, Pill, Thermometer } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import type { ComponentType, SVGProps } from "react";
+import { Pill, Thermometer } from "lucide-react";
 import { EVENT_ICON } from "@/naptap/ui/activity-glyph";
+import { DiaperIcon } from "@/naptap/ui/diaper-icons.tsx";
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { t } from "@/naptap/i18n.ts";
 import { formatClockAtMinute } from "@/naptap/domain/time.ts";
@@ -9,9 +10,9 @@ import type { StripBar, StripDay, StripMark } from "@/naptap/domain/view";
 
 const STRIP_HOURS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
 
-const POINT_ICON: Partial<Record<StripMark["kind"], LucideIcon>> = {
+const POINT_ICON: Partial<Record<StripMark["kind"], ComponentType<SVGProps<SVGSVGElement>>>> = {
   medicine: Pill,
-  diaper: Droplets,
+  diaper: DiaperIcon,
   health: Thermometer,
 };
 

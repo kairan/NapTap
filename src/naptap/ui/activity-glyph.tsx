@@ -1,3 +1,4 @@
+import type { ComponentType, SVGProps } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Apple,
@@ -9,7 +10,6 @@ import {
   Camera,
   Car,
   Carrot,
-  Droplets,
   Footprints,
   Frown,
   GlassWater,
@@ -44,12 +44,13 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import type { ActivityKind, EventIcon } from "@/naptap/domain/types.ts";
+import { DiaperIcon } from "./diaper-icons.tsx";
 
-const GLYPH_ICON: Record<ActivityKind, LucideIcon> = {
+const GLYPH_ICON: Record<ActivityKind, ComponentType<SVGProps<SVGSVGElement>>> = {
   sleep: Moon,
   breast: Heart,
   medicine: Pill,
-  diaper: Droplets,
+  diaper: DiaperIcon,
   health: Thermometer,
 };
 

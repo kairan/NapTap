@@ -141,3 +141,9 @@ test("rows useSideScroll moves fade their hidden edges and show a scrollbar to a
     assert.match(css, new RegExp(`\\.${row}::-webkit-scrollbar-thumb`), row);
   }
 });
+
+test("a flicked wheel rolls on and lands on a number, rather than stopping at the next one", () => {
+  assert.match(rule(".naptap-wheel"), /scroll-snap-type: y mandatory/);
+  // iOS Safari honours scroll-snap-stop: always to the letter: a flick moves one number.
+  assert.doesNotMatch(css, /scroll-snap-stop:\s*always/);
+});

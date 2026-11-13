@@ -435,9 +435,10 @@ test("a stamp is picked on 24 hour wheels, whatever the phone's clock setting", 
   // The wheels open under the row on a tap, and close on the next.
   assert.ok(container.querySelector("#sleep-start-hour") === null);
   await openDrum(container, "sleep-start-time");
-  const hours = [...container.querySelectorAll("#sleep-start-hour [data-value]")].map(
-    (item) => item.textContent,
-  );
+  // The wheel draws its numbers many times over, so it can wrap round; one turn is 00 to 23.
+  const hours = [
+    ...new Set([...container.querySelectorAll("#sleep-start-hour [data-value]")].map((item) => item.textContent)),
+  ];
   assert.equal(hours.length, 24);
   assert.equal(hours[0], "00");
   assert.equal(hours[23], "23");
@@ -457,7 +458,7 @@ test("a stamp is picked on 24 hour wheels, whatever the phone's clock setting", 
   });
 });
 
-test("a wheel answers the arrow keys, Page keys, Home and End, and stops at its ends", async () => {
+test("a wheel answers the arrow keys, Page keys, Home and End, and wraps round past its ends", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
   await openDrum(container, "sleep-start-time");
   const wheel = container.querySelector("#sleep-start-minute") as HTMLElement;
@@ -479,7 +480,11 @@ test("a wheel answers the arrow keys, Page keys, Home and End, and stops at its 
   await press("End");
   assert.equal(wheelValue(container, "sleep-start-minute"), "59");
   await press("ArrowDown");
+  assert.equal(wheelValue(container, "sleep-start-minute"), "0");
+  await press("ArrowUp");
   assert.equal(wheelValue(container, "sleep-start-minute"), "59");
+  await press("PageDown");
+  assert.equal(wheelValue(container, "sleep-start-minute"), "4");
   await press("Home");
   assert.equal(wheelValue(container, "sleep-start-minute"), "0");
   await act(async () => {
@@ -507,6 +512,36 @@ test("a wheel that was never clicked still follows a scroll, even after a Strict
     wheel.dispatchEvent(new dom.window.Event("scroll", { bubbles: true }) as unknown as Event);
   });
   assert.deepEqual(seen, [9]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a wheel scrolled past 23 reads 00 again, and goes back to the middle once it stops", async () => {
+  const { Wheel } = await import("./drum");
+  const { homeIndex } = await import("./wheel-loop.ts");
+  const seen: number[] = [];
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(<Wheel id="w" label="Hour" value={23} max={23} onChange={(next) => seen.push(next)} />);
+  });
+  const wheel = container.querySelector("#w") as HTMLElement;
+  assert.equal(wheel.scrollTop, homeIndex(23, 24) * 44);
+  await act(async () => {
+    wheel.scrollTop = (homeIndex(23, 24) + 2) * 44;
+    wheel.dispatchEvent(new dom.window.Event("scroll", { bubbles: true }) as unknown as Event);
+  });
+  assert.deepEqual(seen, [1]);
+  // Far into another copy, the wheel is put back on the same number in the middle one.
+  await act(async () => {
+    wheel.scrollTop = (homeIndex(5, 24) + 24 * 3) * 44;
+    wheel.dispatchEvent(new dom.window.Event("scroll", { bubbles: true }) as unknown as Event);
+    wheel.dispatchEvent(new dom.window.Event("scrollend") as unknown as Event);
+  });
+  assert.deepEqual(seen, [1, 5]);
+  assert.equal(wheel.scrollTop, homeIndex(5, 24) * 44);
   await act(async () => {
     root.unmount();
   });
@@ -558,7 +593,10 @@ test("a pause of an hour and some seconds keeps its seconds on the closed chip",
 });
 
 function wheelItems(container: ParentNode, wheelId: string): number {
-  return container.querySelectorAll(`#${wheelId} [data-value]`).length;
+  const values = [...container.querySelectorAll(`#${wheelId} [data-value]`)].map((item) =>
+    item.getAttribute("data-value"),
+  );
+  return new Set(values).size;
 }
 
 test("the pause wheels stop at the length of the sleep, so a pause cannot outlast it", async () => {

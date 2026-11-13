@@ -643,6 +643,9 @@ button.naptap-item-stop {
 }
 
 .naptap-item-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex-shrink: 0;
   font-size: var(--naptap-fs-meta);
   font-weight: 600;
