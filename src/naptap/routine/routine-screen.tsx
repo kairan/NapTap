@@ -53,7 +53,7 @@ export function RoutineScreen({
 
   return (
     <div className="naptap naptap-account" data-testid="routine">
-      <h1 className="naptap-serif text-2xl">{t(locale, "routine.title")}</h1>
+      <h1 className="naptap-serif">{t(locale, "routine.title")}</h1>
       <p className="naptap-muted naptap-routine-intro">{t(locale, "routine.intro")}</p>
       {/* Said before any figure, so no range reads as a target the baby is failing. */}
       <p className="naptap-glass naptap-routine-disclaimer" role="note">

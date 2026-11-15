@@ -1,0 +1,546 @@
+/* NapTap's design tokens: the one place a colour, a size, a radius, a space, a shadow or a
+   motion value is written. Every stylesheet reads these through var(); src/guards/tokens.test.ts
+   refuses a literal anywhere else. DESIGN.md says what each family is for, and /design shows
+   them (dev builds, or NEXT_PUBLIC_DESIGN_PAGE=1).
+
+   Names say what a value is, not where it is used, so one value has one name. A colour is
+   --naptap-<hue>-<lightness> with -a<alpha> when it is translucent (lightness is OKLCH L x 100;
+   a letter after it separates two colours of the same hue and lightness). The few colours with
+   a role of their own are named for it: white, black, ink, moon, lavender, now, glass, and the
+   sky stops. A new value goes here first, under the family it belongs to. */
+:root {
+
+  /* ---- Skies ----------------------------------------------------------------------------------- */
+  /* Gradient stops, top to bottom, for the four skies (shell.css paints them; Conta's swatches
+     reuse them). */
+  --naptap-sky-dawn-1: #1f2b63;
+  --naptap-sky-dawn-2: #3d4c8c;
+  --naptap-sky-dawn-3: #7d72a8;
+  --naptap-sky-dawn-4: #d49a8c;
+  --naptap-sky-day-1: #25528f;
+  --naptap-sky-day-2: #3a70ae;
+  --naptap-sky-day-3: #5890c8;
+  --naptap-sky-day-4: #7fa9d8;
+  --naptap-sky-dusk-1: #1c1d4a;
+  --naptap-sky-dusk-2: #45387a;
+  --naptap-sky-dusk-3: #9a5d8d;
+  --naptap-sky-dusk-4: #eb9f80;
+  --naptap-sky-night-1: #03051a;
+  --naptap-sky-night-2-a94: rgba(10, 15, 46, 0.94);
+  --naptap-sky-night-2: #0a0f2e;
+  --naptap-sky-night-3: #16163c;
+  --naptap-theme-color: #161226;
+
+  /* ---- Light and ink --------------------------------------------------------------------------- */
+  /* White and its alphas are the app's text, hairlines and glass fills. Ink is the text on a
+     white pill; moon is night's text; lavender is night's accent and focus; now marks the
+     current minute. */
+  --naptap-white-a00: rgba(255, 255, 255, 0);
+  --naptap-white-a3_5: rgba(255, 255, 255, 0.035);
+  --naptap-white-a04: rgba(255, 255, 255, 0.04);
+  --naptap-white-a06: rgba(255, 255, 255, 0.06);
+  --naptap-white-a07: rgba(255, 255, 255, 0.07);
+  --naptap-white-a08: rgba(255, 255, 255, 0.08);
+  --naptap-white-a10: rgba(255, 255, 255, 0.1);
+  --naptap-white-a12: rgba(255, 255, 255, 0.12);
+  --naptap-white-a13: rgba(255, 255, 255, 0.13);
+  --naptap-white-a14: rgba(255, 255, 255, 0.14);
+  --naptap-white-a16: rgba(255, 255, 255, 0.16);
+  --naptap-white-a18: rgba(255, 255, 255, 0.18);
+  --naptap-white-a20: rgba(255, 255, 255, 0.2);
+  --naptap-white-a22: rgba(255, 255, 255, 0.22);
+  --naptap-white-a25: rgba(255, 255, 255, 0.25);
+  --naptap-white-a26: rgba(255, 255, 255, 0.26);
+  --naptap-white-a28: rgba(255, 255, 255, 0.28);
+  --naptap-white-a30: rgba(255, 255, 255, 0.3);
+  --naptap-white-a34: rgba(255, 255, 255, 0.34);
+  --naptap-white-a35: rgba(255, 255, 255, 0.35);
+  --naptap-white-a45: rgba(255, 255, 255, 0.45);
+  --naptap-white-a60: rgba(255, 255, 255, 0.6);
+  --naptap-white-a62: rgba(255, 255, 255, 0.62);
+  --naptap-white-a70: rgba(255, 255, 255, 0.7);
+  --naptap-white-a72: rgba(255, 255, 255, 0.72);
+  --naptap-white-a75: rgba(255, 255, 255, 0.75);
+  --naptap-white-a86: rgba(255, 255, 255, 0.86);
+  --naptap-white-a92: rgba(255, 255, 255, 0.92);
+  --naptap-white-a94: rgba(255, 255, 255, 0.94);
+  --naptap-white-a95: rgba(255, 255, 255, 0.95);
+  --naptap-white: #ffffff;
+  --naptap-black-a12: rgba(0, 0, 0, 0.12);
+  --naptap-black-a28: rgba(0, 0, 0, 0.28);
+  --naptap-black-a35: rgba(0, 0, 0, 0.35);
+  --naptap-black-a38: rgba(0, 0, 0, 0.38);
+  --naptap-black: #000000;
+  --naptap-ink: #2b1f4d;
+  --naptap-moon-a55: rgba(217, 218, 242, 0.55);
+  --naptap-moon-a70: rgba(217, 218, 242, 0.7);
+  --naptap-moon-a78: rgba(217, 218, 242, 0.78);
+  --naptap-moon-a82: rgba(217, 218, 242, 0.82);
+  --naptap-moon: #d9daf2;
+  --naptap-lavender-a10: rgba(200, 196, 255, 0.1);
+  --naptap-lavender-a14: rgba(200, 196, 255, 0.14);
+  --naptap-lavender-a16: rgba(200, 196, 255, 0.16);
+  --naptap-lavender-a18: rgba(200, 196, 255, 0.18);
+  --naptap-lavender-a20: rgba(200, 196, 255, 0.2);
+  --naptap-lavender-a24: rgba(200, 196, 255, 0.24);
+  --naptap-lavender-a95: rgba(200, 196, 255, 0.95);
+  --naptap-now-a18: rgba(255, 176, 143, 0.18);
+  --naptap-now-a38: rgba(255, 176, 143, 0.38);
+  --naptap-now: #ffb08f;
+
+  /* ---- Glass ----------------------------------------------------------------------------------- */
+  /* The tint under each sky's cards, lists, nav and timeline. One base per sky; the alpha is the
+     strength. */
+  --naptap-glass-a26: rgba(28, 18, 52, 0.26);
+  --naptap-glass-a34: rgba(28, 18, 52, 0.34);
+  --naptap-glass-a40: rgba(28, 18, 52, 0.4);
+  --naptap-glass-a45: rgba(28, 18, 52, 0.45);
+  --naptap-glass-a90: rgba(28, 18, 52, 0.9);
+  --naptap-glass-dawn-a62: rgba(24, 22, 70, 0.62);
+  --naptap-glass-dawn-a66: rgba(24, 22, 70, 0.66);
+  --naptap-glass-day-a50: rgba(12, 34, 78, 0.5);
+  --naptap-glass-day-a62: rgba(12, 34, 78, 0.62);
+  --naptap-glass-day-a80: rgba(12, 34, 78, 0.8);
+  --naptap-glass-dusk-a50: rgba(18, 14, 52, 0.5);
+  --naptap-glass-dusk-a62: rgba(18, 14, 52, 0.62);
+  --naptap-glass-dusk-a66: rgba(18, 14, 52, 0.66);
+  --naptap-glass-dusk-a72: rgba(18, 14, 52, 0.72);
+  --naptap-glass-night-a28: rgba(8, 10, 36, 0.28);
+  --naptap-glass-night-a50: rgba(8, 10, 36, 0.5);
+  --naptap-glass-night-a62: rgba(8, 10, 36, 0.62);
+  --naptap-glass-night-a68: rgba(8, 10, 36, 0.68);
+  --naptap-glass-night-a78: rgba(8, 10, 36, 0.78);
+
+  /* ---- Activities ------------------------------------------------------------------------------ */
+  /* One colour per built-in activity: the glyph, the strip mark and the live card all read it. */
+  --naptap-sleep: oklch(0.72 0.16 145);
+  --naptap-breast: oklch(0.74 0.14 350);
+  --naptap-medicine: oklch(0.64 0.2 25);
+  --naptap-diaper: oklch(0.7 0.11 195);
+  --naptap-health: oklch(0.72 0.12 40);
+
+  /* ---- Event type colours ---------------------------------------------------------------------- */
+  /* The swatches a parent picks for a custom event type (.naptap-color-* sets --cc from these). */
+  --naptap-event-pearl: oklch(93% 0.025 90);
+  --naptap-event-sand: oklch(85% 0.05 75);
+  --naptap-event-stone: oklch(78% 0.025 60);
+  --naptap-event-silver: oklch(82% 0 0);
+  --naptap-event-slate: oklch(76% 0.035 250);
+  --naptap-event-raspberry-light: oklch(88% 0.075 0);
+  --naptap-event-raspberry: oklch(78% 0.13 0);
+  --naptap-event-raspberry-deep: oklch(69% 0.16 0);
+  --naptap-event-red-light: oklch(88% 0.075 20);
+  --naptap-event-red: oklch(78% 0.13 20);
+  --naptap-event-red-deep: oklch(69% 0.16 20);
+  --naptap-event-coral-light: oklch(88% 0.075 40);
+  --naptap-event-coral: oklch(78% 0.13 40);
+  --naptap-event-coral-deep: oklch(69% 0.16 40);
+  --naptap-event-orange-light: oklch(88% 0.075 60);
+  --naptap-event-orange: oklch(78% 0.13 60);
+  --naptap-event-orange-deep: oklch(69% 0.16 60);
+  --naptap-event-amber-light: oklch(88% 0.075 80);
+  --naptap-event-amber: oklch(78% 0.13 80);
+  --naptap-event-amber-deep: oklch(69% 0.16 80);
+  --naptap-event-yellow-light: oklch(88% 0.075 100);
+  --naptap-event-yellow: oklch(78% 0.13 100);
+  --naptap-event-yellow-deep: oklch(69% 0.16 100);
+  --naptap-event-lime-light: oklch(88% 0.075 120);
+  --naptap-event-lime: oklch(78% 0.13 120);
+  --naptap-event-lime-deep: oklch(69% 0.16 120);
+  --naptap-event-green-light: oklch(88% 0.075 140);
+  --naptap-event-green: oklch(78% 0.13 140);
+  --naptap-event-green-deep: oklch(69% 0.16 140);
+  --naptap-event-emerald-light: oklch(88% 0.075 160);
+  --naptap-event-emerald: oklch(78% 0.13 160);
+  --naptap-event-emerald-deep: oklch(69% 0.16 160);
+  --naptap-event-mint-light: oklch(88% 0.075 180);
+  --naptap-event-mint: oklch(78% 0.13 180);
+  --naptap-event-mint-deep: oklch(69% 0.16 180);
+  --naptap-event-turquoise-light: oklch(88% 0.075 200);
+  --naptap-event-turquoise: oklch(78% 0.13 200);
+  --naptap-event-turquoise-deep: oklch(69% 0.16 200);
+  --naptap-event-cyan-light: oklch(88% 0.075 220);
+  --naptap-event-cyan: oklch(78% 0.13 220);
+  --naptap-event-cyan-deep: oklch(69% 0.16 220);
+  --naptap-event-sky-light: oklch(88% 0.075 240);
+  --naptap-event-sky: oklch(78% 0.13 240);
+  --naptap-event-sky-deep: oklch(69% 0.16 240);
+  --naptap-event-blue-light: oklch(88% 0.075 260);
+  --naptap-event-blue: oklch(78% 0.13 260);
+  --naptap-event-blue-deep: oklch(69% 0.16 260);
+  --naptap-event-indigo-light: oklch(88% 0.075 280);
+  --naptap-event-indigo: oklch(78% 0.13 280);
+  --naptap-event-indigo-deep: oklch(69% 0.16 280);
+  --naptap-event-violet-light: oklch(88% 0.075 300);
+  --naptap-event-violet: oklch(78% 0.13 300);
+  --naptap-event-violet-deep: oklch(69% 0.16 300);
+  --naptap-event-purple-light: oklch(88% 0.075 320);
+  --naptap-event-purple: oklch(78% 0.13 320);
+  --naptap-event-purple-deep: oklch(69% 0.16 320);
+  --naptap-event-magenta-light: oklch(88% 0.075 340);
+  --naptap-event-magenta: oklch(78% 0.13 340);
+  --naptap-event-magenta-deep: oklch(69% 0.16 340);
+
+  /* ---- Event type icons ------------------------------------------------------------------------ */
+  /* Each custom icon's own tone (--tone). */
+  --naptap-icon-bottle: #7eb6e0;
+  --naptap-icon-bath: #5ec4d4;
+  --naptap-icon-baby: #e3a15a;
+  --naptap-icon-solids: #e08a4f;
+  --naptap-icon-star: #e2c15a;
+  --naptap-icon-spark: #b794f6;
+  --naptap-icon-weight: #9ad1a8;
+  --naptap-icon-height: #c9b28a;
+  --naptap-icon-vaccine: #f08fa8;
+  --naptap-icon-doctor: #7fc8c0;
+  --naptap-icon-walk: #d9a97a;
+  --naptap-icon-sun: #f2c86b;
+  --naptap-icon-play: #8fb4f0;
+  --naptap-icon-book: #c5a3e8;
+  --naptap-icon-nails: #b8c2cc;
+  --naptap-icon-car: #e89a8a;
+  --naptap-icon-clothes: #93c6e8;
+  --naptap-icon-toy: #e8b86b;
+  --naptap-icon-apple: #e18888;
+  --naptap-icon-carrot: #fa9d68;
+  --naptap-icon-water: #64c4f0;
+  --naptap-icon-cake: #eba6c6;
+  --naptap-icon-music: #aaa7f4;
+  --naptap-icon-camera: #a8b8d8;
+  --naptap-icon-park: #87c293;
+  --naptap-icon-swim: #50b9df;
+  --naptap-icon-trophy: #fab72a;
+  --naptap-icon-art: #eead89;
+  --naptap-icon-smile: #ecd78a;
+  --naptap-icon-cry: #9da8d8;
+  --naptap-icon-bandage: #f2a7a1;
+  --naptap-icon-hospital: #aad1e5;
+  --naptap-icon-house: #d9b5a2;
+  --naptap-icon-visit: #c3add5;
+  --naptap-icon-plane: #acbaf8;
+  --naptap-icon-toothbrush: #9ed8cf;
+
+  /* ---- Palette --------------------------------------------------------------------------------- */
+  /* Every other colour the screens use, by hue. Reach for a role above first. */
+  --naptap-rose-22-a88: rgba(48, 14, 22, 0.88);
+  --naptap-rose-29: #4a1630;
+  --naptap-rose-55-a35: rgba(184, 63, 99, 0.35);
+  --naptap-rose-55: #b83f63;
+  --naptap-rose-69: #ff4d9a;
+  --naptap-rose-70: #ff4fa8;
+  --naptap-rose-85-a18: rgba(255, 179, 207, 0.18);
+  --naptap-rose-85-a22: rgba(255, 179, 207, 0.22);
+  --naptap-rose-85-a38: rgba(255, 179, 207, 0.38);
+  --naptap-rose-85: #ffb3cf;
+  --naptap-rose-87-a40: rgba(243, 200, 212, 0.4);
+  --naptap-coral-28: #4a1208;
+  --naptap-coral-29: #4a1d0e;
+  --naptap-coral-53-a35: rgba(180, 60, 40, 0.35);
+  --naptap-coral-56-a35: rgba(185, 80, 47, 0.35);
+  --naptap-coral-69: #ff5a45;
+  --naptap-coral-80-a28: rgba(255, 160, 140, 0.28);
+  --naptap-coral-86-a40: rgba(239, 199, 184, 0.4);
+  --naptap-coral-90: #ffd2c6;
+  --naptap-coral-92-a94: rgba(255, 220, 210, 0.94);
+  --naptap-coral-94: #ffe3da;
+  --naptap-peach-77: #f0a04a;
+  --naptap-peach-82: #f2b77e;
+  --naptap-peach-85-a45: rgba(255, 190, 120, 0.45);
+  --naptap-peach-89: #ffcfb8;
+  --naptap-amber-56-a35: rgba(154, 108, 18, 0.35);
+  --naptap-amber-88-a40: rgba(233, 216, 168, 0.4);
+  --naptap-amber-88b: #ffcf8a;
+  --naptap-amber-90-a16: rgba(255, 214, 150, 0.16);
+  --naptap-amber-91-a16: rgba(255, 224, 143, 0.16);
+  --naptap-amber-91-a36: rgba(255, 224, 143, 0.36);
+  --naptap-amber-91: #ffe08f;
+  --naptap-amber-98: #fff7e2;
+  --naptap-green-73: #6fbf55;
+  --naptap-green-84: #93e36e;
+  --naptap-green-89: #b6f08a;
+  --naptap-teal-87-a16: rgba(143, 232, 220, 0.16);
+  --naptap-teal-87-a36: rgba(143, 232, 220, 0.36);
+  --naptap-teal-87: #8fe8dc;
+  --naptap-cyan-55-a35: rgba(35, 130, 124, 0.35);
+  --naptap-cyan-80: #5fd0ea;
+  --naptap-cyan-88-a40: rgba(185, 224, 219, 0.4);
+  --naptap-blue-32: #133063;
+  --naptap-blue-33: #173564;
+  --naptap-blue-47: #2a5a9a;
+  --naptap-blue-69: #3aa0ff;
+  --naptap-blue-71: #7aa6d6;
+  --naptap-indigo-14-a72: rgba(4, 8, 24, 0.72);
+  --naptap-indigo-15-a35: rgba(10, 8, 30, 0.35);
+  --naptap-indigo-15-a40: rgba(10, 8, 30, 0.4);
+  --naptap-indigo-15-a45: rgba(10, 8, 30, 0.45);
+  --naptap-indigo-15-a55: rgba(10, 8, 30, 0.55);
+  --naptap-indigo-15b-a92: rgba(6, 8, 28, 0.92);
+  --naptap-indigo-16-a70: rgba(10, 8, 40, 0.7);
+  --naptap-indigo-16b-a78: rgba(6, 12, 32, 0.78);
+  --naptap-indigo-16b-a88: rgba(6, 12, 32, 0.88);
+  --naptap-indigo-17-a60: rgba(14, 10, 40, 0.6);
+  --naptap-indigo-17b-a78: rgba(6, 14, 36, 0.78);
+  --naptap-indigo-18-a72: rgba(6, 16, 40, 0.72);
+  --naptap-indigo-18-a92: rgba(6, 16, 40, 0.92);
+  --naptap-indigo-18b-a50: rgba(12, 14, 44, 0.5);
+  --naptap-indigo-19-a45: rgba(6, 18, 44, 0.45);
+  --naptap-indigo-21-a60: rgba(8, 22, 52, 0.6);
+  --naptap-indigo-21b-a96: rgba(18, 22, 40, 0.96);
+  --naptap-indigo-22: #14143a;
+  --naptap-indigo-24-a45: rgba(12, 28, 66, 0.45);
+  --naptap-indigo-25-a46: rgba(26, 24, 74, 0.46);
+  --naptap-indigo-25-a58: rgba(26, 24, 74, 0.58);
+  --naptap-indigo-25-a80: rgba(26, 24, 74, 0.8);
+  --naptap-indigo-27-a30: rgba(14, 36, 80, 0.3);
+  --naptap-indigo-27-a50: rgba(14, 36, 80, 0.5);
+  --naptap-indigo-40-a82: rgba(62, 52, 148, 0.82);
+  --naptap-indigo-45-a50: rgba(58, 70, 176, 0.5);
+  --naptap-indigo-45-a60: rgba(58, 70, 176, 0.6);
+  --naptap-indigo-45: #3a46b0;
+  --naptap-indigo-49: #4b5b9a;
+  --naptap-indigo-71-a07: rgba(150, 146, 255, 0.07);
+  --naptap-indigo-71-a14: rgba(150, 146, 255, 0.14);
+  --naptap-indigo-73: #9fa3e0;
+  --naptap-indigo-79-a22: rgba(170, 180, 255, 0.22);
+  --naptap-indigo-80: #b9bbe0;
+  --naptap-indigo-82: #b7bef8;
+  --naptap-indigo-86: #c9ccff;
+  --naptap-indigo-86b-a07: rgba(200, 205, 255, 0.07);
+  --naptap-indigo-87-a45: rgba(205, 209, 246, 0.45);
+  --naptap-indigo-87: #cdd1f6;
+  --naptap-indigo-87b: #cdd1f3;
+  --naptap-indigo-93-a62: rgba(228, 230, 255, 0.62);
+  --naptap-indigo-93: #e4e6ff;
+  --naptap-indigo-94: #e8e9ff;
+  --naptap-violet-19-a94: rgba(20, 14, 44, 0.94);
+  --naptap-violet-26-a42: rgba(36, 28, 72, 0.42);
+  --naptap-violet-29: #2b2257;
+  --naptap-violet-34: #3a315c;
+  --naptap-violet-51: #6b5f8a;
+  --naptap-violet-60: #7b6fd0;
+  --naptap-violet-82-a55: rgba(190, 186, 255, 0.55);
+  --naptap-violet-88-a60: rgba(214, 210, 255, 0.6);
+  --naptap-violet-89-a30: rgba(221, 214, 255, 0.3);
+  --naptap-violet-89-a50: rgba(221, 214, 255, 0.5);
+  --naptap-violet-89: #ddd6ff;
+  --naptap-violet-89b-a70: rgba(214, 212, 255, 0.7);
+  --naptap-violet-89b: #d6d4ff;
+  --naptap-violet-93-a00: rgba(232, 228, 255, 0);
+  --naptap-violet-93-a10: rgba(232, 228, 255, 0.1);
+  --naptap-violet-93-a60: rgba(232, 228, 255, 0.6);
+  --naptap-violet-93-a72: rgba(232, 228, 255, 0.72);
+  --naptap-violet-94: #e9e7ff;
+  --naptap-violet-94b: #ece8ff;
+  --naptap-pink-24-a72: rgba(46, 22, 44, 0.72);
+  --naptap-gray-27: #1e2a20;
+  --naptap-gray-31: #2a323b;
+  --naptap-gray-96: #f3f1ff;
+  --naptap-gray-99: #fbfbff;
+
+  /* ---- Type ------------------------------------------------------------------------------------ */
+  /* Geist (the body, from next/font) carries the interface; Fraunces (--naptap-font-display) the
+     dates, numbers and headings that should feel written. Meta text never goes below 13px; a
+     label inside its own solid pill may sit at 12px. Fields stay at 16px or more, or iOS zooms
+     on focus. */
+  --naptap-font-display: var(--font-sky-serif), Georgia, serif;
+  --naptap-font-system: -apple-system, system-ui, sans-serif;
+  --naptap-fs-chip: 12px;
+  --naptap-fs-meta: 13px;
+  --naptap-fs-small: 14px;
+  --naptap-fs-callout: 15px;
+  --naptap-fs-body: 16px;
+  --naptap-fs-lead: 17px;
+  --naptap-fs-title: 18px;
+  --naptap-fs-heading: 22px;
+  --naptap-fs-stat: 24px;
+  --naptap-fs-display-sm: 26px;
+  --naptap-fs-display: 28px;
+  --naptap-fs-hero: clamp(30px, 10vw, 40px);
+  --naptap-fs-hero-lg: clamp(32px, 11vw, 44px);
+  --naptap-weight-thin: 250;
+  --naptap-weight-light: 300;
+  --naptap-weight-regular: 400;
+  --naptap-weight-medium: 500;
+  --naptap-weight-semibold: 600;
+  --naptap-weight-bold: 700;
+  --naptap-leading-100: 1;
+  --naptap-leading-105: 1.05;
+  --naptap-leading-110: 1.1;
+  --naptap-leading-115: 1.15;
+  --naptap-leading-120: 1.2;
+  --naptap-leading-125: 1.25;
+  --naptap-leading-135: 1.35;
+  --naptap-leading-140: 1.4;
+  --naptap-leading-145: 1.45;
+  --naptap-tracking-minus-3: -0.03em;
+  --naptap-tracking-minus-2: -0.02em;
+  --naptap-tracking-minus-1_5: -0.015em;
+  --naptap-tracking-minus-1: -0.01em;
+  --naptap-tracking-4: 0.04em;
+  --naptap-tracking-6: 0.06em;
+  --naptap-tracking-10: 0.1em;
+
+  /* ---- Space ----------------------------------------------------------------------------------- */
+  /* Padding, margin and gap, named by their size in px. The common rhythm is 4, 8, 12 and 16;
+     the odd steps are optical fixes inside one component. */
+  --naptap-space-1: 1px;
+  --naptap-space-2: 2px;
+  --naptap-space-3: 3px;
+  --naptap-space-4: 4px;
+  --naptap-space-5: 5px;
+  --naptap-space-6: 6px;
+  --naptap-space-7: 7px;
+  --naptap-space-8: 8px;
+  --naptap-space-9: 9px;
+  --naptap-space-10: 10px;
+  --naptap-space-11: 11px;
+  --naptap-space-12: 12px;
+  --naptap-space-13: 13px;
+  --naptap-space-14: 14px;
+  --naptap-space-16: 16px;
+  --naptap-space-18: 18px;
+  --naptap-space-20: 20px;
+  --naptap-space-24: 24px;
+  --naptap-space-26: 26px;
+  --naptap-space-84: 84px;
+  --naptap-space-88: 88px;
+  --naptap-space-150: 150px;
+
+  /* ---- Layout ---------------------------------------------------------------------------------- */
+  /* The home indicator's height on a phone that has one (the viewport is viewport-fit: cover).
+     The tab bar and everything that clears it add it, so nothing ends up behind either. */
+  --naptap-safe: env(safe-area-inset-bottom, 0px);
+  /* What a scrolling screen leaves under its content so the floating tab bar never covers it. */
+  --naptap-dock-clearance: 92px;
+  --naptap-ring-width: 5px;
+
+  /* ---- Radius ---------------------------------------------------------------------------------- */
+  /* Round for orbs and avatars, pill for chips and tabs; the px steps grow with the size of the
+     box they round. */
+  --naptap-radius-2: 2px;
+  --naptap-radius-3: 3px;
+  --naptap-radius-6: 6px;
+  --naptap-radius-7: 7px;
+  --naptap-radius-7_2: 0.45rem;
+  --naptap-radius-8: 8px;
+  --naptap-radius-9: 9px;
+  --naptap-radius-10: 10px;
+  --naptap-radius-11: 11px;
+  --naptap-radius-12: 12px;
+  --naptap-radius-14: 14px;
+  --naptap-radius-15: 15px;
+  --naptap-radius-16: 16px;
+  --naptap-radius-18: 18px;
+  --naptap-radius-20: 20px;
+  --naptap-radius-22: 22px;
+  --naptap-radius-26: 26px;
+  --naptap-radius-28: 28px;
+  --naptap-radius-34: 34px;
+  --naptap-radius-round: 50%;
+  --naptap-radius-pill: 999px;
+
+  /* ---- Depth ----------------------------------------------------------------------------------- */
+  /* The sky is the depth: surfaces are glass, not lifted. Shadows are kept for what floats over
+     the page (sheets, the add button, toasts); rings mark a running timer or a selection; edges
+     are inset hairlines. */
+  --naptap-edge-field: inset 0 0 0 1px var(--naptap-white-a14);
+  --naptap-edge-field-night: inset 0 0 0 1px var(--naptap-lavender-a18);
+  --naptap-edge-selected-night: inset 0 0 0 1.5px var(--naptap-violet-93-a72);
+  --naptap-edge-swatch: inset 0 0 0 1px var(--naptap-black-a12);
+  --naptap-glow-moon: 0 0 0 7px var(--naptap-indigo-86b-a07), 0 0 30px 8px var(--naptap-indigo-79-a22);
+  --naptap-glow-sun: 0 0 0 8px var(--naptap-amber-90-a16), 0 0 44px 14px var(--naptap-peach-85-a45);
+  --naptap-ring-alive-peak: 0 0 0 4px var(--naptap-white-a18);
+  --naptap-ring-alive-peak-night: 0 0 0 3px var(--naptap-violet-93-a10);
+  --naptap-ring-alive-rest: 0 0 0 0 var(--naptap-white-a00);
+  --naptap-ring-alive-rest-night: 0 0 0 0 var(--naptap-violet-93-a00);
+  --naptap-ring-breathe-in: 0 0 0 2px var(--naptap-white-a30);
+  --naptap-ring-breathe-out: 0 0 0 4px var(--naptap-white-a08);
+  --naptap-ring-gap: 0 0 0 2.5px var(--naptap-glass-a90);
+  --naptap-ring-gap-night: 0 0 0 2.5px var(--naptap-sky-night-2);
+  --naptap-ring-selected: 0 0 0 2px var(--naptap-white-a75);
+  --naptap-shadow-fab: 0 14px 28px -10px var(--naptap-indigo-15-a55);
+  --naptap-shadow-knob: 0 1px 3px var(--naptap-indigo-15-a35);
+  --naptap-shadow-sheet: 0 -10px 40px -10px var(--naptap-indigo-15-a40);
+  --naptap-shadow-sheet-day: 0 -10px 40px -10px var(--naptap-indigo-19-a45);
+  --naptap-shadow-toast: 0 6px 24px var(--naptap-black-a35);
+  --naptap-glass-filter: blur(20px) saturate(140%);
+
+  /* ---- Motion ---------------------------------------------------------------------------------- */
+  /* Durations in ms. 320 brings a screen or sheet in, 200 takes it out; 140-280 are state
+     changes; the second-long ones are the slow breath of a running timer. The springs for a tap
+     live in src/motion/springs.ts, since CSS cannot hold them. */
+  --naptap-duration-140: 140ms;
+  --naptap-duration-160: 160ms;
+  --naptap-duration-180: 180ms;
+  --naptap-duration-200: 200ms;
+  --naptap-duration-280: 280ms;
+  --naptap-duration-320: 320ms;
+  --naptap-duration-400: 400ms;
+  --naptap-duration-450: 450ms;
+  --naptap-duration-1700: 1700ms;
+  --naptap-duration-1800: 1800ms;
+  --naptap-duration-2000: 2000ms;
+  --naptap-duration-2200: 2200ms;
+  --naptap-duration-2400: 2400ms;
+  --naptap-duration-2500: 2500ms;
+  --naptap-stagger-step: 40ms;
+  --naptap-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --naptap-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --naptap-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ---- Shell theme ----------------------------------------------------------------------------- */
+  /* The shadcn theme (globals.css maps it into Tailwind with @theme inline). Only the pages
+     outside the sky use it: not-found, sign-in, privacidade, and Conta's one shadcn button. */
+  --background: oklch(0.145 0.035 280);
+  --foreground: oklch(0.96 0.012 95);
+  --card: oklch(0.21 0.032 280);
+  --card-foreground: oklch(0.96 0.012 95);
+  --popover: oklch(0.2 0.034 280);
+  --popover-foreground: oklch(0.96 0.012 95);
+  --primary: oklch(0.86 0.04 290);
+  --primary-foreground: oklch(0.22 0.04 280);
+  --secondary: oklch(0.26 0.03 280);
+  --secondary-foreground: oklch(0.96 0.012 95);
+  --muted: oklch(0.24 0.028 280);
+  --muted-foreground: oklch(0.72 0.03 280);
+  --accent: oklch(0.26 0.032 280);
+  --accent-foreground: oklch(0.96 0.012 95);
+  --destructive: oklch(0.7 0.16 25);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.86 0.04 290);
+  --chart-1: oklch(0.86 0.04 290);
+  --chart-2: oklch(0.7 0.08 200);
+  --chart-3: oklch(0.62 0.06 255);
+  --chart-4: oklch(0.52 0.04 255);
+  --chart-5: oklch(0.42 0.03 255);
+  --radius: 1.1rem;
+  --sidebar: oklch(0.2 0.03 280);
+  --sidebar-foreground: oklch(0.96 0.012 95);
+  --sidebar-primary: oklch(0.86 0.04 290);
+  --sidebar-primary-foreground: oklch(0.22 0.04 280);
+  --sidebar-accent: oklch(0.26 0.03 280);
+  --sidebar-accent-foreground: oklch(0.96 0.012 95);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.86 0.04 290);
+  /* The faint stars on the page behind the sky, seen on the pages outside it. */
+  --naptap-body-stars:
+  radial-gradient(1.2px 1.2px at 8% 12%, oklch(1 0 0 / 0.55), transparent),
+  radial-gradient(1px 1px at 22% 28%, oklch(1 0 0 / 0.35), transparent),
+  radial-gradient(1.4px 1.4px at 36% 8%, oklch(1 0 0 / 0.6), transparent),
+  radial-gradient(1px 1px at 48% 22%, oklch(1 0 0 / 0.28), transparent),
+  radial-gradient(1.2px 1.2px at 63% 16%, oklch(1 0 0 / 0.45), transparent),
+  radial-gradient(1.6px 1.6px at 78% 10%, oklch(1 0 0 / 0.65), transparent),
+  radial-gradient(1px 1px at 88% 26%, oklch(1 0 0 / 0.32), transparent),
+  radial-gradient(1px 1px at 14% 48%, oklch(1 0 0 / 0.16), transparent),
+  radial-gradient(1.1px 1.1px at 30% 62%, oklch(1 0 0 / 0.28), transparent),
+  radial-gradient(1px 1px at 55% 54%, oklch(1 0 0 / 0.2), transparent),
+  radial-gradient(1px 1px at 70% 68%, oklch(1 0 0 / 0.14), transparent),
+  radial-gradient(1.3px 1.3px at 84% 58%, oklch(1 0 0 / 0.32), transparent),
+  radial-gradient(1px 1px at 18% 82%, oklch(1 0 0 / 0.18), transparent),
+  radial-gradient(1px 1px at 42% 88%, oklch(1 0 0 / 0.24), transparent),
+  radial-gradient(1px 1px at 66% 84%, oklch(1 0 0 / 0.16), transparent),
+  radial-gradient(1.2px 1.2px at 92% 78%, oklch(1 0 0 / 0.28), transparent),
+  radial-gradient(ellipse 80% 50% at 50% -8%, oklch(0.4 0.06 280 / 0.45), transparent 70%);
+  --naptap-drawer-scrim: oklch(0.08 0.03 280 / 0.55);
+}

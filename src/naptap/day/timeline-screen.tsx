@@ -2,7 +2,7 @@
 
 import { CalendarDays } from "lucide-react";
 import { dayKey } from "@/naptap/domain/time.ts";
-import { useRef, type ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { minuteOfDay } from "@/naptap/domain/journal-layout.ts";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { colorClass } from "@/naptap/ui/event-color.ts";
@@ -145,7 +145,7 @@ export function TimelineScreen({
             key={day.key}
             data-day={day.key}
             className="naptap-rise naptap-week-day"
-            style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+            style={{ "--naptap-rise-index": Math.min(index, 8) } as CSSProperties}
           >
             <h2>{dateLine(parseDayKey(day.key), nowDate, locale)}</h2>
             <DayStrip

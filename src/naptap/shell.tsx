@@ -13,6 +13,7 @@ import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { parseDayKey } from "@/naptap/domain/view.ts";
 import { LogMotionRoot } from "@/motion/root.tsx";
+import { SHEET_EXIT_MS } from "@/motion/timing.ts";
 
 // Only Início paints on arrival, so every other screen is its own chunk, fetched once the
 // browser is idle (below) and not evaluated before the first paint.
@@ -130,7 +131,7 @@ export function AppShell() {
       closeTimer.current = null;
       setLogger(null);
       setClosing(false);
-    }, 200);
+    }, SHEET_EXIT_MS);
   }
 
   function openLogger(next: LoggerTarget) {
@@ -219,7 +220,7 @@ export function AppShell() {
       className={`naptap sky relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-1 flex-col sky-${sky}`}
     >
       {recovered ? (
-        <p className="naptap-muted px-4 pt-3 text-center text-sm">
+        <p className="naptap-muted naptap-recovered">
           {t(locale, "notice.recovered")}
         </p>
       ) : null}

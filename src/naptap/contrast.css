@@ -2,12 +2,12 @@
 @keyframes naptap-ring-breathe-firm {
   0%,
   100% {
-    border-color: #fff;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+    border-color: var(--naptap-white);
+    box-shadow: var(--naptap-ring-breathe-in);
   }
   50% {
-    border-color: rgba(255, 255, 255, 0.72);
-    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+    border-color: var(--naptap-white-a72);
+    box-shadow: var(--naptap-ring-breathe-out);
   }
 }
 
@@ -17,22 +17,22 @@
   .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) :is(.naptap-glass, .naptap-timeline, .naptap-nav),
   /* The day and dawn list tints are four classes deep; this matches them and comes later. */
   .sky:is(.sky-dawn, .sky-day) .naptap-glass.naptap-list {
-    background: rgba(6, 8, 28, 0.92);
-    border-color: rgba(255, 255, 255, 0.72);
+    background: var(--naptap-indigo-15b-a92);
+    border-color: var(--naptap-white-a72);
   }
 
   .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night)
     :is(.naptap-circle-orb, .naptap-week-chip, .naptap-instant, .naptap-journal-day, .sky-theme-opt, .naptap-edit-icon-btn, .naptap-avatar) {
-    border-color: rgba(255, 255, 255, 0.72);
+    border-color: var(--naptap-white-a72);
   }
 
   .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) button.naptap-button:not(.naptap-button-primary) {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.72);
+    background: var(--naptap-white-a10);
+    border-color: var(--naptap-white-a72);
   }
 
   .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) .naptap-muted {
-    color: #fff;
+    color: var(--naptap-white);
   }
 
   .sky .naptap-top small,
@@ -60,11 +60,11 @@
 
   /* A panel's link is a bordered button: its edge gets the same firm line as the other buttons. */
   .sky .naptap-diaper-panel .naptap-form-link {
-    border-color: rgba(255, 255, 255, 0.72);
+    border-color: var(--naptap-white-a72);
   }
 
   .sky .sky-arc-track,
   .sky .sky-arc-horizon {
-    stroke: rgba(255, 255, 255, 0.7);
+    stroke: var(--naptap-white-a70);
   }
 }

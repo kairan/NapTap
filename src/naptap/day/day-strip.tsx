@@ -111,7 +111,7 @@ export function DayStrip({
   const points = day.marks.filter((mark) => mark.endMinute === null);
 
   return (
-    <div className="naptap-day-strip relative -mx-4 overflow-hidden">
+    <div className="naptap-day-strip relative overflow-hidden">
       <div
         className="naptap-strip-shade pointer-events-none absolute inset-y-0 left-0"
         style={{ width: minutePercent(1.6 * 60) }}
@@ -125,7 +125,7 @@ export function DayStrip({
         {STRIP_HOURS.map((hour) => (
           <span
             key={hour}
-            className="naptap-strip-hour absolute top-0.5 -translate-x-1/2 text-[10px] leading-none text-[#9aa3ad]"
+            className="naptap-strip-hour absolute top-0.5 -translate-x-1/2"
             style={{ left: minutePercent(hour * 60) }}
           >
             {hour}

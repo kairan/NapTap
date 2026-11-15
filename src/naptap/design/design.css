@@ -1,0 +1,675 @@
+/* The /design board (src/naptap/design/). Imported by src/app/design/page.tsx only, not by the
+   layout, so the app never loads it. Tokens only, like every sheet (src/guards/tokens.test.ts
+   reads this one too). The board's states come from the app's own classes; what is here lays
+   out the board around them, and adapts the sky root to a page that scrolls. */
+
+/* ---- The root ----------------------------------------------------------------------------------- */
+/* The app's .sky is one screen tall and clips; the board is a long page that scrolls, its sky
+   stretched over the whole length, so every card has a sky behind it. */
+.sky.naptap-design {
+  height: auto;
+  max-height: none;
+  min-height: 100dvh;
+  overflow: visible;
+  font-size: var(--naptap-fs-small);
+  line-height: var(--naptap-leading-140);
+}
+
+/* The real ConfirmSheet and PickerSheet portal to the first .sky, which is this root: held to
+   the viewport, as they are held to the app's one-screen <main>, and over the board's bar. */
+.naptap-design > .naptap-sheet-bg {
+  position: fixed;
+  z-index: 40;
+}
+
+.naptap-design > .naptap-sheet {
+  position: fixed;
+  z-index: 41;
+  max-width: 544px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---- The bar ------------------------------------------------------------------------------------ */
+.naptap-design-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--naptap-space-8) var(--naptap-space-12);
+  padding: var(--naptap-space-10) var(--naptap-space-16);
+  background: var(--naptap-glass-a90);
+  border-bottom: 1px solid var(--naptap-white-a14);
+  backdrop-filter: var(--naptap-glass-filter);
+}
+
+.sky.sky-night .naptap-design-bar {
+  background: var(--naptap-glass-night-a78);
+}
+
+/* On a phone the bar wraps to three rows, a third of the screen: let it scroll away there. */
+@media (max-width: 759px) {
+  .naptap-design-bar {
+    position: static;
+  }
+}
+
+.naptap-design-bar h1 {
+  margin: 0;
+  margin-right: auto;
+  font-size: var(--naptap-fs-title);
+  font-weight: var(--naptap-weight-medium);
+}
+
+.naptap-design-bar-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--naptap-space-4);
+  padding: var(--naptap-space-3);
+  border-radius: var(--naptap-radius-pill);
+  background: var(--naptap-white-a10);
+}
+
+.sky button.naptap-design-toggle {
+  min-height: 36px;
+  padding: 0 var(--naptap-space-12);
+  border-radius: var(--naptap-radius-pill);
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
+  color: var(--naptap-white);
+}
+
+.sky button.naptap-design-toggle[aria-pressed="true"] {
+  background: var(--naptap-white-a92);
+  color: var(--naptap-ink);
+}
+
+.naptap-design-links {
+  display: flex;
+  flex-basis: 100%;
+  gap: var(--naptap-space-16);
+  overflow-x: auto;
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
+}
+
+.naptap-design-links a {
+  padding: var(--naptap-space-4) 0;
+  color: var(--naptap-white-a86);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Sections and cards ------------------------------------------------------------------------- */
+.naptap-design-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--naptap-space-24);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--naptap-space-16) var(--naptap-space-16) var(--naptap-space-88);
+}
+
+.naptap-design-lede {
+  max-width: 44em;
+  margin: 0;
+  color: var(--naptap-white-a86);
+}
+
+.naptap-design-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--naptap-space-16);
+  scroll-margin-top: 120px;
+}
+
+.naptap-design-section-head h2 {
+  margin: 0;
+  font-size: var(--naptap-fs-display);
+  font-weight: var(--naptap-weight-medium);
+  line-height: var(--naptap-leading-110);
+}
+
+.naptap-design-section-head p {
+  max-width: 44em;
+  margin: var(--naptap-space-4) 0 0;
+  color: var(--naptap-white-a86);
+}
+
+.sky .naptap-glass.naptap-design-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--naptap-space-16);
+  padding: var(--naptap-space-16);
+  border-radius: var(--naptap-radius-26);
+  scroll-margin-top: 120px;
+}
+
+.naptap-design-card-head h3 {
+  margin: 0;
+  font-size: var(--naptap-fs-title);
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-125);
+}
+
+.naptap-design-card-label {
+  font-weight: var(--naptap-weight-regular);
+  opacity: 0.8;
+}
+
+/* States side by side: one column on a phone, as many 300px columns as fit on a wider screen. */
+.naptap-design-states {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--naptap-space-16);
+  align-items: start;
+}
+
+.naptap-design-states.is-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.naptap-design-state {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--naptap-space-8);
+  margin: 0;
+}
+
+.naptap-design-stage {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--naptap-space-8);
+}
+
+.naptap-design-state figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--naptap-space-2);
+  font-size: var(--naptap-fs-meta);
+}
+
+.naptap-design-state figcaption span {
+  color: var(--naptap-white-a86);
+}
+
+.sky.sky-night .naptap-design-state figcaption span,
+.sky.sky-night .naptap-design-lede,
+.sky.sky-night .naptap-design-section-head p {
+  color: var(--naptap-moon-a82);
+}
+
+.naptap-design-guide {
+  display: grid;
+  gap: var(--naptap-space-8);
+  margin: 0;
+  padding-top: var(--naptap-space-12);
+  border-top: 1px solid var(--naptap-white-a14);
+}
+
+.naptap-design-guide > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--naptap-space-2);
+}
+
+.naptap-design-guide dt {
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-bold);
+  letter-spacing: var(--naptap-tracking-4);
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.naptap-design-guide dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--naptap-space-4) var(--naptap-space-8);
+  max-width: 60em;
+  margin: 0;
+}
+
+.naptap-design-source {
+  padding: var(--naptap-space-1) var(--naptap-space-6);
+  border-radius: var(--naptap-radius-6);
+  background: var(--naptap-white-a10);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: var(--naptap-fs-meta);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 760px) {
+  .naptap-design-guide > div {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+}
+
+.naptap-design-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--naptap-space-8);
+}
+
+.naptap-design-group h4 {
+  margin: 0;
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
+  opacity: 0.9;
+}
+
+.naptap-design-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--naptap-space-12);
+}
+
+.naptap-design-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--naptap-space-6);
+}
+
+.naptap-design-note,
+.naptap-design-empty {
+  max-width: 44em;
+  font-size: var(--naptap-fs-meta);
+  color: var(--naptap-white-a86);
+}
+
+/* A component that fills its state's width, as it fills a screen's column in the app. */
+.naptap-design-fill {
+  align-self: stretch;
+  min-width: 0;
+}
+
+.sky button.naptap-design-wide {
+  align-self: stretch;
+  width: 100%;
+  padding: 0 var(--naptap-space-16);
+}
+
+.sky button.naptap-design-pad {
+  padding: 0 var(--naptap-space-16);
+}
+
+.sky button.naptap-design-play {
+  padding: 0 var(--naptap-space-24);
+}
+
+/* ---- Phone frames ------------------------------------------------------------------------------- */
+/* A screen-sized box in the board's sky. Positioned, so the tab bar, sheets and docks sit in it as
+   in the app's <main>; transformed, so a fixed toast is held by it too. */
+.naptap-design-phone {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  flex-direction: column;
+  width: 100%;
+  max-width: 390px;
+  height: 720px;
+  overflow: hidden;
+  border-radius: var(--naptap-radius-34);
+  border: 1px solid var(--naptap-white-a22);
+  transform: translateZ(0);
+}
+
+.naptap-design-phone.is-short {
+  height: 150px;
+}
+
+.naptap-design-phone.is-medium {
+  height: 320px;
+}
+
+/* On a phone a frame is the screen: it runs out through the card's and the page's padding to the
+   window's edges, so a tab bar or a screen gets the width it has in the app instead of scrolling
+   or wrapping inside a box narrower than any phone. */
+@media (max-width: 759px) {
+  .naptap-design-phone {
+    width: 100vw;
+    max-width: none;
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0;
+    border-inline: 0;
+  }
+}
+
+/* A whole shell (AppShell) inside a frame: its .sky is the frame's height, not the window's. */
+.naptap-design-phone .sky {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+}
+
+/* A wrapper a card puts around a whole screen inside a frame: it passes the frame's column on. */
+.naptap-design-screen {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.naptap-design-sheet-peek {
+  bottom: 8px;
+}
+
+/* A crop of Hoje: the circles, a panel and the first rows, without the screen around them. */
+.naptap-home.naptap-design-crop {
+  align-self: stretch;
+  overflow: visible;
+  gap: var(--naptap-space-12);
+}
+
+.naptap-home.naptap-design-arc {
+  align-self: stretch;
+  overflow: visible;
+}
+
+.naptap-design-dock {
+  align-self: stretch;
+}
+
+.naptap-design-pill-demo {
+  margin: 0;
+}
+
+/* ---- Flows -------------------------------------------------------------------------------------- */
+.naptap-design-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--naptap-space-16);
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.naptap-design-step {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--naptap-space-8);
+}
+
+.naptap-design-caption {
+  display: flex;
+  gap: var(--naptap-space-8);
+  margin: 0;
+  font-size: var(--naptap-fs-meta);
+}
+
+.naptap-design-caption b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--naptap-radius-round);
+  background: var(--naptap-white-a92);
+  color: var(--naptap-ink);
+  font-size: var(--naptap-fs-chip);
+}
+
+/* ---- Foundations -------------------------------------------------------------------------------- */
+.naptap-design-sky {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 160px;
+  padding: var(--naptap-space-12);
+  border-radius: var(--naptap-radius-22);
+  border: 1px solid var(--naptap-white-a18);
+}
+
+.naptap-design-sky-name {
+  font-size: var(--naptap-fs-display);
+  font-weight: var(--naptap-weight-light);
+}
+
+.sky .naptap-glass.naptap-design-sky-glass {
+  align-self: flex-start;
+  padding: var(--naptap-space-6) var(--naptap-space-10);
+  border-radius: var(--naptap-radius-12);
+  font-size: var(--naptap-fs-meta);
+}
+
+.naptap-design-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  gap: var(--naptap-space-6) var(--naptap-space-12);
+  align-self: stretch;
+}
+
+.naptap-design-swatches.is-tight {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.naptap-design-swatch {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--naptap-space-8);
+  align-items: center;
+}
+
+.naptap-design-swatch .naptap-design-chip {
+  grid-row: 1 / 3;
+}
+
+.naptap-design-chip {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--naptap-radius-8);
+  box-shadow: var(--naptap-edge-field);
+}
+
+.naptap-design-token {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: var(--naptap-fs-meta);
+  overflow-wrap: anywhere;
+}
+
+.naptap-design-value {
+  display: block;
+  font-size: var(--naptap-fs-meta);
+  color: var(--naptap-white-a70);
+  overflow-wrap: anywhere;
+}
+
+.sky.sky-night .naptap-design-value {
+  color: var(--naptap-moon-a70);
+}
+
+.naptap-design-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--naptap-space-6) var(--naptap-space-16);
+}
+
+.naptap-design-palette-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 28px);
+  gap: var(--naptap-space-6);
+  align-items: center;
+}
+
+.naptap-design-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: var(--naptap-space-12) var(--naptap-space-8);
+}
+
+.naptap-design-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--naptap-space-4);
+  text-align: center;
+}
+
+/* A token and its specimens: the name on its own line on a phone, beside them on a wider screen. */
+.naptap-design-scale-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  gap: var(--naptap-space-4) var(--naptap-space-16);
+  align-items: baseline;
+  padding: var(--naptap-space-6) 0;
+  border-top: 1px solid var(--naptap-white-a10);
+}
+
+.naptap-design-scale-row > .naptap-design-token {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 760px) {
+  .naptap-design-scale-row {
+    grid-template-columns: minmax(0, 15em) minmax(0, 1fr);
+  }
+
+  .naptap-design-scale-row:has(> :nth-child(3)) {
+    grid-template-columns: minmax(0, 15em) minmax(0, 1fr) minmax(0, auto);
+  }
+
+  .naptap-design-scale-row > .naptap-design-token {
+    grid-column: auto;
+  }
+}
+
+.naptap-design-specimen {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.naptap-design-space {
+  display: block;
+  max-width: 100%;
+  height: 12px;
+  border-radius: var(--naptap-radius-2);
+  background: var(--naptap-white-a70);
+}
+
+.naptap-design-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--naptap-space-16);
+}
+
+.naptap-design-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--naptap-space-6);
+}
+
+.naptap-design-radius {
+  display: block;
+  width: 72px;
+  height: 56px;
+  background: var(--naptap-white-a22);
+  border: 1px solid var(--naptap-white-a45);
+}
+
+.naptap-design-depth {
+  display: block;
+  width: 72px;
+  height: 56px;
+  margin: var(--naptap-space-12);
+  border-radius: var(--naptap-radius-14);
+  background: var(--naptap-violet-29);
+}
+
+.naptap-design-glass-demo {
+  position: relative;
+  overflow: hidden;
+  padding: var(--naptap-space-24);
+  border-radius: var(--naptap-radius-22);
+}
+
+.naptap-design-glass-dots {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(45deg, var(--naptap-white-a45) 0 8px, transparent 8px 20px);
+}
+
+.sky .naptap-glass.naptap-design-glass-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--naptap-space-4);
+  max-width: 320px;
+  padding: var(--naptap-space-16);
+}
+
+.naptap-design-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--naptap-space-16);
+}
+
+.naptap-design-track-row {
+  display: grid;
+  grid-template-columns: minmax(0, 15em) minmax(0, 1fr);
+  gap: var(--naptap-space-12);
+  align-items: center;
+}
+
+.naptap-design-track {
+  position: relative;
+  display: block;
+  height: 16px;
+  border-radius: var(--naptap-radius-pill);
+  background: var(--naptap-white-a10);
+}
+
+.naptap-design-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--naptap-radius-round);
+  background: var(--naptap-white);
+  transition-property: left;
+  transition-timing-function: var(--naptap-ease-out);
+}
+
+.is-moved .naptap-design-dot {
+  left: calc(100% - 16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .naptap-design-dot {
+    transition: none;
+  }
+}
+
+.naptap-design-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--naptap-fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.naptap-design-table th,
+.naptap-design-table td {
+  padding: var(--naptap-space-6) var(--naptap-space-8);
+  border-top: 1px solid var(--naptap-white-a14);
+  text-align: left;
+  vertical-align: top;
+}
+
+.naptap-design-table thead th {
+  border-top: 0;
+  font-weight: var(--naptap-weight-semibold);
+}

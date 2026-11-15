@@ -1,48 +1,48 @@
 .sky .naptap-account-dev {
   min-height: 44px;
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: var(--naptap-space-10);
+  padding-bottom: var(--naptap-space-10);
 }
 
 .sky-theme {
-  margin: 8px 0 0;
-  padding: 14px;
+  margin: var(--naptap-space-8) 0 0;
+  padding: var(--naptap-space-14);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--naptap-space-8);
 }
 
 .sky-theme legend {
   float: left;
   grid-column: 1 / -1;
-  margin-bottom: 2px;
+  margin-bottom: var(--naptap-space-2);
   font-size: var(--naptap-fs-meta);
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: var(--naptap-weight-semibold);
+  letter-spacing: var(--naptap-tracking-4);
   text-transform: uppercase;
-  color: #fff;
+  color: var(--naptap-white);
 }
 
 .sky-theme-opt {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--naptap-space-10);
   min-height: 48px;
-  padding: 0 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.1);
+  padding: 0 var(--naptap-space-12);
+  border-radius: var(--naptap-radius-16);
+  background: var(--naptap-white-a10);
   border: 1px solid transparent;
   text-align: left;
 }
 
 button.sky-theme-opt {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
 }
 
 /* The language choice sits on the bare sky, which is bright low on dawn and dusk. */
 .sky:not(.sky-night) .sky-theme-opt:not([aria-pressed="true"]) {
-  background: rgba(12, 14, 44, 0.5);
+  background: var(--naptap-indigo-18b-a50);
 }
 
 .sky-theme-opt:first-of-type {
@@ -50,49 +50,49 @@ button.sky-theme-opt {
 }
 
 .sky-theme-opt[aria-pressed="true"] {
-  background: rgba(255, 255, 255, 0.92);
-  color: #2b1f4d;
+  background: var(--naptap-white-a92);
+  color: var(--naptap-ink);
 }
 
 .sky.sky-night .sky-theme-opt[aria-pressed="true"] {
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--naptap-white-a92);
   border-color: transparent;
-  color: #1c1d4a;
+  color: var(--naptap-sky-dusk-1);
 }
 
 .sky-theme-swatch {
   width: 22px;
   height: 22px;
   flex-shrink: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--naptap-radius-round);
+  border: 1px solid var(--naptap-white-a35);
 }
 
 .sky-theme-swatch-auto {
-  background: conic-gradient(#f2b77e, #7aa6d6, #eb9f80, #0a0f2e, #f2b77e);
+  background: conic-gradient(var(--naptap-peach-82), var(--naptap-blue-71), var(--naptap-sky-dusk-4), var(--naptap-sky-night-2), var(--naptap-peach-82));
 }
 
 .sky-theme-swatch-dawn {
-  background: linear-gradient(180deg, #4b5b9a, #f2b77e);
+  background: linear-gradient(180deg, var(--naptap-indigo-49), var(--naptap-peach-82));
 }
 
 .sky-theme-swatch-day {
-  background: linear-gradient(180deg, #2a5a9a, #7aa6d6);
+  background: linear-gradient(180deg, var(--naptap-blue-47), var(--naptap-blue-71));
 }
 
 .sky-theme-swatch-dusk {
-  background: linear-gradient(180deg, #45387a, #eb9f80);
+  background: linear-gradient(180deg, var(--naptap-sky-dusk-2), var(--naptap-sky-dusk-4));
 }
 
 .sky-theme-swatch-night {
-  background: linear-gradient(180deg, #03051a, #16163c);
+  background: linear-gradient(180deg, var(--naptap-sky-night-1), var(--naptap-sky-night-3));
 }
 
 .sky-theme p {
   grid-column: 1 / -1;
-  margin: 2px 2px 0;
+  margin: var(--naptap-space-2) var(--naptap-space-2) 0;
   font-size: var(--naptap-fs-meta);
-  color: #fff;
+  color: var(--naptap-white);
 }
 
 .naptap-edit-pick {
@@ -106,29 +106,29 @@ button.sky-theme-opt {
   height: 100%;
   opacity: 0;
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--naptap-fs-body);
 }
 
 .naptap-cloud {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px;
+  gap: var(--naptap-space-12);
+  padding: var(--naptap-space-14);
 }
 
 .naptap-cloud-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--naptap-space-10);
 }
 
 .naptap-cloud-consent {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--naptap-space-10);
   min-height: 44px;
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: var(--naptap-fs-small);
+  line-height: var(--naptap-leading-140);
 }
 
 .naptap-cloud-consent input {
@@ -146,21 +146,21 @@ button.sky-theme-opt {
 .naptap-cloud-sides {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--naptap-space-8);
   margin: 0;
 }
 
 .naptap-cloud-sides dt {
   font-size: var(--naptap-fs-meta);
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: var(--naptap-weight-semibold);
+  letter-spacing: var(--naptap-tracking-4);
   text-transform: uppercase;
   opacity: 0.85;
 }
 
 .naptap-cloud-sides dd {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--naptap-fs-small);
 }
 
 .naptap-cloud-input {
@@ -171,8 +171,8 @@ button.sky-theme-opt {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  font-size: 14px;
+  gap: var(--naptap-space-12);
+  font-size: var(--naptap-fs-small);
   overflow-wrap: anywhere;
 }
 
@@ -189,38 +189,38 @@ button.sky-theme-opt {
 
 /* The assistant group inside the Cloud copy card (ADR 0002). */
 .naptap-assistant {
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  gap: var(--naptap-space-10);
+  padding-top: var(--naptap-space-12);
+  border-top: 1px solid var(--naptap-white-a22);
 }
 
 .naptap-assistant h3 {
   font-size: var(--naptap-fs-meta);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: var(--naptap-weight-semibold);
+  letter-spacing: var(--naptap-tracking-6);
   text-transform: uppercase;
   opacity: 0.92;
 }
 
 .naptap-assistant h4 {
-  margin-bottom: 6px;
+  margin-bottom: var(--naptap-space-6);
   font-size: var(--naptap-fs-meta);
-  font-weight: 600;
+  font-weight: var(--naptap-weight-semibold);
   opacity: 0.92;
 }
 
 .naptap-assistant-key {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--naptap-space-10);
 }
 
 .naptap-assistant-key code {
   display: block;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.28);
-  font-size: 13px;
+  padding: var(--naptap-space-10) var(--naptap-space-12);
+  border-radius: var(--naptap-radius-12);
+  background: var(--naptap-black-a28);
+  font-size: var(--naptap-fs-meta);
   overflow-wrap: anywhere;
   user-select: all;
 }
@@ -228,29 +228,29 @@ button.sky-theme-opt {
 .naptap-assistant-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--naptap-space-8);
 }
 
 .naptap-assistant-batch {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--naptap-space-8);
 }
 
 .naptap-assistant-recent {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--naptap-space-8);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: var(--naptap-fs-small);
 }
 
 .naptap-assistant-recent li {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--naptap-space-2);
 }
 
 .naptap-assistant-recent q {
@@ -266,40 +266,40 @@ button.sky-theme-opt {
   z-index: 80;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--naptap-space-12);
   box-sizing: border-box;
   width: max-content;
   max-width: min(calc(100vw - 24px), 536px);
   min-height: 48px;
-  padding: 6px 8px 6px 16px;
-  border-radius: 16px;
+  padding: var(--naptap-space-6) var(--naptap-space-8) var(--naptap-space-6) var(--naptap-space-16);
+  border-radius: var(--naptap-radius-16);
   transform: translateX(-50%);
-  font-size: 14px;
-  line-height: 1.35;
-  color: #fff;
-  background: rgba(18, 22, 40, 0.96);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  font-size: var(--naptap-fs-small);
+  line-height: var(--naptap-leading-135);
+  color: var(--naptap-white);
+  background: var(--naptap-indigo-21b-a96);
+  box-shadow: var(--naptap-shadow-toast);
 }
 
 .naptap-assistant-toast button {
   flex-shrink: 0;
   min-width: 44px;
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
+  padding: 0 var(--naptap-space-12);
+  border-radius: var(--naptap-radius-12);
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--naptap-weight-bold);
   color: inherit;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--naptap-white-a16);
 }
 
 .naptap-account-baby {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--naptap-space-12);
   width: 100%;
   min-height: 56px;
-  padding: 10px 14px;
+  padding: var(--naptap-space-10) var(--naptap-space-14);
   text-align: left;
 }
 
@@ -308,15 +308,15 @@ button.sky-theme-opt {
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--naptap-space-2);
 }
 
 .naptap-account-baby-text b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--naptap-fs-body);
+  font-weight: var(--naptap-weight-semibold);
 }
 
 .naptap-account-baby-text small {

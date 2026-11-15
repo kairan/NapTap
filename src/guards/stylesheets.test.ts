@@ -41,8 +41,13 @@ function badClasses(classes: string[]): string[] {
   });
 }
 
+// The /design board's sheet is imported by its page alone, so it is not in STYLESHEETS; its
+// classes follow the same rule (naptap-design-*, or the app's own).
+const DESIGN_SHEET = "src/naptap/design/design.css";
+
 test("every class is naptap-* with a word after it, or one of the sky's own (ADR 0011)", () => {
-  assert.deepEqual(badClasses(stylesheetClasses(readStylesheets())), []);
+  const css = `${readStylesheets()}\n${readFileSync(join(process.cwd(), DESIGN_SHEET), "utf8")}`;
+  assert.deepEqual(badClasses(stylesheetClasses(css)), []);
 });
 
 test("the class check refuses the old prefix and the short codes", () => {

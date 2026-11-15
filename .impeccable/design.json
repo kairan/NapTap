@@ -1,0 +1,476 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-15T19:57:29.202Z",
+  "title": "Design System: NapTap",
+  "extensions": {
+    "colorMeta": {
+      "sky-dawn-1": {
+        "role": "neutral",
+        "displayName": "Dawn Indigo",
+        "canonical": "#1f2b63",
+        "tonalRamp": [
+          "oklch(15% 0.09 270)",
+          "oklch(25% 0.09 270)",
+          "oklch(35% 0.09 270)",
+          "oklch(45% 0.09 270)",
+          "oklch(55% 0.09 270)",
+          "oklch(65% 0.09 270)",
+          "oklch(80% 0.09 270)",
+          "oklch(95% 0.09 270)"
+        ]
+      },
+      "sky-day-1": {
+        "role": "neutral",
+        "displayName": "Noon Blue",
+        "canonical": "#25528f",
+        "tonalRamp": [
+          "oklch(15% 0.1 255)",
+          "oklch(25% 0.1 255)",
+          "oklch(35% 0.1 255)",
+          "oklch(45% 0.1 255)",
+          "oklch(55% 0.1 255)",
+          "oklch(65% 0.1 255)",
+          "oklch(80% 0.1 255)",
+          "oklch(95% 0.1 255)"
+        ]
+      },
+      "sky-dusk-4": {
+        "role": "tertiary",
+        "displayName": "Dusk Coral",
+        "canonical": "#eb9f80",
+        "tonalRamp": [
+          "oklch(15% 0.1 45)",
+          "oklch(25% 0.1 45)",
+          "oklch(35% 0.1 45)",
+          "oklch(45% 0.1 45)",
+          "oklch(55% 0.1 45)",
+          "oklch(65% 0.1 45)",
+          "oklch(80% 0.1 45)",
+          "oklch(95% 0.1 45)"
+        ]
+      },
+      "sky-night-1": {
+        "role": "neutral",
+        "displayName": "Night Navy",
+        "canonical": "#03051a",
+        "tonalRamp": [
+          "oklch(15% 0.05 275)",
+          "oklch(25% 0.05 275)",
+          "oklch(35% 0.05 275)",
+          "oklch(45% 0.05 275)",
+          "oklch(55% 0.05 275)",
+          "oklch(65% 0.05 275)",
+          "oklch(80% 0.05 275)",
+          "oklch(95% 0.05 275)"
+        ]
+      },
+      "white": {
+        "role": "primary",
+        "displayName": "Window Light",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(25% 0 0)",
+          "oklch(35% 0 0)",
+          "oklch(45% 0 0)",
+          "oklch(55% 0 0)",
+          "oklch(65% 0 0)",
+          "oklch(80% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Pill Ink",
+        "canonical": "#2b1f4d",
+        "tonalRamp": [
+          "oklch(15% 0.09 290)",
+          "oklch(25% 0.09 290)",
+          "oklch(35% 0.09 290)",
+          "oklch(45% 0.09 290)",
+          "oklch(55% 0.09 290)",
+          "oklch(65% 0.09 290)",
+          "oklch(80% 0.09 290)",
+          "oklch(95% 0.09 290)"
+        ]
+      },
+      "moon": {
+        "role": "neutral",
+        "displayName": "Moonlight Text",
+        "canonical": "#d9daf2",
+        "tonalRamp": [
+          "oklch(15% 0.03 280)",
+          "oklch(25% 0.03 280)",
+          "oklch(35% 0.03 280)",
+          "oklch(45% 0.03 280)",
+          "oklch(55% 0.03 280)",
+          "oklch(65% 0.03 280)",
+          "oklch(80% 0.03 280)",
+          "oklch(95% 0.03 280)"
+        ]
+      },
+      "lavender-a16": {
+        "role": "secondary",
+        "displayName": "Night Lavender",
+        "canonical": "rgba(200, 196, 255, 0.16)",
+        "tonalRamp": [
+          "oklch(15% 0.1 285)",
+          "oklch(25% 0.1 285)",
+          "oklch(35% 0.1 285)",
+          "oklch(45% 0.1 285)",
+          "oklch(55% 0.1 285)",
+          "oklch(65% 0.1 285)",
+          "oklch(80% 0.1 285)",
+          "oklch(95% 0.1 285)"
+        ]
+      },
+      "now": {
+        "role": "tertiary",
+        "displayName": "Now Peach",
+        "canonical": "#ffb08f",
+        "tonalRamp": [
+          "oklch(15% 0.11 45)",
+          "oklch(25% 0.11 45)",
+          "oklch(35% 0.11 45)",
+          "oklch(45% 0.11 45)",
+          "oklch(55% 0.11 45)",
+          "oklch(65% 0.11 45)",
+          "oklch(80% 0.11 45)",
+          "oklch(95% 0.11 45)"
+        ]
+      },
+      "glass-a26": {
+        "role": "neutral",
+        "displayName": "Dusk Glass",
+        "canonical": "rgba(28, 18, 52, 0.26)",
+        "tonalRamp": [
+          "oklch(15% 0.06 290)",
+          "oklch(25% 0.06 290)",
+          "oklch(35% 0.06 290)",
+          "oklch(45% 0.06 290)",
+          "oklch(55% 0.06 290)",
+          "oklch(65% 0.06 290)",
+          "oklch(80% 0.06 290)",
+          "oklch(95% 0.06 290)"
+        ]
+      },
+      "sleep": {
+        "role": "secondary",
+        "displayName": "Sono Green",
+        "canonical": "oklch(0.72 0.16 145)",
+        "tonalRamp": [
+          "oklch(15% 0.16 145)",
+          "oklch(25% 0.16 145)",
+          "oklch(35% 0.16 145)",
+          "oklch(45% 0.16 145)",
+          "oklch(55% 0.16 145)",
+          "oklch(65% 0.16 145)",
+          "oklch(80% 0.16 145)",
+          "oklch(95% 0.16 145)"
+        ]
+      },
+      "breast": {
+        "role": "secondary",
+        "displayName": "Amamentação Pink",
+        "canonical": "oklch(0.74 0.14 350)",
+        "tonalRamp": [
+          "oklch(15% 0.14 350)",
+          "oklch(25% 0.14 350)",
+          "oklch(35% 0.14 350)",
+          "oklch(45% 0.14 350)",
+          "oklch(55% 0.14 350)",
+          "oklch(65% 0.14 350)",
+          "oklch(80% 0.14 350)",
+          "oklch(95% 0.14 350)"
+        ]
+      },
+      "medicine": {
+        "role": "secondary",
+        "displayName": "Remédio Red",
+        "canonical": "oklch(0.64 0.2 25)",
+        "tonalRamp": [
+          "oklch(15% 0.2 25)",
+          "oklch(25% 0.2 25)",
+          "oklch(35% 0.2 25)",
+          "oklch(45% 0.2 25)",
+          "oklch(55% 0.2 25)",
+          "oklch(65% 0.2 25)",
+          "oklch(80% 0.2 25)",
+          "oklch(95% 0.2 25)"
+        ]
+      },
+      "diaper": {
+        "role": "secondary",
+        "displayName": "Fralda Cyan",
+        "canonical": "oklch(0.7 0.11 195)",
+        "tonalRamp": [
+          "oklch(15% 0.11 195)",
+          "oklch(25% 0.11 195)",
+          "oklch(35% 0.11 195)",
+          "oklch(45% 0.11 195)",
+          "oklch(55% 0.11 195)",
+          "oklch(65% 0.11 195)",
+          "oklch(80% 0.11 195)",
+          "oklch(95% 0.11 195)"
+        ]
+      },
+      "health": {
+        "role": "secondary",
+        "displayName": "Saúde Orange",
+        "canonical": "oklch(0.72 0.12 40)",
+        "tonalRamp": [
+          "oklch(15% 0.12 40)",
+          "oklch(25% 0.12 40)",
+          "oklch(35% 0.12 40)",
+          "oklch(45% 0.12 40)",
+          "oklch(55% 0.12 40)",
+          "oklch(65% 0.12 40)",
+          "oklch(80% 0.12 40)",
+          "oklch(95% 0.12 40)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero number",
+        "purpose": "Hoje's big duration, whole minutes, Geist thin."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Conta's and Rotina's title, in Fraunces."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Sheet titles and time wheels, in Fraunces."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The baby's name in the top row; dialog titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Body copy and every field (16px, or iOS zooms)."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Hints, times, tab labels. The floor: nothing smaller but chips."
+      },
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "A label inside its own solid pill only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-sheet",
+        "value": "0 -10px 40px -10px rgba(10, 8, 30, 0.4)",
+        "purpose": "A sheet rising over the page."
+      },
+      {
+        "name": "shadow-fab",
+        "value": "0 14px 28px -10px rgba(10, 8, 30, 0.55)",
+        "purpose": "Dia's add button, the one floating action."
+      },
+      {
+        "name": "shadow-toast",
+        "value": "0 6px 24px rgba(0, 0, 0, 0.35)",
+        "purpose": "The assistant toast."
+      },
+      {
+        "name": "ring-breathe-in",
+        "value": "0 0 0 2px rgba(255, 255, 255, 0.3)",
+        "purpose": "A running circle's ring, at its full breath."
+      },
+      {
+        "name": "glass-filter",
+        "value": "blur(20px) saturate(140%)",
+        "purpose": "The backdrop filter of every glass surface."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-320 + ease-out",
+        "value": "320ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "A page or sheet comes in."
+      },
+      {
+        "name": "duration-200 + ease-in",
+        "value": "200ms cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "A page goes out (SHEET_EXIT_MS)."
+      },
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Wheels, the switch knob, the drum opening."
+      },
+      {
+        "name": "breath",
+        "value": "1700–2500ms ease-in-out infinite",
+        "purpose": "A running timer's ring or button."
+      },
+      {
+        "name": "spring tap (day)",
+        "value": "stiffness 780, damping 22, mass 0.7",
+        "purpose": "A press squash; night uses 620/28/0.8."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "390px"
+      },
+      {
+        "name": "shell-max",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action of a screen, alone in the dock (Guardar, Iniciar).",
+      "html": "<button class=\"ds-btn-primary\">Guardar</button>",
+      "css": ".ds-btn-primary { height: 46px; padding: 0 var(--naptap-space-16); border-radius: var(--naptap-radius-16); border: 1.5px solid var(--naptap-white-a95); background: var(--naptap-white); color: var(--naptap-ink); font: var(--naptap-weight-semibold) var(--naptap-fs-small)/1 system-ui, sans-serif; } .ds-btn-primary:focus-visible { outline: 2px solid var(--naptap-white-a92); outline-offset: 2px; } .ds-btn-primary:active { transform: scale(1.06, 0.88); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every action that is not the page's main one.",
+      "html": "<button class=\"ds-btn\">Retomar</button>",
+      "css": ".ds-btn { height: 46px; padding: 0 var(--naptap-space-16); border-radius: var(--naptap-radius-16); border: 1.5px solid transparent; background: var(--naptap-white-a16); color: var(--naptap-white); font: var(--naptap-weight-regular) var(--naptap-fs-small)/1 system-ui, sans-serif; } .ds-btn:focus-visible { outline: 2px solid var(--naptap-white-a92); outline-offset: 2px; } .ds-btn[aria-pressed=true] { background: var(--naptap-white); color: var(--naptap-ink); }"
+    },
+    {
+      "name": "Activity Circle",
+      "kind": "custom",
+      "refersTo": "activity-circle",
+      "description": "A 48px glass orb on Hoje that logs with one tap or opens a panel; it breathes while a timer runs.",
+      "html": "<button class=\"ds-orb\" data-running><span class=\"ds-orb-disc\">☾</span><span class=\"ds-orb-label\">Sono</span></button>",
+      "css": ".ds-orb { display: inline-flex; flex-direction: column; align-items: center; gap: var(--naptap-space-4); background: none; border: 0; color: var(--naptap-white); } .ds-orb-disc { width: 48px; height: 48px; border-radius: var(--naptap-radius-round); display: grid; place-items: center; background: var(--naptap-glass-a26); border: 1px solid var(--naptap-white-a18); color: var(--naptap-sleep); backdrop-filter: var(--naptap-glass-filter); } .ds-orb[data-running] .ds-orb-disc { border-color: var(--naptap-white); box-shadow: var(--naptap-ring-breathe-in); } .ds-orb-label { font: var(--naptap-weight-semibold) var(--naptap-fs-chip)/1.1 system-ui, sans-serif; padding: var(--naptap-space-2) var(--naptap-space-6); border-radius: var(--naptap-radius-pill); background: var(--naptap-indigo-16b-a88); } .ds-orb:focus-visible { outline: 2px solid var(--naptap-white-a92); outline-offset: 2px; }"
+    },
+    {
+      "name": "Glass Card",
+      "kind": "card",
+      "refersTo": "glass-card",
+      "description": "Grouped content on a tab: flat glass, a white hairline, no shadow.",
+      "html": "<section class=\"ds-glass\"><p>Amamentação · D</p><small>17:51 – 17:56</small></section>",
+      "css": ".ds-glass { padding: var(--naptap-space-12) var(--naptap-space-16); border-radius: var(--naptap-radius-22); background: var(--naptap-glass-a26); border: 1px solid var(--naptap-white-a18); backdrop-filter: var(--naptap-glass-filter); color: var(--naptap-white); } .ds-glass p { margin: 0; font-size: var(--naptap-fs-body); } .ds-glass small { font-size: var(--naptap-fs-meta); opacity: 0.86; }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar",
+      "description": "Hoje, Dia, Rotina, Conta in a floating glass pill; hidden under a sheet.",
+      "html": "<nav class=\"ds-nav\"><button aria-current=\"page\">Hoje</button><button>Dia</button><button>Rotina</button><button>Conta</button></nav>",
+      "css": ".ds-nav { display: flex; gap: var(--naptap-space-2); padding: var(--naptap-space-6); border-radius: var(--naptap-radius-28); background: var(--naptap-glass-a45); border: 1px solid var(--naptap-white-a18); backdrop-filter: var(--naptap-glass-filter); } .ds-nav button { flex: 1; height: 46px; border: 0; border-radius: var(--naptap-radius-20); background: none; color: var(--naptap-white); font: var(--naptap-weight-semibold) var(--naptap-fs-meta)/1.15 system-ui, sans-serif; opacity: 0.92; } .ds-nav button[aria-current=page] { background: var(--naptap-white-a92); color: var(--naptap-ink); opacity: 1; } .ds-nav button:focus-visible { outline: 2px solid var(--naptap-white); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "A logger page's note or name: 16px so iOS never zooms, italic placeholder.",
+      "html": "<input class=\"ds-input\" placeholder=\"Notas\" />",
+      "css": ".ds-input { width: 100%; box-sizing: border-box; padding: var(--naptap-space-12) var(--naptap-space-14); border-radius: var(--naptap-radius-14); border: 0; background: var(--naptap-white-a10); box-shadow: var(--naptap-edge-field); color: var(--naptap-white); font-size: var(--naptap-fs-body); } .ds-input::placeholder { font-style: italic; color: var(--naptap-white-a60); } .ds-input:focus-visible { outline: 2px solid var(--naptap-white-a92); outline-offset: 2px; }"
+    },
+    {
+      "name": "Sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "A question that must be answered (keep or remove), rising from the bottom.",
+      "html": "<div class=\"ds-sheet\"><h2>Remover registo?</h2><button class=\"ds-btn-primary\">Manter</button></div>",
+      "css": ".ds-sheet { padding: var(--naptap-space-10) var(--naptap-space-16) var(--naptap-space-24); border-radius: var(--naptap-radius-34); background: var(--naptap-violet-29); color: var(--naptap-white); box-shadow: var(--naptap-shadow-sheet); } .ds-sheet h2 { font: var(--naptap-weight-medium) var(--naptap-fs-heading)/1 Georgia, serif; margin: var(--naptap-space-12) 0; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night Window",
+    "overview": "The phone is a window onto the sky outside. Its light follows the hour: dawn at 06:00, day at 09:00, dusk at 17:00, night at 21:00. Everything the parent reads sits on glass laid over that sky. At three in the morning the window has gone dark, and the interface has dimmed with it. Text stays legible, nothing glows, and the controls move more calmly. At noon the same screen is a flat, light blue. The parent never has to set any of this. Conta can pin one sky for a parent who wants it. The feel is **calm, legible, tactile**. Calm: the sky does the decorating, and no screen shouts for attention. Legible: white text on tinted glass stays above 4.5:1 on every sky, secondary text never drops below 13px, and numbers use tabular figures. Tactile: a tap squashes the control and springs it back, and a running timer breathes, so a half-asleep thumb knows it hit. NapTap is an **Operate** surface. Success means the parent checks the day and logs the next thing, one-handed, at any hour. Familiar patterns win over invention, and the brand lives in precise details: the serif numbers, the sky arc, the breathing ring.",
+    "keyCharacteristics": [
+      "Four clock-driven sky gradients, painted behind everything (`.sky-dawn|day|dusk|night`).",
+      "Translucent glass surfaces with a 20px blur, tinted per sky, and a white hairline edge.",
+      "Geist for the interface; Fraunces for dates, logged figures and titles that should feel written.",
+      "Round activity circles, pill tabs, generous radii that scale with the size of the box.",
+      "Motion on springs (`src/motion/springs.ts`), calmer at night, removed under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The White Text Rule",
+        "body": "On dawn, day and dusk, body text is white at 0.86 or more, on glass that keeps it above 4.5:1 (5.8:1 on cards). If a new surface sits on the light end of a gradient, give it the darker glass, not darker text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Moonlight Rule",
+        "body": "At night, nothing is pure white at full size. Text is moon, and fills are white at 0.07–0.12. A bright white surface at night is a bug.",
+        "section": "colors"
+      },
+      {
+        "name": "The No New Hex Rule",
+        "body": "No colour is written outside `tokens.css`. Take a role first (white alpha, ink, moon, lavender, glass, an activity), then the palette. If neither fits, add a token under the right family and say why in the PR.",
+        "section": "colors"
+      },
+      {
+        "name": "The 13px Floor",
+        "body": "Meta text never goes below 13px. A label inside its own solid pill may sit at 12px. Nothing is smaller.",
+        "section": "typography"
+      },
+      {
+        "name": "The 16px Field Rule",
+        "body": "Every `input`, `textarea` and `select` is 16px or more, or iOS zooms the page on focus and strands the sheet (`src/guards/field-font.test.ts`).",
+        "section": "typography"
+      },
+      {
+        "name": "The Name The Element Rule",
+        "body": "`.sky button { font: inherit }` beats a bare class. A button's font, colour and letter-spacing go on `button.naptap-x`, as longhands (`src/guards/button-font.test.ts`).",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Times and durations use `.naptap-tabular` (tabular figures), so a ticking `12min 7 s` never jitters.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Glass Rule",
+        "body": "Cards, lists, circles, the nav and the timeline are flat glass. A shadow means \"this floats over the page and will go away\": a sheet, the add button, a toast.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Ring Means Running Rule",
+        "body": "A ring that breathes means a timer is running, and nothing else does. A selection gets a still ring or a white fill.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Reduced Motion Rule",
+        "body": "Under `prefers-reduced-motion: reduce`, every animation and transition is removed (`animation: none`), and springs become instant (`INSTANT`). Nothing moves; every state still shows.",
+        "section": "motion"
+      },
+      {
+        "name": "The Box Stays Put Rule",
+        "body": "A squash is a transform on `.log-press-visual`. The button's own box never moves, so a second tap still lands.",
+        "section": "motion"
+      },
+      {
+        "name": "The One Instrument Rule",
+        "body": "New motion imports a spring from `springs.ts` or a token from `tokens.css`. Don't invent a new duration or curve inline.",
+        "section": "motion"
+      }
+    ],
+    "dos": [
+      "**Do** read `tokens.css` and open `/design` before building a screen, and build it from the components above.",
+      "**Do** put the main action alone in the bottom dock, as the one `.naptap-button-primary`.",
+      "**Do** check every new surface in all four skies, at 390px, with reduced motion and with more contrast (`pnpm run screenshots`).",
+      "**Do** keep meta text at 13px or more, fields at 16px, and targets at 44px.",
+      "**Do** say state with words and shapes (Acordou, a stop square, a ring). Colour comes on top.",
+      "**Do** write copy in pt-PT and English together, through `t()` and `fill()`."
+    ],
+    "donts": [
+      "**Don't** write a colour, a px font size, a radius, a padding, a shadow or a duration outside `tokens.css`. `src/guards/tokens.test.ts` will refuse it.",
+      "**Don't** show a toast or an undo for a tap on this phone.",
+      "**Don't** light up the night: no white fills, no glows beyond the moon, no bright primary.",
+      "**Don't** add a countdown or an exact predicted minute.",
+      "**Don't** put a shadow on glass, nest glass in glass, or open a centred modal.",
+      "**Don't** use the browser's time picker on a Sky page, or AM/PM anywhere.",
+      "**Don't** add a fifth tab, or show the tab bar under a sheet."
+    ]
+  }
+}

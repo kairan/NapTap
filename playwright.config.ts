@@ -24,7 +24,8 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: ["**/cloud.spec.ts", "**/inbox.spec.ts"],
+      // screenshots.spec.ts runs on its own config (pnpm run screenshots), against a dev server.
+      testIgnore: ["**/cloud.spec.ts", "**/inbox.spec.ts", "**/screenshots.spec.ts"],
       // The app is phone-first: test at a phone's size.
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } },
     },
