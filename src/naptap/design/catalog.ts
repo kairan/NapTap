@@ -101,7 +101,7 @@ export const CATALOG = [
     id: "minimums",
     section: "foundations",
     name: "Minimum sizes",
-    when: "Meta text is 13px at least; only a label inside its own solid pill may be 12px. A field a parent types in is 16px or more, or iOS zooms on focus and strands the sheet. Targets are 44px.",
+    when: "Free-standing text is 13px at least; 12px is for a label packed into a small space (a pill or badge, a circle's label, a button's second line, a label on Dia's track or Semana's hour axis), and nothing is smaller. A field a parent types in is 16px or more, or iOS zooms on focus and strands the sheet. Targets are 44px.",
     dont: "Set a field below --naptap-fs-body or a free-standing label at 12px (src/guards/field-font.test.ts).",
     source: ["src/naptap/tokens.css", "src/guards/field-font.test.ts"],
   },

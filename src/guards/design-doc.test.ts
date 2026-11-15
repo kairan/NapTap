@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "vitest";
 
@@ -60,5 +60,29 @@ test("every source path DESIGN.md names exists", () => {
   const all = files(join(ROOT, "src"));
   const paths = [...doc.matchAll(/`((?:src\/)?[\w/.-]+\.(?:tsx?|css))`/g)].map((m) => m[1]);
   const missing = [...new Set(paths)].filter((path) => !all.some((file) => file === path || file.endsWith(`/${path}`)));
+  assert.deepEqual(missing, []);
+});
+
+test("every source path a /design card names exists", async () => {
+  const { CATALOG } = await import("@/naptap/design/catalog.ts");
+  const missing = CATALOG.flatMap((entry) => entry.source.map((path) => ({ id: entry.id, path }))).filter(
+    ({ path }) => !existsSync(join(ROOT, path)),
+  );
+  assert.deepEqual(missing, []);
+});
+
+test("every naptap-* class DESIGN.md and the /design cards name is used in the code", async () => {
+  const { CATALOG } = await import("@/naptap/design/catalog.ts");
+  const prose = [doc, ...CATALOG.map((entry) => `${entry.when} ${entry.dont}`)].join("\n");
+  // `.naptap-x` is the placeholder in "name the element: button.naptap-x"; a stem written with
+  // a placeholder (`.naptap-color-<name>`, `.naptap-kind-*`) passes when some class carries it.
+  const named = [...new Set([...prose.matchAll(/\.(naptap-[a-z0-9-]+)/g)].map((m) => m[1]))].filter((name) => name !== "naptap-x");
+  const code = files(join(ROOT, "src"))
+    .filter((file) => /\.(tsx?|css)$/.test(file) && !file.startsWith("src/guards/") && !file.startsWith("src/naptap/design/catalog"))
+    .map((file) => readFileSync(join(ROOT, file), "utf8"))
+    .join("\n");
+  const missing = named.filter((name) =>
+    name.endsWith("-") ? !code.includes(name) : !new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(code),
+  );
   assert.deepEqual(missing, []);
 });

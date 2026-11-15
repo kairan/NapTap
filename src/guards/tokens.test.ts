@@ -12,8 +12,9 @@ import { STYLESHEETS } from "@/naptap/stylesheets.ts";
 //
 // Limits: declarations are read with a regex over comment-stripped CSS (no nesting in this
 // codebase). Widths, heights, positions, z-index and opacity are not tokens and are not checked.
-// In components, a colour literal or a px type size in a Tailwind arbitrary value is refused;
-// other arbitrary values (a max width) are layout, not tokens.
+// In components (.ts and .tsx), a colour literal or a px type size in a Tailwind arbitrary value is
+// refused, and so is any literal in a style={{ … }} object that a stylesheet could not write; other
+// arbitrary values (a max width) and computed styles (a position from the clock) are layout.
 
 const ROOT = process.cwd();
 const TOKENS = "src/naptap/tokens.css";
@@ -115,15 +116,75 @@ test("tokens.css holds tokens only: one :root block of custom properties", () =>
 
 const components = walk(join(ROOT, "src")).map((path) => ({ file: relative(ROOT, path), source: readFileSync(path, "utf8") }));
 
+// Comments may quote a value (`rgba(255, 255, 255, 0.72)` in a doc comment); code may not.
+const stripCodeComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+const COMPONENT_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\([^)]*\)|\btext-\[\d+(?:\.\d+)?(?:px|rem)\]/g;
+
 test("components write no colour or type size of their own", () => {
   const found = components
-    .filter(({ file }) => file !== "src/app/layout.tsx" && file.endsWith(".tsx"))
+    .filter(({ file }) => file !== "src/app/layout.tsx" && !file.startsWith("src/guards/"))
     .flatMap(({ file, source }) =>
-      [...source.matchAll(/#[0-9a-fA-F]{6}\b|\brgba?\([\d\s,./]+\)|\boklch\([^)]*\)|\btext-\[\d+(?:\.\d+)?(?:px|rem)\]/g)].map(
-        (m) => `${file}: ${m[0]}`,
-      ),
+      [...stripCodeComments(source).matchAll(COMPONENT_LITERAL)].map((m) => `${file}: ${m[0]}`),
     );
   assert.deepEqual(found, []);
+});
+
+// React reads a bare number as px, except on these.
+const UNITLESS = new Set(["font-weight", "line-height", "opacity", "z-index", "flex", "flex-grow", "flex-shrink", "order"]);
+
+/** The literal values in a source's style={{ … }} objects, as CSS declarations. */
+export function styleDeclarations(source: string): { prop: string; value: string }[] {
+  const out: { prop: string; value: string }[] = [];
+  for (const start of [...source.matchAll(/style=\{\{/g)].map((m) => m.index + m[0].length)) {
+    let depth = 0;
+    let end = start;
+    for (; end < source.length; end++) {
+      const ch = source[end];
+      if (ch === "{" || ch === "(" || ch === "[") depth++;
+      else if (ch === "}" || ch === ")" || ch === "]") {
+        if (depth === 0) break;
+        depth--;
+      }
+    }
+    const body = source.slice(start, end);
+    // Top-level `key: value` pairs; a value that is not a plain literal is computed, so not checked.
+    for (const m of body.matchAll(/(?:^|,)\s*["']?([\w-]+)["']?\s*:\s*("[^"]*"|'[^']*'|`[^`$]*`|-?\d*\.?\d+)\s*(?=,|$)/g)) {
+      const prop = m[1].startsWith("--") ? m[1] : m[1].replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+      const raw = m[2];
+      const value = /^["'`]/.test(raw) ? raw.slice(1, -1) : UNITLESS.has(prop) ? raw : `${raw}px`;
+      out.push({ prop, value });
+    }
+  }
+  return out;
+}
+
+test("components write no token value in an inline style either", () => {
+  const found = components
+    .filter(({ file }) => file.endsWith(".tsx") && !file.startsWith("src/guards/"))
+    .flatMap(({ file, source }) =>
+      styleDeclarations(stripCodeComments(source))
+        .map(({ prop, value }) => literalIn(prop, value))
+        .filter((hit): hit is string => hit !== null)
+        .map((hit) => `${file}: ${hit}`),
+    );
+  assert.deepEqual(found, []);
+});
+
+test("the inline-style check reads literals and lets computed values through", () => {
+  const hits = (source: string) =>
+    styleDeclarations(source)
+      .map(({ prop, value }) => literalIn(prop, value))
+      .filter((hit) => hit !== null);
+  assert.equal(hits(`<b style={{ color: "#fff", fontSize: 14, padding: "8px 12px" }} />`).length, 3);
+  assert.equal(hits(`<b style={{ borderRadius: '12px', boxShadow: \`0 2px 8px black\`, fontWeight: 600 }} />`).length, 3);
+  assert.deepEqual(hits(`<b style={{ left: minutePercent(hour * 60), width: \`\${bar}%\`, top: 12, fontSize: v(token) }} />`), []);
+  assert.deepEqual(hits(`<b style={{ "--naptap-rise-index": 2, opacity: 0.5 }} />`), []);
+});
+
+test("the component check sees every colour form, and not one in a comment", () => {
+  const hits = (source: string) => [...stripCodeComments(source).matchAll(COMPONENT_LITERAL)].map((m) => m[0]);
+  assert.deepEqual(hits(`const a = "#fff"; const b = "#ffffff80"; const c = "hsl(0 0% 100%)"; const d = "text-[11px]";`), ["#fff", "#ffffff80", "hsl(0 0% 100%)", "text-[11px]"]);
+  assert.deepEqual(hits(`// rgba(255, 255, 255, 0.72)\n/** oklch(1 0 0) */\nconst url = "https://x.test/a";`), []);
 });
 
 // Tailwind's own scale is a second set of values. Sky components take type, space and radius from

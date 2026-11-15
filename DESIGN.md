@@ -131,8 +131,8 @@ flat, light blue. The parent never has to set any of this. Conta can pin one sky
 wants it.
 
 The feel is **calm, legible, tactile**. Calm: the sky does the decorating, and no screen shouts
-for attention. Legible: white text on tinted glass stays above 4.5:1 on every sky, secondary text
-never drops below 13px, and numbers use tabular figures. Tactile: a tap squashes the control and
+for attention. Legible: white text on tinted glass stays above 4.5:1 on every sky, free-standing
+secondary text never drops below 13px, and numbers use tabular figures. Tactile: a tap squashes the control and
 springs it back, and a running timer breathes, so a half-asleep thumb knows it hit.
 
 NapTap is an **Operate** surface. Success means the parent checks the day and logs the next thing,
@@ -260,8 +260,8 @@ sheet titles, the time wheels, feel written in a diary rather than printed by a 
 | Body | `--naptap-fs-body` | 16px | Body copy, and **every field**. |
 | Callout | `--naptap-fs-callout` | 15px | A medicine dose; Rotina's age text. |
 | Small | `--naptap-fs-small` | 14px | Button labels; live-card copy; Conta's notes. |
-| Meta | `--naptap-fs-meta` | 13px | Hints, times, row meta, tab labels, axis labels. |
-| Chip | `--naptap-fs-chip` | 12px | A label inside its own solid pill. Nowhere else. |
+| Meta | `--naptap-fs-meta` | 13px | Hints, times, row meta, tab labels, Dia's hour axis. |
+| Chip | `--naptap-fs-chip` | 12px | A label packed into a small space: a pill or badge, a circle's label, a button's second line, a label on Dia's track, Semana's hour axis. |
 
 Weights: 250 thin, 300 light, 400 regular, 500 medium, 600 semibold (the default for labels and
 titles), 700 bold. Leading runs from `--naptap-leading-100` (numbers) to `-145` (paragraphs).
@@ -270,8 +270,9 @@ uppercase labels (`--naptap-tracking-4` … `-10`).
 
 ### Named Rules
 
-**The 13px Floor.** Meta text never goes below 13px. A label inside its own solid pill may sit at
-12px. Nothing is smaller.
+**The 13px Floor.** Free-standing text (a hint, a time, a row's meta) never goes below 13px. A
+label packed into a small space (a pill or badge, a circle's label, a button's second line, a
+label on Dia's track or Semana's hour axis) may sit at 12px. Nothing is smaller.
 
 **The 16px Field Rule.** Every `input`, `textarea` and `select` is 16px or more, or iOS zooms
 the page on focus and strands the sheet (`src/guards/field-font.test.ts`).
@@ -612,7 +613,8 @@ under the lock before writing (AGENTS.md, Review rules).
 - **Do** put the main action alone in the bottom dock, as the one `.naptap-button-primary`.
 - **Do** check every new surface in all four skies, at 390px, with reduced motion and with more
   contrast (`pnpm run screenshots`).
-- **Do** keep meta text at 13px or more, fields at 16px, and targets at 44px.
+- **Do** keep free-standing text at 13px or more (12px only packed into a small space), fields
+  at 16px, and targets at 44px.
 - **Do** say state with words and shapes (Acordou, a stop square, a ring). Colour comes on top.
 - **Do** write copy in pt-PT and English together, through `t()` and `fill()`.
 
