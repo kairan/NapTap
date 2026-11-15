@@ -76,7 +76,9 @@ test("every naptap-* class DESIGN.md and the /design cards name is used in the c
   const prose = [doc, ...CATALOG.map((entry) => `${entry.when} ${entry.dont}`)].join("\n");
   // `.naptap-x` is the placeholder in "name the element: button.naptap-x"; a stem written with
   // a placeholder (`.naptap-color-<name>`, `.naptap-kind-*`) passes when some class carries it.
-  const named = [...new Set([...prose.matchAll(/\.(naptap-[a-z0-9-]+)/g)].map((m) => m[1]))].filter((name) => name !== "naptap-x");
+  // A class is named with its dot (`.naptap-glass`) or bare (`naptap-color-*`); a token's `--`
+  // keeps it out, as the token test above covers those.
+  const named = [...new Set([...prose.matchAll(/(?<![\w-])\.?(naptap-[a-z0-9-]+)/g)].map((m) => m[1]))].filter((name) => name !== "naptap-x");
   const code = files(join(ROOT, "src"))
     .filter((file) => /\.(tsx?|css)$/.test(file) && !file.startsWith("src/guards/") && !file.startsWith("src/naptap/design/catalog"))
     .map((file) => readFileSync(join(ROOT, file), "utf8"))

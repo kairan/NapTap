@@ -166,7 +166,7 @@ export function MinimumsCard() {
       <State label="13px meta" note="--naptap-fs-meta: the smallest free text">
         <span className="naptap-edit-label">{t(locale, "card.notes")} · 18:04</span>
       </State>
-      <State label="12px in a pill" note="--naptap-fs-chip, only inside its own solid pill">
+      <State label="12px packed in" note="--naptap-fs-chip: a pill or badge, a circle's label, a button's second line, a label on Dia's track">
         <h1 className="naptap-design-pill-demo">
           <span className="naptap-journal-today">{t(locale, "date.today")}</span>
         </h1>

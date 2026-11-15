@@ -116,8 +116,32 @@ test("tokens.css holds tokens only: one :root block of custom properties", () =>
 
 const components = walk(join(ROOT, "src")).map((path) => ({ file: relative(ROOT, path), source: readFileSync(path, "utf8") }));
 
-// Comments may quote a value (`rgba(255, 255, 255, 0.72)` in a doc comment); code may not.
-const stripCodeComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+/**
+ * The source with its comments taken out, since a comment may quote a value (`rgba(255, 255, 255,
+ * 0.72)` in a doc comment) and code may not. Strings are stepped over whole, so a `//` inside one
+ * (a URL, 'see // docs') neither ends the line nor hides what follows it.
+ */
+export function stripCodeComments(source: string): string {
+  let out = "";
+  for (let i = 0; i < source.length; ) {
+    const ch = source[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      let j = i + 1;
+      while (j < source.length && source[j] !== ch && !(ch !== "`" && source[j] === "\n")) j += source[j] === "\\" ? 2 : 1;
+      out += source.slice(i, j + 1);
+      i = j + 1;
+    } else if (source.startsWith("//", i)) {
+      while (i < source.length && source[i] !== "\n") i++;
+    } else if (source.startsWith("/*", i)) {
+      const end = source.indexOf("*/", i + 2);
+      i = end === -1 ? source.length : end + 2;
+    } else {
+      out += ch;
+      i++;
+    }
+  }
+  return out;
+}
 const COMPONENT_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\([^)]*\)|\btext-\[\d+(?:\.\d+)?(?:px|rem)\]/g;
 
 test("components write no colour or type size of their own", () => {
@@ -132,10 +156,14 @@ test("components write no colour or type size of their own", () => {
 // React reads a bare number as px, except on these.
 const UNITLESS = new Set(["font-weight", "line-height", "opacity", "z-index", "flex", "flex-grow", "flex-shrink", "order"]);
 
-/** The literal values in a source's style={{ … }} objects, as CSS declarations. */
+/**
+ * The literal values in a source's style={{ … }} objects, as CSS declarations. A value that is
+ * computed, or held in a variable (`style={{ top, height }}`, `style={box}`), is not seen: a text
+ * scan cannot know what the variable holds, so that stays a review item.
+ */
 export function styleDeclarations(source: string): { prop: string; value: string }[] {
   const out: { prop: string; value: string }[] = [];
-  for (const start of [...source.matchAll(/style=\{\{/g)].map((m) => m.index + m[0].length)) {
+  for (const start of [...source.matchAll(/style=\{\s*\{/g)].map((m) => m.index + m[0].length)) {
     let depth = 0;
     let end = start;
     for (; end < source.length; end++) {
@@ -179,12 +207,17 @@ test("the inline-style check reads literals and lets computed values through", (
   assert.equal(hits(`<b style={{ borderRadius: '12px', boxShadow: \`0 2px 8px black\`, fontWeight: 600 }} />`).length, 3);
   assert.deepEqual(hits(`<b style={{ left: minutePercent(hour * 60), width: \`\${bar}%\`, top: 12, fontSize: v(token) }} />`), []);
   assert.deepEqual(hits(`<b style={{ "--naptap-rise-index": 2, opacity: 0.5 }} />`), []);
+  // The object may open on the next line, and carry a cast (track-marks.tsx).
+  assert.equal(hits(`<b style={\n  {\n    top,\n    fontSize: 14,\n    "--reach": \`\${x}px\`,\n  } as CSSProperties\n} />`).length, 1);
 });
 
 test("the component check sees every colour form, and not one in a comment", () => {
   const hits = (source: string) => [...stripCodeComments(source).matchAll(COMPONENT_LITERAL)].map((m) => m[0]);
   assert.deepEqual(hits(`const a = "#fff"; const b = "#ffffff80"; const c = "hsl(0 0% 100%)"; const d = "text-[11px]";`), ["#fff", "#ffffff80", "hsl(0 0% 100%)", "text-[11px]"]);
   assert.deepEqual(hits(`// rgba(255, 255, 255, 0.72)\n/** oklch(1 0 0) */\nconst url = "https://x.test/a";`), []);
+  // A // inside a string is not a comment: what follows it on the line is still read.
+  assert.deepEqual(hits(`const hint = 'see // docs'; const bad = "#abc123";`), ["#abc123"]);
+  assert.deepEqual(hits("const u = `a // b`; const c = 'rgb(1, 2, 3)'; // #fff"), ["rgb(1, 2, 3)"]);
 });
 
 // Tailwind's own scale is a second set of values. Sky components take type, space and radius from
