@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import ts from "typescript";
 import { test } from "vitest";
 import { STYLESHEETS } from "@/naptap/stylesheets.ts";
 
@@ -118,37 +119,22 @@ const components = walk(join(ROOT, "src")).map((path) => ({ file: relative(ROOT,
 
 /**
  * The source with its comments taken out, since a comment may quote a value (`rgba(255, 255, 255,
- * 0.72)` in a doc comment) and code may not. Strings are stepped over whole, so a `//` inside one
- * (a URL, 'see // docs') neither ends the line nor hides what follows it.
+ * 0.72)` in a doc comment) and code may not. TypeScript's own parser decides what is a comment,
+ * so a `//` inside a string, a regex literal (`/^\//`) or a template's `${}` stays code.
  */
-export function stripCodeComments(source: string): string {
-  let out = "";
-  for (let i = 0; i < source.length; ) {
-    const ch = source[i];
-    if (ch === '"' || ch === "'" || ch === "`") {
-      let j = i + 1;
-      while (j < source.length && source[j] !== ch && !(ch !== "`" && source[j] === "\n")) j += source[j] === "\\" ? 2 : 1;
-      out += source.slice(i, j + 1);
-      i = j + 1;
-    } else if (source.startsWith("//", i)) {
-      while (i < source.length && source[i] !== "\n") i++;
-    } else if (source.startsWith("/*", i)) {
-      const end = source.indexOf("*/", i + 2);
-      i = end === -1 ? source.length : end + 2;
-    } else {
-      out += ch;
-      i++;
-    }
-  }
-  return out;
+export function stripCodeComments(source: string, file = "source.tsx"): string {
+  const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, false, kind);
+  return ts.createPrinter({ removeComments: true }).printFile(tree);
 }
+
 const COMPONENT_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\([^)]*\)|\btext-\[\d+(?:\.\d+)?(?:px|rem)\]/g;
 
 test("components write no colour or type size of their own", () => {
   const found = components
     .filter(({ file }) => file !== "src/app/layout.tsx" && !file.startsWith("src/guards/"))
     .flatMap(({ file, source }) =>
-      [...stripCodeComments(source).matchAll(COMPONENT_LITERAL)].map((m) => `${file}: ${m[0]}`),
+      [...stripCodeComments(source, file).matchAll(COMPONENT_LITERAL)].map((m) => `${file}: ${m[0]}`),
     );
   assert.deepEqual(found, []);
 });
@@ -190,7 +176,7 @@ test("components write no token value in an inline style either", () => {
   const found = components
     .filter(({ file }) => file.endsWith(".tsx") && !file.startsWith("src/guards/"))
     .flatMap(({ file, source }) =>
-      styleDeclarations(stripCodeComments(source))
+      styleDeclarations(stripCodeComments(source, file))
         .map(({ prop, value }) => literalIn(prop, value))
         .filter((hit): hit is string => hit !== null)
         .map((hit) => `${file}: ${hit}`),
@@ -218,6 +204,9 @@ test("the component check sees every colour form, and not one in a comment", () 
   // A // inside a string is not a comment: what follows it on the line is still read.
   assert.deepEqual(hits(`const hint = 'see // docs'; const bad = "#abc123";`), ["#abc123"]);
   assert.deepEqual(hits("const u = `a // b`; const c = 'rgb(1, 2, 3)'; // #fff"), ["rgb(1, 2, 3)"]);
+  // Nor is one in a regex literal, or inside a template's ${}.
+  assert.deepEqual(hits(`t.replace(/^\\//, ""); const c = "#abc";`), ["#abc"]);
+  assert.deepEqual(hits("const t = `a ${`// #fff`} b`; const c = \"#abc\";"), ["#fff", "#abc"]);
 });
 
 // Tailwind's own scale is a second set of values. Sky components take type, space and radius from
