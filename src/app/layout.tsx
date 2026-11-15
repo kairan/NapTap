@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 // In cascade order; src/naptap/stylesheets.ts lists the same files.
+import "@/naptap/tokens.css";
 import "@/naptap/shell.css";
 import "@/naptap/ui/ui.css";
 import "@/naptap/today/today.css";
@@ -39,6 +40,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // The browser chrome cannot read a CSS variable: this is --naptap-theme-color in tokens.css,
+  // and src/guards/tokens.test.ts keeps the two the same.
   themeColor: "#161226",
   width: "device-width",
   initialScale: 1,

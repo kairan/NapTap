@@ -1,25 +1,25 @@
 /* Rotina (routine/routine-screen.tsx): Conta's groups, a list of ages and the notes. */
 .naptap-routine-intro {
-  margin: -8px 0 0;
+  margin: calc(-1 * var(--naptap-space-8)) 0 0;
   font-size: var(--naptap-fs-meta);
-  line-height: 1.4;
+  line-height: var(--naptap-leading-140);
 }
 
 .naptap-routine-disclaimer {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--naptap-space-10);
   margin: 0;
-  padding: 12px 14px;
-  font-size: 14px;
-  line-height: 1.45;
+  padding: var(--naptap-space-12) var(--naptap-space-14);
+  font-size: var(--naptap-fs-small);
+  line-height: var(--naptap-leading-145);
 }
 
 .naptap-routine-disclaimer > svg {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: var(--naptap-space-1);
   opacity: 0.85;
 }
 
@@ -32,49 +32,49 @@
 }
 
 .naptap-routine-badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  padding: var(--naptap-space-2) var(--naptap-space-8);
+  border-radius: var(--naptap-radius-pill);
+  background: var(--naptap-white-a16);
+  font-size: var(--naptap-fs-chip);
+  font-weight: var(--naptap-weight-semibold);
+  letter-spacing: var(--naptap-tracking-4);
   text-transform: uppercase;
 }
 
 .naptap-routine-missing {
-  padding: 14px;
+  padding: var(--naptap-space-14);
 }
 
 .naptap-routine-missing p {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: var(--naptap-fs-small);
+  line-height: var(--naptap-leading-140);
 }
 
 .naptap-routine-ages,
 .naptap-routine-notes {
   margin: 0;
-  padding: 2px 0;
+  padding: var(--naptap-space-2) 0;
   list-style: none;
 }
 
 .naptap-routine-ages > li + li,
 .naptap-routine-notes > li + li {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--naptap-white-a10);
 }
 
 .sky button.naptap-routine-age {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--naptap-space-10);
   width: 100%;
   min-height: 52px;
-  padding: 8px 14px;
+  padding: var(--naptap-space-8) var(--naptap-space-14);
   text-align: left;
 }
 
 .sky button.naptap-routine-age[aria-current="true"] {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--naptap-white-a10);
 }
 
 .naptap-routine-age-text {
@@ -82,12 +82,12 @@
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--naptap-space-2);
 }
 
 .naptap-routine-age-text b {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--naptap-fs-callout);
+  font-weight: var(--naptap-weight-semibold);
 }
 
 .naptap-routine-age-text small {
@@ -102,29 +102,29 @@
 }
 
 .naptap-routine-notes > li {
-  padding: 10px 14px;
-  font-size: 14px;
-  line-height: 1.45;
+  padding: var(--naptap-space-10) var(--naptap-space-14);
+  font-size: var(--naptap-fs-small);
+  line-height: var(--naptap-leading-145);
 }
 
 /* The label carries the reference under it, so the row is a little taller than a plain one. */
 .naptap-routine-row {
   min-height: 56px;
-  padding: 6px 0;
+  padding: var(--naptap-space-6) 0;
 }
 
 .naptap-routine-label {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--naptap-space-2);
 }
 
 .naptap-routine-label small {
-  font-size: 12px;
+  font-size: var(--naptap-fs-chip);
 }
 
 .sky button.naptap-routine-reset {
   background: none;
-  font-weight: 600;
+  font-weight: var(--naptap-weight-semibold);
   opacity: 0.9;
 }

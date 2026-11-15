@@ -20,6 +20,7 @@
     "prepare": "husky || true",
     "migrate": "tsx scripts/migrate.ts",
     "e2e": "playwright test",
+    "screenshots": "playwright test -c playwright.screenshots.config.ts",
     "lighthouse": "bash scripts/lighthouse.sh"
   },
   "dependencies": {

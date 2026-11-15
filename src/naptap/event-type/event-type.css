@@ -11,14 +11,14 @@
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border-radius: 14px;
+  border-radius: var(--naptap-radius-14);
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--naptap-white-a12);
 }
 
 .sky.sky-night .naptap-event-type-current {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--naptap-white-a07);
 }
 
 /* In the icon sheet each icon is drawn in the colour already chosen. */
@@ -29,23 +29,23 @@
 .naptap-event-type-icons {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--naptap-space-6);
 }
 
 .sky button.naptap-event-type-icon {
   box-sizing: border-box;
   height: 48px;
   min-width: 44px;
-  border-radius: 14px;
+  border-radius: var(--naptap-radius-14);
   display: grid;
   place-items: center;
   border: 1.5px solid transparent;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--naptap-white-a12);
   color: inherit;
 }
 
 .sky.sky-night button.naptap-event-type-icon {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--naptap-white-a07);
 }
 
 .naptap-event-type-icon svg {
@@ -54,51 +54,51 @@
 }
 
 .sky button.naptap-event-type-icon[aria-pressed="true"] {
-  background: #fff;
-  color: #2b1f4d;
-  border-color: rgba(255, 255, 255, 0.95);
+  background: var(--naptap-white);
+  color: var(--naptap-ink);
+  border-color: var(--naptap-white-a95);
 }
 
 .sky.sky-night button.naptap-event-type-icon[aria-pressed="true"] {
-  background: rgba(200, 196, 255, 0.16);
-  color: #e9e7ff;
-  border-color: rgba(232, 228, 255, 0.6);
+  background: var(--naptap-lavender-a16);
+  color: var(--naptap-violet-94);
+  border-color: var(--naptap-violet-93-a60);
 }
 
 /* Round swatches on the same grid as the icons, so the two pickers line up. */
 .naptap-event-type-colors {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--naptap-space-6);
 }
 
 .sky button.naptap-event-type-color {
   box-sizing: border-box;
   height: 48px;
   min-width: 44px;
-  border-radius: 14px;
+  border-radius: var(--naptap-radius-14);
   display: grid;
   place-items: center;
   border: 1.5px solid transparent;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--naptap-white-a12);
   color: inherit;
 }
 
 .sky.sky-night button.naptap-event-type-color {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--naptap-white-a07);
 }
 
 .naptap-event-type-dot {
   width: 22px;
   height: 22px;
-  border-radius: 50%;
-  background: var(--cc, #fff);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  border-radius: var(--naptap-radius-round);
+  background: var(--cc, var(--naptap-white));
+  box-shadow: var(--naptap-edge-swatch);
 }
 
 .sky button.naptap-event-type-color[aria-pressed="true"] {
-  border-color: var(--cc, #fff);
-  background: color-mix(in srgb, var(--cc, #fff) 22%, transparent);
+  border-color: var(--cc, var(--naptap-white));
+  background: color-mix(in srgb, var(--cc, var(--naptap-white)) 22%, transparent);
 }
 
 .naptap-event-type-pick-row:focus-visible,
@@ -106,7 +106,7 @@
 .naptap-event-type-icon:focus-visible,
 .naptap-event-type-switch:focus-visible,
 .naptap-event-type-remove:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.75);
+  outline: 2px solid var(--naptap-white-a75);
   outline-offset: 2px;
 }
 
@@ -122,9 +122,9 @@
   flex-shrink: 0;
   width: 50px;
   height: 30px;
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0.22);
-  transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: var(--naptap-radius-15);
+  background: var(--naptap-white-a22);
+  transition: background-color var(--naptap-duration-200) var(--naptap-ease-out-expo);
 }
 
 .naptap-event-type-thumb {
@@ -133,59 +133,59 @@
   left: 3px;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(10, 8, 30, 0.35);
+  border-radius: var(--naptap-radius-round);
+  background: var(--naptap-white);
+  box-shadow: var(--naptap-shadow-knob);
   transition:
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transform var(--naptap-duration-200) var(--naptap-ease-out-expo),
+    background-color var(--naptap-duration-200) var(--naptap-ease-out-expo);
 }
 
 .naptap-event-type-switch[aria-checked="true"] .naptap-event-type-track {
-  background: #fff;
+  background: var(--naptap-white);
 }
 
 .naptap-event-type-switch[aria-checked="true"] .naptap-event-type-thumb {
   transform: translateX(20px);
-  background: #2b1f4d;
+  background: var(--naptap-ink);
   box-shadow: none;
 }
 
 .sky.sky-night .naptap-event-type-track {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--naptap-white-a14);
 }
 
 .sky.sky-night .naptap-event-type-switch[aria-checked="true"] .naptap-event-type-track {
-  background: rgba(214, 210, 255, 0.6);
+  background: var(--naptap-violet-88-a60);
 }
 
 .sky.sky-night .naptap-event-type-switch[aria-checked="true"] .naptap-event-type-thumb {
-  background: #14143a;
+  background: var(--naptap-indigo-22);
 }
 
 .naptap-event-type-limit {
   margin: 0;
-  padding: 18px 16px;
+  padding: var(--naptap-space-18) var(--naptap-space-16);
   text-align: center;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: var(--naptap-fs-meta);
+  line-height: var(--naptap-leading-140);
 }
 
 .naptap-event-type-list {
-  margin-top: 26px;
+  margin-top: var(--naptap-space-26);
 }
 
 .naptap-event-type-list-title {
-  margin: 0 4px 8px;
-  font-size: 13px;
-  font-weight: 600;
+  margin: 0 var(--naptap-space-4) var(--naptap-space-8);
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
   opacity: 0.85;
 }
 
 .naptap-event-type-list ul {
   margin: 0;
-  padding-top: 2px;
-  padding-bottom: 2px;
+  padding-top: var(--naptap-space-2);
+  padding-bottom: var(--naptap-space-2);
   list-style: none;
 }
 
@@ -200,7 +200,7 @@
   min-height: 48px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--naptap-space-12);
   padding: 0;
   border: 0;
   background: none;
@@ -210,7 +210,7 @@
 
 .naptap-event-type-chevron {
   flex-shrink: 0;
-  margin-right: 4px;
+  margin-right: var(--naptap-space-4);
   opacity: 0.7;
 }
 
@@ -218,14 +218,14 @@
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border-radius: 14px;
+  border-radius: var(--naptap-radius-14);
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--naptap-white-a12);
 }
 
 .sky.sky-night .naptap-event-type-tile {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--naptap-white-a07);
 }
 
 .naptap-event-type-name {
@@ -239,8 +239,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
 }
 
 .naptap-event-type-sub {
@@ -251,16 +251,16 @@
   min-width: 44px;
   min-height: 44px;
   flex-shrink: 0;
-  padding: 0 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffe3da;
+  padding: 0 var(--naptap-space-12);
+  border-radius: var(--naptap-radius-12);
+  background: var(--naptap-white-a12);
+  color: var(--naptap-coral-94);
   font-size: var(--naptap-fs-meta);
-  font-weight: 600;
+  font-weight: var(--naptap-weight-semibold);
 }
 
 .sky.sky-night button.naptap-event-type-remove {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--naptap-white-a07);
 }
 
 @media (prefers-reduced-motion: reduce) {

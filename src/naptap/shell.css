@@ -1,47 +1,3 @@
-.naptap {
-  --naptap-sleep: oklch(0.72 0.16 145);
-  --naptap-breast: oklch(0.74 0.14 350);
-  --naptap-medicine: oklch(0.64 0.2 25);
-  --naptap-diaper: oklch(0.7 0.11 195);
-  --naptap-health: oklch(0.72 0.12 40);
-  --naptap-icon-bottle: #7eb6e0;
-  --naptap-icon-bath: #5ec4d4;
-  --naptap-icon-baby: #e3a15a;
-  --naptap-icon-solids: #e08a4f;
-  --naptap-icon-star: #e2c15a;
-  --naptap-icon-spark: #b794f6;
-  --naptap-icon-weight: #9ad1a8;
-  --naptap-icon-height: #c9b28a;
-  --naptap-icon-vaccine: #f08fa8;
-  --naptap-icon-doctor: #7fc8c0;
-  --naptap-icon-walk: #d9a97a;
-  --naptap-icon-sun: #f2c86b;
-  --naptap-icon-play: #8fb4f0;
-  --naptap-icon-book: #c5a3e8;
-  --naptap-icon-nails: #b8c2cc;
-  --naptap-icon-car: #e89a8a;
-  --naptap-icon-clothes: #93c6e8;
-  --naptap-icon-toy: #e8b86b;
-  --naptap-icon-apple: #e18888;
-  --naptap-icon-carrot: #fa9d68;
-  --naptap-icon-water: #64c4f0;
-  --naptap-icon-cake: #eba6c6;
-  --naptap-icon-music: #aaa7f4;
-  --naptap-icon-camera: #a8b8d8;
-  --naptap-icon-park: #87c293;
-  --naptap-icon-swim: #50b9df;
-  --naptap-icon-trophy: #fab72a;
-  --naptap-icon-art: #eead89;
-  --naptap-icon-smile: #ecd78a;
-  --naptap-icon-cry: #9da8d8;
-  --naptap-icon-bandage: #f2a7a1;
-  --naptap-icon-hospital: #aad1e5;
-  --naptap-icon-house: #d9b5a2;
-  --naptap-icon-visit: #c3add5;
-  --naptap-icon-plane: #acbaf8;
-  --naptap-icon-toothbrush: #9ed8cf;
-}
-
 /* Each custom icon names its colour in --tone; the glyph and the strip mark both read it. */
 .naptap [class*="naptap-glyph-icon-"] {
   background: color-mix(in srgb, var(--tone) 26%, transparent);
@@ -55,8 +11,8 @@
 .naptap-sheet-in,
 .naptap-sheet-out,
 .naptap-fade-in {
-  animation-duration: 0.32s;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-duration: var(--naptap-duration-320);
+  animation-timing-function: var(--naptap-ease-out);
   animation-fill-mode: both;
 }
 
@@ -65,8 +21,8 @@
 }
 
 .naptap-sheet-out {
-  animation-duration: 0.2s;
-  animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  animation-duration: var(--naptap-duration-200);
+  animation-timing-function: var(--naptap-ease-in);
   animation-name: naptap-sheet-out;
 }
 
@@ -117,34 +73,27 @@
 
 /* The sky follows the local clock (see appearance.ts), or the theme chosen in Conta. */
 .sky-dawn {
-  color: #fff;
-  background: linear-gradient(180deg, #1f2b63 0%, #3d4c8c 50%, #7d72a8 80%, #d49a8c 100%);
+  color: var(--naptap-white);
+  background: linear-gradient(180deg, var(--naptap-sky-dawn-1) 0%, var(--naptap-sky-dawn-2) 50%, var(--naptap-sky-dawn-3) 80%, var(--naptap-sky-dawn-4) 100%);
 }
 
 .sky-day {
-  color: #fff;
-  background: linear-gradient(180deg, #25528f 0%, #3a70ae 45%, #5890c8 80%, #7fa9d8 100%);
+  color: var(--naptap-white);
+  background: linear-gradient(180deg, var(--naptap-sky-day-1) 0%, var(--naptap-sky-day-2) 45%, var(--naptap-sky-day-3) 80%, var(--naptap-sky-day-4) 100%);
 }
 
 .sky-dusk {
-  color: #fff;
-  background: linear-gradient(180deg, #1c1d4a 0%, #45387a 32%, #9a5d8d 64%, #eb9f80 100%);
+  color: var(--naptap-white);
+  background: linear-gradient(180deg, var(--naptap-sky-dusk-1) 0%, var(--naptap-sky-dusk-2) 32%, var(--naptap-sky-dusk-3) 64%, var(--naptap-sky-dusk-4) 100%);
 }
 
 .sky-night {
-  color: #d9daf2;
-  background: linear-gradient(180deg, #03051a 0%, #0a0f2e 55%, #16163c 100%);
+  color: var(--naptap-moon);
+  background: linear-gradient(180deg, var(--naptap-sky-night-1) 0%, var(--naptap-sky-night-2) 55%, var(--naptap-sky-night-3) 100%);
 }
 
 .sky {
-  --c: #fff;
-  /* Two text roles under the 16px body: meta (hints, times, tile and axis labels) never goes
-     below 13px; a label inside its own solid pill may sit at 12px. Nothing is smaller. */
-  --naptap-fs-meta: 13px;
-  --naptap-fs-chip: 12px;
-  /* The home indicator's height on a phone that has one (the viewport is viewport-fit: cover).
-     The tab bar and everything that clears it add it, so nothing ends up behind either. */
-  --naptap-safe: env(safe-area-inset-bottom, 0px);
+  --c: var(--naptap-white);
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -156,7 +105,7 @@
 input,
 textarea,
 select {
-  font-size: 16px;
+  font-size: var(--naptap-fs-body);
 }
 
 .sky button {
@@ -166,99 +115,107 @@ select {
 }
 
 .sky :is(a[href], button, input, select, textarea):focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.92);
+  outline: 2px solid var(--naptap-white-a92);
   outline-offset: 2px;
 }
 
 .sky.sky-night :is(a[href], button, input, select, textarea):focus-visible {
-  outline-color: rgba(200, 196, 255, 0.95);
+  outline-color: var(--naptap-lavender-a95);
 }
 
 /* The ring is drawn outside the white selected pill, on the dark track, so it stays white. */
 .naptap-nav button[aria-current="page"]:focus-visible {
-  outline-color: rgba(255, 255, 255, 0.92);
+  outline-color: var(--naptap-white-a92);
 }
 
 .naptap-save-alert {
   position: relative;
   z-index: 60;
   margin: 0;
-  padding: 12px 16px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
+  padding: var(--naptap-space-12) var(--naptap-space-16);
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-135);
   text-align: center;
-  color: #4a1208;
-  background: rgba(255, 220, 210, 0.94);
-  border-bottom: 1px solid rgba(180, 60, 40, 0.35);
+  color: var(--naptap-coral-28);
+  background: var(--naptap-coral-92-a94);
+  border-bottom: 1px solid var(--naptap-coral-53-a35);
 }
 
 .sky.sky-night .naptap-save-alert {
-  color: #ffd2c6;
-  background: rgba(48, 14, 22, 0.88);
-  border-bottom-color: rgba(255, 160, 140, 0.28);
+  color: var(--naptap-coral-90);
+  background: var(--naptap-rose-22-a88);
+  border-bottom-color: var(--naptap-coral-80-a28);
+}
+
+.naptap-recovered {
+  margin: 0;
+  padding: var(--naptap-space-12) var(--naptap-space-16) 0;
+  font-size: var(--naptap-fs-small);
+  line-height: var(--naptap-leading-140);
+  text-align: center;
 }
 
 .sky .naptap-muted {
-  color: rgba(255, 255, 255, 0.86);
+  color: var(--naptap-white-a86);
 }
 
 .sky.sky-night .naptap-muted {
-  color: rgba(217, 218, 242, 0.82);
+  color: var(--naptap-moon-a82);
 }
 
 .sky.sky-day .naptap-nav {
-  background: rgba(14, 36, 80, 0.5);
+  background: var(--naptap-indigo-27-a50);
 }
 
 .sky.sky-day .naptap-timeline {
-  background: rgba(12, 34, 78, 0.62);
+  background: var(--naptap-glass-day-a62);
 }
 
 .sky.sky-dawn .naptap-nav,
 .sky.sky-dusk .naptap-nav {
-  background: rgba(18, 14, 52, 0.72);
+  background: var(--naptap-glass-dusk-a72);
 }
 
 .sky.sky-dawn .naptap-timeline,
 .sky.sky-dusk .naptap-timeline {
-  background: rgba(18, 14, 52, 0.66);
+  background: var(--naptap-glass-dusk-a66);
 }
 
 .sky.sky-dawn .naptap-nav {
-  background: rgba(24, 22, 70, 0.66);
+  background: var(--naptap-glass-dawn-a66);
 }
 
 .sky.sky-dawn .naptap-timeline {
-  background: rgba(24, 22, 70, 0.62);
+  background: var(--naptap-glass-dawn-a62);
 }
 
 .naptap-button {
   position: relative;
   box-sizing: border-box;
   height: 46px;
-  border-radius: 16px;
+  border-radius: var(--naptap-radius-16);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--naptap-space-8);
   border: 1.5px solid transparent;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--naptap-white-a16);
 }
 
 button.naptap-button {
-  font-size: 14px;
+  font-size: var(--naptap-fs-small);
 }
 
 /* .sky button { font: inherit } would otherwise flatten both actions to weight 400. */
 .sky button.naptap-button {
-  font-weight: 400;
+  font-weight: var(--naptap-weight-regular);
 }
 
 /* Night stays a tint, not a lamp: stronger than the secondary fill, still dark. */
 .sky.sky-night button.naptap-button {
-  background: rgba(255, 255, 255, 0.07);
-  font-weight: 600;
+  background: var(--naptap-white-a07);
+  font-weight: var(--naptap-weight-semibold);
 }
 
 .naptap-button svg {
@@ -274,12 +231,12 @@ button.naptap-button {
   bottom: calc(12px + var(--naptap-safe));
   z-index: 20;
   display: flex;
-  gap: 2px;
-  padding: 6px;
-  border-radius: 28px;
-  background: rgba(28, 18, 52, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(20px) saturate(140%);
+  gap: var(--naptap-space-2);
+  padding: var(--naptap-space-6);
+  border-radius: var(--naptap-radius-28);
+  background: var(--naptap-glass-a45);
+  border: 1px solid var(--naptap-white-a18);
+  backdrop-filter: var(--naptap-glass-filter);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -292,22 +249,22 @@ button.naptap-button {
   flex: 1 0 auto;
   min-width: max-content;
   height: 46px;
-  padding: 0 8px;
-  border-radius: 20px;
+  padding: 0 var(--naptap-space-8);
+  border-radius: var(--naptap-radius-20);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: var(--naptap-space-7);
   background: none;
   font-size: var(--naptap-fs-meta);
-  font-weight: 600;
-  line-height: 1.15;
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-115);
   white-space: nowrap;
   opacity: 0.92;
 }
 
 .naptap-nav button:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--naptap-white);
   outline-offset: 2px;
 }
 
@@ -318,19 +275,19 @@ button.naptap-button {
 }
 
 .naptap-nav button[aria-current="page"] {
-  background: rgba(255, 255, 255, 0.92);
-  color: #2b1f4d;
+  background: var(--naptap-white-a92);
+  color: var(--naptap-ink);
   opacity: 1;
 }
 
 .sky.sky-night .naptap-nav button[aria-current="page"] {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: var(--naptap-white-a12);
+  color: var(--naptap-white);
 }
 
 .sky.sky-night .naptap-nav {
-  background: rgba(8, 10, 36, 0.78);
-  border-color: rgba(255, 255, 255, 0.1);
+  background: var(--naptap-glass-night-a78);
+  border-color: var(--naptap-white-a10);
 }
 
 .naptap-account > .naptap-button {
@@ -338,7 +295,7 @@ button.naptap-button {
 }
 
 .naptap-dock-inset {
-  padding-bottom: calc(92px + var(--naptap-safe));
+  padding-bottom: calc(var(--naptap-dock-clearance) + var(--naptap-safe));
 }
 
 .naptap-timeline {
@@ -346,17 +303,17 @@ button.naptap-button {
   min-height: 0;
   overflow-y: auto;
   position: relative;
-  margin: 12px 12px calc(92px + var(--naptap-safe));
-  border-radius: 26px;
-  background: rgba(28, 18, 52, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(20px) saturate(140%);
+  margin: var(--naptap-space-12) var(--naptap-space-12) calc(var(--naptap-dock-clearance) + var(--naptap-safe));
+  border-radius: var(--naptap-radius-26);
+  background: var(--naptap-glass-a34);
+  border: 1px solid var(--naptap-white-a16);
+  backdrop-filter: var(--naptap-glass-filter);
   scrollbar-width: none;
 }
 
 .sky.sky-night .naptap-timeline {
-  background: rgba(8, 10, 36, 0.68);
-  border-color: rgba(255, 255, 255, 0.1);
+  background: var(--naptap-glass-night-a68);
+  border-color: var(--naptap-white-a10);
 }
 
 .naptap-timeline::-webkit-scrollbar {
@@ -376,9 +333,9 @@ button.naptap-button {
   display: flex;
   align-items: center;
   min-height: 44px;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 600;
+  color: var(--naptap-white);
+  font-size: var(--naptap-fs-body);
+  font-weight: var(--naptap-weight-semibold);
 }
 
 .sky .naptap-day-pick input[type="date"] {
@@ -391,10 +348,10 @@ button.naptap-button {
 }
 
 .sky .naptap-filter {
-  color: #fff;
+  color: var(--naptap-white);
   font-size: var(--naptap-fs-chip);
-  font-weight: 600;
-  line-height: 1.1;
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-110);
   text-align: center;
 }
 
@@ -406,14 +363,14 @@ button.naptap-button {
 }
 
 .sky .naptap-filter:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--naptap-white);
   outline-offset: 2px;
 }
 
 .naptap-edit-stop-mark {
   width: 12px;
   height: 12px;
-  border-radius: 3px;
+  border-radius: var(--naptap-radius-3);
   background: currentColor;
 }
 
@@ -422,42 +379,42 @@ button.naptap-button {
 }
 
 .naptap-edit-sides .naptap-button {
-  padding: 0 8px;
+  padding: 0 var(--naptap-space-8);
 }
 
 /* A button that is not the page's main action needs its own ground: the glass of
    .naptap-button is white on white at the light end of dawn, day and dusk. */
 .sky:not(.sky-night) .naptap-edit-form .naptap-button:where(:not(.naptap-button-primary, [aria-pressed="true"], .is-on)) {
-  background: rgba(14, 10, 40, 0.6);
+  background: var(--naptap-indigo-17-a60);
 }
 
 .sky .naptap-edit-sides .naptap-button.is-on {
-  background: #fff;
-  color: #2b1f4d;
+  background: var(--naptap-white);
+  color: var(--naptap-ink);
 }
 
 .sky.sky-night .naptap-edit-sides .naptap-button.is-on {
-  background: rgba(200, 196, 255, 0.16);
-  color: #e9e7ff;
+  background: var(--naptap-lavender-a16);
+  color: var(--naptap-violet-94);
 }
 
 .sky .naptap-edit-choices .naptap-button[aria-pressed="true"] {
-  background: #fff;
-  color: #2b1f4d;
+  background: var(--naptap-white);
+  color: var(--naptap-ink);
 }
 
 .sky.sky-night .naptap-edit-choices .naptap-button[aria-pressed="true"] {
-  background: rgba(200, 196, 255, 0.16);
-  color: #e9e7ff;
+  background: var(--naptap-lavender-a16);
+  color: var(--naptap-violet-94);
 }
 
 .naptap-cloud-account .naptap-button {
   flex-shrink: 0;
-  padding: 0 16px;
+  padding: 0 var(--naptap-space-16);
 }
 
 .naptap-assistant-actions .naptap-button {
-  padding: 0 16px;
+  padding: 0 var(--naptap-space-16);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -503,31 +460,31 @@ button.naptap-button {
   box-sizing: border-box;
   width: 28px;
   height: 28px;
-  padding: 5px;
-  margin-left: -6px;
-  border-radius: 50%;
+  padding: var(--naptap-space-5);
+  margin-left: calc(-1 * var(--naptap-space-6));
+  border-radius: var(--naptap-radius-round);
   background: currentColor;
   color: inherit;
 }
 
 .sky :is(button.naptap-button, .naptap-live > button)[data-running] .log-timer-glyph path {
-  fill: var(--stop-ink, #fff);
-  stroke: var(--stop-ink, #fff);
+  fill: var(--stop-ink, var(--naptap-white));
+  stroke: var(--stop-ink, var(--naptap-white));
 }
 
 /* On a white button the disc is dark and the square white; on a tinted one, the other way. */
 .sky button.naptap-button[data-running] {
-  --stop-ink: #2b1f4d;
+  --stop-ink: var(--naptap-ink);
 }
 
 .sky button.naptap-button-primary[data-running],
 .sky .naptap-edit-sides button.naptap-button.is-on[data-running] {
-  --stop-ink: #fff;
+  --stop-ink: var(--naptap-white);
 }
 
 .sky.sky-night button.naptap-button[data-running],
 .sky.sky-night .naptap-edit-sides button.naptap-button.is-on[data-running] {
-  --stop-ink: #1c1d4a;
+  --stop-ink: var(--naptap-sky-dusk-1);
 }
 
 .log-timer-glyph {
@@ -540,41 +497,41 @@ button.naptap-button {
   display: grid;
   place-items: center;
   border-radius: inherit;
-  color: #fff;
-  background: rgba(36, 28, 72, 0.42);
+  color: var(--naptap-white);
+  background: var(--naptap-violet-26-a42);
   pointer-events: none;
 }
 
 .sky.sky-night .log-confirm {
-  background: rgba(8, 10, 36, 0.5);
-  color: #e8e9ff;
+  background: var(--naptap-glass-night-a50);
+  color: var(--naptap-indigo-94);
 }
 
 @keyframes log-alive {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+    box-shadow: var(--naptap-ring-alive-rest);
   }
   50% {
-    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18);
+    box-shadow: var(--naptap-ring-alive-peak);
   }
 }
 
 @keyframes log-alive-night {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(232, 228, 255, 0);
+    box-shadow: var(--naptap-ring-alive-rest-night);
   }
   50% {
-    box-shadow: 0 0 0 3px rgba(232, 228, 255, 0.1);
+    box-shadow: var(--naptap-ring-alive-peak-night);
   }
 }
 
 .log-press[data-log-alive] .log-press-visual {
-  animation: log-alive 1.7s ease-in-out infinite;
+  animation: log-alive var(--naptap-duration-1700) ease-in-out infinite;
 }
 
 .sky.sky-night .log-press[data-log-alive] .log-press-visual {
   animation-name: log-alive-night;
-  animation-duration: 2.5s;
+  animation-duration: var(--naptap-duration-2500);
 }

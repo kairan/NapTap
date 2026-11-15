@@ -54,6 +54,11 @@ test.describe("routes load without errors", () => {
     expect(post.status()).toBe(404);
   });
 
+  // The design board is a developer's page: the e2e server is built without NEXT_PUBLIC_DESIGN_PAGE.
+  test("/design is a 404 in a production build", async ({ request }) => {
+    expect((await request.get("/design")).status()).toBe(404);
+  });
+
   test("/legacy and the old app's URL are gone", async ({ page, errors }) => {
     const response = await page.goto("/legacy");
     expect(response?.status()).toBe(404);

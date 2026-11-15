@@ -20,15 +20,25 @@ Two optional layers hang off the log, each off unless its build flag is on, and 
 - `src/naptap/domain` — pure logic, no React: the types, the changes a parent makes to the log (`log/`, `quick-log.ts`), and the views screens read. Most bugs are fixed here, with a test beside the file.
 - `src/naptap/storage` — load, save and `commit`; the `useLog()` hook.
 - `src/naptap/today`, `day`, `routine`, `account`, `logger`, `event-type` — one folder per screen: **Hoje** (Início), **Dia** (Diário and Semana), **Rotina**, **Conta** (with the shadcn `button.tsx` its one user needs), the logger pages that log or edit an entry, and the event type page. `app.tsx` and `shell.tsx` at the root wire them together with the bottom navigation.
-- Stylesheets (ADR 0011) — one per screen folder (`today/today.css`, …), `ui/ui.css` for shared widgets, `shell.css` for the root, the skies and the nav, and `contrast.css` last. `src/app/layout.tsx` imports them in the order `src/naptap/stylesheets.ts` lists; tests read them through that list. Every class is `naptap-<word>`, except the few that paint the sky (`sky-*`).
+- Stylesheets (ADR 0011) — `tokens.css` first (every colour, type, space, radius, shadow and motion value, and nowhere else), then one per screen folder (`today/today.css`, …), `ui/ui.css` for shared widgets, `shell.css` for the root, the skies and the nav, and `contrast.css` last. `src/app/layout.tsx` imports them in the order `src/naptap/stylesheets.ts` lists; tests read them through that list. Every class is `naptap-<word>`, except the few that paint the sky (`sky-*`).
+- `src/naptap/design` — the `/design` board: every component in every state and sky, with when to use it (`catalog.ts`). It runs in development, or in a build with `NEXT_PUBLIC_DESIGN_PAGE=1`; elsewhere it is a 404.
 - `src/naptap/ui` — widgets more than one screen uses (sheets, glyphs, colours, focus).
 - `src/naptap/domain/time.ts` — every date and duration helper (days, clocks, `datetime-local` values, ages).
 - `src/naptap/i18n.ts` — every string, Portuguese and English. Copy goes through `t()` and `fill()`.
 - `src/backup`, `src/inbox` — the cloud copy and the assistant inbox: phone side at the top of each folder, their routes in `server/`. The cloud copy's hook is two: `use-cloud-copy.ts` follows the session, the link plan and the uploads; `use-cloud-answers.ts` runs the parent's answers.
 - `src/server` — what both stand on: accounts, sign-in, sessions, the mailer, the daily cleanup and the one store (JSON file or Postgres, migrations). `backup` is the cloud copy's implementation name (GLOSSARY.md).
 - `src/alerts` — the server's outcome counts and the operator's daily report (ADR 0006).
-- `src/motion` — the shared animation pieces. `src/guards` — tests that check the codebase itself (copy, routes, button fonts, lint rules, the merge gate, the real-Postgres cases, the shape below).
+- `src/motion` — the shared animation pieces. `src/guards` — tests that check the codebase itself (copy, routes, button fonts, tokens, DESIGN.md, lint rules, the merge gate, the real-Postgres cases, the shape below).
 - `docs/adr` — decisions and their reasons. `docs/operations` — production setup. `docs/statecharts` — the TLA+ model of a sleep.
+
+## Design
+
+Read `DESIGN.md` before you build or change anything a parent sees. It holds the principles, when to use each component, the motion and the flows; `PRODUCT.md` and `GLOSSARY.md` hold what the product does and the words for it.
+
+- **Reuse the components.** Build a screen from the ones in `DESIGN.md` and on `/design` (`pnpm run dev`, then `/design`), with their own classes and states (`.naptap-button`, `.naptap-button-primary`, `aria-pressed`, `data-running`, …). A new component, or a new state of one, goes on `/design` (`src/naptap/design/`) and into `DESIGN.md` in the same PR.
+- **Values come from `src/naptap/tokens.css`.** No colour, px font size, weight, line height, letter spacing, radius, padding, margin, gap, shadow, duration or easing anywhere else, and no Tailwind type, space or radius class on a Sky component: `src/guards/tokens.test.ts` refuses them. Take a role first (white alphas, ink, moon, lavender, glass, an activity colour); add a token only when none fits, under its family, and say why in the PR. Springs come from `src/motion/springs.ts`.
+- **Look at it with Playwright.** `pnpm run screenshots` writes every screen in all four skies to `test-results/screenshots/`, and each `/design` card to `test-results/screenshots/design/` (frozen clock, the sample day, reduced motion; narrow it with `--grep`). Run it before and after a UI change, read the images at phone size, fix what looks wrong, and attach the before and after of each changed screen to the PR. Check more contrast and reduced motion too when the change touches them.
+- **Keep the docs true.** `src/guards/design-doc.test.ts` fails when `DESIGN.md` names a token or a file that is gone, or its frontmatter differs from `tokens.css`. Change the doc in the same PR as the code.
 
 ## Taste
 
@@ -54,8 +64,8 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 - `git push` runs it through the husky pre-push hook, and Claude Code runs it in a Stop hook. Do not bypass with `--no-verify`. Run `pnpm install` once in a new worktree so the hook exists.
 - Merge only with `scripts/merge-pr.sh <pr-number>`. GitHub cannot block red merges on this plan, so the script refuses non-`main` bases, drafts and conflicts, then runs the gate itself (`scripts/merge-gate.sh`) on the PR head in your checkout: `pnpm run check`, `pnpm run test:postgres` when the branch touches `src/server`, `src/backup/server`, `src/inbox/server` or `migrations/`, `pnpm run e2e` and `pnpm run lighthouse`. It stops at the first failure and merges nothing. Check out the PR head first (`gh pr checkout <n>`) with a clean tree; the Postgres step needs `NAPTAP_TEST_DATABASE_URL` or a working Docker. Stacked PRs: retarget to `main` (`gh pr edit <n> --base main`) before merging.
 - CI does not run on pull requests (a private repo is billed per minute, and every push paid for a full run). It runs once on `main` after each merge, as a backstop with the same steps. A red run on `main` is a bug in the gate: fix it and say what the gate missed.
-- The e2e tests (`pnpm run e2e`) are part of the merge gate: the smoke tests (`/` loads without console errors, `/sky` redirects to it, `/legacy` and `/daybook` are 404s, so are `/sign-in`, `/privacidade` and the verify route while the cloud copy is off, a log saved under the old key name is moved; an entry survives a reload) and the cloud copy and assistant flows end to end. Run them yourself when you touch routes, storage, hydration, `src/backup` or `src/inbox`, before the merge asks for them.
-- `pnpm run check` does not look at UI. For UI changes, run the app, look at it, and attach screenshots to the PR.
+- The e2e tests (`pnpm run e2e`) are part of the merge gate: the smoke tests (`/` loads without console errors, `/sky` redirects to it, `/legacy` and `/daybook` are 404s, so are `/sign-in`, `/privacidade` and the verify route while the cloud copy is off and `/design` while its flag is off, a log saved under the old key name is moved; an entry survives a reload) and the cloud copy and assistant flows end to end. Run them yourself when you touch routes, storage, hydration, `src/backup` or `src/inbox`, before the merge asks for them.
+- `pnpm run check` does not look at UI. For UI changes, run `pnpm run screenshots` before and after (see **Design**), look at them, and attach the changed screens to the PR.
 
 ## Review rules
 

@@ -143,26 +143,26 @@
 }
 
 .naptap-day-strip {
-  background: #2a323b;
+  background: var(--naptap-gray-31);
 }
 
 .naptap-strip-shade {
-  background: rgba(0, 0, 0, 0.38);
+  background: var(--naptap-black-a38);
 }
 
 .naptap-strip-grid {
   width: 1px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--naptap-white-a16);
 }
 
 .naptap .naptap-strip-bar-sleep {
   z-index: 1;
   height: 1.85rem;
   min-width: 0.85rem;
-  border: 1.5px solid #93e36e;
-  border-radius: 0.45rem;
-  background: color-mix(in srgb, #6fbf55 48%, #1e2a20);
-  color: #b6f08a;
+  border: 1.5px solid var(--naptap-green-84);
+  border-radius: var(--naptap-radius-7_2);
+  background: color-mix(in srgb, var(--naptap-green-73) 48%, var(--naptap-gray-27));
+  color: var(--naptap-green-89);
 }
 
 .naptap .naptap-strip-bar-sleep.is-open {
@@ -188,7 +188,7 @@
   height: 1.85rem;
   min-width: 0.42rem;
   border: 1.5px solid currentColor;
-  border-radius: 0.45rem;
+  border-radius: var(--naptap-radius-7_2);
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
 
@@ -214,9 +214,9 @@
   z-index: 2;
   height: 1.85rem;
   min-width: 0.42rem;
-  border: 1.5px solid #ff4fa8;
-  border-radius: 999px;
-  background: color-mix(in srgb, #ff4d9a 18%, transparent);
+  border: 1.5px solid var(--naptap-rose-70);
+  border-radius: var(--naptap-radius-pill);
+  background: color-mix(in srgb, var(--naptap-rose-69) 18%, transparent);
 }
 
 .naptap .naptap-strip-mark {
@@ -224,7 +224,7 @@
 }
 
 .naptap .naptap-strip-mark-medicine {
-  color: #ff5a45;
+  color: var(--naptap-coral-69);
 }
 
 .naptap .naptap-strip-mark-medicine svg {
@@ -232,44 +232,46 @@
 }
 
 .naptap .naptap-strip-mark-diaper {
-  color: #5fd0ea;
+  color: var(--naptap-cyan-80);
 }
 
 .naptap .naptap-strip-mark-health {
-  color: #f0a04a;
+  color: var(--naptap-peach-77);
 }
 
 .naptap .naptap-strip-now {
   z-index: 3;
   top: 0.85rem;
   width: 2px;
-  background: #3aa0ff;
-  animation: naptap-now 2.4s ease-in-out infinite;
+  background: var(--naptap-blue-69);
+  animation: naptap-now var(--naptap-duration-2400) ease-in-out infinite;
 }
 
 .naptap-rise {
-  animation-duration: 0.32s;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-duration: var(--naptap-duration-320);
+  animation-timing-function: var(--naptap-ease-out);
   animation-fill-mode: both;
 }
 
 .naptap-rise {
-  animation-duration: 0.4s;
+  animation-duration: var(--naptap-duration-400);
   animation-fill-mode: backwards;
   animation-name: naptap-rise;
+  /* Rows rise one after another; the screen sets the row's place, capped so a long week does not wait. */
+  animation-delay: calc(var(--naptap-rise-index, 0) * var(--naptap-stagger-step));
 }
 
 .naptap .naptap-strip-bar-sleep,
 .naptap .naptap-strip-breast,
 .naptap .naptap-strip-custom,
 .naptap .naptap-strip-mark {
-  animation: naptap-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: naptap-draw var(--naptap-duration-450) var(--naptap-ease-out) both;
 }
 
 .naptap .naptap-strip-bar-sleep.is-open {
   animation:
-    naptap-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both,
-    naptap-open-sleep 1.8s ease-in-out 0.45s infinite;
+    naptap-draw var(--naptap-duration-450) var(--naptap-ease-out) both,
+    naptap-open-sleep var(--naptap-duration-1800) ease-in-out var(--naptap-duration-450) infinite;
 }
 
 @keyframes naptap-rise {
@@ -305,10 +307,10 @@
 @keyframes naptap-open-sleep {
   0%,
   100% {
-    border-color: #93e36e;
+    border-color: var(--naptap-green-84);
   }
   50% {
-    border-color: color-mix(in srgb, #93e36e 40%, transparent);
+    border-color: color-mix(in srgb, var(--naptap-green-84) 40%, transparent);
   }
 }
 
@@ -325,20 +327,20 @@
 
 .sky.sky-dawn .naptap-week-chip,
 .sky.sky-dusk .naptap-week-chip {
-  background: rgba(18, 14, 52, 0.72);
+  background: var(--naptap-glass-dusk-a72);
 }
 
 .sky.sky-dawn .naptap-week .naptap-day-strip,
 .sky.sky-dusk .naptap-week .naptap-day-strip {
-  background: rgba(18, 14, 52, 0.66);
+  background: var(--naptap-glass-dusk-a66);
 }
 
 .sky.sky-dawn .naptap-week-chip {
-  background: rgba(24, 22, 70, 0.66);
+  background: var(--naptap-glass-dawn-a66);
 }
 
 .sky.sky-dawn .naptap-week .naptap-day-strip {
-  background: rgba(24, 22, 70, 0.62);
+  background: var(--naptap-glass-dawn-a62);
 }
 
 .naptap-journal {
@@ -349,7 +351,7 @@
   flex-direction: column;
   overflow: hidden;
   background: transparent;
-  color: #fff;
+  color: var(--naptap-white);
 }
 
 .naptap-journal.is-open-sheet {
@@ -358,7 +360,7 @@
 
 .sky.sky-night .naptap-journal {
   background: transparent;
-  color: #d9daf2;
+  color: var(--naptap-moon);
 }
 
 /* One row: the day on the left, the baby on the right. */
@@ -366,8 +368,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px 0 20px;
+  gap: var(--naptap-space-12);
+  padding: var(--naptap-space-8) var(--naptap-space-16) 0 var(--naptap-space-20);
 }
 
 .naptap-journal-head h1 {
@@ -376,26 +378,26 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
-  font-family: var(--font-sky-serif), Georgia, serif;
-  font-weight: 500;
-  font-size: 26px;
-  line-height: 1.05;
-  letter-spacing: -0.015em;
+  gap: var(--naptap-space-10);
+  font-family: var(--naptap-font-display);
+  font-weight: var(--naptap-weight-medium);
+  font-size: var(--naptap-fs-display-sm);
+  line-height: var(--naptap-leading-105);
+  letter-spacing: var(--naptap-tracking-minus-1_5);
 }
 
 .naptap-journal-today {
-  font-family: -apple-system, system-ui, sans-serif;
+  font-family: var(--naptap-font-system);
   font-style: normal;
-  font-weight: 700;
+  font-weight: var(--naptap-weight-bold);
   font-size: var(--naptap-fs-chip);
-  line-height: 1;
-  letter-spacing: 0.04em;
+  line-height: var(--naptap-leading-100);
+  letter-spacing: var(--naptap-tracking-4);
   text-transform: uppercase;
-  color: #4a1630;
-  background: #ffb3cf;
-  padding: 5px 8px;
-  border-radius: 999px;
+  color: var(--naptap-rose-29);
+  background: var(--naptap-rose-85);
+  padding: var(--naptap-space-5) var(--naptap-space-8);
+  border-radius: var(--naptap-radius-pill);
 }
 
 /* Days run back from today and scroll sideways; a bit over six show, so the next one peeks out. */
@@ -403,11 +405,11 @@
   position: relative;
   flex-shrink: 0;
   display: flex;
-  gap: 6px;
-  padding: 14px 16px 0;
+  gap: var(--naptap-space-6);
+  padding: var(--naptap-space-14) var(--naptap-space-16) 0;
   overflow-x: auto;
   scroll-snap-type: x proximity;
-  scroll-padding-inline: 16px;
+  scroll-padding-inline: var(--naptap-space-16);
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -419,24 +421,24 @@
 /* Fade whichever edge still hides days or filter chips (set by useSideScroll), so the row reads
    as one that moves. */
 :is(.naptap-journal-week, .naptap-week-filters)[data-more-end] {
-  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to right, var(--naptap-black) calc(100% - 20px), transparent);
 }
 
 :is(.naptap-journal-week, .naptap-week-filters)[data-more-start] {
-  mask-image: linear-gradient(to left, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to left, var(--naptap-black) calc(100% - 20px), transparent);
 }
 
 :is(.naptap-journal-week, .naptap-week-filters)[data-more-start][data-more-end] {
-  mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--naptap-black) 20px, var(--naptap-black) calc(100% - 20px), transparent);
 }
 
 /* A mouse has no swipe: give it the thin scrollbar the orb row has (the wheel moves it too). */
 @media (hover: hover) and (pointer: fine) {
   .naptap-journal-week,
   .naptap-week-filters {
-    padding-bottom: 6px;
+    padding-bottom: var(--naptap-space-6);
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+    scrollbar-color: var(--naptap-white-a35) transparent;
   }
 
   .naptap-journal-week::-webkit-scrollbar,
@@ -447,8 +449,8 @@
 
   .naptap-journal-week::-webkit-scrollbar-thumb,
   .naptap-week-filters::-webkit-scrollbar-thumb {
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.35);
+    border-radius: var(--naptap-radius-3);
+    background: var(--naptap-white-a35);
   }
 }
 
@@ -457,88 +459,88 @@
   scroll-snap-align: start;
   min-width: 0;
   min-height: 44px;
-  border-radius: 14px;
-  padding: 7px 0 8px;
+  border-radius: var(--naptap-radius-14);
+  padding: var(--naptap-space-7) 0 var(--naptap-space-8);
   text-align: center;
-  background: rgba(6, 14, 36, 0.78);
+  background: var(--naptap-indigo-17b-a78);
 }
 
 button.naptap-journal-day {
-  color: #fff;
+  color: var(--naptap-white);
 }
 
 .naptap-journal-day small {
   display: block;
   font-size: var(--naptap-fs-meta);
-  color: #fff;
+  color: var(--naptap-white);
 }
 
 .naptap-journal-day b {
   display: block;
-  font-family: var(--font-sky-serif), Georgia, serif;
-  font-weight: 600;
-  font-size: 17px;
-  line-height: 1.25;
+  font-family: var(--naptap-font-display);
+  font-weight: var(--naptap-weight-semibold);
+  font-size: var(--naptap-fs-lead);
+  line-height: var(--naptap-leading-125);
 }
 
 .naptap-journal-day i {
   display: block;
   height: 3px;
-  margin: 4px auto 0;
-  border-radius: 2px;
-  background: #ddd6ff;
+  margin: var(--naptap-space-4) auto 0;
+  border-radius: var(--naptap-radius-2);
+  background: var(--naptap-violet-89);
 }
 
 .naptap-journal-day.is-on {
-  background: rgba(255, 255, 255, 0.92);
-  color: #2b1f4d;
+  background: var(--naptap-white-a92);
+  color: var(--naptap-ink);
 }
 
 .naptap-journal-day.is-on small {
-  color: #6b5f8a;
+  color: var(--naptap-violet-51);
 }
 
 .naptap-journal-day.is-on i {
-  background: #7b6fd0;
+  background: var(--naptap-violet-60);
 }
 
 .sky.sky-night .naptap-journal-day:not(.is-on) {
-  background: rgba(255, 255, 255, 0.18);
-  color: #d9daf2;
+  background: var(--naptap-white-a18);
+  color: var(--naptap-moon);
 }
 
 .sky.sky-night .naptap-journal-day small {
-  color: #e4e6ff;
+  color: var(--naptap-indigo-93);
 }
 
 .sky.sky-night .naptap-journal-day.is-on {
-  background: rgba(255, 255, 255, 0.92);
-  color: #1c1d4a;
+  background: var(--naptap-white-a92);
+  color: var(--naptap-sky-dusk-1);
 }
 
 .sky.sky-night .naptap-journal-day.is-on small {
-  color: #3a315c;
+  color: var(--naptap-violet-34);
 }
 
 .naptap-summary {
   display: grid;
   /* Row one 4 + 3 + 3, so the day's total fits its duration on one line; row two 5 + 5. */
   grid-template-columns: repeat(10, 1fr);
-  margin: 14px 20px 0;
-  padding: 11px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  margin: var(--naptap-space-14) var(--naptap-space-20) 0;
+  padding: var(--naptap-space-11) 0;
+  border-top: 1px solid var(--naptap-white-a18);
+  border-bottom: 1px solid var(--naptap-white-a18);
 }
 
 .naptap-summary > div {
   min-width: 0;
-  padding: 0 12px;
-  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 0 var(--naptap-space-12);
+  border-left: 1px solid var(--naptap-white-a18);
 }
 
 .naptap-summary > .naptap-summary-third {
   grid-column: span 3;
-  padding-bottom: 11px;
+  padding-bottom: var(--naptap-space-11);
 }
 
 .naptap-summary > .naptap-summary-third:first-child {
@@ -554,17 +556,17 @@ button.naptap-journal-day {
 
 .naptap-summary > .naptap-summary-half {
   grid-column: span 5;
-  padding-top: 11px;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  padding-top: var(--naptap-space-11);
+  border-top: 1px solid var(--naptap-white-a18);
 }
 
 .naptap-summary b {
   display: block;
-  font-family: var(--font-sky-serif), Georgia, serif;
-  font-weight: 500;
-  font-size: 24px;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-family: var(--naptap-font-display);
+  font-weight: var(--naptap-weight-medium);
+  font-size: var(--naptap-fs-stat);
+  line-height: var(--naptap-leading-110);
+  letter-spacing: var(--naptap-tracking-minus-1);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -572,18 +574,18 @@ button.naptap-journal-day {
 .naptap-summary span {
   display: flex;
   align-items: flex-start;
-  gap: 5px;
-  margin-top: 3px;
+  gap: var(--naptap-space-5);
+  margin-top: var(--naptap-space-3);
   font-size: var(--naptap-fs-meta);
-  color: #fff;
+  color: var(--naptap-white);
   white-space: normal;
-  line-height: 1.2;
+  line-height: var(--naptap-leading-120);
 }
 
 .naptap-summary .naptap-dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--naptap-radius-round);
   background: var(--c);
   flex-shrink: 0;
 }
@@ -591,32 +593,32 @@ button.naptap-journal-day {
 .sky.sky-night .naptap-summary,
 .sky.sky-night .naptap-summary > div,
 .sky.sky-night .naptap-summary > .naptap-summary-half {
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: var(--naptap-white-a12);
 }
 
 .sky.sky-night .naptap-summary span {
-  color: rgba(217, 218, 242, 0.7);
+  color: var(--naptap-moon-a70);
 }
 
 .naptap-live {
-  margin: 12px 16px 0;
-  padding: 11px 11px 11px 12px;
-  border-radius: 20px;
+  margin: var(--naptap-space-12) var(--naptap-space-16) 0;
+  padding: var(--naptap-space-11) var(--naptap-space-11) var(--naptap-space-11) var(--naptap-space-12);
+  border-radius: var(--naptap-radius-20);
   display: flex;
   align-items: center;
-  gap: 11px;
-  color: #fff;
+  gap: var(--naptap-space-11);
+  color: var(--naptap-white);
 }
 
 .naptap-live-icon {
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: var(--naptap-radius-12);
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: var(--naptap-white-a16);
+  color: var(--naptap-white);
 }
 
 .naptap-live-copy {
@@ -626,14 +628,14 @@ button.naptap-journal-day {
 
 .naptap-live-copy b {
   display: block;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--naptap-fs-small);
+  font-weight: var(--naptap-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
 .naptap-live-copy small {
   display: block;
-  margin-top: 1px;
+  margin-top: var(--naptap-space-1);
   font-size: var(--naptap-fs-meta);
   opacity: 0.92;
 }
@@ -642,20 +644,20 @@ button.naptap-journal-day {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--naptap-space-8);
   height: 44px;
-  padding: 0 14px;
-  border-radius: 12px;
-  background: #fff;
-  color: #2b1f4d;
-  font-weight: 600;
+  padding: 0 var(--naptap-space-14);
+  border-radius: var(--naptap-radius-12);
+  background: var(--naptap-white);
+  color: var(--naptap-ink);
+  font-weight: var(--naptap-weight-semibold);
   font-size: var(--naptap-fs-meta);
   flex-shrink: 0;
 }
 
 .naptap-canvas {
   position: relative;
-  margin: 14px 0 150px;
+  margin: var(--naptap-space-14) 0 var(--naptap-space-150);
 }
 
 .naptap-hour {
@@ -664,7 +666,7 @@ button.naptap-journal-day {
   width: 42px;
   text-align: right;
   font-size: var(--naptap-fs-meta);
-  color: #fff;
+  color: var(--naptap-white);
   transform: translateY(-50%);
   font-variant-numeric: tabular-nums;
 }
@@ -674,7 +676,7 @@ button.naptap-journal-day {
   left: 48px;
   right: 10px;
   height: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--naptap-white-a08);
 }
 
 .naptap-axis {
@@ -683,7 +685,7 @@ button.naptap-journal-day {
   top: 0;
   bottom: 0;
   width: 1px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--naptap-white-a14);
 }
 
 .naptap-future {
@@ -693,27 +695,27 @@ button.naptap-journal-day {
   background: repeating-linear-gradient(
     -45deg,
     transparent 0 6px,
-    rgba(255, 255, 255, 0.04) 6px 7px
+    var(--naptap-white-a04) 6px 7px
   );
 }
 
 .sky.sky-night .naptap-hour {
-  color: #e4e6ff;
+  color: var(--naptap-indigo-93);
 }
 
 .sky.sky-night .naptap-rule {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--naptap-white-a08);
 }
 
 .sky.sky-night .naptap-axis {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--naptap-white-a12);
 }
 
 .sky.sky-night .naptap-future {
   background: repeating-linear-gradient(
     -45deg,
     transparent 0 6px,
-    rgba(255, 255, 255, 0.035) 6px 7px
+    var(--naptap-white-a3_5) 6px 7px
   );
 }
 
@@ -724,9 +726,9 @@ button.naptap-journal-day {
   left: 178px;
   right: 10px;
   box-sizing: border-box;
-  border-top: 1.5px solid rgba(190, 186, 255, 0.55);
-  border-bottom: 1.5px solid rgba(190, 186, 255, 0.55);
-  background: rgba(150, 146, 255, 0.14);
+  border-top: 1.5px solid var(--naptap-violet-82-a55);
+  border-bottom: 1.5px solid var(--naptap-violet-82-a55);
+  background: var(--naptap-indigo-71-a14);
   pointer-events: none;
 }
 
@@ -735,24 +737,24 @@ button.naptap-journal-day {
   top: 3px;
   right: 8px;
   font-size: var(--naptap-fs-chip);
-  line-height: 1.2;
-  color: #d6d4ff;
+  line-height: var(--naptap-leading-120);
+  color: var(--naptap-violet-89b);
   white-space: nowrap;
 }
 
 .naptap-next-sleep b {
-  font-weight: 600;
+  font-weight: var(--naptap-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
 /* Gone by and the baby still awake: the band stays, quieter, so the parent sees how late it is. */
 .naptap-next-sleep.is-past {
   border-style: dashed;
-  background: rgba(150, 146, 255, 0.07);
+  background: var(--naptap-indigo-71-a07);
 }
 
 .naptap-next-sleep.is-past span {
-  color: rgba(214, 212, 255, 0.7);
+  color: var(--naptap-violet-89b-a70);
 }
 
 .naptap-sleep {
@@ -760,8 +762,8 @@ button.naptap-journal-day {
   left: 50px;
   width: 120px;
   z-index: 1;
-  padding: 5px 8px;
-  border-radius: 12px;
+  padding: var(--naptap-space-5) var(--naptap-space-8);
+  border-radius: var(--naptap-radius-12);
   text-align: left;
   background: var(--bg);
   border: 1px solid var(--bd);
@@ -788,8 +790,8 @@ button.naptap-sleep {
   min-width: 0;
   overflow: hidden;
   font-size: var(--naptap-fs-meta);
-  font-weight: 600;
-  line-height: 1.2;
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-120);
 }
 
 /* A long name ends in an ellipsis; a duration or a time is never cut. */
@@ -808,9 +810,9 @@ button.naptap-sleep {
 .naptap-sleep > span {
   display: block;
   overflow: hidden;
-  margin-top: 2px;
+  margin-top: var(--naptap-space-2);
   font-size: var(--naptap-fs-chip);
-  color: #fff;
+  color: var(--naptap-white);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -826,13 +828,13 @@ button.naptap-sleep {
 }
 
 .naptap-sleep.is-open {
-  background: #ddd6ff;
-  border-color: #ddd6ff;
-  color: #2b1f4d;
+  background: var(--naptap-violet-89);
+  border-color: var(--naptap-violet-89);
+  color: var(--naptap-ink);
 }
 
 .naptap-sleep.is-short {
-  padding: 0 8px;
+  padding: 0 var(--naptap-space-8);
   display: flex;
   align-items: center;
 }
@@ -841,10 +843,10 @@ button.naptap-sleep {
 .naptap-sleep.is-short b {
   flex-direction: row;
   align-items: baseline;
-  gap: 5px;
+  gap: var(--naptap-space-5);
   min-width: 0;
   font-size: var(--naptap-fs-chip);
-  line-height: 1.2;
+  line-height: var(--naptap-leading-120);
 }
 
 .naptap-sleep.is-short .naptap-sleep-duration {
@@ -858,10 +860,10 @@ button.naptap-sleep {
   display: grid;
   place-items: center;
   text-align: center;
-  border: 1.5px dashed rgba(255, 255, 255, 0.22);
-  border-radius: 12px;
+  border: 1.5px dashed var(--naptap-white-a22);
+  border-radius: var(--naptap-radius-12);
   font-size: var(--naptap-fs-meta);
-  color: #fff;
+  color: var(--naptap-white);
 }
 
 /* When the block is shorter than two lines and the duration is minutes-only (under 1h), the
@@ -870,46 +872,46 @@ button.naptap-sleep {
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: 4px;
+  gap: var(--naptap-space-4);
   max-width: 100%;
   white-space: nowrap;
   font-size: var(--naptap-fs-chip);
-  line-height: 1;
+  line-height: var(--naptap-leading-100);
 }
 
 .naptap-wake.is-short b {
   display: inline;
   font-size: var(--naptap-fs-meta);
-  line-height: 1;
+  line-height: var(--naptap-leading-100);
 }
 
 .naptap-wake b {
   display: block;
-  font-family: var(--font-sky-serif), Georgia, serif;
-  font-weight: 500;
-  font-size: 13px;
-  line-height: 1.2;
-  color: #fff;
+  font-family: var(--naptap-font-display);
+  font-weight: var(--naptap-weight-medium);
+  font-size: var(--naptap-fs-meta);
+  line-height: var(--naptap-leading-120);
+  color: var(--naptap-white);
   font-variant-numeric: tabular-nums;
 }
 
 .naptap-wake.is-live {
-  border-color: #ffb08f;
-  background: rgba(46, 22, 44, 0.72);
-  color: #ffcfb8;
+  border-color: var(--naptap-now);
+  background: var(--naptap-pink-24-a72);
+  color: var(--naptap-peach-89);
 }
 
 .naptap-wake.is-live b {
-  color: #ffb08f;
+  color: var(--naptap-now);
 }
 
 .sky.sky-night .naptap-wake {
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #e4e6ff;
+  border-color: var(--naptap-white-a16);
+  color: var(--naptap-indigo-93);
 }
 
 .sky.sky-night .naptap-wake b {
-  color: #d9daf2;
+  color: var(--naptap-moon);
 }
 
 /* A timed event (a feed, a timer) sits in the sleep column, inset so the sleep or awake block it
@@ -924,10 +926,10 @@ button.naptap-sleep {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 3px 6px;
-  border-radius: 9px;
+  padding: var(--naptap-space-3) var(--naptap-space-6);
+  border-radius: var(--naptap-radius-9);
   text-align: left;
-  background-color: rgba(20, 14, 44, 0.94);
+  background-color: var(--naptap-violet-19-a94);
   background-image: linear-gradient(var(--bg), var(--bg));
   border: 1px solid var(--bd);
 }
@@ -937,7 +939,7 @@ button.naptap-span {
 }
 
 .sky.sky-night .naptap-span {
-  background-color: rgba(10, 15, 46, 0.94);
+  background-color: var(--naptap-sky-night-2-a94);
 }
 
 /* Shorter than 44px to look at; this ring makes up the tap area. The journal sets --span-up and
@@ -960,11 +962,11 @@ button.naptap-span {
 .naptap-span b {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--naptap-space-4);
   min-width: 0;
   font-size: var(--naptap-fs-chip);
-  font-weight: 600;
-  line-height: 1.2;
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-120);
 }
 
 .naptap-span-icon {
@@ -993,9 +995,9 @@ button.naptap-span {
 .naptap-span > span {
   display: block;
   overflow: hidden;
-  margin-top: 2px;
+  margin-top: var(--naptap-space-2);
   font-size: var(--naptap-fs-chip);
-  color: #fff;
+  color: var(--naptap-white);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1007,7 +1009,7 @@ button.naptap-span {
 
 .sky button.naptap-span.is-open,
 .naptap-span.is-open > span {
-  color: #2b1f4d;
+  color: var(--naptap-ink);
 }
 
 .naptap-pin {
@@ -1015,15 +1017,15 @@ button.naptap-span {
   left: 175px;
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--naptap-radius-round);
   transform: translateY(-50%);
   background: var(--c);
-  box-shadow: 0 0 0 2.5px rgba(28, 18, 52, 0.9);
+  box-shadow: var(--naptap-ring-gap);
   z-index: 2;
 }
 
 .sky.sky-night .naptap-pin {
-  box-shadow: 0 0 0 2.5px #0a0f2e;
+  box-shadow: var(--naptap-ring-gap-night);
 }
 
 .naptap-instant {
@@ -1034,18 +1036,18 @@ button.naptap-span {
   height: 28px;
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 6px;
-  border-radius: 10px;
+  gap: var(--naptap-space-5);
+  padding: 0 var(--naptap-space-6);
+  border-radius: var(--naptap-radius-10);
   text-align: left;
-  background: rgba(6, 16, 40, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--naptap-indigo-18-a72);
+  border: 1px solid var(--naptap-white-a16);
   white-space: nowrap;
 }
 
 button.naptap-instant {
   font-size: var(--naptap-fs-meta);
-  color: #fff;
+  color: var(--naptap-white);
 }
 
 /* The block is 28px tall to read; the tap area is 44px. An invisible ::before reaches
@@ -1063,14 +1065,14 @@ button.naptap-instant {
 
 .naptap-instant time {
   font-size: var(--naptap-fs-chip);
-  color: #fff;
+  color: var(--naptap-white);
   font-variant-numeric: tabular-nums;
 }
 
 .naptap-instant-icon {
   width: 18px;
   height: 18px;
-  border-radius: 6px;
+  border-radius: var(--naptap-radius-6);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -1084,7 +1086,7 @@ button.naptap-instant {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 600;
+  font-weight: var(--naptap-weight-semibold);
   color: var(--c);
 }
 
@@ -1094,13 +1096,13 @@ button.naptap-instant {
 }
 
 .sky.sky-night .naptap-instant {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: #d9daf2;
+  background: var(--naptap-white-a06);
+  border-color: var(--naptap-white-a10);
+  color: var(--naptap-moon);
 }
 
 .sky.sky-night .naptap-instant time {
-  color: #e4e6ff;
+  color: var(--naptap-indigo-93);
 }
 
 .naptap-now {
@@ -1108,7 +1110,7 @@ button.naptap-instant {
   left: 46px;
   right: 0;
   z-index: 3;
-  border-top: 1.5px solid #ffb08f;
+  border-top: 1.5px solid var(--naptap-now);
 }
 
 .naptap-now::after {
@@ -1118,20 +1120,20 @@ button.naptap-instant {
   top: -4.75px;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
-  background: #ffb08f;
+  border-radius: var(--naptap-radius-round);
+  background: var(--naptap-now);
 }
 
 .naptap-now span {
   position: absolute;
   left: -46px;
   top: -10px;
-  padding: 3px 6px;
-  border-radius: 7px;
-  background: #ffb08f;
-  color: #4a1d0e;
+  padding: var(--naptap-space-3) var(--naptap-space-6);
+  border-radius: var(--naptap-radius-7);
+  background: var(--naptap-now);
+  color: var(--naptap-coral-29);
   font-size: var(--naptap-fs-chip);
-  font-weight: 600;
+  font-weight: var(--naptap-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1144,20 +1146,20 @@ button.naptap-instant {
   z-index: 3;
   width: 62px;
   height: 62px;
-  border-radius: 22px;
+  border-radius: var(--naptap-radius-22);
   display: grid;
   place-items: center;
-  background: #fff;
-  box-shadow: 0 14px 28px -10px rgba(10, 8, 30, 0.55);
+  background: var(--naptap-white);
+  box-shadow: var(--naptap-shadow-fab);
 }
 
 button.naptap-fab {
-  color: #2b1f4d;
+  color: var(--naptap-ink);
 }
 
 .sky.sky-night .naptap-fab {
-  background: #e9e7ff;
-  color: #1c1d4a;
+  background: var(--naptap-violet-94);
+  color: var(--naptap-sky-dusk-1);
 }
 
 .naptap-fab-icon {
@@ -1168,7 +1170,7 @@ button.naptap-fab {
 .naptap-add-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--naptap-space-10);
 }
 
 .naptap-add-card .log-press-visual > span:last-child {
@@ -1184,7 +1186,7 @@ button.naptap-fab {
   word-break: normal;
   hyphens: auto;
   font-size: var(--naptap-fs-meta);
-  line-height: 1.2;
+  line-height: var(--naptap-leading-120);
 }
 
 .sky:has(.is-open-sheet) .naptap-view-btn {
@@ -1196,8 +1198,8 @@ button.naptap-fab {
 
 .naptap-add-card {
   min-height: 100px;
-  padding: 12px 10px;
-  border-radius: 22px;
+  padding: var(--naptap-space-12) var(--naptap-space-10);
+  border-radius: var(--naptap-radius-22);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1207,27 +1209,27 @@ button.naptap-fab {
 }
 
 button.naptap-add-card {
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--naptap-white);
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
 }
 
 .sky.sky-night .naptap-add-card {
-  color: #d9daf2;
+  color: var(--naptap-moon);
 }
 
 .naptap-add-card-icon {
   width: 32px;
   height: 32px;
-  border-radius: 11px;
+  border-radius: var(--naptap-radius-11);
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--naptap-white-a12);
   color: var(--c);
 }
 
 .sky button.naptap-fab {
-  color: #2b1f4d;
+  color: var(--naptap-ink);
 }
 
 .sky button.naptap-sleep {
@@ -1235,11 +1237,11 @@ button.naptap-add-card {
 }
 
 .sky button.naptap-sleep.is-open {
-  color: #2b1f4d;
+  color: var(--naptap-ink);
 }
 
 .sky.sky-night button.naptap-sleep.is-open {
-  color: #2b1f4d;
+  color: var(--naptap-ink);
 }
 
 /* Dia's two views: one small round button in the top row flips between the journal and the week
@@ -1254,7 +1256,7 @@ button.naptap-add-card {
 }
 
 button.naptap-view-btn {
-  color: #fff;
+  color: var(--naptap-white);
 }
 
 .naptap-view-btn > span {
@@ -1262,21 +1264,21 @@ button.naptap-view-btn {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--naptap-radius-round);
+  background: var(--naptap-white-a14);
+  border: 1px solid var(--naptap-white-a20);
 }
 
 .sky.sky-night .naptap-view-btn {
-  color: #d9daf2;
+  color: var(--naptap-moon);
 }
 
 .sky button.naptap-view-btn {
-  color: #fff;
+  color: var(--naptap-white);
 }
 
 .sky.sky-night button.naptap-view-btn {
-  color: #d9daf2;
+  color: var(--naptap-moon);
 }
 
 /* The baby and the view button share the top right of Diário. */
@@ -1284,14 +1286,14 @@ button.naptap-view-btn {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 2px;
+  gap: var(--naptap-space-2);
 }
 
 /* Semana: the date and the view button on one row. */
 .naptap-week-top {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--naptap-space-4);
 }
 
 .naptap-week-top .naptap-week-date {
@@ -1310,30 +1312,30 @@ button.naptap-view-btn {
 .naptap-week-bar {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--naptap-space-10);
   flex-shrink: 0;
-  padding: 12px 16px 0;
+  padding: var(--naptap-space-12) var(--naptap-space-16) 0;
 }
 
 .naptap-week-date {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--naptap-space-10);
   min-height: 48px;
-  padding: 0 16px;
-  border-radius: 16px;
-  font-size: 14px;
-  font-weight: 600;
+  padding: 0 var(--naptap-space-16);
+  border-radius: var(--naptap-radius-16);
+  font-size: var(--naptap-fs-small);
+  font-weight: var(--naptap-weight-semibold);
 }
 
 .naptap-week-date:focus-within {
-  outline: 2px solid rgba(255, 255, 255, 0.92);
+  outline: 2px solid var(--naptap-white-a92);
   outline-offset: 2px;
 }
 
 .sky.sky-night .naptap-week-date:focus-within {
-  outline-color: rgba(200, 196, 255, 0.95);
+  outline-color: var(--naptap-lavender-a95);
 }
 
 .naptap-week-date svg {
@@ -1369,9 +1371,9 @@ button.naptap-view-btn {
 
 .naptap-week-filters {
   display: flex;
-  gap: 8px;
-  margin: 0 -16px;
-  padding: 0 16px;
+  gap: var(--naptap-space-8);
+  margin: 0 calc(-1 * var(--naptap-space-16));
+  padding: 0 var(--naptap-space-16);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1384,24 +1386,24 @@ button.naptap-view-btn {
   flex: none;
   min-width: 44px;
   min-height: 40px;
-  padding: 0 12px 0 8px;
-  border-radius: 999px;
+  padding: 0 var(--naptap-space-12) 0 var(--naptap-space-8);
+  border-radius: var(--naptap-radius-pill);
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--naptap-space-6);
   text-align: center;
-  background: rgba(28, 18, 52, 0.4);
+  background: var(--naptap-glass-a40);
   border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent);
-  transition: opacity 0.2s, background-color 0.2s;
+  transition: opacity var(--naptap-duration-200), background-color var(--naptap-duration-200);
 }
 
 button.naptap-week-chip {
-  color: #fff;
+  color: var(--naptap-white);
   font-size: var(--naptap-fs-chip);
-  font-weight: 600;
-  line-height: 1.1;
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-110);
 }
 
 .naptap-week-chip > span {
@@ -1409,15 +1411,15 @@ button.naptap-week-chip {
 }
 
 .sky.sky-day .naptap-week-chip {
-  background: rgba(12, 28, 66, 0.45);
+  background: var(--naptap-indigo-24-a45);
 }
 
 .sky.sky-night .naptap-week-chip {
-  background: rgba(8, 10, 36, 0.68);
+  background: var(--naptap-glass-night-a68);
 }
 
 .naptap-week-chip[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--c) 30%, rgba(8, 10, 36, 0.5));
+  background: color-mix(in srgb, var(--c) 30%, var(--naptap-glass-night-a50));
   border-color: var(--c);
 }
 
@@ -1430,72 +1432,73 @@ button.naptap-week-chip {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--naptap-space-18);
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 16px 16px 16px;
+  padding: var(--naptap-space-16) var(--naptap-space-16) var(--naptap-space-16);
 }
 
 .naptap-week-day h2 {
   width: fit-content;
-  margin: 0 0 6px 0;
-  padding: 3px 12px 4px;
-  border-radius: 999px;
+  margin: 0 0 var(--naptap-space-6) 0;
+  padding: var(--naptap-space-3) var(--naptap-space-12) var(--naptap-space-4);
+  border-radius: var(--naptap-radius-pill);
   /* The heading sits on the bare sky, not on glass: a solid pill keeps it readable on dawn. */
-  background: rgba(6, 12, 32, 0.78);
-  font-family: var(--font-sky-serif), Georgia, serif;
-  font-size: 17px;
-  font-weight: 500;
-  color: #fff;
+  background: var(--naptap-indigo-16b-a78);
+  font-family: var(--naptap-font-display);
+  font-size: var(--naptap-fs-lead);
+  font-weight: var(--naptap-weight-medium);
+  color: var(--naptap-white);
 }
 
 .sky.sky-night .naptap-week-day h2 {
-  color: #d9daf2;
+  color: var(--naptap-moon);
 }
 
 .sky .naptap-week .naptap-day-strip {
   margin-inline: 0;
-  border-radius: 18px;
-  background: rgba(28, 18, 52, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--naptap-radius-18);
+  background: var(--naptap-glass-a34);
+  border: 1px solid var(--naptap-white-a16);
 }
 
 .sky.sky-day .naptap-week .naptap-day-strip {
-  background: rgba(8, 22, 52, 0.6);
+  background: var(--naptap-indigo-21-a60);
 }
 
 .sky.sky-night .naptap-week .naptap-day-strip {
-  background: rgba(8, 10, 36, 0.68);
-  border-color: rgba(255, 255, 255, 0.1);
+  background: var(--naptap-glass-night-a68);
+  border-color: var(--naptap-white-a10);
 }
 
 .sky .naptap-week .naptap-strip-shade {
-  background: rgba(8, 10, 36, 0.28);
+  background: var(--naptap-glass-night-a28);
 }
 
 .sky .naptap-week .naptap-strip-grid {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--naptap-white-a14);
 }
 
 .sky .naptap-week .naptap-strip-hour {
-  color: rgba(255, 255, 255, 0.94);
+  color: var(--naptap-white-a94);
   font-size: var(--naptap-fs-chip);
+  line-height: var(--naptap-leading-100);
 }
 
 .sky.sky-night .naptap-week .naptap-strip-hour {
-  color: rgba(217, 218, 242, 0.78);
+  color: var(--naptap-moon-a78);
 }
 
 .sky .naptap-week .naptap-strip-bar-sleep {
-  border-color: #ddd6ff;
-  background: rgba(221, 214, 255, 0.3);
-  color: #ddd6ff;
+  border-color: var(--naptap-violet-89);
+  background: var(--naptap-violet-89-a30);
+  color: var(--naptap-violet-89);
 }
 
 .sky.sky-night .naptap-week .naptap-strip-bar-sleep {
-  border-color: #b7bef8;
-  background: rgba(58, 70, 176, 0.5);
-  color: #cdd1f6;
+  border-color: var(--naptap-indigo-82);
+  background: var(--naptap-indigo-45-a50);
+  color: var(--naptap-indigo-87);
 }
 
 .sky .naptap-week .naptap-strip-bar-sleep.is-open {
@@ -1503,31 +1506,31 @@ button.naptap-week-chip {
 }
 
 .sky .naptap-week .naptap-strip-breast {
-  border-color: #ffb3cf;
-  background: rgba(255, 179, 207, 0.22);
+  border-color: var(--naptap-rose-85);
+  background: var(--naptap-rose-85-a22);
   /* Shorter than a sleep bar, so a thin feed and a short nap differ by shape, not only by pink
      and lavender. Each bar also names itself to a screen reader (day-strip.tsx). */
   height: 1.15rem;
 }
 
 .sky .naptap-week .naptap-strip-mark-medicine {
-  color: #ffb08f;
+  color: var(--naptap-now);
 }
 
 .sky .naptap-week .naptap-strip-mark-diaper {
-  color: #8fe8dc;
+  color: var(--naptap-teal-87);
 }
 
 .sky .naptap-week .naptap-strip-mark-health {
-  color: #ffe08f;
+  color: var(--naptap-amber-91);
 }
 
 .sky .naptap-week .naptap-strip-now {
-  background: #fff;
+  background: var(--naptap-white);
 }
 
 .sky .naptap-live > button[data-running] {
-  --stop-ink: #fff;
+  --stop-ink: var(--naptap-white);
 }
 
 .naptap-add-card.log-press .log-press-visual {

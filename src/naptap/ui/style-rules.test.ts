@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
-import { readStylesheets } from "@/naptap/stylesheets.ts";
+import { readStylesheets, resolveTokens } from "@/naptap/stylesheets.ts";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-const css = readStylesheets();
+// Rules are stated in the values a parent sees, so tokens are read through to their values.
+const css = resolveTokens(readStylesheets());
 
 function tokenPx(name: string): number {
   const match = css.match(new RegExp(`${name}:\\s*(\\d+(?:\\.\\d+)?)px`));
@@ -101,7 +102,7 @@ test("no two event type icon tones look alike on the Semana strip", () => {
 test("every event type colour has its swatch colour and a name", async () => {
   const { EVENT_COLORS } = await import("@/naptap/domain/types.ts");
   const { colorLabel } = await import("./event-color.ts");
-  const skyCss = readStylesheets();
+  const skyCss = resolveTokens(readStylesheets());
   const labels = { pt: new Set<string>(), en: new Set<string>() };
   for (const color of EVENT_COLORS) {
     if (color !== "white") {
@@ -132,7 +133,7 @@ test("every amount unit has its own short name in both languages", async () => {
 test("every running stop button gets the stop disc, the Dia live button included", () => {
   // LogButton glyph="stop" is drawn on .naptap-button buttons and on the live row's own button.
   assert.match(css, /\.sky :is\(button\.naptap-button, \.naptap-live > button\)\[data-running\] \.log-timer-glyph \{/);
-  assert.match(css, /\.sky \.naptap-live > button\[data-running\] \{\n  --stop-ink: #fff;/);
+  assert.match(css, /\.sky \.naptap-live > button\[data-running\] \{\n  --stop-ink: #fff(?:fff)?;/);
 });
 
 test("rows useSideScroll moves fade their hidden edges and show a scrollbar to a mouse", () => {

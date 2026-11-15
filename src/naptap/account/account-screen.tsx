@@ -60,7 +60,7 @@ export function AccountScreen({ onOpenBaby }: { onOpenBaby: () => void }) {
   // Baby, then language, then sky; the sample loader is a developer's tool, so it goes last.
   return (
     <div className="naptap naptap-account" data-testid="naptap-account">
-      <h1 className="naptap-serif text-2xl">{t(locale, "nav.account")}</h1>
+      <h1 className="naptap-serif">{t(locale, "nav.account")}</h1>
       <section className="naptap-account-group" aria-labelledby="naptap-account-baby">
         <h2 id="naptap-account-baby">{t(locale, "account.baby")}</h2>
         <button type="button" className="naptap-account-baby naptap-glass" onClick={onOpenBaby}>
