@@ -363,6 +363,11 @@
   text-align: center;
 }
 
+/* In the dock, the gap above it already spaces it from what it explains. */
+.naptap-dock-note {
+  margin: 0;
+}
+
 /* Not display: none. A live region that was hidden is often not announced when it fills. */
 .naptap-edit-overlap:empty {
   margin: 0;

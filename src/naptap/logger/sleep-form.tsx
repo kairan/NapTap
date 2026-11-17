@@ -9,7 +9,7 @@ import { openSleep, resumeSleep, saveSleep, sleepKindOf, stopSleep } from "@/nap
 import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import type { Locale, SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
-import { ResumeButton, StopButton } from "./buttons.tsx";
+import { DockNote, ResumeButton, StopButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
 import { SleepKindRow } from "./sleep-kind-row.tsx";
 import { SleepOverlapNote } from "./sleep-overlap-note.tsx";
@@ -35,6 +35,7 @@ export function SleepForm({
   const { commit, store } = useLog();
   const form = useInterval(entry);
   const running = entry.endedAt === null;
+  const otherRunning = !running && openSleep(store) !== null;
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
   // Null until the parent taps a chip: the kind stays as stored, or follows the start hour.
   const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
@@ -93,11 +94,16 @@ export function SleepForm({
             label={t(locale, "timer.stop")}
             onClick={() => allowTap("timer", "stop") && commit((state, at) => stopSleep(state, entry.id, at))}
           />
-        ) : openSleep(store) ? null : (
-          <ResumeButton
-            label={t(locale, "timer.resume")}
-            onClick={() => allowTap("timer", "resume") && commit((state, at) => resumeSleep(state, entry.id, at))}
-          />
+        ) : (
+          <>
+            {/* One sleep runs at a time: with another running, Retomar waits and says why. */}
+            {otherRunning ? <DockNote text={t(locale, "form.sleepRunningElsewhere")} /> : null}
+            <ResumeButton
+              label={t(locale, "timer.resume")}
+              disabled={otherRunning}
+              onClick={() => allowTap("timer", "resume") && commit((state, at) => resumeSleep(state, entry.id, at))}
+            />
+          </>
         )
       }
     >

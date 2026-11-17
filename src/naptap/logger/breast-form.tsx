@@ -11,7 +11,7 @@ import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import { formatAgo, toDatetimeLocal } from "@/naptap/domain/time.ts";
 import type { BreastEntry, Locale, Side } from "@/naptap/domain/types.ts";
-import { StopButton } from "./buttons.tsx";
+import { DockNote, StopButton } from "./buttons.tsx";
 import { breastEditView, planBreastEditSave } from "./breast-times.ts";
 import { EditFrame } from "./edit-frame.tsx";
 import { Card, DurationRow, NoteRow, Row, StampRow } from "./rows.tsx";
@@ -55,6 +55,7 @@ export function BreastForm({
     now,
   );
   const { side, running, finished, totals, leftMs, rightMs, pauseMs } = view;
+  const otherOpen = entry.endedAt !== null && openBreast(store) !== null;
   const subtitle = running
     ? t(locale, "timer.inProgressEllipsis")
     : `${t(locale, "card.started")}: ${formatAgo(now - Date.parse(entry.startedAt), locale)}`;
@@ -118,30 +119,31 @@ export function BreastForm({
               onClick={() => commit((state, at) => stopBreast(state, entry.id, at))}
             />
           ) : null}
-          {entry.endedAt === null || !openBreast(store) ? (
-            <div className="naptap-edit-sides" role="group" aria-label={t(locale, "orb.breast")}>
-              {BREAST_SIDES.map((choice) => (
-                <LogButton
-                  key={choice}
-                  className={`naptap-button${side === choice ? " is-on" : ""}`}
-                  data-side={choice}
-                  glyph={running && side === choice ? "stop" : "start"}
-                  running={Boolean(running && side === choice)}
-                  onClick={() => {
-                    // The running side's button flips to start once it stops, and the other's to stop.
-                    if (!allowTap(choice, side === choice ? "stop" : "start")) return;
-                    commit((state, at) =>
-                      side === choice
-                        ? stopBreast(state, entry.id, at)
-                        : continueSide(state, entry.id, choice, at),
-                    );
-                  }}
-                >
-                  {sideLabel(locale, choice, side, entry.endedAt !== null)}
-                </LogButton>
-              ))}
-            </div>
-          ) : null}
+          {/* One feed runs at a time: with another open, the sides wait and say why. */}
+          {otherOpen ? <DockNote text={t(locale, "form.feedRunningElsewhere")} /> : null}
+          <div className="naptap-edit-sides" role="group" aria-label={t(locale, "orb.breast")}>
+            {BREAST_SIDES.map((choice) => (
+              <LogButton
+                key={choice}
+                className={`naptap-button${side === choice ? " is-on" : ""}`}
+                data-side={choice}
+                glyph={running && side === choice ? "stop" : "start"}
+                running={Boolean(running && side === choice)}
+                disabled={otherOpen}
+                onClick={() => {
+                  // The running side's button flips to start once it stops, and the other's to stop.
+                  if (!allowTap(choice, side === choice ? "stop" : "start")) return;
+                  commit((state, at) =>
+                    side === choice
+                      ? stopBreast(state, entry.id, at)
+                      : continueSide(state, entry.id, choice, at),
+                  );
+                }}
+              >
+                {sideLabel(locale, choice, side, entry.endedAt !== null)}
+              </LogButton>
+            ))}
+          </div>
         </>
       }
     >

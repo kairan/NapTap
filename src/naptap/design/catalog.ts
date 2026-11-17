@@ -139,7 +139,7 @@ export const CATALOG = [
     section: "navigation",
     name: "Logger dock",
     label: "Guardar",
-    when: "The bottom of a logger page holds the page's main actions and Guardar with its check, where one thumb reaches them. The problem line sits above them when a save is refused.",
+    when: "The bottom of a logger page holds the page's main actions and Guardar with its check, where one thumb reaches them. The problem line sits above them when a save is refused. A muted note above a control says why it is off (another timer of its kind runs); when the entry was removed elsewhere, the dock holds only the problem and Voltar leaves.",
     dont: "Scroll the dock with the form or put more than one primary action in it.",
     source: ["src/naptap/logger/edit-frame.tsx", "src/naptap/logger/logger.css"],
   },

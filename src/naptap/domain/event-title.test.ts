@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { removeEntryQuestion, sleepEntryTitle } from "./event-title.ts";
-import type { BreastEntry, MedicineEntry, SleepEntry } from "./types.ts";
+import { goneTitle, removeEntryQuestion, sleepEntryTitle } from "./event-title.ts";
+import type { BreastEntry, CustomEntry, EventType, MedicineEntry, SleepEntry } from "./types.ts";
 
 function at(hour: number, minute = 0): string {
   return new Date(2026, 8, 28, hour, minute, 0).toISOString();
@@ -123,4 +123,16 @@ test("a name that looks like a placeholder is shown as typed, in both locales", 
   const health = { id: "h", kind: "health" as const, at: at(9, 5), title: "{time}", note: "" };
   assert.equal(removeEntryQuestion(health, "pt", []), "Remover {time} das 09:05?");
   assert.equal(removeEntryQuestion(health, "en", []), "Remove the 09:05 {time}?");
+});
+
+test("goneTitle names the removed entry as its row did, and a custom one whose type went as Removido", () => {
+  const sleep: SleepEntry = { id: "s", kind: "sleep", startedAt: at(10), endedAt: at(11), note: "" };
+  const medicine: MedicineEntry = { id: "m", kind: "medicine", at: at(12), name: "Vitamina D", amount: 2, unit: "drops", note: "" };
+  const bath: EventType = { id: "bath", name: "Banho", icon: "star", timed: false };
+  const custom: CustomEntry = { id: "c", kind: "custom", mode: "instant", typeId: "bath", at: at(13), note: "" };
+  assert.equal(goneTitle(sleep, "pt", []), "Sono");
+  assert.equal(goneTitle(medicine, "pt", []), "Vitamina D");
+  assert.equal(goneTitle(custom, "pt", [bath]), "Banho");
+  assert.equal(goneTitle(custom, "pt", []), "Removido");
+  assert.equal(goneTitle(custom, "en", []), "Removed");
 });

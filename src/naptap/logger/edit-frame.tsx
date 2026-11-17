@@ -2,10 +2,13 @@
 
 import { ArrowLeft, Check, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { goneTitle } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
+import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
+import { colorClass } from "@/naptap/ui/event-color.ts";
 import { afterSuccessfulSave, backStep, type Confirm } from "./logger-close.ts";
 import { useModalFocus } from "@/naptap/ui/use-modal-focus.ts";
-import type { Locale } from "@/naptap/domain/types.ts";
+import type { EventType, Locale, LogEntry } from "@/naptap/domain/types.ts";
 
 /**
  * The page around a form for one entry: the frame, its dock and its confirms.
@@ -298,5 +301,45 @@ function Confirm({
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * What a logger page becomes when what it was about was removed elsewhere (another tab, the
+ * assistant's Desfazer): the page stays and says so, instead of vanishing with what was typed.
+ * Nothing is left to save or remove, so the dock holds only the message; Voltar leaves.
+ * `entry` is the entry as it last stood, or null for a new entry; `what` names what went.
+ */
+export function GonePage({
+  what,
+  entry,
+  type,
+  eventTypes,
+  locale,
+  onClose,
+}: {
+  what: "entry" | "type";
+  entry: LogEntry | null;
+  type: EventType | null;
+  eventTypes: readonly EventType[];
+  locale: Locale;
+  onClose: () => void;
+}) {
+  const custom = entry === null || entry.kind === "custom";
+  const icon = type?.icon ?? "star";
+  return (
+    <EditFrame
+      tone={custom ? `naptap-kind-custom${colorClass(type)}` : `naptap-kind-${entry.kind}`}
+      glyph={
+        custom ? <ActivityGlyph kind="custom" icon={icon} size="row" /> : <ActivityGlyph kind={entry.kind} size="row" />
+      }
+      title={entry ? goneTitle(entry, locale, eventTypes) : (type?.name ?? t(locale, "form.goneTitle"))}
+      dirty={false}
+      problem={t(locale, what === "entry" ? "form.entryGone" : "form.typeGone")}
+      locale={locale}
+      save={null}
+      remove={null}
+      onClose={onClose}
+    />
   );
 }

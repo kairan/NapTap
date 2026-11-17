@@ -3,12 +3,33 @@
 import { LogButton } from "@/motion/log-button.tsx";
 
 /** Takes a stopped timer back to running, from its edit page. */
-export function ResumeButton({ label, onClick }: { label: string; onClick: () => void }) {
+export function ResumeButton({
+  label,
+  onClick,
+  disabled = false,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
   return (
-    <LogButton className="naptap-button naptap-button-primary naptap-edit-stop" glyph="start" onClick={onClick}>
+    <LogButton
+      className="naptap-button naptap-button-primary naptap-edit-stop"
+      glyph="start"
+      disabled={disabled}
+      onClick={onClick}
+    >
       {label}
     </LogButton>
   );
+}
+
+/**
+ * Says why a control in the dock is off (another timer of its kind is running), right above it.
+ * It only tells, like the overlap note it borrows its look from.
+ */
+export function DockNote({ text }: { text: string }) {
+  return <p className="naptap-muted naptap-edit-overlap naptap-dock-note">{text}</p>;
 }
 
 /** `running` is false for a paused feed: Terminar is there, but nothing is ticking, so no pulse. */
