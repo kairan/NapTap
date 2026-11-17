@@ -19,6 +19,8 @@ export default defineConfig({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     reducedMotion: "reduce",
+    // The sample day and the frozen clock are local times: pin the zone so two machines agree.
+    timezoneId: "Europe/Lisbon",
   },
   webServer: {
     command: `pnpm exec next dev --port ${PORT}`,

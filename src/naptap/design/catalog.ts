@@ -217,7 +217,7 @@ export const CATALOG = [
     id: "state",
     section: "content",
     name: "Sky arc and state",
-    when: "Hoje's arc draws the day's sleeps and the sun at now, with the wake-window band ahead of it; under it, the state word, the big minutes and the next sleep window. It only informs.",
+    when: "Hoje's arc draws the day's sleeps and the sun at now, with the wake-window band ahead of it; inside it, the state word and the big minutes; under the horizon, the next sleep window. It only informs.",
     dont: "Put a logging button in the state, or a countdown.",
     source: ["src/naptap/today/sky-arc.tsx", "src/naptap/today/sun-path.tsx", "src/naptap/today/labels.ts"],
   },

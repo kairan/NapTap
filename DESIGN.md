@@ -442,9 +442,10 @@ tinted with the activity's colour), custom (`naptap-color-*`).
 `today/today-header.tsx`, `sky-arc.tsx`, `sun-path.tsx`. The arc over Hoje: the day from 0h to
 24h, the sun at now, sleep drawn on the track, the typical time awake as a pale band ahead of the
 sun. The card under it only informs: the state word (ACORDADO, A DORMIR), the big duration in
-whole minutes, "desde as 09:14", and the next sleep's window. **Use** it as the top of Hoje only.
-**Don't** add buttons to it (the one exception is **Definir nascimento** while the birth date is
-missing) or a countdown. States: awake, asleep, feeding, no birth date, past the window.
+whole minutes and "desde as 09:14" inside the arc, and the next sleep's window under the horizon.
+**Use** it as the top of Hoje only. **Don't** add buttons to it (the one exception is **Definir
+nascimento** while the birth date is missing) or a countdown, or another line inside the arc: the
+text grows upward, and around midday the sun rides just above the state word. States: awake, asleep, feeding, no birth date, past the window.
 
 ### Live card
 `day/live-cards.tsx`. A running sleep or feed at the top of Diário, tinted with its activity
