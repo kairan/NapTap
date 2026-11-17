@@ -6,9 +6,12 @@ import { beforeAll, test } from "vitest";
 // `pnpm run check`. Each came out of a review finding.
 let eslint: ESLint;
 
-beforeAll(() => {
+// The first src/naptap file starts TypeScript's project service for the type-aware lint, which
+// takes seconds on CI. Paying it here keeps it out of whichever test happens to lint one first.
+beforeAll(async () => {
   eslint = new ESLint({ cwd: process.cwd() });
-});
+  await eslint.lintText("export {};", { filePath: "src/naptap/example.ts" });
+}, 60_000);
 
 async function messages(filePath: string, code: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
