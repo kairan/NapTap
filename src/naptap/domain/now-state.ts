@@ -1,5 +1,6 @@
+import { openEntry } from "./log/open-entry.ts";
 import { sleepActiveMs } from "./log/sleep.ts";
-import type { BreastEntry, LogEntry, SleepEntry } from "./types.ts";
+import type { BreastEntry, LogEntry } from "./types.ts";
 
 export type NowState =
   | { kind: "neutral"; sinceLastFeedMs: number | null }
@@ -44,44 +45,6 @@ function sinceLastFeedMs(
   return Math.max(0, nowMs - latestEndedMs);
 }
 
-function openBreastEntry(
-  entries: readonly LogEntry[],
-  nowMs: number,
-): BreastEntry | null {
-  let chosen: BreastEntry | null = null;
-  let chosenStartMs = -1;
-  for (const entry of entries) {
-    if (entry.kind !== "breast") continue;
-    if (entry.endedAt !== null) continue;
-    const startedMs = Date.parse(entry.startedAt);
-    if (startedMs > nowMs) continue;
-    if (startedMs > chosenStartMs) {
-      chosenStartMs = startedMs;
-      chosen = entry;
-    }
-  }
-  return chosen;
-}
-
-function openSleepEntry(
-  entries: readonly LogEntry[],
-  nowMs: number,
-): SleepEntry | null {
-  let chosen: SleepEntry | null = null;
-  let chosenStartMs = -1;
-  for (const entry of entries) {
-    if (entry.kind !== "sleep") continue;
-    if (entry.endedAt !== null) continue;
-    const startedMs = Date.parse(entry.startedAt);
-    if (startedMs > nowMs) continue;
-    if (startedMs > chosenStartMs) {
-      chosenStartMs = startedMs;
-      chosen = entry;
-    }
-  }
-  return chosen;
-}
-
 function mostRecentCompletedSleepEndedAt(
   entries: readonly LogEntry[],
   nowMs: number,
@@ -108,10 +71,9 @@ function feedingState(
   feedMs: number | null,
   sleepingSince: string | null,
 ): Extract<NowState, { kind: "feeding" }> {
-  const openRun = entry.runs.find((run) => {
-    if (run.endedAt !== null) return false;
-    return Date.parse(run.startedAt) <= nowMs;
-  });
+  // A run that starts ahead of the clock (an inbox entry) is still the running side: its time
+  // reads zero until it starts.
+  const openRun = entry.runs.find((run) => run.endedAt === null);
 
   if (openRun) {
     const runStartMs = Date.parse(openRun.startedAt);
@@ -162,8 +124,8 @@ export function nowState(
   const nowMs = now.getTime();
   const lastFeedMs = sinceLastFeedMs(entries, nowMs);
 
-  const breast = openBreastEntry(entries, nowMs);
-  const sleep = openSleepEntry(entries, nowMs);
+  const breast = openEntry(entries, "breast");
+  const sleep = openEntry(entries, "sleep");
   if (breast) {
     return feedingState(breast, nowMs, lastFeedMs, sleep?.startedAt ?? null);
   }

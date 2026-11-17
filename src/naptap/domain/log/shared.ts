@@ -1,4 +1,4 @@
-import type { BreastEntry, LogEntry, SleepEntry, SleepKind } from "../types.ts";
+import type { SleepKind } from "../types.ts";
 
 /** What a form hands `saveTimed` for a sleep or a feed. */
 export type TimedInput = {
@@ -92,21 +92,4 @@ export function nextIntervalTimes(
   return { startedAt: entry.startedAt, endedAt: entry.endedAt };
 }
 
-// When a hand-edited log holds more than one open entry, the latest start is the one
-// the now card shows, so it is also the one stop and quick-log act on.
-export function latestOpen<T extends SleepEntry | BreastEntry>(
-  entries: readonly LogEntry[],
-  kind: T["kind"],
-): T | null {
-  let chosen: T | null = null;
-  let chosenStartMs = -Infinity;
-  for (const entry of entries) {
-    if (entry.kind !== kind || entry.endedAt !== null) continue;
-    const startedMs = Date.parse(entry.startedAt);
-    if (chosen === null || startedMs > chosenStartMs) {
-      chosen = entry as T;
-      chosenStartMs = startedMs;
-    }
-  }
-  return chosen;
-}
+

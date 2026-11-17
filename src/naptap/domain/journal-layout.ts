@@ -1,4 +1,5 @@
 import { sideTotals } from "./log/breast.ts";
+import { entryEndMs, entryStartMs } from "./entry-span.ts";
 import { dayKey, isSameDay, startOfDay } from "./time.ts";
 import type { BreastEntry, LogEntry, SleepEntry } from "./types.ts";
 import { sleepActiveMs, sleepKindOf } from "./log/sleep.ts";
@@ -129,16 +130,6 @@ export function sleepLabelOf(entry: Pick<SleepEntry, "startedAt" | "sleepKind">)
   return sleepKindOf(entry) === "nap" ? "soneca" : "noite";
 }
 
-function entryEndMs(entry: LogEntry, now: Date): number {
-  if (
-    entry.kind === "sleep" ||
-    entry.kind === "breast" ||
-    (entry.kind === "custom" && entry.mode === "timer")
-  ) {
-    return entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
-  }
-  return Date.parse(entry.at);
-}
 
 function clipSleepBlock(
   entry: Extract<LogEntry, { kind: "sleep" }>,
@@ -485,11 +476,6 @@ function buildTotals(
 // today, at least a week, and no further back than this.
 const MAX_STRIP_DAYS = 120;
 
-function entryStartMs(entry: LogEntry): number {
-  if (entry.kind === "custom" && entry.mode === "instant") return Date.parse(entry.at);
-  if ("startedAt" in entry) return Date.parse(entry.startedAt);
-  return Date.parse(entry.at);
-}
 
 function buildWeek(
   entries: readonly LogEntry[],

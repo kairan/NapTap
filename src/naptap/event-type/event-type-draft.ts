@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { MessageKey } from "@/naptap/i18n.ts";
-import { hasRunningTimer } from "@/naptap/domain/log/custom.ts";
+import { runningTimer } from "@/naptap/domain/log/custom.ts";
 import { MAX_EVENT_TYPES, addEventType, eventTypeUpdateCost, removeEventType, updateEventType, type EventTypeInput } from "@/naptap/domain/log/event-types.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import type { EventColor, EventIcon, EventType } from "@/naptap/domain/types.ts";
@@ -95,7 +95,7 @@ export function useEventTypeDraft(editing: EventType | null = null) {
     );
   const changed = edited ? Object.values(edited).some(Boolean) : trimmed.length > 0;
   /** Turning the timer off while one of this type runs: refused until it is stopped. */
-  const timerRunning = Boolean(stored?.timed && !input.timed && hasRunningTimer(store, stored.id));
+  const timerRunning = Boolean(stored?.timed && !input.timed && runningTimer(store, stored.id) !== null);
   /** Entries a save would take the amount from (Montante turned off). */
   const cost = stored ? eventTypeUpdateCost(store, stored.id, input) : 0;
 

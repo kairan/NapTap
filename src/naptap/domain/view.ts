@@ -1,4 +1,5 @@
 import { sideLetter, t, type MessageKey } from "@/naptap/i18n.ts";
+import { entryEndMs, entryStartMs, isRunning, isTimed } from "./entry-span.ts";
 import {
   ageParts,
   dateLine as formatDateLine,
@@ -94,29 +95,7 @@ const EN_WEEKDAYS = [
 ];
 
 function entryStart(entry: LogEntry): Date {
-  if (entry.kind === "sleep" || entry.kind === "breast") {
-    return new Date(entry.startedAt);
-  }
-  if (entry.kind === "custom" && entry.mode === "timer") {
-    return new Date(entry.startedAt);
-  }
-  return new Date(entry.at);
-}
-
-function entryEndMs(entry: LogEntry, now: Date): number {
-  if (
-    entry.kind === "sleep" ||
-    entry.kind === "breast" ||
-    (entry.kind === "custom" && entry.mode === "timer")
-  ) {
-    return entry.endedAt ? Date.parse(entry.endedAt) : now.getTime();
-  }
-  return Date.parse(entry.at);
-}
-
-function isOpen(entry: LogEntry): boolean {
-  if (entry.kind === "custom") return entry.mode === "timer" && entry.endedAt === null;
-  return (entry.kind === "sleep" || entry.kind === "breast") && entry.endedAt === null;
+  return new Date(entryStartMs(entry));
 }
 
 function onDay(entry: LogEntry, day: Date, now: Date): boolean {
@@ -182,7 +161,7 @@ function latestCompletedEntry(
   let latest: LogEntry | null = null;
   let latestMs = -1;
   for (const entry of entries) {
-    if (entry.kind !== kind || isOpen(entry)) continue;
+    if (entry.kind !== kind || isRunning(entry)) continue;
     const endMs = entryEndMs(entry, new Date(0));
     if (endMs > latestMs) {
       latest = entry;
@@ -332,7 +311,7 @@ export function lastRunLabel(
   const latest = latestCompletedEntry(
     entries.filter(
       (entry) =>
-        entry.kind === kind && !isOpen(entry) && entryEndMs(entry, now) <= now.getTime(),
+        entry.kind === kind && !isRunning(entry) && entryEndMs(entry, now) <= now.getTime(),
     ),
     kind,
   );
@@ -379,11 +358,11 @@ export function homeRows(
 ): HomeRow[] {
   const visible = entries.filter((entry) => onDay(entry, day, now));
   const openRows = visible
-    .filter(isOpen)
+    .filter(isRunning)
     .sort((a, b) => entryStart(b).getTime() - entryStart(a).getTime())
     .map((entry) => toHomeRow(entry, day, now, locale, eventTypes));
   const completedRows = visible
-    .filter((entry) => !isOpen(entry))
+    .filter((entry) => !isRunning(entry))
     .sort((a, b) => entryStart(b).getTime() - entryStart(a).getTime())
     .map((entry) => toHomeRow(entry, day, now, locale, eventTypes));
   return [...openRows, ...completedRows];
@@ -532,14 +511,7 @@ export function timelineDays(
   keys.add(focusKey);
   for (const entry of entries) {
     keys.add(dayKey(entryStart(entry)));
-    if (
-      entry.kind === "sleep" ||
-      entry.kind === "breast" ||
-      (entry.kind === "custom" && entry.mode === "timer")
-    ) {
-      const end = entry.endedAt ? new Date(entry.endedAt) : now;
-      keys.add(dayKey(end));
-    }
+    if (isTimed(entry)) keys.add(dayKey(new Date(entryEndMs(entry, now))));
   }
   const sortedKeys = [...keys]
     .filter((key) => parseDayKey(key).getTime() <= focusMs)

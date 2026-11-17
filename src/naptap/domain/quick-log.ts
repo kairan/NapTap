@@ -1,7 +1,8 @@
 import { openBreast, pauseBreast, startSide, stopBreast } from "./log/breast.ts";
-import { createCustomEntry, startCustomTimer, stopCustomTimer } from "./log/custom.ts";
+import { createCustomEntry, runningTimer, startCustomTimer, stopCustomTimer } from "./log/custom.ts";
 import { createInstant } from "./log/instant.ts";
 import { openSleep, startSleep, stopSleep } from "./log/sleep.ts";
+import { entryStartMs } from "./entry-span.ts";
 import type { LogState, HealthEntry, MedicineEntry } from "./types.ts";
 
 export type QuickAction =
@@ -75,7 +76,7 @@ export function hasCustomEntryAtOrBefore(state: LogState, typeId: string, now: D
   const nowMs = now.getTime();
   return state.entries.some((entry) => {
     if (entry.kind !== "custom" || entry.typeId !== typeId) return false;
-    const atMs = Date.parse(entry.mode === "instant" ? entry.at : entry.startedAt);
+    const atMs = entryStartMs(entry);
     return !Number.isNaN(atMs) && atMs <= nowMs;
   });
 }
@@ -110,13 +111,7 @@ export function quickLog(
     case "start-custom":
       return result(startCustomTimer(state, action.typeId, now));
     case "stop-custom": {
-      const open = state.entries.find(
-        (entry) =>
-          entry.kind === "custom" &&
-          entry.mode === "timer" &&
-          entry.typeId === action.typeId &&
-          entry.endedAt === null,
-      );
+      const open = runningTimer(state, action.typeId);
       if (!open) return result(state);
       return result(stopCustomTimer(state, open.id, now));
     }

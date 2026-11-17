@@ -1,6 +1,6 @@
 import type { CustomEntry, EventColor, EventIcon, EventType, LogState } from "../types.ts";
 import { isEventColor, isEventIcon } from "../types.ts";
-import { hasRunningTimer } from "./custom.ts";
+import { runningTimer } from "./custom.ts";
 import { newId } from "./shared.ts";
 
 export const MAX_EVENT_TYPES = 12;
@@ -72,7 +72,7 @@ export function updateEventType(state: LogState, id: string, input: EventTypeInp
     return state;
   }
   const timed = input.timed === true;
-  if (type.timed && !timed && hasRunningTimer(state, id)) return state;
+  if (type.timed && !timed && runningTimer(state, id) !== null) return state;
   const color = input.color && input.color !== "white" ? input.color : null;
   const next: EventType = {
     id,

@@ -1,9 +1,10 @@
 import type { LogState, SleepEntry, SleepKind } from "../types.ts";
-import { isValidEnd, isValidStart, latestOpen, nextIntervalTimes, newId, trimNote } from "./shared.ts";
+import { openEntry } from "./open-entry.ts";
+import { isValidEnd, isValidStart, nextIntervalTimes, newId, trimNote } from "./shared.ts";
 import type { TimedInput } from "./shared.ts";
 
 export function openSleep(state: LogState): SleepEntry | null {
-  return latestOpen<SleepEntry>(state.entries, "sleep");
+  return openEntry(state.entries, "sleep");
 }
 
 /** What a sleep from this start is when the parent has not said: a nap from 07:00 to 18:59. */

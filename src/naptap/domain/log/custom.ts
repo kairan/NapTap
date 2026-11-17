@@ -1,6 +1,8 @@
 import { isStorableAmount } from "../amount.ts";
-import type { CustomEntry, LogState, Measure, EventType } from "../types.ts";
+import type { LogState, Measure, EventType } from "../types.ts";
 import { isAmountUnit } from "../types.ts";
+import type { TimerCustomEntry } from "../entry-span.ts";
+import { openEntry } from "./open-entry.ts";
 import {
   editedInstantAt,
   instantAt,
@@ -27,18 +29,8 @@ function withMeasure<T extends { amount?: Measure }>(entry: T, amount: Measure |
 }
 
 /** The timer of this type that has not been stopped. */
-export function runningTimer(state: LogState, typeId: string): CustomEntry | null {
-  return (
-    state.entries.find(
-      (entry): entry is CustomEntry =>
-        entry.kind === "custom" && entry.typeId === typeId && entry.mode === "timer" && entry.endedAt === null,
-    ) ?? null
-  );
-}
-
-/** A timer of this type that has not been stopped. */
-export function hasRunningTimer(state: LogState, typeId: string): boolean {
-  return runningTimer(state, typeId) !== null;
+export function runningTimer(state: LogState, typeId: string): TimerCustomEntry | null {
+  return openEntry(state.entries, { typeId });
 }
 
 export function createCustomEntry(
@@ -103,14 +95,7 @@ export function startCustomTimer(
 ): LogState {
   const type = state.eventTypes.find((item) => item.id === typeId);
   if (!type?.timed) return state;
-  const alreadyOpen = state.entries.some(
-    (entry) =>
-      entry.kind === "custom" &&
-      entry.mode === "timer" &&
-      entry.typeId === typeId &&
-      entry.endedAt === null,
-  );
-  if (alreadyOpen) return state;
+  if (runningTimer(state, typeId)) return state;
   return {
     ...state,
     entries: [
@@ -152,14 +137,7 @@ export function resumeCustomTimer(state: LogState, id: string): LogState {
   if (current.endedAt === null) return state;
   // A type whose timer was turned off keeps its old timers as they were, but runs no new one.
   if (!state.eventTypes.find((type) => type.id === current.typeId)?.timed) return state;
-  const alreadyOpen = state.entries.some(
-    (entry) =>
-      entry.kind === "custom" &&
-      entry.mode === "timer" &&
-      entry.typeId === current.typeId &&
-      entry.endedAt === null,
-  );
-  if (alreadyOpen) return state;
+  if (runningTimer(state, current.typeId)) return state;
   return {
     ...state,
     entries: state.entries.map((entry) =>

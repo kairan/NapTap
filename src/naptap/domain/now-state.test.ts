@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { emptyState } from "@/naptap/storage/storage.ts";
 import { isAsleep, nowState } from "./now-state.ts";
+import { quickLog } from "./quick-log.ts";
 import type { LogEntry } from "./types.ts";
 
 function d(
@@ -234,4 +236,32 @@ test("isAsleep is true while sleeping and while a sleep stays open under a feed"
   const feeding = { kind: "feeding" as const, ...base, side: "left" as const, paused: false };
   assert.equal(isAsleep({ ...feeding, sleepingSince: null }), false);
   assert.equal(isAsleep({ ...feeding, sleepingSince: base.since }), true);
+});
+
+test("a sleep the inbox landed two minutes ahead reads as asleep, and Acordou stops it", () => {
+  const now = d(2026, 10, 17, 15, 0);
+  const ahead = sleep("inbox-sleep", d(2026, 10, 17, 15, 2), null);
+  const state = nowState([ahead], now);
+  assert.equal(state.kind, "sleeping");
+  assert.equal(state.kind === "sleeping" && state.elapsedMs, 0);
+  const base = emptyState();
+  // Dormir agora does not start a second sleep; Acordou ends the one that is there.
+  assert.equal(quickLog({ ...base, entries: [ahead] }, { type: "start-sleep" }, now).state.entries.length, 1);
+  const stopped = quickLog({ ...base, entries: [ahead] }, { type: "stop-sleep" }, d(2026, 10, 17, 15, 5)).state;
+  assert.ok(stopped.entries[0].kind === "sleep" && stopped.entries[0].endedAt !== null);
+});
+
+test("a feed whose running side starts ahead of the clock reads as feeding on that side", () => {
+  const now = d(2026, 10, 17, 15, 0);
+  const start = d(2026, 10, 17, 15, 1).toISOString();
+  const feed: LogEntry = {
+    id: "inbox-feed",
+    kind: "breast",
+    startedAt: start,
+    endedAt: null,
+    runs: [{ side: "left", startedAt: start, endedAt: null }],
+    note: "",
+  };
+  const state = nowState([feed], now);
+  assert.ok(state.kind === "feeding" && state.side === "left" && !state.paused && state.elapsedMs === 0);
 });

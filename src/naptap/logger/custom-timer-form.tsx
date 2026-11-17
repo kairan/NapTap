@@ -4,11 +4,12 @@ import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
-import { resumeCustomTimer, saveCustomTimer, stopCustomTimer } from "@/naptap/domain/log/custom.ts";
+import { resumeCustomTimer, runningTimer, saveCustomTimer, stopCustomTimer } from "@/naptap/domain/log/custom.ts";
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
-import type { CustomEntry, EventColor, EventIcon, Locale } from "@/naptap/domain/types.ts";
+import type { EventColor, EventIcon, Locale } from "@/naptap/domain/types.ts";
+import type { TimerCustomEntry } from "@/naptap/domain/entry-span.ts";
 import { ResumeButton, StopButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
 import { useMeasureField } from "./measure-field.ts";
@@ -19,7 +20,6 @@ import { elapsedMs, intervalProblem } from "./time-rules.ts";
 import { useFormProblem } from "./use-form-problem.ts";
 import { useInterval } from "./use-interval.ts";
 
-type TimerCustom = Extract<CustomEntry, { mode: "timer" }>;
 
 /** The edit page of a timer of a custom type. Starting one is new-custom-timer-form.tsx. */
 export function CustomTimerForm({
@@ -32,7 +32,7 @@ export function CustomTimerForm({
   now,
   onClose,
 }: {
-  entry: TimerCustom;
+  entry: TimerCustomEntry;
   name: string;
   icon: EventIcon;
   color?: EventColor;
@@ -46,13 +46,7 @@ export function CustomTimerForm({
   const running = entry.endedAt === null;
   // Retomar runs a timer, which a type with its timer turned off does not do any more.
   const typeTimed = store.eventTypes.some((type) => type.id === entry.typeId && type.timed);
-  const otherOpen = store.entries.some(
-    (other) =>
-      other.kind === "custom" &&
-      other.mode === "timer" &&
-      other.typeId === entry.typeId &&
-      other.endedAt === null,
-  );
+  const otherOpen = runningTimer(store, entry.typeId) !== null;
   const problem = useFormProblem();
   // Parar and Retomar take turns in one place.
   const allowTap = useFlipTap();
