@@ -27,7 +27,7 @@ export function RecentList({
               <ActivityGlyph {...item.glyph} size="row" />
             </span>
             <span className="naptap-item-grow">
-              {item.title}
+              <span className="naptap-item-title">{item.title}</span>
               <small className="naptap-tabular">{item.when}</small>
             </span>
             {item.value ? (

@@ -91,8 +91,11 @@ function RoutineAgeForm({
     <>
       <header className="naptap-baby-head">
         <div>
-          <Dialog.Title className="naptap-serif">{ageLabel(row, locale)}</Dialog.Title>
-          <Dialog.Description className="naptap-muted">{t(locale, "routine.title")}</Dialog.Description>
+          {/* While the discard question shows, its own heading is the one title in view. */}
+          <Dialog.Title className={asking ? "naptap-serif sr-only" : "naptap-serif"}>{ageLabel(row, locale)}</Dialog.Title>
+          <Dialog.Description className={asking ? "naptap-muted sr-only" : "naptap-muted"}>
+            {t(locale, "routine.title")}
+          </Dialog.Description>
         </div>
         <Dialog.Close className="naptap-edit-icon-btn" aria-label={t(locale, "routine.close")}>
           <X aria-hidden="true" size={20} />

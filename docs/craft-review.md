@@ -134,3 +134,16 @@ craft-states walks five groups: Data, System, Activity, People and Interaction. 
 4. Findings 6, 7 and 9, which are copy and hints only.
 5. Finding 4(b) in the screenshot harness, so the next review's images are coherent. Then decide 4(a).
 6. The P3 items and the open questions, as `DESIGN.md` decisions.
+
+## What was done
+
+The findings were fixed in four stacked PRs after this review. Decisions taken along the way: the state's own action leads the dock (finding 3), an entry ahead of the clock reads "daqui a 3h 21min" (4a), and a logger hero keeps its seconds (16).
+
+| PR | Findings |
+|---|---|
+| #201 | 1 (the next sleep moves under the horizon), 4(b) (the sample day stops at now; the screenshots run at 18:30, Europe/Lisbon), 11 (the refused-save frames pick a choice first, and a board test holds them) |
+| #202 | 2 and 5, and the sheets' "changed in another tab" state (`GonePage`, `DockNote`) |
+| #203 | 3 (one primary per dock state, held by a test), 6, 7 and 9 |
+| #204 | 4(a), 8, 10, 12, 13, 14, 15 (recorded, no spinner), 16 (recorded), 17 |
+
+**Still open:** finding 18. A real fix needs an inline script before first paint that copies the sky rule and reads the pinned sky, so it is a decision of its own. The open questions in the states tables (the empty name, a sleep and a feed at once, the picker at 360×640, a sheet over the keyboard, a running sleep across a DST change) were not taken up.

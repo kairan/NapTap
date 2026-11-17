@@ -159,7 +159,9 @@ details: the serif numbers, the sky arc, the breathing ring.
    lands on a dark-adapted eye.
 4. **Say it, don't flash it.** States are words and shapes: **Acordou**, a stop square, a ring,
    a dashed span. Colour only adds to them. Seconds tick only on running rows and live cards;
-   the big number stays in whole minutes.
+   Hoje's big number stays in whole minutes. A logger page's hero is the exception that does not
+   tick: on a finished entry it shows the seconds (`5min 3 s`), because the sides and the pause
+   it adds up are typed to the second on the duration wheels.
 5. **Ranges, not predictions.** Guidance is a band for the baby's age, or a clock window
    ("Próximo sono 13:45 – 14:30"). It is never a countdown or an exact predicted minute.
 6. **Failure keeps the screen.** A save that fails changes nothing. The sheet or page stays
@@ -394,17 +396,23 @@ pill or move it above the tab bar. States: default, focus-visible.
 1.5px border.
 
 - **Secondary** (the default): white-a16 glass, regular weight. Use for every action that is not
-  the page's main one: Retomar, the sides of a feed, Mais detalhes. On a lit sky inside a logger
-  it takes a dark ground (`indigo-17-a60`), so it reads at the light end of the gradient.
+  the page's main one: Retomar, the sides of a feed. On a lit sky inside a logger it takes a dark
+  ground (`indigo-17-a60`), so it reads at the light end of the gradient.
+- **Form link** (`.naptap-form-link`): transparent, with a hairline border and a semibold label.
+  Only **Mais detalhes**, under a quick panel's main action, which opens the full logger page. It
+  is quieter than secondary because the panel's own buttons already answer the tap; it is still a
+  button, the full width of the panel, not an underlined text link.
 - **Primary** (`.naptap-button-primary`): a white fill, ink text, semibold. At night it becomes a
   ring and a heavier weight, not a fill. **One per screen**: the main action in the dock. The
   state's own action leads: **Iniciar** on a new timer, **Parar** while a timer runs, **Terminar**
   while a feed is paused, and Guardar steps back to secondary (`quietSave`). On a finished entry or
   a form, **Guardar** leads and **Retomar** is secondary. A test holds every timer state to one.
 - **Choice** (`aria-pressed="true"` inside `.naptap-edit-choices`): a white fill and ink text
-  (lavender-a16 at night). Use for picking one of a few options, such as diaper Xixi/Cocó/Ambos
-  or nap/night.
-- **Side** (`.is-on` inside `.naptap-edit-sides`): the breast side currently running.
+  (at night, lavender-a24 with the inset `--naptap-edge-selected-night`, since a tint alone read
+  like the chips beside it). Use for picking one of a few options, such as a diaper's
+  Molhada/Suja/Ambas or nap/night.
+- **Side** (`.is-on` inside `.naptap-edit-sides`): the breast side currently running; at night it
+  takes the same tint and edge as a choice.
 - **Running** (`data-running` on a `LogButton`): carries a 28px stop disc with the square cut
   out, so it reads as a stop at a glance. Its label is the action (**Acordou**, **Parar**).
 - **Disabled**: the label fades to white-a60 (moon-a55 at night), with `cursor: not-allowed`; a
@@ -520,8 +528,12 @@ AGENTS.md, "Saved means stored as typed".
 backdrop, with a grab handle, a 22px title, and its actions stacked full width. **Use** for a
 question that must be answered before going on (keep or remove; discard or save), or a short
 form (the baby's name and birth date). **Don't** use a sheet for content that scrolls far, or
-stack a sheet on a sheet. A discard question takes the form's place instead. States: open,
-answering (buttons disabled), failed (the sheet stays open and shows the failure inside itself).
+stack a sheet on a sheet. A discard question takes the form's place instead. Every yes-or-no
+question is `ConfirmSheet`, the logger's remove and leave-with-edits questions too; `strong` picks
+the primary answer (Manter when removing, Guardar when leaving with edits). States: open, answering
+(the confirm button is disabled and its label fades, while the safe answer stays live; no spinner,
+since the log's changes are local and instant), failed (the sheet stays open and shows the failure
+inside itself).
 
 ### Notices
 - **Save failed** (`.naptap-save-alert`): a pale coral bar at the top of the shell (a dark rose

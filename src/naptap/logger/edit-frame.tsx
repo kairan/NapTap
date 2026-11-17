@@ -1,13 +1,13 @@
 "use client";
 
 import { ArrowLeft, Check, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { goneTitle } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { afterSuccessfulSave, backStep, type Confirm } from "./logger-close.ts";
-import { useModalFocus } from "@/naptap/ui/use-modal-focus.ts";
+import { ConfirmSheet } from "@/naptap/ui/confirm-sheet.tsx";
 import type { EventType, Locale, LogEntry } from "@/naptap/domain/types.ts";
 
 /**
@@ -246,61 +246,31 @@ function Confirm({
   danger?: boolean;
   onSecondary: () => void;
   onPrimary: () => void;
-  /** A tap on the dimmed page closes the sheet and changes nothing. */
+  /** Back, Escape and a tap on the dimmed page: closes the sheet and changes nothing. */
   onDismiss: () => void;
   /** Required, like ConfirmSheet's: a sheet covers the shell's save-failed notice. */
   problem: string | null;
 }) {
-  const titleId = `sky-edit-${name}-title`;
-  // The two outcomes read the same in both dialogs: leave the entry alone, or act on it.
-  const secondaryAction = name === "discard" ? "discard-leave" : "delete-keep";
-  const primaryAction = name === "discard" ? "discard-save" : "delete-remove";
-  // Deleting cannot be undone, so Manter is the strong choice there.
-  const secondaryClass = danger ? "naptap-button naptap-button-primary" : "naptap-button";
-  const primaryClass = danger ? "naptap-button" : "naptap-button naptap-button-primary";
-  // Modal: focus lands on the first button, stays in the dialog, and goes back on close. No
-  // return target is passed on purpose: the dialog opens from Voltar, the trash or Escape, so
-  // it returns focus to whatever had it when it opened (the hook's default).
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useModalFocus(dialogRef, true);
+  // The logger's two questions are the app's one confirm sheet. Deleting cannot be undone, so
+  // Manter is the strong answer there; leaving with edits, Guardar is. Back, Escape and the dimmed
+  // page dismiss the question and change nothing.
   return (
-    <>
-      <div className="naptap-sheet-bg" data-modal-scrim aria-hidden="true" onClick={onDismiss} />
-      <div
-        ref={dialogRef}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        data-action={`${name}-confirm`}
-        className="naptap-sheet"
-      >
-        <div className="naptap-grab" />
-        <h2 id={titleId}>{title}</h2>
-        {problem ? (
-          <p role="alert" className="naptap-edit-problem">
-            {problem}
-          </p>
-        ) : null}
-        <div className="naptap-edit-confirm-acts">
-          <button
-            type="button"
-            className={secondaryClass}
-            data-action={secondaryAction}
-            onClick={onSecondary}
-          >
-            {secondary}
-          </button>
-          <button
-            type="button"
-            className={primaryClass}
-            data-action={primaryAction}
-            onClick={onPrimary}
-          >
-            {primary}
-          </button>
-        </div>
-      </div>
-    </>
+    <ConfirmSheet
+      name={name}
+      title={title}
+      cancel={secondary}
+      confirm={primary}
+      problem={problem}
+      strong={danger ? "cancel" : "confirm"}
+      actions={
+        name === "discard"
+          ? { cancel: "discard-leave", confirm: "discard-save" }
+          : { cancel: "delete-keep", confirm: "delete-remove" }
+      }
+      onCancel={onSecondary}
+      onConfirm={onPrimary}
+      onDismiss={onDismiss}
+    />
   );
 }
 

@@ -197,29 +197,32 @@ export function fromDurationInput(value: string): number | null {
   return ((hours * 60 + minutes) * 60 + seconds) * 1000;
 }
 
+/**
+ * "há 3h 21min" for a moment that has passed. One ahead of the clock (a phone whose clock moved
+ * back, a trip across time zones) reads "daqui a 3h 21min", never "há <1min": the screen must not
+ * call a time later than now "just now". Under a minute either way reads "há <1min".
+ */
 export function formatAgo(ms: number, locale: Locale): string {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const totalSeconds = Math.floor(Math.abs(ms) / 1000);
   if (totalSeconds < 60) {
     return locale === "pt" ? "há <1min" : "<1min ago";
   }
-  const totalMinutes = Math.floor(totalSeconds / 60);
-  if (totalMinutes < 60) {
-    return locale === "pt" ? `há ${totalMinutes}min` : `${totalMinutes}min ago`;
-  }
+  const span = agoSpan(Math.floor(totalSeconds / 60));
+  if (ms < 0) return locale === "pt" ? `daqui a ${span}` : `in ${span}`;
+  return locale === "pt" ? `há ${span}` : `${span} ago`;
+}
+
+/** "21min", "3h 21min", "3h", "2d 4h", "2d" from whole minutes. */
+function agoSpan(totalMinutes: number): string {
+  if (totalMinutes < 60) return `${totalMinutes}min`;
   const totalHours = Math.floor(totalMinutes / 60);
   if (totalHours < 24) {
     const minutes = totalMinutes % 60;
-    if (locale === "pt") {
-      return minutes > 0 ? `há ${totalHours}h ${minutes}min` : `há ${totalHours}h`;
-    }
-    return minutes > 0 ? `${totalHours}h ${minutes}min ago` : `${totalHours}h ago`;
+    return minutes > 0 ? `${totalHours}h ${minutes}min` : `${totalHours}h`;
   }
   const days = Math.floor(totalHours / 24);
   const hours = totalHours % 24;
-  if (locale === "pt") {
-    return hours > 0 ? `há ${days}d ${hours}h` : `há ${days}d`;
-  }
-  return hours > 0 ? `${days}d ${hours}h ago` : `${days}d ago`;
+  return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
 }
 
 export function weekOfLife(birthDate: string, today: Date): number {

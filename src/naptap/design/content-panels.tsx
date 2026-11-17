@@ -28,14 +28,14 @@ export function PanelCard() {
   const [bottle, bath, walk] = DESIGN_TYPES;
   return (
     <ComponentCard id="panel">
-      <State label="Sono, awake" note="Last sleep, Dormir agora, Mais detalhes">
+      <State label="Sono, awake" note="Dormir agora, Mais detalhes; the state card already says since when">
         <SleepPanel
           id="design-sleep-awake"
           locale={locale}
           now={DESIGN_NOW}
           asleep={false}
           runningSleep={null}
-          lastSleep={lastRunLabel(idle.entries, "sleep", DESIGN_NOW, locale)}
+          lastSleep={null}
           onTimer={noop}
           onOpenLogger={noop}
         />

@@ -148,7 +148,8 @@ export function TodayScreen({
               now={nowDate}
               asleep={asleep}
               runningSleep={openSleep(store)}
-              lastSleep={lastRunLabel(store.entries, "sleep", nowDate, locale)}
+              // Awake, the state card above already reads "Acordado há …": the same figure twice.
+              lastSleep={state.kind === "awake" ? null : lastRunLabel(store.entries, "sleep", nowDate, locale)}
               onTimer={panels.timerFromPanel}
               onOpenLogger={panels.openLoggerFromPanel}
             />

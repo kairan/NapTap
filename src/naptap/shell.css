@@ -393,9 +393,12 @@ button.naptap-button {
   color: var(--naptap-ink);
 }
 
+/* Night has no white fill, so a picked side or choice gets the pick-one chip's firmer tint and its
+   inset edge (no layout change): lavender-a16 alone read almost like the chips around it. */
 .sky.sky-night .naptap-edit-sides .naptap-button.is-on {
-  background: var(--naptap-lavender-a16);
+  background: var(--naptap-lavender-a24);
   color: var(--naptap-violet-94);
+  box-shadow: var(--naptap-edge-selected-night);
 }
 
 .sky .naptap-edit-choices .naptap-button[aria-pressed="true"] {
@@ -404,8 +407,9 @@ button.naptap-button {
 }
 
 .sky.sky-night .naptap-edit-choices .naptap-button[aria-pressed="true"] {
-  background: var(--naptap-lavender-a16);
+  background: var(--naptap-lavender-a24);
   color: var(--naptap-violet-94);
+  box-shadow: var(--naptap-edge-selected-night);
 }
 
 .naptap-cloud-account .naptap-button {
