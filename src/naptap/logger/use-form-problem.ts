@@ -12,8 +12,8 @@ export function useFormProblem() {
     refused: shown?.refused ?? null,
     clear: () => setShown(null),
     /** Shows why the form did not save, and answers false for `save` to return. */
-    refuse(message: string): false {
-      setShown({ text: message, refused: null });
+    refuse(message: string, refused: MessageKey | null = null): false {
+      setShown({ text: message, refused });
       return false;
     },
     edit<T>(set: (value: T) => void, value: T) {

@@ -128,38 +128,32 @@ export function EndRow({ label, at, locale }: { label: string; at: string; local
 }
 
 /**
- * A length of time: hours, minutes and seconds on three wheels that open under the row.
- * With maxMs the wheels stop at that length, so a pause cannot be longer than what it
- * sits inside.
+ * A length of time: hours, minutes and seconds on three wheels that open under the row. The
+ * wheels do not stop at what the length sits inside: a form refuses a length that does not fit,
+ * and the row keeps showing what was typed.
  */
+const WHEEL_MAX_SECONDS = 23 * 3600 + 59 * 60 + 59;
+
 export function DurationRow({
   id,
   label,
   valueMs,
-  maxMs,
   locale,
   onChange,
 }: {
   id: string;
   label: string;
   valueMs: number;
-  maxMs?: number;
   locale: Locale;
   onChange: (ms: number) => void;
 }) {
   const [open, toggle] = useDrum(id);
-  const capSeconds =
-    maxMs === undefined ? 23 * 3600 + 59 * 60 + 59 : Math.max(0, Math.floor(maxMs / 1000));
-  const totalSeconds = Math.min(capSeconds, Math.max(0, Math.floor(valueMs / 1000)));
-  const hours = Math.min(23, Math.floor(totalSeconds / 3600));
+  // The wheels reach 23:59:59; the chip shows any length, longer ones included.
+  const totalSeconds = Math.min(WHEEL_MAX_SECONDS, Math.max(0, Math.floor(valueMs / 1000)));
+  const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  const capHours = Math.min(23, Math.floor(capSeconds / 3600));
-  const capMinutes = Math.floor((capSeconds % 3600) / 60);
-  const minuteMax = hours >= capHours ? capMinutes : 59;
-  const secondMax = hours >= capHours && minutes >= capMinutes ? capSeconds % 60 : 59;
-  const compose = (h: number, m: number, s: number) =>
-    Math.min(capSeconds, (h * 60 + m) * 60 + s) * 1000;
+  const compose = (h: number, m: number, s: number) => ((h * 60 + m) * 60 + s) * 1000;
   return (
     <>
       <div className="naptap-edit-row" role="group" aria-label={label}>
@@ -183,7 +177,7 @@ export function DurationRow({
             id={`${id}-hour`}
             label={t(locale, "pick.hour")}
             value={hours}
-            max={capHours}
+            max={23}
             unit="h"
             onChange={(next) => onChange(compose(next, minutes, seconds))}
           />
@@ -191,7 +185,7 @@ export function DurationRow({
             id={`${id}-minute`}
             label={t(locale, "pick.minute")}
             value={minutes}
-            max={minuteMax}
+            max={59}
             unit="min"
             onChange={(next) => onChange(compose(hours, next, seconds))}
           />
@@ -199,7 +193,7 @@ export function DurationRow({
             id={`${id}-second`}
             label={t(locale, "pick.second")}
             value={seconds}
-            max={secondMax}
+            max={59}
             unit={secondsUnit(locale)}
             onChange={(next) => onChange(compose(hours, minutes, next))}
           />

@@ -488,7 +488,8 @@ new, editing, running (the glyph is ringed, the dock offers Parar or Retomar), w
 - **Choices**: buttons with `aria-pressed`, as above.
 - **Switch** (event type timer/instant): a pill track with a knob, `aria-checked`.
 - **Problem** (`.naptap-edit-problem`): a pale coral notice that says what to fix, in the dock, or
-  under the row it is about when only one row can fix it (a sleep's Pausa longer than the sleep).
+  under the row it is about when that row is the one to fix (a sleep's Pausa longer than the sleep, a
+  typed feed Pausa that would end it after now).
   It never closes the page.
 - **Overlap note** (`sleep-overlap-note.tsx`): a warning, not a refusal. NapTap saves what was
   typed.

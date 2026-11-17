@@ -828,6 +828,56 @@ test("a pause typed before the start moved later keeps its length, and Guardar r
   });
 });
 
+test("a paused feed's pause past now is shown as typed, refused under its row, and not stored", async () => {
+  // Fed 14:00 to 14:30 and paused since; the clock is 15:00, so a pause of 30 minutes fits.
+  const paused: LogEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(14),
+    endedAt: null,
+    runs: [{ side: "left", startedAt: at(14), endedAt: at(14, 30) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([paused]);
+  await openDrum(container, "breast-pause");
+  await pickOnWheel(container, "breast-pause-minute", 45);
+  assert.equal(rowChip(container, "Pausa"), "45min");
+  await click(button(container, "Guardar"));
+  assert.equal(pauseAlertText(container), "Com estes tempos, a amamentação acabaria depois de agora.");
+  assert.equal(container.querySelectorAll('[role="alert"]').length, 1);
+  assert.equal(rowChip(container, "Pausa"), "45min");
+  assert.deepEqual(getStore().entries, [paused]);
+  await pickOnWheel(container, "breast-pause-minute", 20);
+  assert.equal(pauseAlertText(container), "");
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0];
+  assert.equal(stored.kind === "breast" && stored.endedAt, at(14, 50));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a finished feed's pause past now is refused under its row, and not stored", async () => {
+  const fed: LogEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(14),
+    endedAt: at(14, 30),
+    runs: [{ side: "left", startedAt: at(14), endedAt: at(14, 30) }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([fed]);
+  await openDrum(container, "breast-pause");
+  await pickOnWheel(container, "breast-pause-hour", 1);
+  await click(button(container, "Guardar"));
+  assert.match(pauseAlertText(container), /acabaria depois de agora/);
+  assert.equal(rowChip(container, "Pausa"), "1h");
+  assert.deepEqual(getStore().entries, [fed]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("a stopped sleep cannot be resumed while another one is running", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11)), sleep("s2", null)]);
   assert.ok(button(container, "Retomar") === null);

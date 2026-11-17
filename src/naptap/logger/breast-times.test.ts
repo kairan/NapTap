@@ -50,7 +50,6 @@ test("a finished feed untouched shows its stored times and nothing changed", () 
   assert.equal(view.timesChanged, false);
   assert.equal(view.endTooEarly, false);
   assert.equal(view.endLocal, "2026-09-28T10:20");
-  assert.equal(view.maxPauseMs, undefined);
 });
 
 test("a longer side moves the end that the form shows", () => {
@@ -96,7 +95,7 @@ test("saving a finished feed with nothing changed is a plain save", () => {
   assert.deepEqual(planBreastEditSave(entry, view, nowMs, now), { how: "timed" });
 });
 
-test("an open feed keeps its sides and caps the pause at what is left before now", () => {
+test("an open feed keeps its sides", () => {
   const entry = open();
   const edits: BreastEdits = { ...untouched(), startedAtLocal: "2026-09-28T14:00" };
   const view = breastEditView(entry, edits, nowMs);
@@ -104,9 +103,16 @@ test("an open feed keeps its sides and caps the pause at what is left before now
   assert.equal(view.running, true);
   assert.equal(view.side, "left");
   assert.equal(view.leftMs, 60 * MIN);
-  assert.equal(view.maxPauseMs, 0);
-  const later = breastEditView(entry, { ...edits, startedAtLocal: "2026-09-28T13:00" }, nowMs);
-  assert.equal(later.maxPauseMs, 60 * MIN);
+});
+
+test("a paused feed keeps a pause typed past now, for Guardar to refuse", () => {
+  // Fed 14:00 to 14:30, paused since; the clock is 15:00, so only 30 minutes fit.
+  const paused: BreastEntry = {
+    ...open(),
+    runs: [{ side: "left", startedAt: at(14), endedAt: at(14, 30) }],
+  };
+  const view = breastEditView(paused, { ...untouched(), startedAtLocal: "2026-09-28T14:00", pauseEdit: 45 * MIN }, nowMs);
+  assert.equal(view.pauseMs, 45 * MIN);
 });
 
 test("moving the start of an open feed ahead of now, or before it began a side, is refused", () => {

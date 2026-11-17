@@ -27,18 +27,12 @@ export function breastEditView(entry: BreastEntry, edits: BreastEdits, now: numb
   const totals = sideTotals(entry, nowDate);
   const storedPauseMs = pauseDurationMs(entry, nowDate);
   const startedAt = keepStoredInstant(edits.startedAtLocal, entry.startedAt);
-  // The open feed ends no later than now: start, the time on the breast, then the pause.
-  const maxPauseMs = finished
-    ? undefined
-    : Math.max(0, now - Date.parse(startedAt) - totals.left - totals.right);
   const leftMs = finished ? (edits.leftEdit ?? totals.left) : totals.left;
   const rightMs = finished ? (edits.rightEdit ?? totals.right) : totals.right;
   // What the end would be if it were not typed: the stored one, or the one the start, the sides
   // and the pause give. The chip shows it, so a typed end is read against it, not the stored one.
-  const followedPauseMs =
-    maxPauseMs === undefined
-      ? (edits.pauseEdit ?? storedPauseMs)
-      : Math.min(edits.pauseEdit ?? storedPauseMs, maxPauseMs);
+  // As typed, even when it would end the feed after now: Guardar refuses that, never shortens it.
+  const followedPauseMs = edits.pauseEdit ?? storedPauseMs;
   const followedChanged =
     startedAt !== entry.startedAt ||
     leftMs !== totals.left ||
@@ -69,7 +63,6 @@ export function breastEditView(entry: BreastEntry, edits: BreastEdits, now: numb
     finished,
     totals,
     startedAt,
-    maxPauseMs,
     leftMs,
     rightMs,
     pauseMs,

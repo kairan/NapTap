@@ -290,9 +290,9 @@ export const CATALOG = [
     id: "notes",
     section: "content",
     name: "Form notices",
-    when: "The problem line above the dock says why Guardar did not save (role=\"alert\"), or sits under the one row that can fix it (a sleep's Pausa longer than the sleep); the overlap note under a sleep's times only tells and never blocks.",
+    when: "The problem line above the dock says why Guardar did not save (role=\"alert\"), or sits under the row that was typed wrong (a Pausa longer than the sleep, or one that ends a feed after now); the overlap note under a sleep's times only tells and never blocks.",
     dont: "Close the page after a refused save, or block a save the domain allows.",
-    source: ["src/naptap/logger/edit-frame.tsx", "src/naptap/logger/sleep-form.tsx", "src/naptap/logger/sleep-overlap-note.tsx", "src/naptap/logger/use-form-problem.ts"],
+    source: ["src/naptap/logger/edit-frame.tsx", "src/naptap/logger/sleep-form.tsx", "src/naptap/logger/breast-form.tsx", "src/naptap/logger/sleep-overlap-note.tsx", "src/naptap/logger/use-form-problem.ts"],
   },
   {
     id: "confirm",
