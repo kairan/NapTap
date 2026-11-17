@@ -119,6 +119,14 @@ It sits beside three other sources, and each one owns something different:
 - **`PRODUCT.md`** and **`GLOSSARY.md`** hold what the product does and the words it uses for it.
   Copy is pt-PT first and English in full, through `t()` in `src/naptap/i18n.ts`.
 
+## Product
+
+NapTap is a baby-care log for one parent and one phone: sleeps, feeds, diapers, medicine and
+the parent's own event types, logged one-handed at any hour and kept on the phone. `PRODUCT.md`
+holds the product, its audience and its voice; `GLOSSARY.md` holds the words. This file is the
+design brief that design skills (craft, Impeccable) read first. Extend it in place; don't swap
+it for another template.
+
 ## Overview
 
 **Creative North Star: "The Night Window"**
