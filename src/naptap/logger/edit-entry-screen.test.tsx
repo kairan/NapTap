@@ -28,6 +28,8 @@ const nowMs = new Date(2026, 8, 28, 15, 0, 0).getTime();
 let clockAheadMs = 0;
 // A full phone: every write fails. False unless a test sets it, and puts it back.
 let writesFail = false;
+// Another tab writing the log: the screen follows it, as it follows a storage event.
+let otherTab: (next: (state: LogState) => LogState) => void = () => {};
 
 function at(hour: number, minute = 0): string {
   return new Date(2026, 8, 28, hour, minute, 0).toISOString();
@@ -45,6 +47,12 @@ function ReactiveSky({
   useEffect(() => {
     onStore(() => storeRef.current);
   }, [onStore]);
+  useEffect(() => {
+    otherTab = (next) => {
+      storeRef.current = next(storeRef.current);
+      setStore(storeRef.current);
+    };
+  }, []);
   const api: LogApi = {
     now: nowMs,
     readNow: () => nowMs + clockAheadMs,
@@ -367,6 +375,8 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
   await click(container.querySelector('button[aria-label="Remover registo"]'));
   await click(container.querySelector('[data-action="delete-remove"]'));
   assert.equal(getStore().entries.length, 0);
+  // Removed from this page, so the page does not say it was removed elsewhere as it slides out.
+  assert.doesNotMatch(container.textContent ?? "", /foi removido/);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
@@ -878,9 +888,15 @@ test("a finished feed's pause past now is refused under its row, and not stored"
   });
 });
 
-test("a stopped sleep cannot be resumed while another one is running", async () => {
-  const { container, root } = await openEntry([sleep("s1", at(11)), sleep("s2", null)]);
-  assert.ok(button(container, "Retomar") === null);
+test("a stopped sleep cannot be resumed while another one is running, and says why", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11)), sleep("s2", null)]);
+  const resume = button(container, "Retomar");
+  assert.ok(resume, "Retomar stays where it was");
+  assert.equal((resume as HTMLButtonElement).disabled, true);
+  assert.match(container.querySelector(".naptap-edit-dock")?.textContent ?? "", /Já há um sono a decorrer/);
+  await click(resume);
+  const stopped = getStore().entries.find((entry) => entry.id === "s1");
+  assert.ok(stopped?.kind === "sleep" && stopped.endedAt !== null, "a tap on it resumes nothing");
   await act(async () => {
     root.unmount();
   });
@@ -1818,6 +1834,82 @@ test("the warning names the first overlapped sleep by start time", async () => {
     span("a", [11, 0], [11, 30]),
   ]);
   assert.equal(overlapNote(container), "Sobrepõe-se a outro sono (11:00 – 11:30).");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("an entry removed in another tab leaves the page open, saying so, with nothing to save", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11))]);
+  await type(container.querySelector("textarea"), "acordou a chorar");
+  await act(async () => {
+    otherTab((state) => ({ ...state, entries: [] }));
+  });
+  const page = container.querySelector('[data-testid="naptap-edit"]');
+  assert.ok(page, "the page stays");
+  assert.match(page.querySelector('[role="alert"]')?.textContent ?? "", /Este registo foi removido/);
+  assert.ok(button(container, "Guardar") === null, "nothing left to save");
+  assert.ok(container.querySelector('button[aria-label="Remover registo"]') === null, "nothing left to remove");
+  await click(container.querySelector('[data-action="back"]'));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  });
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null, "Voltar leaves");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a remove question open when another tab removes the entry gives way to the page that says so", async () => {
+  const { container, root } = await openEntry([sleep("s1", at(11))]);
+  await click(container.querySelector('button[aria-label="Remover registo"]'));
+  assert.ok(container.querySelector('[data-action="delete-confirm"]'));
+  await act(async () => {
+    otherTab((state) => ({ ...state, entries: [] }));
+  });
+  assert.ok(container.querySelector('[data-action="delete-confirm"]') === null, "the question is gone");
+  assert.match(container.textContent ?? "", /Este registo foi removido/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a finished feed waits while another feed is open, and says why", async () => {
+  const finished: LogEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(14, 40),
+    endedAt: at(14, 50),
+    runs: [{ side: "left", startedAt: at(14, 40), endedAt: at(14, 50) }],
+    note: "",
+  };
+  const open: LogEntry = {
+    id: "b2",
+    kind: "breast",
+    startedAt: at(14, 55),
+    endedAt: null,
+    runs: [{ side: "right", startedAt: at(14, 55), endedAt: null }],
+    note: "",
+  };
+  const { container, root } = await openEntry([finished, open]);
+  const sides = [...container.querySelectorAll(".naptap-edit-sides button")] as HTMLButtonElement[];
+  assert.equal(sides.length, 2, "the sides stay where they were");
+  assert.ok(sides.every((side) => side.disabled));
+  assert.match(container.querySelector(".naptap-edit-dock")?.textContent ?? "", /Já há uma amamentação a decorrer/);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a finished custom timer waits while another of its type runs, and says why", async () => {
+  const walk = { id: "walk", name: "Passeio", icon: "walk" as const, timed: true };
+  const finished: LogEntry = { id: "c1", kind: "custom", mode: "timer", typeId: "walk", startedAt: at(13), endedAt: at(14), note: "" };
+  const running: LogEntry = { id: "c2", kind: "custom", mode: "timer", typeId: "walk", startedAt: at(14, 30), endedAt: null, note: "" };
+  const { container, root } = await openEntry([finished, running], { eventTypes: [walk] });
+  const resume = button(container, "Retomar") as HTMLButtonElement | null;
+  assert.ok(resume, "Retomar stays where it was");
+  assert.equal(resume.disabled, true);
+  assert.match(container.querySelector(".naptap-edit-dock")?.textContent ?? "", /Já há outro deste tipo a decorrer/);
   await act(async () => {
     root.unmount();
   });

@@ -83,3 +83,15 @@ export function eventRowTitle(
   // An amount names the entry the way a side names a feed: "Biberão · 120 ml".
   return entry?.kind === "custom" && entry.amount ? `${name} · ${measureLabel(entry.amount, locale)}` : name;
 }
+
+/**
+ * The title of the page left behind when its entry was removed elsewhere: the entry's own name, as
+ * its row read. A custom entry whose type went too has no name left, so it reads "Removido".
+ */
+export function goneTitle(entry: LogEntry, locale: Locale, eventTypes: readonly EventType[]): string {
+  if (entry.kind === "sleep") return t(locale, "orb.sleep");
+  if (entry.kind === "custom" && !eventTypes.some((type) => type.id === entry.typeId)) {
+    return t(locale, "form.goneTitle");
+  }
+  return eventRowTitle(entry, entry.kind, entry.kind === "custom" ? entry.typeId : undefined, locale, eventTypes);
+}

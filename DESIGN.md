@@ -481,7 +481,10 @@ buttons at the top, the activity's glyph in a 64px tile, its title in Fraunces, 
 a glass card of rows, and the dock. **Use** for anything with times, notes, amounts, or a
 correction. **Don't** open it as a centred modal, or put two main actions in the dock. States:
 new, editing, running (the glyph is ringed, the dock offers Parar or Retomar), with a problem
-(inline notice, the page stays open), saving (the dock is disabled).
+(inline notice, the page stays open), saving (the dock is disabled), waiting (another timer of its
+kind runs: the control stays in place, off, under a dock note that says why), removed elsewhere
+(another tab or the assistant removed the entry, or its event type: the page stays and says so in
+the dock, with nothing to save or remove; Voltar leaves; `GonePage` in `logger/edit-frame.tsx`).
 
 ### Form rows and fields
 `logger/rows.tsx`, `drum.tsx`, `measure-row.tsx`, `sleep-kind-row.tsx`, `ui/ui.css`.
@@ -502,6 +505,9 @@ new, editing, running (the glyph is ringed, the dock offers Parar or Retomar), w
   It never closes the page.
 - **Overlap note** (`sleep-overlap-note.tsx`): a warning, not a refusal. NapTap saves what was
   typed.
+- **Dock note** (`.naptap-dock-note`, `DockNote` in `logger/buttons.tsx`): the overlap note's muted
+  look, in the dock right above a control that is off, saying why ("Já há um sono a decorrer").
+  A control is never hidden or disabled without one.
 
 **Don't** use the browser's time input on a Sky page, or move a refused value silently. See
 AGENTS.md, "Saved means stored as typed".

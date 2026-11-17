@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useState } from "react";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { CustomInstantForm } from "./custom-instant-form.tsx";
+import { GonePage } from "./edit-frame.tsx";
 import { InstantForm } from "./instant-form.tsx";
 import type { NewEntryTarget } from "./logger-route.ts";
 import { NewBreastForm } from "./new-breast-form.tsx";
@@ -28,16 +29,17 @@ export function NewEntryScreen({
       ? (store.eventTypes.find((type) => type.id === target.typeId) ?? null)
       : null;
 
-  // A type removed under an open form leaves nothing to log.
-  const missing = target.kind === "custom" && !eventType;
-  useEffect(() => {
-    if (missing) onClose();
-  }, [missing, onClose]);
+  // A type removed under an open form leaves nothing to log, and the page says so. Types are
+  // removed on the event type page, so here it was always another tab.
+  const [lastType, setLastType] = useState(eventType);
+  if (eventType && eventType !== lastType) setLastType(eventType);
 
   if (target.kind === "sleep") return <NewSleepForm onClose={onClose} />;
   if (target.kind === "breast") return <NewBreastForm onClose={onClose} />;
   if (target.kind === "custom") {
-    if (!eventType) return null;
+    if (!eventType) {
+      return <GonePage what="type" entry={null} type={lastType} eventTypes={store.eventTypes} locale={locale} onClose={onClose} />;
+    }
     if (eventType.timed) return <NewCustomTimerForm eventType={eventType} onClose={onClose} />;
     return (
       <CustomInstantForm

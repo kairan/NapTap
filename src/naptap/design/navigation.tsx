@@ -8,6 +8,7 @@ import { JournalWeek } from "@/naptap/day/journal-week.tsx";
 import { DayViewSwitch, type DayView } from "@/naptap/day/view-switch";
 import { t } from "@/naptap/i18n.ts";
 import { EditEntryScreen } from "@/naptap/logger/edit-entry-screen.tsx";
+import { GonePage } from "@/naptap/logger/edit-frame.tsx";
 import { NewEntryScreen } from "@/naptap/logger/new-entry-screen.tsx";
 import { dayKey } from "@/naptap/domain/time.ts";
 import { ComponentCard, Phone, State } from "./board-parts.tsx";
@@ -158,6 +159,7 @@ function TapSave({ change, children }: { change: boolean; children: ReactNode })
 
 export function DockCard() {
   const { locale } = useDesign();
+  const removed = designState("idle", locale).entries.find((entry) => entry.id === "design-diaper-1640") ?? null;
   return (
     <ComponentCard id="dock">
       <State label="Guardar alone">
@@ -184,6 +186,20 @@ export function DockCard() {
           <AfterFailedSave change>
             <EditEntryScreen entryId="design-diaper-1640" onClose={noop} />
           </AfterFailedSave>
+        </Phone>
+      </State>
+      <State label="Waits for another timer" note="A finished sleep while another runs: Retomar is off, and the note says why">
+        <Phone>
+          <DesignLog scenario="sleeping">
+            <EditEntryScreen entryId="sample-sleep-1448" onClose={noop} />
+          </DesignLog>
+        </Phone>
+      </State>
+      <State label="Removed elsewhere" note="Another tab removed the entry: the page stays, says so, and has nothing to save">
+        <Phone>
+          <DesignLog>
+            <GonePage what="entry" entry={removed} type={null} eventTypes={[]} locale={locale} onClose={noop} />
+          </DesignLog>
         </Phone>
       </State>
     </ComponentCard>

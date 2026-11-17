@@ -229,6 +229,12 @@ export type MessageKey =
   | "form.breastEmpty"
   | "form.breastEndFuture"
   | "form.breastEndEarly"
+  | "form.entryGone"
+  | "form.typeGone"
+  | "form.goneTitle"
+  | "form.sleepRunningElsewhere"
+  | "form.feedRunningElsewhere"
+  | "form.timerRunningElsewhere"
   | "form.pauseTooLong"
   | "log.otherRunning"
   | "log.entryGone"
@@ -593,6 +599,12 @@ const PT: Record<MessageKey, string> = {
   "form.breastEmpty": "Indica o tempo de pelo menos um lado.",
   "form.breastEndFuture": "Com estes tempos, a amamentação acabaria depois de agora.",
   "form.breastEndEarly": "O fim não pode ser antes de os lados acabarem.",
+  "form.entryGone": "Este registo foi removido, noutro separador ou pelo assistente. Não há nada para guardar aqui.",
+  "form.typeGone": "Este tipo foi removido noutro separador. Não há nada para guardar aqui.",
+  "form.goneTitle": "Removido",
+  "form.sleepRunningElsewhere": "Já há um sono a decorrer. Pode retomar este quando esse terminar.",
+  "form.feedRunningElsewhere": "Já há uma amamentação a decorrer. Pode retomar esta quando essa terminar.",
+  "form.timerRunningElsewhere": "Já há outro deste tipo a decorrer. Pode retomar este quando esse terminar.",
   "form.pauseTooLong": "A pausa não pode ser mais longa do que o tempo todo.",
   "log.otherRunning": "Já há outro a decorrer. Pare-o primeiro.",
   "log.entryGone": "Este registo já não existe.",
@@ -957,6 +969,12 @@ const EN: Record<MessageKey, string> = {
   "form.breastEmpty": "Enter the time on at least one side.",
   "form.breastEndFuture": "With these times, the feed would end after now.",
   "form.breastEndEarly": "The end can't come before the sides are done.",
+  "form.entryGone": "This entry was removed, in another tab or by the assistant. There is nothing to save here.",
+  "form.typeGone": "This event type was removed in another tab. There is nothing to save here.",
+  "form.goneTitle": "Removed",
+  "form.sleepRunningElsewhere": "Another sleep is running. You can resume this one once it ends.",
+  "form.feedRunningElsewhere": "Another feed is running. You can resume this one once it ends.",
+  "form.timerRunningElsewhere": "Another one of this type is running. You can resume this one once it ends.",
   "form.pauseTooLong": "The pause can't be longer than the whole time.",
   "log.otherRunning": "Another one is already running. Stop it first.",
   "log.entryGone": "This entry no longer exists.",
