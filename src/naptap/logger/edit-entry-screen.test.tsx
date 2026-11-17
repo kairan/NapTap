@@ -784,40 +784,45 @@ test("a pause of an hour and some seconds keeps its seconds on the closed chip",
   });
 });
 
-function wheelItems(container: ParentNode, wheelId: string): number {
-  const values = [...container.querySelectorAll(`#${wheelId} [data-value]`)].map((item) =>
-    item.getAttribute("data-value"),
-  );
-  return new Set(values).size;
+// Under the Pausa row, not in the dock: the refusal is about that row.
+function pauseAlertText(container: ParentNode): string {
+  return container.querySelector('.naptap-edit-card [role="alert"]')?.textContent ?? "";
 }
 
-test("the pause wheels stop at the length of the sleep, so a pause cannot outlast it", async () => {
-  // Asleep since 14:59 with the clock at 15:00: one minute so far.
-  const entry: LogEntry = { id: "s1", kind: "sleep", startedAt: at(14, 59), endedAt: null, note: "" };
-  const { container, root } = await openEntry([entry]);
+test("a pause longer than the sleep is shown as typed, refused under its row, and not stored", async () => {
+  // Asleep 10:00 to 12:00, two hours; the parent types a pause of three.
+  const { container, root, getStore } = await openEntry([sleep("s1", at(12))]);
   await openDrum(container, "sleep-pause");
-  assert.equal(wheelItems(container, "sleep-pause-hour"), 1);
-  assert.equal(wheelItems(container, "sleep-pause-minute"), 2);
-  assert.equal(wheelItems(container, "sleep-pause-second"), 60);
-  // At the full minute there are no seconds left to add.
-  await pickOnWheel(container, "sleep-pause-minute", 1);
-  assert.equal(wheelItems(container, "sleep-pause-second"), 1);
-  assert.equal(rowChip(container, "Pausa"), "1min");
+  await pickOnWheel(container, "sleep-pause-hour", 3);
+  assert.equal(rowChip(container, "Pausa"), "3h");
+  await click(button(container, "Guardar"));
+  assert.equal(pauseAlertText(container), "A pausa não pode ser mais longa do que o tempo todo.");
+  assert.equal(container.querySelectorAll('[role="alert"]').length, 1);
+  assert.equal(rowChip(container, "Pausa"), "3h");
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
+  assert.deepEqual(getStore().entries, [sleep("s1", at(12))]);
+  // A pause the sleep can hold takes the message away and saves.
+  await pickOnWheel(container, "sleep-pause-hour", 1);
+  assert.equal(pauseAlertText(container), "");
+  await click(button(container, "Guardar"));
+  assert.equal((getStore().entries[0] as { pausedMs?: number }).pausedMs, 3_600_000);
   await act(async () => {
     root.unmount();
   });
 });
 
-test("a pause set before the start was moved later is held to the new length", async () => {
-  const { container, root } = await openEntry([sleep("s1", at(12))]);
+test("a pause typed before the start moved later keeps its length, and Guardar refuses it", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(12))]);
   // Asleep 10:00 to 12:00, two hours; a pause of two hours, then the start moves to 11:30.
   await openDrum(container, "sleep-pause");
   await pickOnWheel(container, "sleep-pause-hour", 2);
-  assert.equal(rowChip(container, "Pausa"), "2h");
   await openDrum(container, "sleep-start-time");
   await pickOnWheel(container, "sleep-start-hour", 11);
   await pickOnWheel(container, "sleep-start-minute", 30);
-  assert.equal(rowChip(container, "Pausa"), "30min");
+  assert.equal(rowChip(container, "Pausa"), "2h");
+  await click(button(container, "Guardar"));
+  assert.match(pauseAlertText(container), /A pausa não pode ser mais longa/);
+  assert.deepEqual(getStore().entries, [sleep("s1", at(12))]);
   await act(async () => {
     root.unmount();
   });
