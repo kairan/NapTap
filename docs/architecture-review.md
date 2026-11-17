@@ -14,7 +14,7 @@ pstack skills installed in this PR (`.claude/settings.json`, `pstack@cursor-plug
 The findings are ranked by impact: a live bug first, then what removes a whole class of mistakes,
 then tidying. Line numbers are at `24df70e`.
 
-**Status at `34c3559`:** the order of work is finished. Every step landed in #189–#198, except
+**Status at `34c3559`:** the order of work is finished. Every step landed in #189–#192 and #195–#198, except
 `TimerPhase` (step 8) and the R15 lint, which were dropped on purpose. Each step and each rule
 below says which PR took it and what was dropped.
 
@@ -44,7 +44,7 @@ The core is in good shape, and the findings below build on it.
 | 7 | Logger navigation and confirms are parallel booleans | union | medium | S | fixed in #192 |
 | 8 | Feed side buttons flip in place without the tap guard | live rule violation | medium | S | fixed in #189 |
 | 9 | Re-spelled unions and grab-bag input types | type tidy | low | S | fixed in #192 |
-| 10 | Rules from `AGENTS.md`/`DESIGN.md` that can be encoded (part 2) | structure | high, cumulative | S each | done in #189–#198 (R15 dropped) |
+| 10 | Rules from `AGENTS.md`/`DESIGN.md` that can be encoded (part 2) | structure | high, cumulative | S each | done in #189–#192 and #195–#198 (R15 dropped) |
 
 The order of work is at the end. The kinds ("live rule violation" and the rest) describe the code at
 `24df70e`; the **Status** column says which PR fixed each one.
@@ -366,7 +366,7 @@ evidence that the mistake happens, and how to prove the check works.
 | R2 | *Unchanged is not saved* (AGENTS.md) | **Done** (#191). Every change returns a `Change` (`domain/change.ts`): changed, unchanged or refused. The rule left `AGENTS.md` | **Type**: `Change` (finding 2). Until then, a **lint** banning `===`/`!==` between `next` and `state` or `current`, with a message pointing at `Change` | `storage/commit.ts:31`, `inbox/pull.ts:231` |
 | R3 | *Write at write time*: `commit(() => …)` throws away what was just read | **Done** (#189). The `commit(() => …)` lint covers `src/naptap` too | **Lint**: extend the same selector to `src/naptap/**`. Mark the one deliberate replace with a disable comment and its reason | `account/account-screen.tsx:25` (loading the sample replaces the log on purpose, so it needs the exception) |
 | R4 | *Compare what is stored* (AGENTS.md) | **Done** (#189). A lint refuses equality through `JSON.stringify` and names `hashState` and `sameStoredLog` | **Lint**: ban a `BinaryExpression` whose two sides are both `JSON.stringify(…)`, outside `hashState`. The message names `hashState` and `parseLog` | `storage/commit.ts:75`, `domain/log/event-types.ts:85`, `backup/upload.ts:133` |
-| R5 | *Refuse, do not repair* and *Saved means stored as typed* | **Done** (#191, #196). The forms parse their drafts, and a change refuses what it would have to repair (step 7) | **Architecture**: drafts are parsed at the form (finding 4), and the core loses `instantAt` and `nextIntervalTimes`. **Test**: a property test that whatever a draft parser accepts is stored field for field | `instant.ts:42` moves a future time to now; `shared.ts:84-90` keeps the old start |
+| R5 | *Refuse, do not repair* and *Saved means stored as typed* | **Done** (#191, #195, #196). The forms parse their drafts, and a change refuses what it would have to repair (step 7) | **Architecture**: drafts are parsed at the form (finding 4), and the core loses `instantAt` and `nextIntervalTimes`. **Test**: a property test that whatever a draft parser accepts is stored field for field | `instant.ts:42` moves a future time to now; `shared.ts:84-90` keeps the old start |
 | R6 | One entry invariant (new, finding 3) | **Done** (#190). `entryProblem` (`domain/entry-rules.ts`) is the one rule for storage and the inbox, with a property test in `entry-rules.test.ts` | **Test**: `entryProblem` is null after every random sequence of `domain/log` mutators, and `parseProposedEntry(serialize(e))` accepts every entry the app wrote | a paused feed from `pauseBreast`, refused by `inbox/parse.ts:173` |
 | R7 | *A control that flips in place* (AGENTS.md) | **Done** (#189). `FlipTapScope` and `useFlipTap` (`ui/flip-tap.tsx`) guard every flip-in-place button | **Architecture**: one guard in `ui/` (finding 8). **Test**: double-tap each flipping button with a fake clock | `breast-form.tsx:119-136` |
 | R8 | Exhaustive switches over `kind` and `type` (new, finding 6) | **Done** (#189). `switch-exhaustiveness-check` over `src/naptap`. No `assertNever`: the lint already refuses a missing case or a `default:` | **Lint**: `@typescript-eslint/switch-exhaustiveness-check` with `requireDefaultForNonUnion: false`, plus `assertNever` in `domain/` | `quick-log.ts:177` (`default:` hides a new action) |
