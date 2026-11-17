@@ -259,7 +259,7 @@ The predicate `kind === "sleep" || kind === "breast" || (kind === "custom" && mo
 copied at `domain/view.ts:97-100`, `:108-110`, `:118-119`, `:536-538`; `domain/journal-layout.ts:134-136`;
 `domain/event-title.ts:20-22`; `today/labels.ts:52-54`; and `inbox/apply.ts:52-54`. The start and end
 helpers are copied too: `view.ts:96` `entryStart`, `view.ts:106` and `journal-layout.ts:132`
-`entryEndMs`, `journal-layout.ts:489` `entryStartMs`, and `quick-log.ts:78`.
+`entryEndMs`, `journal-layout.ts:488` `entryStartMs`, and `quick-log.ts:78`.
 
 Nothing checks exhaustiveness. There is no `assertNever` in `src/`. `quickLog` ends in
 `default: return result(state)` (`quick-log.ts:177-178`), which turns a new `QuickAction` into a
