@@ -13,8 +13,8 @@
 #
 # Passing trees are remembered in the shared git dir, so pushing the same tree
 # again (from any worktree) is instant. scripts/merge-gate.sh reads the same
-# marker, so both run the same check under the same rules: local test time
-# limits are 40% of CI's (src/time-limit.mts), and neither sets CI.
+# marker, so both run the same check under the same rules: off GitHub Actions,
+# test time limits are 40% of CI's (src/time-limit.mts), whatever CI is set to.
 set -euo pipefail
 
 zero=0000000000000000000000000000000000000000

@@ -2,10 +2,11 @@
 # The quality gate: lint, typecheck, tests and build, in that order.
 # Stops at the first failure. Run it with `pnpm run check`.
 #
-# Outside CI the tests get 40% of CI's time limits (src/time-limit.mts): CI's runner is about
-# twice as slow, so a test near its limit fails here, before it merges, not on main's backstop.
-# Nothing local sets CI before this script; the pre-push hook and the merge gate share one
-# "check passed" marker per tree, so they must hold the same limit (src/guards/time-limit.test.ts).
+# Off GitHub Actions the tests get 40% of CI's time limits (src/time-limit.mts): CI's runner is
+# about twice as slow, so a test near its limit fails here, before it merges, not on main's
+# backstop. The rule reads GITHUB_ACTIONS, not CI (a dev shell may set CI), so the pre-push hook and
+# the merge gate, which share one "check passed" marker per tree, hold the same limit
+# (src/guards/time-limit.test.ts).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
