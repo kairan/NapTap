@@ -1,3 +1,5 @@
+import { isStorableAmount } from "./amount.ts";
+import { isStoredName, isStoredNote } from "./log/shared.ts";
 import type { BreastEntry, LogEntry } from "./types.ts";
 
 /**
@@ -10,6 +12,7 @@ import type { BreastEntry, LogEntry } from "./types.ts";
  * refuses both as its own policy, as it refuses a sleep's pause: a pause is made on the phone.
  */
 export function entryProblem(entry: LogEntry): string | null {
+  if (!isStoredNote(entry.note)) return "note has spaces around it or is longer than 3000 characters";
   switch (entry.kind) {
     case "sleep": {
       const span = spanProblem(entry.startedAt, entry.endedAt, "");
@@ -24,11 +27,17 @@ export function entryProblem(entry: LogEntry): string | null {
     case "breast":
       return spanProblem(entry.startedAt, entry.endedAt, "") ?? runsProblem(entry);
     case "custom":
+      if (entry.amount && !isStorableAmount(entry.amount.value)) return "amount is not one the log holds";
       return entry.mode === "timer" ? spanProblem(entry.startedAt, entry.endedAt, "") : null;
     case "medicine":
+      if (!isStoredName(entry.name)) return "name is empty, has spaces around it or is longer than 80 characters";
+      return isStorableAmount(entry.amount) ? null : "amount is not one the log holds";
     case "diaper":
-    case "health":
       return null;
+    case "health":
+      return isStoredName(entry.title)
+        ? null
+        : "title is empty, has spaces around it or is longer than 80 characters";
   }
 }
 

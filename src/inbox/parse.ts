@@ -15,8 +15,9 @@ import type { ProposedItem } from "./types.ts";
 
 // The inbox parser (ADR 0002, section 3). It starts from the field rules in `parseEntry`
 // (src/naptap/storage/storage.ts) and tightens them: where that parser repairs or trims, this one
-// refuses. It returns a normalized entry (instants as UTC ISO strings, fixed field order),
-// so the same proposed entry always has the same canonical JSON.
+// refuses. It returns a normalized entry (instants as UTC ISO strings, fixed field order, a name
+// or title trimmed as the forms trim it), so the same proposed entry always has the same canonical
+// JSON. Every entry it returns holds `entryProblem`, as everything the log stores does.
 
 export type EntryResult = { ok: true; entry: LogEntry } | { ok: false; error: string };
 
@@ -79,6 +80,8 @@ function noteField(value: unknown): { ok: true; note: string } | Fail {
   if (value === undefined) return { ok: true, note: "" };
   if (typeof value !== "string") return fail("note must be text");
   if (value.length > MAX_TEXT_CHARS) return fail(`note is longer than ${MAX_TEXT_CHARS} characters`);
+  // The log stores a note trimmed, and the server does not rewrite notes (ADR 0002).
+  if (value !== value.trim()) return fail("note has spaces around it");
   return { ok: true, note: value };
 }
 
@@ -257,6 +260,13 @@ function parseCustom(value: Record<string, unknown>, id: string, nowMs: number):
  * skew budget is measured from: the server's at POST, the phone's when it applies.
  */
 export function parseProposedEntry(value: unknown, nowMs: number): EntryResult {
+  const parsed = parseKind(value, nowMs);
+  if (!parsed.ok) return parsed;
+  const problem = entryProblem(parsed.entry);
+  return problem ? fail(problem) : parsed;
+}
+
+function parseKind(value: unknown, nowMs: number): EntryResult {
   if (!isRecord(value)) return fail("entry must be an object");
   if (!isId(value.id)) return fail("entry.id is required");
   const { id } = value;

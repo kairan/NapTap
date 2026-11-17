@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { isStorableAmount } from "@/naptap/domain/amount.ts";
+import { isStoredName, isStoredNote } from "@/naptap/domain/log/shared.ts";
 import { parseInstantFields, planInstantSave, type InstantFields } from "./instant-draft.ts";
 
 const medicine: Extract<InstantFields, { kind: "medicine" }> = { kind: "medicine", name: "", amount: "", unit: "drops", note: "" };
@@ -36,9 +38,9 @@ test("a medicine with no name takes its note as the name and keeps no note", () 
   });
 });
 
-test("a medicine with a name keeps the note as typed", () => {
+test("a medicine with a name keeps its note, both trimmed as the log stores them", () => {
   assert.deepEqual(parseInstantFields({ ...medicine, name: " A ", amount: "1", note: " n " }, at(9)), {
-    draft: { kind: "medicine", name: "A", amount: 1, unit: "drops", at: at(9), note: " n " },
+    draft: { kind: "medicine", name: "A", amount: 1, unit: "drops", at: at(9), note: "n" },
   });
 });
 
@@ -72,4 +74,33 @@ test("planInstantSave refuses a future time and otherwise hands back the draft",
   assert.deepEqual(planInstantSave({ ...input, atLocal: "2026-09-28T09:00" }), {
     draft: { kind: "diaper", condition: "wet", at: at(9), note: "" },
   });
+});
+
+test("every draft the parser gives is one the log stores as given: trimmed, a long note cut to a name", () => {
+  const longNote = `  ${"word ".repeat(30)}`;
+  const parsed = parseInstantFields({ ...health, note: longNote }, at(9));
+  assert.ok("draft" in parsed && parsed.draft.kind === "health");
+  // The note stands in for the title: its start, cut to eighty and never ending on a space.
+  assert.equal(parsed.draft.title, "word ".repeat(16).trimEnd());
+  assert.ok(isStoredName(parsed.draft.title));
+  const fields: InstantFields[] = [
+    { ...medicine, name: " Vit D ", amount: " 2 ", note: "\tcom leite " },
+    { ...medicine, amount: "1", note: longNote },
+    { ...diaper, condition: "both", note: " mole " },
+    { ...health, title: " Tosse", note: "noite \n" },
+  ];
+  for (const field of fields) {
+    const result = parseInstantFields(field, at(9));
+    assert.ok("draft" in result, JSON.stringify(field));
+    const { draft } = result;
+    assert.ok(isStoredNote(draft.note), JSON.stringify(draft));
+    if (draft.kind === "medicine") assert.ok(isStoredName(draft.name) && isStorableAmount(draft.amount));
+    if (draft.kind === "health") assert.ok(isStoredName(draft.title));
+  }
+});
+
+test("a name or title longer than the field allows is refused, not cut", () => {
+  assert.equal(problemOf({ ...medicine, name: "n".repeat(81), amount: "1" }), "form.medicineName");
+  assert.equal(problemOf({ ...health, title: "t".repeat(81) }), "form.healthTitle");
+  assert.ok(problemOf({ ...health, title: ` ${"t".repeat(80)} ` }) === null);
 });

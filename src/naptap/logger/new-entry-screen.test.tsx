@@ -412,7 +412,7 @@ test("a health entry needs a title or a note", async () => {
 test("an instant custom entry saves under its type with a note", async () => {
   const { container, getStore, unmount } = await renderSky({ eventTypes: [bottle] });
   await click(byText(container, "Biberão"));
-  await type(container.querySelector("textarea"), "120 ml");
+  await type(container.querySelector("textarea"), " 120 ml\n");
   await click(byText(container, "Guardar"));
   const [saved] = getStore().entries;
   assert.equal(saved.kind, "custom");
@@ -502,7 +502,7 @@ test("before a timed custom entry starts, Mais detalhes opens a page to type a p
   await setStamp(container, "custom-timer-start", "2026-09-28T12:10");
   await setStamp(container, "custom-timer-end", "2026-09-28T12:40");
   await type(container.querySelector('[data-field="custom-amount"]'), "40");
-  await type(container.querySelector("textarea"), "morno");
+  await type(container.querySelector("textarea"), "morno  ");
   await click(byText(container, "Guardar"));
   const [entry] = getStore().entries;
   assert.ok(entry?.kind === "custom" && entry.mode === "timer");
@@ -650,7 +650,7 @@ test("a past sleep is typed into the new page and saved with Guardar", async () 
   assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
   await setStamp(container, "sleep-start", "2026-09-28T12:10");
   await setStamp(container, "sleep-end", "2026-09-28T13:40");
-  await type(container.querySelector("textarea"), "no carro");
+  await type(container.querySelector("textarea"), "  no carro");
   await click(byText(container, "Guardar"));
   const [entry] = getStore().entries;
   assert.ok(entry?.kind === "sleep");
@@ -697,9 +697,11 @@ test("a past feed is typed as side lengths, ends now unless a start is picked, a
   await openDrum(container, "breast-right");
   await pickOnWheel(container, "breast-right-minute", 4);
   assert.match(container.querySelector('[data-field="derived-end"]')?.textContent ?? "", /15:00/);
+  await type(container.querySelector("textarea"), " sonolento ");
   await click(byText(container, "Guardar"));
   const [entry] = getStore().entries;
   assert.ok(entry?.kind === "breast");
+  assert.equal(entry.note, "sonolento");
   assert.equal(entry.startedAt, new Date(nowMs - 10 * 60_000).toISOString());
   assert.equal(entry.endedAt, new Date(nowMs).toISOString());
   assert.deepEqual(

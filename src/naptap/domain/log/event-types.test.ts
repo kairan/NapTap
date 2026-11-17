@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
+import * as eventTypeChanges from "./event-types.ts";
 import { eventTypeUpdateCost } from "./event-types.ts";
 import { addEventType, createCustomEntry, startCustomTimer, updateEventType } from "./test-support.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
 
-test("addEventType stores a trimmed name and icon", () => {
-  const state = addEventType(emptyState(), { name: "  Banho  ", icon: "bath" });
+test("addEventType stores the name and icon as given, and refuses a name it would have to trim or cut", () => {
+  for (const name of [" Banho", "Banho ", "b".repeat(41)]) {
+    assert.deepEqual(eventTypeChanges.addEventType(emptyState(), { name, icon: "bath" }), {
+      kind: "refused",
+      problem: "log.invalid",
+    });
+  }
+  const state = addEventType(emptyState(), { name: "Banho", icon: "bath" });
   assert.equal(state.eventTypes.length, 1);
   assert.equal(state.eventTypes[0]?.name, "Banho");
   assert.equal(state.eventTypes[0]?.icon, "bath");
@@ -43,7 +50,7 @@ test("updateEventType changes every field and keeps the id", () => {
   const state = addEventType(emptyState(), { name: "Banho", icon: "bath" });
   const id = state.eventTypes[0]!.id;
   const next = updateEventType(state, id, {
-    name: "  Passeio ",
+    name: "Passeio",
     icon: "walk",
     color: "blue",
     amount: true,

@@ -16,6 +16,7 @@ import { Card, NoteRow, StampRow } from "./rows.tsx";
 import { hourBefore, typedSpan } from "./time-rules.ts";
 import { useFormProblem } from "./use-form-problem.ts";
 import { useStartedId } from "./use-started-id.ts";
+import { parseNote } from "./typed-text.ts";
 
 export function NewSleepForm({ onClose }: { onClose: () => void }) {
   const { store, now, readNow, commit } = useLog();
@@ -45,7 +46,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
     const span = typedSpan({ start: startLocal, end: endLocal }, initial, new Date(readNow()), true);
     if ("problem" in span) return problem.refuse(t(locale, span.problem));
     const saved = commit((state, at) =>
-      createCompletedSleep(state, span.startedAt, span.endedAt, at, note, chosenKind ?? undefined),
+      createCompletedSleep(state, span.startedAt, span.endedAt, at, parseNote(note), chosenKind ?? undefined),
     );
     return problem.stored(saved, locale);
   }

@@ -1,4 +1,8 @@
 import type { MessageKey } from "@/naptap/i18n.ts";
+import { NOTE_MAX_LENGTH } from "../note-counter.ts";
+
+/** The longest medicine name or health title the log holds. */
+export const NAME_MAX_LENGTH = 80;
 
 export function newId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -9,12 +13,21 @@ export function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function trimNote(note: string): string {
-  return note.trim().slice(0, 3000);
+/**
+ * Text as the log holds it: nothing around it to trim, and at most `max` characters. Trimming is
+ * the form's draft parser's; a change refuses text it would have to change, never cuts or trims it.
+ */
+export function isStoredText(value: string, max: number): boolean {
+  return value === value.trim() && value.length <= max;
 }
 
-export function trimName(value: string): string {
-  return value.trim().slice(0, 80);
+export function isStoredNote(note: string): boolean {
+  return isStoredText(note, NOTE_MAX_LENGTH);
+}
+
+/** A medicine name or a health title: stored text that is not empty. */
+export function isStoredName(value: string): boolean {
+  return value !== "" && isStoredText(value, NAME_MAX_LENGTH);
 }
 
 /**

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { parseAmount } from "@/naptap/domain/amount.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import type { AmountUnit, CustomEntry, LogEntry, Measure } from "@/naptap/domain/types.ts";
+import { parseAmount } from "./typed-text.ts";
 
 /** The unit this type was last logged in, or ml. */
 export function lastMeasureUnit(entries: readonly LogEntry[], typeId: string): AmountUnit {

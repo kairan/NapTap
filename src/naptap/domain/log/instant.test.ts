@@ -177,20 +177,15 @@ test("createInstant rejects a blank health title", () => {
   assert.equal(state.entries.length, 0);
 });
 
-test("createInstant trims and cuts a health title at eighty characters", () => {
-  const longTitle = `  ${"t".repeat(90)}  `;
-  const state = createInstant(
-    emptyState(),
-    {
-      kind: "health",
-      title: longTitle,
-      at: today.toISOString(),
-      note: "",
-    },
-    today,
-  );
-  const entry = state.entries[0] as { title: string };
-  assert.equal(entry.title.length, 80);
+test("createInstant refuses a health title it would have to trim or cut, and stores one of eighty", () => {
+  const draft = (title: string) => ({ kind: "health" as const, title, at: today.toISOString(), note: "" });
+  for (const title of [" Tosse", "Tosse ", "t".repeat(81)]) {
+    assert.deepEqual(instantChanges.createInstant(emptyState(), draft(title), today), {
+      kind: "refused",
+      problem: "form.healthTitle",
+    });
+  }
+  const entry = createInstant(emptyState(), draft("t".repeat(80)), today).entries[0] as { title: string };
   assert.equal(entry.title, "t".repeat(80));
 });
 

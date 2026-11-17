@@ -8,8 +8,8 @@ import {
   editedInstantProblem,
   instantProblem,
   intervalProblem,
+  isStoredNote,
   newId,
-  trimNote,
   typedSpanProblem,
 } from "./shared.ts";
 
@@ -17,6 +17,12 @@ import {
 function measureFits(type: EventType, amount: Measure | null | undefined): boolean {
   if (amount === undefined || amount === null) return true;
   return type.amount === true && isStorableAmount(amount.value) && isAmountUnit(amount.unit);
+}
+
+/** Why an amount and a note cannot be stored on an entry of this type as given, or null. */
+function fieldsProblem(type: EventType, draft: { amount?: Measure | null; note: string }): Change | null {
+  if (!measureFits(type, draft.amount)) return refused("form.amount");
+  return isStoredNote(draft.note) ? null : refused("log.invalid");
 }
 
 /** The entry with its amount after an edit: undefined keeps it, null clears it. */
@@ -40,7 +46,8 @@ export function createCustomEntry(
 ): Change {
   const type = state.eventTypes.find((item) => item.id === draft.typeId);
   if (!type || type.timed) return refused("log.typeGone");
-  if (!measureFits(type, draft.amount)) return refused("form.amount");
+  const fields = fieldsProblem(type, draft);
+  if (fields) return fields;
   const problem = instantProblem(draft.at, now);
   if (problem) return refused(problem);
   return changed({
@@ -54,7 +61,7 @@ export function createCustomEntry(
         typeId: draft.typeId,
         at: draft.at,
         ...(draft.amount ? { amount: { value: draft.amount.value, unit: draft.amount.unit } } : {}),
-        note: trimNote(draft.note),
+        note: draft.note,
       },
     ],
   });
@@ -68,7 +75,8 @@ export function createCompletedCustomTimer(
 ): Change {
   const type = state.eventTypes.find((item) => item.id === draft.typeId);
   if (!type?.timed) return refused("log.typeGone");
-  if (!measureFits(type, draft.amount)) return refused("form.amount");
+  const fields = fieldsProblem(type, draft);
+  if (fields) return fields;
   const problem = typedSpanProblem(draft.startedAt, draft.endedAt, now);
   if (problem) return refused(problem);
   // A span of no length would be stored but drawn nowhere: Dia and Semana skip it.
@@ -85,7 +93,7 @@ export function createCompletedCustomTimer(
         startedAt: draft.startedAt,
         endedAt: draft.endedAt,
         ...(draft.amount ? { amount: { value: draft.amount.value, unit: draft.amount.unit } } : {}),
-        note: trimNote(draft.note),
+        note: draft.note,
       },
     ],
   });
@@ -158,12 +166,13 @@ export function saveCustomTimer(
   if (!current) return refused("log.entryGone");
   const type = state.eventTypes.find((item) => item.id === current.typeId);
   if (!type) return refused("log.typeGone");
-  if (!measureFits(type, input.amount)) return refused("form.amount");
+  const fields = fieldsProblem(type, input);
+  if (fields) return fields;
   const endedAt = current.endedAt === null ? undefined : (input.endedAt ?? current.endedAt);
   const problem = intervalProblem(current, input.startedAt, endedAt, now.getTime());
   if (problem) return refused(problem);
   const saved = withMeasure(
-    { ...current, note: trimNote(input.note), startedAt: input.startedAt, endedAt: endedAt ?? null },
+    { ...current, note: input.note, startedAt: input.startedAt, endedAt: endedAt ?? null },
     input.amount,
   );
   return sameCustom(saved, current) ? unchanged : withTimer(state, saved);
@@ -179,10 +188,11 @@ export function updateCustomEntry(
   if (!current || current.kind !== "custom" || current.mode !== "instant") return refused("log.entryGone");
   const type = state.eventTypes.find((item) => item.id === current.typeId);
   if (!type) return refused("log.typeGone");
-  if (!measureFits(type, draft.amount)) return refused("form.amount");
+  const fields = fieldsProblem(type, draft);
+  if (fields) return fields;
   const problem = editedInstantProblem(current.at, draft.at, now);
   if (problem) return refused(problem);
-  const saved = withMeasure({ ...current, at: draft.at, note: trimNote(draft.note) }, draft.amount);
+  const saved = withMeasure({ ...current, at: draft.at, note: draft.note }, draft.amount);
   if (sameCustom(saved, current)) return unchanged;
   return changed({ ...state, entries: state.entries.map((entry) => (entry.id === id ? saved : entry)) });
 }

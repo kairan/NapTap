@@ -19,6 +19,7 @@ import { durationLabel, runningSubtitle } from "./timer-labels.ts";
 import { elapsedMs } from "./time-rules.ts";
 import { useFormProblem } from "./use-form-problem.ts";
 import { useInterval } from "./use-interval.ts";
+import { parseNote } from "./typed-text.ts";
 
 
 /** The edit page of a timer of a custom type. Starting one is new-custom-timer-form.tsx. */
@@ -59,7 +60,7 @@ export function CustomTimerForm({
       saveCustomTimer(
         state,
         entry.id,
-        { note: form.note, startedAt: form.startedAt, endedAt: form.endedAt, amount },
+        { note: parseNote(form.note), startedAt: form.startedAt, endedAt: form.endedAt, amount },
         at,
       ),
     );
