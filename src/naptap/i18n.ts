@@ -235,6 +235,7 @@ export type MessageKey =
   | "form.sleepRunningElsewhere"
   | "form.feedRunningElsewhere"
   | "form.timerRunningElsewhere"
+  | "form.untouched"
   | "form.pauseTooLong"
   | "log.otherRunning"
   | "log.entryGone"
@@ -419,7 +420,8 @@ const PT: Record<MessageKey, string> = {
   "diaper.both": "Ambas",
   "notice.recovered":
     "O registo guardado não pôde ser lido e foi limpo neste telemóvel.",
-  "notice.saveFailed": "Não foi possível guardar neste telemóvel.",
+  "notice.saveFailed":
+    "Não foi possível guardar neste telemóvel. Liberta espaço ou sai da navegação privada e tenta outra vez.",
   "notice.saveFailedRetry":
     "Não foi possível guardar neste telemóvel. Tenta outra vez.",
   "action.fullForm": "Mais detalhes",
@@ -605,6 +607,7 @@ const PT: Record<MessageKey, string> = {
   "form.sleepRunningElsewhere": "Já há um sono a decorrer. Pode retomar este quando esse terminar.",
   "form.feedRunningElsewhere": "Já há uma amamentação a decorrer. Pode retomar esta quando essa terminar.",
   "form.timerRunningElsewhere": "Já há outro deste tipo a decorrer. Pode retomar este quando esse terminar.",
+  "form.untouched": "Muda uma hora para registar o que já passou, ou toca em Iniciar.",
   "form.pauseTooLong": "A pausa não pode ser mais longa do que o tempo todo.",
   "log.otherRunning": "Já há outro a decorrer. Pare-o primeiro.",
   "log.entryGone": "Este registo já não existe.",
@@ -790,7 +793,7 @@ const EN: Record<MessageKey, string> = {
   "diaper.both": "Both",
   "notice.recovered":
     "The saved log could not be read, so it was cleared on this phone.",
-  "notice.saveFailed": "Could not save on this phone.",
+  "notice.saveFailed": "Could not save on this phone. Free up space or leave private browsing, then try again.",
   "notice.saveFailedRetry": "Couldn't save on this phone. Try again.",
   "action.fullForm": "More details",
   "action.medicineOtherDose": "Different dose",
@@ -975,6 +978,7 @@ const EN: Record<MessageKey, string> = {
   "form.sleepRunningElsewhere": "Another sleep is running. You can resume this one once it ends.",
   "form.feedRunningElsewhere": "Another feed is running. You can resume this one once it ends.",
   "form.timerRunningElsewhere": "Another one of this type is running. You can resume this one once it ends.",
+  "form.untouched": "Change a time to log one that already happened, or tap Start.",
   "form.pauseTooLong": "The pause can't be longer than the whole time.",
   "log.otherRunning": "Another one is already running. Stop it first.",
   "log.entryGone": "This entry no longer exists.",

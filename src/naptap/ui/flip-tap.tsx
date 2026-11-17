@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useRef, type ReactNode } from "react";
 
-// A control that flips in place (Dormir agora becomes Acordou, D ▶ becomes E ▶, Parar becomes
+// A control that flips in place (Dormir agora becomes Acordou, Retomar D becomes Retomar E, Parar becomes
 // Retomar, Iniciar becomes Parar) puts its next action under the finger, so a quick double tap
 // lands on the flipped control and undoes the first tap: a sleep that starts and stops, a feed that
 // switches side and back. A tap on a control that differs from the previous tap on that control,

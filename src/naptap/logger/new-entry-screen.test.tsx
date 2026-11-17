@@ -497,8 +497,10 @@ test("before a timed custom entry starts, Mais detalhes opens a page to type a p
   await click(byText(container.querySelector('[data-testid="sky-custom-panel"]') ?? container, "Mais detalhes"));
   assertSkyPage(container);
   assert.ok(container.querySelector('[data-action="start-custom-timer"]'));
-  // Nothing typed yet: Guardar waits, so a stray tap logs nothing.
-  assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
+  // Nothing typed yet: Guardar refuses and says why, so a stray tap logs nothing.
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /Muda uma hora/);
   await setStamp(container, "custom-timer-start", "2026-09-28T12:10");
   await setStamp(container, "custom-timer-end", "2026-09-28T12:40");
   await type(container.querySelector('[data-field="custom-amount"]'), "40");
@@ -646,8 +648,10 @@ test("the side picks and Iniciar dock at the bottom, with Voltar in the header",
 test("a past sleep is typed into the new page and saved with Guardar", async () => {
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "sleep");
-  // Nothing typed yet: Guardar waits, so a stray tap logs nothing.
-  assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
+  // Nothing typed yet: Guardar refuses and says why, so a stray tap logs nothing.
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /Muda uma hora/);
   await setStamp(container, "sleep-start", "2026-09-28T12:10");
   await setStamp(container, "sleep-end", "2026-09-28T13:40");
   await type(container.querySelector("textarea"), "  no carro");
@@ -666,9 +670,10 @@ test("a past sleep can be marked Sono noturno although it started by day", async
   const pressed = () => container.querySelector('button[data-sleep-kind][aria-pressed="true"]')?.textContent;
   // The card opens on the hour before 15:00, so the start hour reads as a nap.
   assert.equal(pressed(), "Sesta");
-  // Tapping the chip already pressed is no change: Guardar still waits.
+  // Tapping the chip already pressed is no change: Guardar still refuses.
   await click(container.querySelector('button[data-sleep-kind="nap"]'));
-  assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
   await click(container.querySelector('button[data-sleep-kind="night"]'));
   assert.equal(pressed(), "Sono noturno");
   await click(byText(container, "Guardar"));
@@ -691,7 +696,9 @@ test("a past sleep that ends after now is refused with a message", async () => {
 test("a past feed is typed as side lengths, ends now unless a start is picked, and saves", async () => {
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "breast");
-  assert.equal((byText(container, "Guardar") as HTMLButtonElement | null)?.disabled, true);
+  await click(byText(container, "Guardar"));
+  assert.equal(getStore().entries.length, 0);
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /Indica o tempo de pelo menos um lado/);
   await openDrum(container, "breast-left");
   await pickOnWheel(container, "breast-left-minute", 6);
   await openDrum(container, "breast-right");

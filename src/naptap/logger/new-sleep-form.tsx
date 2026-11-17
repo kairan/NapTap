@@ -23,7 +23,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
   const locale = store.locale;
   const startedId = useStartedId(openSleep(store)?.id);
   // A sleep that already happened is typed into the card; Iniciar starts one now. The card opens
-  // on the hour before now, and Guardar waits for a change, so a stray tap logs nothing.
+  // on the hour before now, and Guardar refuses until a time changes, so a stray tap logs nothing.
   const [initial] = useState(() => hourBefore(now));
   const [startLocal, setStartLocal] = useState(initial.start);
   const [endLocal, setEndLocal] = useState(initial.end);
@@ -43,6 +43,8 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
   const overlapSpan = "problem" in typed ? null : { startedAt: typed.startedAt, endedAt: typed.endedAt };
 
   function save(): boolean {
+    // Refused, not disabled: a disabled Guardar gave no reason.
+    if (!dirty) return problem.refuse(t(locale, "form.untouched"));
     const span = typedSpan({ start: startLocal, end: endLocal }, initial, new Date(readNow()), true);
     if ("problem" in span) return problem.refuse(t(locale, span.problem));
     const saved = commit((state, at) =>
@@ -61,7 +63,6 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
       locale={locale}
       save={save}
       quietSave
-      saveDisabled={!dirty}
       remove={null}
       onClose={onClose}
       actions={

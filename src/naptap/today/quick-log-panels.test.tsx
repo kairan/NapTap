@@ -170,7 +170,7 @@ test("breast E then D keeps one session with left ended and right open", async (
   assert.ok(leftRun);
   assert.equal(leftRun.side, "left");
   const switchRight = [...container.querySelectorAll("button")].find((button) =>
-    (button.textContent ?? "").includes("D ▶"),
+    (button.textContent ?? "").includes("Retomar D"),
   );
   assert.ok(switchRight);
   vi.setSystemTime(nowMs + 5000);

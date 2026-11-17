@@ -28,8 +28,8 @@ export function sideLabel(
   running: Side | null,
   finished: boolean,
 ): string {
-  if (finished) return `(${sideLetter(side, locale)}) ${t(locale, "timer.resume")}`;
+  if (finished) return `${t(locale, "timer.resume")} ${sideLetter(side, locale)}`;
   if (running === null) return t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight");
   const verb = running === side ? t(locale, "timer.stop") : t(locale, "timer.resume");
-  return `(${sideLetter(side, locale)}) ${verb}`;
+  return `${verb} ${sideLetter(side, locale)}`;
 }

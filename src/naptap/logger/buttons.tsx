@@ -2,7 +2,10 @@
 
 import { LogButton } from "@/motion/log-button.tsx";
 
-/** Takes a stopped timer back to running, from its edit page. */
+/**
+ * Takes a stopped timer back to running, from its edit page. Secondary: on a finished entry
+ * Guardar is the page's one primary.
+ */
 export function ResumeButton({
   label,
   onClick,
@@ -14,7 +17,7 @@ export function ResumeButton({
 }) {
   return (
     <LogButton
-      className="naptap-button naptap-button-primary naptap-edit-stop"
+      className="naptap-button naptap-edit-stop"
       glyph="start"
       disabled={disabled}
       onClick={onClick}
@@ -32,7 +35,11 @@ export function DockNote({ text }: { text: string }) {
   return <p className="naptap-muted naptap-edit-overlap naptap-dock-note">{text}</p>;
 }
 
-/** `running` is false for a paused feed: Terminar is there, but nothing is ticking, so no pulse. */
+/**
+ * The page's one primary while a timer runs or a feed is paused; the page passes `quietSave` so
+ * Guardar steps back. `running` is false for a paused feed: Terminar is there, but nothing is
+ * ticking, so no pulse.
+ */
 export function StopButton({
   label,
   onClick,

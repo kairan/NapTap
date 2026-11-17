@@ -405,7 +405,7 @@ test("a failed Guardar from the question says so in the sheet and keeps the chan
   await pressEscape();
   await click(document.querySelector('[data-action="discard-save"]'));
   assert.ok(question() === null);
-  assert.equal(dialog.querySelector('[role="alert"]')?.textContent, "Não foi possível guardar neste telemóvel.");
+  assert.equal(dialog.querySelector('[role="alert"]')?.textContent, "Não foi possível guardar neste telemóvel. Liberta espaço ou sai da navegação privada e tenta outra vez.");
   assert.equal(dialog.querySelector<HTMLInputElement>("#sky-baby-name")?.value, "Isaac Lucas");
   assert.equal(getStore().baby.name, "Isaac");
 });
@@ -486,7 +486,7 @@ test("a failed Guardar on the form says so in the sheet", async () => {
   const dialog = await openBaby(container);
   await type(dialog.querySelector("#sky-baby-name"), "Outro");
   await click(dialog.querySelector('button[type="submit"]'));
-  assert.equal(dialog.querySelector('[role="alert"]')?.textContent, "Não foi possível guardar neste telemóvel.");
+  assert.equal(dialog.querySelector('[role="alert"]')?.textContent, "Não foi possível guardar neste telemóvel. Liberta espaço ou sai da navegação privada e tenta outra vez.");
 });
 
 test("a new Guardar clears the last attempt's future-date notice", async () => {
@@ -500,7 +500,7 @@ test("a new Guardar clears the last attempt's future-date notice", async () => {
   await type(dialog.querySelector("#sky-baby-name"), "Outro");
   await click(dialog.querySelector('button[type="submit"]'));
   const alerts = [...dialog.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent);
-  assert.deepEqual(alerts, ["Não foi possível guardar neste telemóvel."]);
+  assert.deepEqual(alerts, ["Não foi possível guardar neste telemóvel. Liberta espaço ou sai da navegação privada e tenta outra vez."]);
 });
 
 test("a failed Guardar from the question gives focus back to the field it came from", async () => {

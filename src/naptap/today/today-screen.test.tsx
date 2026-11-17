@@ -1055,7 +1055,7 @@ test("the Mamada orb opens a panel that starts the suggested side and then ends 
   const labels = [...(panel()?.querySelectorAll(".naptap-button") ?? [])].map((button) =>
     button.textContent?.trim(),
   );
-  assert.deepEqual(labels, ["Parar D", "E ▶"]);
+  assert.deepEqual(labels, ["Parar D", "Retomar E"]);
   // Parar ends the feed and the panel stays, back on the two sides.
   wait(700);
   await click(byText(container, "Parar D"));
@@ -1094,7 +1094,7 @@ test("a feed left paused offers its side and Terminar, so it can still be ended"
   const panel = () => container.querySelector('[data-testid="sky-breast-panel"]');
   assert.deepEqual(
     [...(panel()?.querySelectorAll(".naptap-button") ?? [])].map((button) => button.textContent?.trim()),
-    ["E ▶", "D ▶", "Terminar"],
+    ["Retomar E", "Retomar D", "Terminar"],
   );
   await click(byText(container, "Terminar"));
   const feed = getStore().entries.find((entry) => entry.id === "feed-paused");
@@ -1268,21 +1268,21 @@ test("a double tap on the other side's button switches once, and a tap after the
   await click(container.querySelector('[data-testid="sky-breast-panel"] [data-next]'));
   // Past the window, so that the first tap is only the start of the feed.
   wait(700);
-  await click(byText(container, "D ▶"));
+  await click(byText(container, "Retomar D"));
   const runsAfter = () => {
     const [entry] = getStore().entries;
     assert.ok(entry && entry.kind === "breast");
     return entry.runs;
   };
   assert.equal(runsAfter().length, 2);
-  // The second tap lands on the same spot, which now reads E ▶: it would switch back.
+  // The second tap lands on the same spot, which now reads Retomar E: it would switch back.
   wait(120);
-  await click(byText(container, "E ▶"));
+  await click(byText(container, "Retomar E"));
   assert.equal(runsAfter().length, 2);
   assert.ok(runsAfter()[1]?.endedAt === null);
   // A switch after the window is deliberate.
   wait(700);
-  await click(byText(container, "E ▶"));
+  await click(byText(container, "Retomar E"));
   assert.equal(runsAfter().length, 3);
   assert.ok(runsAfter().every((run) => run.endedAt === null || run.endedAt !== run.startedAt));
   await act(async () => {
