@@ -1,9 +1,9 @@
 import { isStorableAmount } from "../amount.ts";
 import { changed, refused, unchanged, type Change } from "../change.ts";
 import type { DiaperCondition, DoseUnit, LogEntry, LogState } from "../types.ts";
-import { editedInstantProblem, instantProblem, newId, trimName, trimNote } from "./shared.ts";
+import { editedInstantProblem, instantProblem, isStoredName, isStoredNote, newId } from "./shared.ts";
 
-/** What the medicine, diaper and health forms save: every field present, as the form read it. */
+/** What the medicine, diaper and health forms save: every field present and trimmed (parseInstantFields). */
 export type InstantDraft =
   | {
       kind: "medicine";
@@ -28,23 +28,21 @@ export type InstantDraft =
 
 type InstantEntry = Extract<LogEntry, { kind: InstantDraft["kind"] }>;
 
-/** The entry a draft stores, or why it cannot be stored. */
+/** The entry a draft stores as given, or why it cannot be stored: nothing is trimmed or cut here. */
 function entryOf(id: string, draft: InstantDraft): InstantEntry | Change {
-  const note = trimNote(draft.note);
+  const { at, note } = draft;
+  if (!isStoredNote(note)) return refused("log.invalid");
   switch (draft.kind) {
     case "medicine": {
-      const name = trimName(draft.name);
-      if (!name) return refused("form.medicineName");
+      if (!isStoredName(draft.name)) return refused("form.medicineName");
       if (!isStorableAmount(draft.amount)) return refused("form.medicineAmount");
-      return { id, kind: "medicine", at: draft.at, name, amount: draft.amount, unit: draft.unit, note };
+      return { id, kind: "medicine", at, name: draft.name, amount: draft.amount, unit: draft.unit, note };
     }
     case "diaper":
-      return { id, kind: "diaper", at: draft.at, condition: draft.condition, note };
-    case "health": {
-      const title = trimName(draft.title);
-      if (!title) return refused("form.healthTitle");
-      return { id, kind: "health", at: draft.at, title, note };
-    }
+      return { id, kind: "diaper", at, condition: draft.condition, note };
+    case "health":
+      if (!isStoredName(draft.title)) return refused("form.healthTitle");
+      return { id, kind: "health", at, title: draft.title, note };
   }
 }
 

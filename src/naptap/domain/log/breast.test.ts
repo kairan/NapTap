@@ -169,7 +169,7 @@ test("rewriteBreast lays the sides out again when one changes length", () => {
     state,
     id,
     {
-      note: " ok ",
+      note: "ok",
       startedAt: new Date(2026, 8, 28, 10, 0, 0).toISOString(),
       leftMs: 10 * MIN,
       rightMs: 6 * MIN,

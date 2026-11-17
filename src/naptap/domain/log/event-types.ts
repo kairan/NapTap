@@ -2,13 +2,14 @@ import { changed, refused, unchanged, type Change } from "../change.ts";
 import type { CustomEntry, EventColor, EventIcon, EventType, LogState } from "../types.ts";
 import { isEventColor, isEventIcon } from "../types.ts";
 import { runningTimer } from "./custom.ts";
-import { newId } from "./shared.ts";
+import { isStoredText, newId } from "./shared.ts";
 
 export const MAX_EVENT_TYPES = 12;
 export const EVENT_TYPE_NAME_MAX = 40;
 
-function eventTypeName(value: string): string {
-  return value.trim().slice(0, EVENT_TYPE_NAME_MAX);
+/** A name as the type form gives it (trimmed, useEventTypeDraft): not empty, and short enough. */
+function isEventTypeName(value: string): boolean {
+  return value !== "" && isStoredText(value, EVENT_TYPE_NAME_MAX);
 }
 
 function sameEventTypeName(left: string, right: string): boolean {
@@ -27,8 +28,8 @@ export function addEventType(
   state: LogState,
   input: { name: string; icon: EventIcon; color?: EventColor; amount?: boolean; timed?: boolean },
 ): Change {
-  const name = eventTypeName(input.name);
-  if (!name || !isEventIcon(input.icon)) return refused("log.invalid");
+  const { name } = input;
+  if (!isEventTypeName(name) || !isEventIcon(input.icon)) return refused("log.invalid");
   if (input.color !== undefined && !isEventColor(input.color)) return refused("log.invalid");
   const color = input.color && input.color !== "white" ? input.color : null;
   if (state.eventTypes.length >= MAX_EVENT_TYPES) return refused("eventType.limit");
@@ -66,8 +67,8 @@ export function eventTypeUpdateCost(state: LogState, id: string, input: EventTyp
 export function updateEventType(state: LogState, id: string, input: EventTypeInput): Change {
   const type = state.eventTypes.find((item) => item.id === id);
   if (!type) return refused("log.typeGone");
-  const name = eventTypeName(input.name);
-  if (!name || !isEventIcon(input.icon)) return refused("log.invalid");
+  const { name } = input;
+  if (!isEventTypeName(name) || !isEventIcon(input.icon)) return refused("log.invalid");
   if (input.color !== undefined && !isEventColor(input.color)) return refused("log.invalid");
   if (state.eventTypes.some((other) => other.id !== id && sameEventTypeName(other.name, name))) {
     return refused("eventType.duplicate");

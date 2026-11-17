@@ -17,6 +17,7 @@ import { EditFrame } from "./edit-frame.tsx";
 import { Card, DurationRow, NoteRow, Row, StampRow } from "./rows.tsx";
 import { durationLabel, sideDurationLabel, sideLabel } from "./timer-labels.ts";
 import { useFormProblem } from "./use-form-problem.ts";
+import { parseNote } from "./typed-text.ts";
 
 const BREAST_SIDES: readonly Side[] = ["left", "right"];
 
@@ -72,16 +73,17 @@ export function BreastForm({
     // The real clock, not the shown second: an end that is past already must not be refused.
     const plan = planBreastEditSave(entry, view, now, new Date(readNow()));
     if ("problem" in plan) return problem.refuse(t(locale, plan.problem));
+    const savedNote = parseNote(note);
     const saved =
       plan.how === "rewrite"
-        ? commit((state, at) => rewriteBreast(state, entry.id, { ...view.times, note }, at))
+        ? commit((state, at) => rewriteBreast(state, entry.id, { ...view.times, note: savedNote }, at))
         : commit((state, at) =>
             saveFeed(
               state,
               entry.id,
               running
-                ? { note, startedAt: view.startedAt }
-                : { note, startedAt: view.startedAt, pauseMs },
+                ? { note: savedNote, startedAt: view.startedAt }
+                : { note: savedNote, startedAt: view.startedAt, pauseMs },
               at,
             ),
           );

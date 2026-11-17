@@ -16,6 +16,7 @@ import { MeasureRow } from "./measure-row.tsx";
 import { Card, NoteRow, StampRow } from "./rows.tsx";
 import { instantTime } from "./time-rules.ts";
 import { useFormProblem } from "./use-form-problem.ts";
+import { parseNote } from "./typed-text.ts";
 
 type InstantCustom = Extract<CustomEntry, { mode: "instant" }>;
 
@@ -56,8 +57,8 @@ export function CustomInstantForm({
     if (amount === "refused") return problem.refuse(t(locale, "form.amount"));
     const saved = commit((state, at) =>
       entry
-        ? updateCustomEntry(state, entry.id, { at: time.at, amount, note }, at)
-        : createCustomEntry(state, { typeId, at: time.at, amount, note }, at),
+        ? updateCustomEntry(state, entry.id, { at: time.at, amount, note: parseNote(note) }, at)
+        : createCustomEntry(state, { typeId, at: time.at, amount, note: parseNote(note) }, at),
     );
     return problem.stored(saved, locale);
   }

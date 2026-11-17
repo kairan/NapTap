@@ -432,7 +432,15 @@ makes the next one smaller.
 6. **The `Change` result** (finding 2, R2). It touches about 25 mutators, `commitState`, `inbox/pull.ts`
    and `useFormProblem`. After this, the form can say "refused" and "storage failed" apart.
 7. **Draft parsers at the forms; the core stops repairing** (finding 4, R5). Form by form, starting
-   from `breast-times.ts`, which is the model.
+   from `breast-times.ts`, which is the model. **Done.** #191 took the times (`instantAt`,
+   `nextIntervalTimes` and the clamps went; the form's check and the change's refusal are one
+   rule). The follow-up took the text and the amounts: the forms trim (`logger/typed-text.ts`,
+   `parseInstantFields`, the baby sheet, the type form) and read an amount as typed, and a change
+   refuses a note, name, title or event type name it would have to trim or cut, and an amount it
+   would have to round (`isStoredNote`, `isStoredName`, `isStorableAmount`). `entryProblem` holds
+   the same rules, so storage loads text into that shape and the inbox refuses a note with spaces
+   around it. The one repair left in `domain/log` is outside this step: `saveBaby` keeps the
+   stored birth date when the typed one is ahead of today, and the sheet says so.
 8. **`FeedPhase` and `TimerPhase`** (finding 5). `NowState.feeding` takes a phase and `sleepId`.
    Screens switch on `phase`.
 9. **`LoggerRoute`, `Sheet` and `Confirm`** (finding 7), and the type tidying (finding 9).

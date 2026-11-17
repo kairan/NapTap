@@ -72,10 +72,16 @@ describe("any entry", () => {
     assert.match(rejected(diaper({ at: "2026-10-24T14:20:00.000Z" })), /future/);
   });
 
-  test("a note over 3000 characters is 400, not trimmed; exactly 3000 passes untouched", () => {
+  test("a note over 3000 characters is 400, not cut; exactly 3000 passes untouched", () => {
     assert.match(rejected(diaper({ note: "x".repeat(3001) })), /note/);
-    const result = parseProposedEntry(diaper({ note: ` ${"x".repeat(2999)}` }), NOW);
-    assert.ok(result.ok && result.entry.note === ` ${"x".repeat(2999)}`);
+    const result = parseProposedEntry(diaper({ note: "x".repeat(3000) }), NOW);
+    assert.ok(result.ok && result.entry.note === "x".repeat(3000));
+  });
+
+  test("a note with spaces around it is 400, not trimmed: the log stores notes trimmed", () => {
+    assert.match(rejected(diaper({ note: " soft" })), /note/);
+    assert.match(rejected(diaper({ note: "soft\n" })), /note/);
+    assert.ok(parseProposedEntry(diaper({ note: "soft, then wet" }), NOW).ok);
   });
 
   test("an unknown kind, a missing id or a non-object is 400", () => {

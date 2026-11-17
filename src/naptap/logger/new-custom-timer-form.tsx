@@ -17,6 +17,7 @@ import { Card, NoteRow, StampRow } from "./rows.tsx";
 import { hourBefore, typedSpan } from "./time-rules.ts";
 import { useFormProblem } from "./use-form-problem.ts";
 import { useStartedId } from "./use-started-id.ts";
+import { parseNote } from "./typed-text.ts";
 
 
 export function NewCustomTimerForm({
@@ -51,7 +52,7 @@ export function NewCustomTimerForm({
     const amount = measure.read();
     if (amount === "refused") return problem.refuse(t(locale, "form.amount"));
     const saved = commit((state, at) =>
-      createCompletedCustomTimer(state, { typeId: eventType.id, ...span, amount, note }, at),
+      createCompletedCustomTimer(state, { typeId: eventType.id, ...span, amount, note: parseNote(note) }, at),
     );
     return problem.stored(saved, locale);
   }

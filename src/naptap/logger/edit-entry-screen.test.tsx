@@ -196,6 +196,31 @@ test("saving a note writes it to the entry and returns to the day", async () => 
   });
 });
 
+test("a feed and a custom timer save a note typed with spaces around it trimmed", async () => {
+  const entries: LogEntry[] = [
+    {
+      id: "b1",
+      kind: "breast",
+      startedAt: at(14, 40),
+      endedAt: null,
+      runs: [{ side: "left", startedAt: at(14, 40), endedAt: null }],
+      note: "",
+    },
+    { id: "c1", kind: "custom", mode: "timer", typeId: "t1", startedAt: at(14, 30), endedAt: at(14, 50), note: "" },
+  ];
+  for (const entry of entries) {
+    const { container, root, getStore } = await openEntry([entry], {
+      eventTypes: [{ id: "t1", name: "Banho", icon: "bath", timed: true }],
+    });
+    await type(container.querySelector("textarea"), "  calma \n");
+    await click(button(container, "Guardar"));
+    assert.equal(getStore().entries[0].note, "calma", entry.id);
+    await act(async () => {
+      root.unmount();
+    });
+  }
+});
+
 test("leaving a changed form asks first, and Descartar keeps the entry as it was", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
   await type(container.querySelector("textarea"), "changed");
@@ -1657,7 +1682,7 @@ test("a note saved on an instant stored ahead of the clock keeps its time and cl
     const { container, root, getStore } = await openEntry([entry], {
       eventTypes: [{ id: "t1", name: "Banho", icon: "star", timed: false }],
     });
-    await type(container.querySelector("textarea"), "ok");
+    await type(container.querySelector("textarea"), " ok\n");
     await click(button(container, "Guardar"));
     const saved = getStore().entries[0];
     assert.equal(saved.note, "ok", entry.id);

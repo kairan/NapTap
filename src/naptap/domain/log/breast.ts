@@ -1,7 +1,7 @@
 import { changed, refused, unchanged, type Change } from "../change.ts";
 import type { BreastEntry, LogState, Side, SideRun } from "../types.ts";
 import { openEntry } from "./open-entry.ts";
-import { isValidStart, newId, trimNote } from "./shared.ts";
+import { isStoredNote, isValidStart, newId } from "./shared.ts";
 
 /** What a feed's edit page saves when it does not rewrite the times: the start, the pause, the note. */
 export type FeedDraft = {
@@ -156,6 +156,7 @@ export function canStartBreastAt(entry: BreastEntry, startedAt: string, now: Dat
 export function saveFeed(state: LogState, id: string, draft: FeedDraft, now: Date): Change {
   const current = state.entries.find((entry) => entry.id === id);
   if (!current || current.kind !== "breast") return refused("log.entryGone");
+  if (!isStoredNote(draft.note)) return refused("log.invalid");
   const startedAt = draft.startedAt;
   if (startedAt !== current.startedAt) {
     if (Number.isNaN(Date.parse(startedAt))) return refused("log.invalid");
@@ -168,7 +169,7 @@ export function saveFeed(state: LogState, id: string, draft: FeedDraft, now: Dat
       : current.runs;
   const end = feedEnd(current, startedAt, runs, draft.pauseMs, now);
   if (end !== null && typeof end === "object") return end;
-  const saved: BreastEntry = { ...current, note: trimNote(draft.note), startedAt, runs, endedAt: end };
+  const saved: BreastEntry = { ...current, note: draft.note, startedAt, runs, endedAt: end };
   if (
     saved.note === current.note &&
     saved.startedAt === current.startedAt &&
@@ -283,7 +284,7 @@ export function rewriteBreast(
     (item): item is BreastEntry => item.id === id && item.kind === "breast",
   );
   if (!entry) return refused("log.entryGone");
-  if (entry.endedAt === null) return refused("log.invalid");
+  if (entry.endedAt === null || !isStoredNote(input.note)) return refused("log.invalid");
   const problem = breastTimesProblem(input, now);
   if (problem) return refused(problem);
   const plan = planBreast(input, sidesInOrder(entry.runs), {
@@ -293,7 +294,7 @@ export function rewriteBreast(
   });
   const saved: BreastEntry = {
     ...entry,
-    note: trimNote(input.note),
+    note: input.note,
     startedAt: input.startedAt,
     runs: plan.runs,
     endedAt: plan.endedAt,
@@ -308,6 +309,7 @@ export function createCompletedBreast(
   now: Date,
 ): Change {
   if (openBreast(state)) return refused("log.otherRunning");
+  if (!isStoredNote(input.note)) return refused("log.invalid");
   const problem = breastTimesProblem(input, now);
   if (problem) return refused(problem);
   const plan = planBreast(input, [input.first], null);
@@ -317,7 +319,7 @@ export function createCompletedBreast(
     startedAt: input.startedAt,
     endedAt: plan.endedAt,
     runs: plan.runs,
-    note: trimNote(input.note),
+    note: input.note,
   };
   return changed({ ...state, entries: [...state.entries, entry] });
 }

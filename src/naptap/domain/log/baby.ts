@@ -1,14 +1,16 @@
-import { changed, unchanged, type Change } from "../change.ts";
+import { changed, refused, unchanged, type Change } from "../change.ts";
 import type { BabyProfile, LogState } from "../types.ts";
 import { isBirthDate, startOfDay } from "@/naptap/domain/time.ts";
-import { trimName } from "./shared.ts";
+import { isStoredText, NAME_MAX_LENGTH } from "./shared.ts";
 
 export function saveBaby(
   state: LogState,
   baby: BabyProfile,
   today: Date,
 ): Change {
-  const name = trimName(baby.name);
+  // The name may be empty; the sheet trims it.
+  const { name } = baby;
+  if (!isStoredText(name, NAME_MAX_LENGTH)) return refused("log.invalid");
   let birthDate = state.baby.birthDate;
   if (baby.birthDate && isBirthDate(baby.birthDate)) {
     const [year, month, day] = baby.birthDate.split("-").map(Number);

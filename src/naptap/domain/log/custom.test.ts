@@ -91,7 +91,7 @@ test("createCustomEntry logs an event for a saved type and rejects an unknown ty
   assert.ok(typeId);
   const logged = createCustomEntry(
     withType,
-    { typeId, at: today.toISOString(), note: "  warm  " },
+    { typeId, at: today.toISOString(), note: "warm" },
     today,
   );
   const entry = logged.entries[0];

@@ -69,19 +69,13 @@ test("saveTimed keeps the previous start when the new start is after the end", (
   assert.equal(entry.startedAt, now.toISOString());
 });
 
-test("saveTimed stores a trimmed note cut at 3000 characters and leaves an open sleep open", () => {
+test("saveTimed stores a note of 3000 characters as given and leaves an open sleep open", () => {
   const started = startSleep(emptyState(), now);
   const sleep = sleepEntry(started);
-  const note = `  ${"x".repeat(3100)}  `;
-  const saved = saveTimed(
-    started,
-    sleep.id,
-    { note, startedAt: sleep.startedAt },
-    now,
-  );
+  const note = "x".repeat(3000);
+  const saved = saveTimed(started, sleep.id, { note, startedAt: sleep.startedAt }, now);
   const entry = saved.entries[0] as SleepEntry;
-  assert.equal(entry.note.length, 3000);
-  assert.equal(entry.note, "x".repeat(3000));
+  assert.equal(entry.note, note);
   assert.ok(entry.endedAt === null);
 });
 

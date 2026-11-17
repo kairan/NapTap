@@ -18,6 +18,7 @@ import { durationLabel, runningSubtitle } from "./timer-labels.ts";
 import { elapsedMs, intervalProblem } from "./time-rules.ts";
 import { useFormProblem } from "./use-form-problem.ts";
 import { useInterval } from "./use-interval.ts";
+import { parseNote } from "./typed-text.ts";
 
 /** The edit page of a sleep. Starting one is new-sleep-form.tsx. */
 export function SleepForm({
@@ -58,7 +59,7 @@ export function SleepForm({
         state,
         entry.id,
         {
-          note: form.note,
+          note: parseNote(form.note),
           startedAt: form.startedAt,
           endedAt: form.endedAt,
           pauseMs,

@@ -1,7 +1,7 @@
 import { changed, refused, unchanged, type Change } from "../change.ts";
 import type { LogState, SleepEntry, SleepKind } from "../types.ts";
 import { openEntry } from "./open-entry.ts";
-import { intervalProblem, newId, trimNote, typedSpanProblem } from "./shared.ts";
+import { intervalProblem, isStoredNote, newId, typedSpanProblem } from "./shared.ts";
 
 /** What the sleep's edit page saves. `endedAt` is left out while the sleep runs. */
 export type SleepDraft = {
@@ -51,6 +51,7 @@ export function createCompletedSleep(
   sleepKind?: SleepKind,
 ): Change {
   if (openSleep(state)) return refused("log.otherRunning");
+  if (!isStoredNote(note)) return refused("log.invalid");
   const problem = typedSpanProblem(startedAt, endedAt, now);
   if (problem) return refused(problem);
   const entry: SleepEntry = {
@@ -59,7 +60,7 @@ export function createCompletedSleep(
     startedAt,
     endedAt,
     ...(sleepKind ? { sleepKind } : {}),
-    note: trimNote(note),
+    note,
   };
   return changed({ ...state, entries: [...state.entries, entry] });
 }
@@ -106,6 +107,7 @@ export function resumeSleep(state: LogState, id: string, now: Date): Change {
 export function saveSleep(state: LogState, id: string, draft: SleepDraft, now: Date): Change {
   const current = state.entries.find((entry) => entry.id === id);
   if (!current || current.kind !== "sleep") return refused("log.entryGone");
+  if (!isStoredNote(draft.note)) return refused("log.invalid");
   const endedAt = current.endedAt === null ? undefined : (draft.endedAt ?? current.endedAt);
   const problem = intervalProblem(current, draft.startedAt, endedAt, now.getTime());
   if (problem) return refused(problem);
@@ -114,7 +116,7 @@ export function saveSleep(state: LogState, id: string, draft: SleepDraft, now: D
   if (draft.pauseMs > spanMs) return refused("form.pauseTooLong");
   const saved: SleepEntry = {
     ...current,
-    note: trimNote(draft.note),
+    note: draft.note,
     startedAt: draft.startedAt,
     endedAt: endedAt ?? null,
   };

@@ -125,7 +125,7 @@ function parseSkyTheme(value: unknown): SkyTheme {
 
 function parseBaby(value: unknown): BabyProfile {
   if (!isRecord(value)) return { name: "", birthDate: null };
-  const name = typeof value.name === "string" ? value.name.trim().slice(0, 80) : "";
+  const name = typeof value.name === "string" ? fitText(value.name, 80) : "";
   const birthDate =
     typeof value.birthDate === "string" && isBirthDate(value.birthDate)
       ? value.birthDate
@@ -141,7 +141,7 @@ function parseEventTypes(value: unknown): EventType[] {
     if (types.length >= 12) break;
     if (!isRecord(item) || !isId(item.id) || seen.has(item.id)) continue;
     if (!isEventIcon(item.icon) || typeof item.name !== "string") continue;
-    const name = item.name.trim().slice(0, 40);
+    const name = fitText(item.name, 40);
     if (!name) continue;
     seen.add(item.id);
     const color = isEventColor(item.color) && item.color !== "white" ? item.color : null;
@@ -233,7 +233,7 @@ function parseMedicine(value: Record<string, unknown>): MedicineEntry | null {
     id: value.id,
     kind: "medicine",
     at: value.at,
-    name: value.name.trim().slice(0, 80),
+    name: fitText(value.name, 80),
     amount: value.amount,
     unit: value.unit,
     note: noteOf(value.note),
@@ -304,7 +304,7 @@ function parseHealth(value: Record<string, unknown>): HealthEntry | null {
     id: value.id,
     kind: "health",
     at: value.at,
-    title: value.title.trim().slice(0, 80),
+    title: fitText(value.title, 80),
     note: noteOf(value.note),
   };
 }
@@ -336,5 +336,13 @@ const isDoseUnit = (value: unknown): value is DoseUnit => isOneOf(DOSE_UNITS, va
 const isDiaperCondition = (value: unknown): value is DiaperCondition => isOneOf(DIAPER_CONDITIONS, value);
 
 function noteOf(value: unknown): string {
-  return typeof value === "string" ? value.trim().slice(0, 3000) : "";
+  return typeof value === "string" ? fitText(value, 3000) : "";
+}
+
+/**
+ * Stored text read back as the log holds it (isStoredText): trimmed, cut to `max`, and trimmed
+ * again, since a cut can end on a space. Loading repairs; a change refuses instead.
+ */
+function fitText(value: string, max: number): string {
+  return value.trim().slice(0, max).trimEnd();
 }

@@ -16,6 +16,7 @@ import { EditEntryScreen } from "./edit-entry-screen.tsx";
 import { Card, DurationRow, EndRow, NoteRow, Row, StampRow } from "./rows.tsx";
 import { useFormProblem } from "./use-form-problem.ts";
 import { useStartedId } from "./use-started-id.ts";
+import { parseNote } from "./typed-text.ts";
 
 const SIDES: readonly Side[] = ["left", "right"];
 
@@ -56,7 +57,7 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
     const times = { startedAt: startedAt ?? "", leftMs, rightMs, pauseMs };
     const refused = breastTimesProblem(times, new Date(clock));
     if (refused) return problem.refuse(t(locale, refused));
-    const saved = commit((state, at) => createCompletedBreast(state, { ...times, note, first }, at));
+    const saved = commit((state, at) => createCompletedBreast(state, { ...times, note: parseNote(note), first }, at));
     return problem.stored(saved, locale);
   }
 

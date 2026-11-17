@@ -198,3 +198,31 @@ test("storage and the inbox read entries through entryProblem, so there is one r
     assert.match(readFileSync(file, "utf8"), /entryProblem\(entry\)/, file);
   }
 });
+
+test("a stored note, name, title and amount are as the forms give them: storage repairs into that shape, the inbox refuses", () => {
+  const at = new Date(2026, 10, 17, 9, 0).toISOString();
+  const medicine: LogEntry = { id: "m", kind: "medicine", at, name: "Vit D", amount: 2, unit: "drops", note: "com leite" };
+  assert.ok(entryProblem(medicine) === null);
+  for (const bad of [
+    { ...medicine, note: " com leite" },
+    { ...medicine, note: "x".repeat(3001) },
+    { ...medicine, name: "Vit D " },
+    { ...medicine, name: "" },
+    { ...medicine, amount: 1.005 },
+    { id: "h", kind: "health", at, title: "n".repeat(81), note: "" },
+    { id: "c", kind: "custom", mode: "instant", typeId: "bath", at, amount: { value: 0.001, unit: "ml" }, note: "" },
+  ] satisfies LogEntry[]) {
+    assert.ok(entryProblem(bad) !== null, JSON.stringify(bad));
+  }
+  // A name cut at eighty characters that ends on a space loads trimmed, not dropped.
+  const cutOnSpace = `${"n".repeat(79)} tail`;
+  const notes = `  ${"x".repeat(2999)} y`;
+  const loaded = parseLog({ ...emptyState(), entries: [{ ...medicine, name: cutOnSpace, note: notes }] });
+  const [entry] = loaded?.entries ?? [];
+  assert.ok(entry?.kind === "medicine");
+  assert.equal(entry.name, "n".repeat(79));
+  assert.equal(entry.note, "x".repeat(2999));
+  assert.ok(entryProblem(entry) === null);
+  const proposed = parseProposedEntry({ ...medicine, note: "com leite " }, Date.parse(at));
+  assert.ok(!proposed.ok && /note/.test(proposed.error));
+});

@@ -64,7 +64,7 @@ function useBabyForm({
       const next = saveBaby(
         state,
         {
-          name: nameTouched ? name : state.baby.name,
+          name: nameTouched ? name.trim() : state.baby.name,
           birthDate: dateTouched ? requestedBirthDate : state.baby.birthDate,
         },
         today,
