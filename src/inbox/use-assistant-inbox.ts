@@ -292,7 +292,7 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
       ? loading
       : shownCall.state === "ok"
         ? ok(shownCall.call)
-        : { kind: "error", retry: retryKeyCall };
+        : { kind: "error", error: null, retry: retryKeyCall };
   const keyMade = madeFor !== null && madeFor === accountId;
   return {
     record,

@@ -543,3 +543,74 @@ test("a phone whose only data is routine figures is asked to choose, and its sid
   assert.ok(button("Restaurar a cópia"), "the parent chooses");
   assert.ok(container.textContent?.includes("Sem registos · rotina ajustada em 1 idade"));
 });
+
+const confirmDelete = async () => {
+  await act(async () => button("Apagar a conta").click());
+  const sheet = document.querySelector('[role="alertdialog"]') as HTMLElement;
+  await act(async () =>
+    [...sheet.querySelectorAll("button")].find((b) => b.textContent === "Apagar a conta")?.click(),
+  );
+};
+
+test("a delete that fails says so; Apagar a conta again is the retry, off while it is out, and the notice goes once it works", async () => {
+  await mount();
+  actions.deleteAccountAction.mockResolvedValueOnce({ ok: false });
+  await confirmDelete();
+  await settle();
+  assert.ok(container.textContent?.includes("Não foi possível apagar a conta"));
+  assert.ok(button("Apagar a conta").disabled === false);
+
+  let answer: (value: { ok: boolean }) => void = () => undefined;
+  actions.deleteAccountAction.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+  await confirmDelete();
+  // Loading: the button is off and the old notice is gone.
+  assert.ok(button("Apagar a conta").disabled);
+  assert.ok(!container.textContent?.includes("Não foi possível apagar a conta"));
+
+  await act(async () => answer({ ok: true }));
+  await settle();
+  assert.equal(actions.deleteAccountAction.mock.calls.length, 2);
+  assert.ok(!container.textContent?.includes("Não foi possível apagar a conta"));
+});
+
+test("a delete whose call rejects settles to the failure, not to a button that stays off", async () => {
+  await mount();
+  actions.deleteAccountAction.mockRejectedValueOnce(new Error("offline"));
+  await confirmDelete();
+  await settle();
+  assert.ok(container.textContent?.includes("Não foi possível apagar a conta"));
+  assert.ok(button("Apagar a conta").disabled === false);
+});
+
+test("a Keep that cannot reach the copy says so, and Manter again keeps", async () => {
+  storeLog(phoneLog);
+  await mount();
+  backupStatus = 500;
+  await act(async () => button("Manter o diário deste telemóvel").click());
+  await settle();
+  assert.ok(container.textContent?.includes("Não foi possível. Nada mudou"));
+  assert.ok(localStorage.getItem(BACKUP_KEY) === null);
+
+  backupStatus = 200;
+  await act(async () => button("Manter o diário deste telemóvel").click());
+  await settle();
+  assert.equal(loadBackupRecord()?.version, 3);
+  assert.ok(!container.textContent?.includes("Não foi possível"));
+});
+
+test("an answer that failed for one account is not said once another account is signed in", async () => {
+  storeLog(phoneLog);
+  await mount();
+  backupStatus = 500;
+  await act(async () => button("Manter o diário deste telemóvel").click());
+  await settle();
+  assert.ok(container.textContent?.includes("Não foi possível. Nada mudou"));
+
+  // Another tab signs into another account; this tab reads the session again.
+  backupStatus = 200;
+  sessionAccount = "other-acc";
+  await act(async () => void window.dispatchEvent(new StorageEvent("storage", { key: BACKUP_KEY, newValue: null })));
+  await settle();
+  assert.ok(button("Manter o diário deste telemóvel"), "the other account is asked to choose");
+  assert.ok(!container.textContent?.includes("Não foi possível"));
+});
