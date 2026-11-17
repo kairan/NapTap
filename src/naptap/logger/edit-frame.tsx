@@ -47,7 +47,7 @@ export function EditFrame({
   locale: Locale;
   /** Null for a page with nothing to save yet, such as a timer that has not started. */
   save: (() => boolean) | null;
-  /** The quieter Guardar of a page whose strongest action is somewhere else (Iniciar). */
+  /** The quieter Guardar of a page whose strongest action is somewhere else (Iniciar, Parar, Terminar). */
   quietSave?: boolean;
   /** A page whose Guardar waits for something, such as a name. */
   saveDisabled?: boolean;

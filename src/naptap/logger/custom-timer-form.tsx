@@ -83,6 +83,7 @@ export function CustomTimerForm({
       problem={problem.text}
       locale={locale}
       save={save}
+      quietSave={running}
       remove={() => commit((state) => deleteEntry(state, entry.id)).ok}
       removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}

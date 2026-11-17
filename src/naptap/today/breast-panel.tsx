@@ -57,14 +57,14 @@ export function BreastPanel({
               className="naptap-button naptap-button-primary"
               onClick={() => onTimer({ type: "start-side", side: resumeSide }, "breast")}
             >
-              {sideLetter(resumeSide, locale)} ▶
+              {t(locale, "timer.resume")} {sideLetter(resumeSide, locale)}
             </LogButton>
           )}
           <LogButton
             className="naptap-button"
             onClick={() => onTimer({ type: "start-side", side: otherFeedSide }, "breast")}
           >
-            {sideLetter(otherFeedSide, locale)} ▶
+            {t(locale, "timer.resume")} {sideLetter(otherFeedSide, locale)}
           </LogButton>
           {feedSide ? null : (
             <LogButton

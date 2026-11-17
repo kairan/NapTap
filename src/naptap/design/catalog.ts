@@ -175,7 +175,7 @@ export const CATALOG = [
     id: "side",
     section: "content",
     name: "Side and choice buttons",
-    label: "E ▶ · D ▶ · Molhada",
+    label: "Retomar E · Retomar D · Molhada",
     when: "Full-size buttons in a logger dock that pick and act at once: the running side is `.is-on`, a picked condition `aria-pressed`. Both flip in place, so they ignore a second tap inside the tap window.",
     dont: "Use them in a panel on Hoje; panels use plain buttons.",
     source: ["src/naptap/logger/breast-form.tsx", "src/naptap/logger/instant-form.tsx", "src/naptap/shell.css"],

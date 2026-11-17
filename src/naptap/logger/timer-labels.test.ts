@@ -5,16 +5,16 @@ import { formatDuration, formatLiveDuration } from "@/naptap/domain/time.ts";
 import { durationLabel, runningSubtitle, sideDurationLabel, sideLabel } from "./timer-labels.ts";
 
 test("sideLabel names the move of each button while a side runs", () => {
-  assert.equal(sideLabel("pt", "left", "left", false), `(E) ${t("pt", "timer.stop")}`);
-  assert.equal(sideLabel("pt", "right", "left", false), `(D) ${t("pt", "timer.resume")}`);
-  assert.equal(sideLabel("en", "right", "right", false), `(R) ${t("en", "timer.stop")}`);
+  assert.equal(sideLabel("pt", "left", "left", false), `${t("pt", "timer.stop")} E`);
+  assert.equal(sideLabel("pt", "right", "left", false), `${t("pt", "timer.resume")} D`);
+  assert.equal(sideLabel("en", "right", "right", false), `${t("en", "timer.stop")} R`);
 });
 
 test("sideLabel is the plain side name when nothing runs, and Resume on a finished feed", () => {
   assert.equal(sideLabel("pt", "left", null, false), t("pt", "breast.sideLeft"));
   assert.equal(sideLabel("en", "right", null, false), t("en", "breast.sideRight"));
-  assert.equal(sideLabel("pt", "right", null, true), `(D) ${t("pt", "timer.resume")}`);
-  assert.equal(sideLabel("en", "left", "left", true), `(L) ${t("en", "timer.resume")}`);
+  assert.equal(sideLabel("pt", "right", null, true), `${t("pt", "timer.resume")} D`);
+  assert.equal(sideLabel("en", "left", "left", true), `${t("en", "timer.resume")} L`);
 });
 
 test("runningSubtitle says in progress, or how long ago it ended", () => {

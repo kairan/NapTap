@@ -65,7 +65,7 @@ export function PanelCard() {
           onOpenLogger={noop}
         />
       </State>
-      <State label="Amamentação, feeding" note="Parar E ends the feed; D ▶ switches">
+      <State label="Amamentação, feeding" note="Parar E ends the feed; Retomar D switches">
         <BreastPanel
           id="design-breast-feeding"
           locale={locale}

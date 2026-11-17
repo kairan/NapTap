@@ -32,7 +32,7 @@ export function NewCustomTimerForm({
   const open = runningTimer(store, eventType.id);
   const startedId = useStartedId(open?.id);
   // Like a sleep: one that already happened is typed into the card and saved with Guardar,
-  // Iniciar starts one now. The card opens on the hour before now; Guardar waits for a change.
+  // Iniciar starts one now. The card opens on the hour before now; Guardar refuses until a time changes.
   const [initial] = useState(() => hourBefore(now));
   const [startLocal, setStartLocal] = useState(initial.start);
   const [endLocal, setEndLocal] = useState(initial.end);
@@ -47,6 +47,8 @@ export function NewCustomTimerForm({
   if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
 
   function save(): boolean {
+    // Refused, not disabled: a disabled Guardar gave no reason.
+    if (!dirty) return problem.refuse(t(locale, "form.untouched"));
     const span = typedSpan({ start: startLocal, end: endLocal }, initial, new Date(readNow()), false);
     if ("problem" in span) return problem.refuse(t(locale, span.problem));
     const amount = measure.read();
@@ -67,7 +69,6 @@ export function NewCustomTimerForm({
       locale={locale}
       save={save}
       quietSave
-      saveDisabled={!dirty}
       remove={null}
       onClose={onClose}
       actions={

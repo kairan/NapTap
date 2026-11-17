@@ -912,12 +912,12 @@ test("a finished mamada resumes on the side picked", async () => {
     note: "",
   };
   const { container, root, getStore } = await openEntry([breast]);
-  await click(button(container, "(D) Retomar"));
+  await click(button(container, "Retomar D"));
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "breast" && stored.endedAt === null, true);
   assert.equal(stored.kind === "breast" && stored.runs.at(-1)?.side, "right");
   assert.ok(button(container, "Terminar") === null);
-  assert.ok(button(container, "(D) Parar"));
+  assert.ok(button(container, "Parar D"));
   await act(async () => {
     root.unmount();
   });
@@ -977,7 +977,7 @@ test("Parar on a running side ends the mamada, and only a paused one shows Termi
   const { container, root, getStore } = await openEntry([breast]);
   assert.equal(container.querySelector("h1")?.textContent, "Amamentação");
   assert.ok(button(container, "Terminar") === null);
-  await click(button(container, "(E) Parar"));
+  await click(button(container, "Parar E"));
   const stored = getStore().entries[0];
   assert.equal(stored.kind === "breast" && stored.endedAt !== null, true);
   assert.ok(container.querySelector("#breast-pause"));
@@ -1913,4 +1913,55 @@ test("a finished custom timer waits while another of its type runs, and says why
   await act(async () => {
     root.unmount();
   });
+});
+
+// DESIGN.md: one primary per screen. The state's own action (Parar, Terminar) leads while a timer
+// runs or a feed is paused; on a finished entry Guardar leads and Retomar steps back.
+test("a logger dock holds one primary button in every timer state", async () => {
+  const walk = { id: "walk", name: "Passeio", icon: "walk" as const, timed: true };
+  const run = (side: "left" | "right", from: number, to: number | null) => ({
+    side,
+    startedAt: at(14, from),
+    endedAt: to === null ? null : at(14, to),
+  });
+  const cases: { name: string; entry: LogEntry; primary: string }[] = [
+    { name: "running sleep", entry: sleep("s1", null), primary: "Parar" },
+    { name: "finished sleep", entry: sleep("s1", at(11)), primary: "Guardar" },
+    {
+      name: "running feed",
+      entry: { id: "b1", kind: "breast", startedAt: at(14, 40), endedAt: null, runs: [run("left", 40, null)], note: "" },
+      primary: "Guardar",
+    },
+    {
+      name: "paused feed",
+      entry: { id: "b1", kind: "breast", startedAt: at(14, 40), endedAt: null, runs: [run("left", 40, 45)], note: "" },
+      primary: "Terminar",
+    },
+    {
+      name: "finished feed",
+      entry: { id: "b1", kind: "breast", startedAt: at(14, 40), endedAt: at(14, 45), runs: [run("left", 40, 45)], note: "" },
+      primary: "Guardar",
+    },
+    {
+      name: "running custom timer",
+      entry: { id: "c1", kind: "custom", mode: "timer", typeId: "walk", startedAt: at(14), endedAt: null, note: "" },
+      primary: "Parar",
+    },
+    {
+      name: "finished custom timer",
+      entry: { id: "c1", kind: "custom", mode: "timer", typeId: "walk", startedAt: at(13), endedAt: at(14), note: "" },
+      primary: "Guardar",
+    },
+  ];
+  for (const { name, entry, primary } of cases) {
+    const { container, root } = await openEntry([entry], { eventTypes: [walk] });
+    const primaries = [...container.querySelectorAll(".naptap-edit-dock .naptap-button-primary")].map(
+      (button) => button.textContent?.trim() ?? "",
+    );
+    assert.deepEqual(primaries, [primary], name);
+    await act(async () => {
+      root.unmount();
+    });
+    document.body.innerHTML = "";
+  }
 });

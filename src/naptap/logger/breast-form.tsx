@@ -106,6 +106,7 @@ export function BreastForm({
       problem={(pauseRefused ? null : problem.text) ?? (view.endTooEarly ? t(locale, "form.breastEndEarly") : null)}
       locale={locale}
       save={save}
+      quietSave={view.phase.phase === "paused"}
       remove={() => commit((state) => deleteEntry(state, entry.id)).ok}
       removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}

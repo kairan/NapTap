@@ -397,8 +397,10 @@ pill or move it above the tab bar. States: default, focus-visible.
   the page's main one: Retomar, the sides of a feed, Mais detalhes. On a lit sky inside a logger
   it takes a dark ground (`indigo-17-a60`), so it reads at the light end of the gradient.
 - **Primary** (`.naptap-button-primary`): a white fill, ink text, semibold. At night it becomes a
-  ring and a heavier weight, not a fill. **One per screen**: the main action in the dock (Guardar,
-  Iniciar).
+  ring and a heavier weight, not a fill. **One per screen**: the main action in the dock. The
+  state's own action leads: **Iniciar** on a new timer, **Parar** while a timer runs, **Terminar**
+  while a feed is paused, and Guardar steps back to secondary (`quietSave`). On a finished entry or
+  a form, **Guardar** leads and **Retomar** is secondary. A test holds every timer state to one.
 - **Choice** (`aria-pressed="true"` inside `.naptap-edit-choices`): a white fill and ink text
   (lavender-a16 at night). Use for picking one of a few options, such as diaper Xixi/Cocó/Ambos
   or nap/night.

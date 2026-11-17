@@ -44,9 +44,9 @@ test("failure notices match the spec", () => {
   );
   assert.equal(
     t("pt", "notice.saveFailed"),
-    "Não foi possível guardar neste telemóvel.",
+    "Não foi possível guardar neste telemóvel. Liberta espaço ou sai da navegação privada e tenta outra vez.",
   );
-  assert.equal(t("en", "notice.saveFailed"), "Could not save on this phone.");
+  assert.equal(t("en", "notice.saveFailed"), "Could not save on this phone. Free up space or leave private browsing, then try again.");
   assert.equal(
     t("pt", "notice.saveFailedRetry"),
     "Não foi possível guardar neste telemóvel. Tenta outra vez.",

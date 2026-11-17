@@ -71,7 +71,6 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
       locale={locale}
       save={save}
       quietSave
-      saveDisabled={!fed}
       remove={null}
       onClose={onClose}
       actions={
