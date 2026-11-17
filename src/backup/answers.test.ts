@@ -15,6 +15,7 @@ import {
 } from "./answers.ts";
 import { newRecord } from "./link.ts";
 import { phaseOf } from "./phase.ts";
+import { failed, idle, loading, ok } from "@/naptap/domain/remote.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "./snapshot.ts";
 
 const entry = (id: string): LogState["entries"][number] => ({
@@ -113,6 +114,7 @@ test("a plan that needs no answer links at once; the others wait", () => {
 });
 
 test("the screen follows the session, then the plan, then the link", () => {
+  const retry = () => undefined;
   const base = {
     enabled: true,
     session: { signedIn: true },
@@ -120,19 +122,34 @@ test("the screen follows the session, then the plan, then the link", () => {
     phoneHasLog: false,
     linked: false,
     planFailed: false,
+    retry,
   } as const;
-  assert.equal(phaseOf({ ...base, enabled: false }), "off");
-  assert.equal(phaseOf({ ...base, session: "loading" }), "loading");
-  assert.equal(phaseOf({ ...base, session: "unreachable" }), "unreachable");
-  assert.equal(phaseOf({ ...base, session: { signedIn: false } }), "signed-out");
-  assert.equal(phaseOf({ ...base, plan: { kind: "choose", server: null, version: 0 } }), "choose");
+  assert.deepEqual(phaseOf({ ...base, enabled: false }), idle);
+  assert.deepEqual(phaseOf({ ...base, session: "loading" }), loading);
+  assert.deepEqual(phaseOf({ ...base, session: "unreachable" }), failed(retry));
+  assert.deepEqual(phaseOf({ ...base, session: { signedIn: false } }), ok("signed-out"));
+  assert.deepEqual(phaseOf({ ...base, plan: { kind: "choose", server: null, version: 0 } }), ok("choose"));
   const offer = { kind: "offer-restore", server: server.summary, version: server.version } as const;
-  assert.equal(phaseOf({ ...base, plan: offer }), "offer-restore");
-  assert.equal(phaseOf({ ...base, plan: offer, phoneHasLog: true }), "choose");
-  assert.equal(phaseOf({ ...base, linked: true }), "linked");
-  assert.equal(phaseOf({ ...base, planFailed: true }), "unreachable");
-  assert.equal(phaseOf({ ...base, plan: { kind: "ask-copy" } }), "ask-copy");
-  assert.equal(phaseOf(base), "loading");
+  assert.deepEqual(phaseOf({ ...base, plan: offer }), ok("offer-restore"));
+  assert.deepEqual(phaseOf({ ...base, plan: offer, phoneHasLog: true }), ok("choose"));
+  assert.deepEqual(phaseOf({ ...base, linked: true }), ok("linked"));
+  assert.deepEqual(phaseOf({ ...base, plan: { kind: "ask-copy" } }), ok("ask-copy"));
+  assert.deepEqual(phaseOf(base), loading);
+});
+
+test("a session or a plan that could not be read fails with the retry it was given, never loading", () => {
+  let retried = 0;
+  const retry = () => void (retried += 1);
+  const base = { enabled: true, plan: null, phoneHasLog: false, linked: false, retry } as const;
+  for (const input of [
+    { ...base, session: "unreachable", planFailed: false },
+    { ...base, session: { signedIn: true }, planFailed: true },
+  ] as const) {
+    const phase = phaseOf(input);
+    assert.equal(phase.kind, "error");
+    if (phase.kind === "error") phase.retry();
+  }
+  assert.equal(retried, 2);
 });
 
 test("Keep from an offer that became the choice is asked against the offer's version", () => {

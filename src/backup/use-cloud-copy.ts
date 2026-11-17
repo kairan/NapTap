@@ -41,6 +41,7 @@ import { useCloudAnswers } from "./use-cloud-answers.ts";
 export type { CloudPhase };
 
 export type CloudCopy = {
+  /** Which Conta screen to show, once the session and the first look at the cloud copy are read. */
   phase: CloudPhase;
   /** The signed-in account, or null. The assistant inbox pulls and peeks for it. */
   accountId: string | null;
@@ -321,6 +322,7 @@ export function useCloudCopy(): CloudCopy {
     phoneHasLog: phoneHasLog(store),
     linked,
     planFailed,
+    retry: refresh,
   });
 
   return {

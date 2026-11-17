@@ -10,6 +10,7 @@ import { signOutAction } from "./actions.ts";
 import { AssistantSection } from "../inbox/assistant-section.tsx";
 import { CloudCopyContext } from "./cloud-copy-context.ts";
 import { cloudBackupEnabled } from "./flag.ts";
+import type { CloudScreen } from "./phase.ts";
 import { SignInForm } from "./sign-in-form.tsx";
 import type { SnapshotSummary } from "./snapshot.ts";
 import { useCloudCopy, type CloudCopy } from "./use-cloud-copy.ts";
@@ -50,21 +51,29 @@ function CloudCopyGroup({ cloud }: { cloud: CloudCopy }) {
 }
 
 function CloudBody({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
-  switch (cloud.phase) {
-    case "off":
+  const { phase } = cloud;
+  switch (phase.kind) {
+    case "idle":
     case "loading":
       return <p className="naptap-muted">{t(locale, "cloud.hint")}</p>;
-    case "unreachable":
+    case "error":
       return (
         <>
           <p className="naptap-muted">{t(locale, "cloud.unreachable")}</p>
-          <button type="button" className="naptap-button" onClick={cloud.refresh}>
+          <button type="button" className="naptap-button" onClick={phase.retry}>
             {t(locale, "cloud.retry")}
           </button>
           {/* Signed in, but the cloud copy could not be read: the parent can still leave. */}
           {cloud.accountId ? <Account cloud={cloud} locale={locale} /> : null}
         </>
       );
+    case "ok":
+      return <CloudScreenBody screen={phase.value} cloud={cloud} locale={locale} />;
+  }
+}
+
+function CloudScreenBody({ screen, cloud, locale }: { screen: CloudScreen; cloud: CloudCopy; locale: Locale }) {
+  switch (screen) {
     case "signed-out":
       return <SignInForm cloud={cloud} locale={locale} />;
     case "ask-copy":

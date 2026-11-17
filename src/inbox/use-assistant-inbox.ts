@@ -5,6 +5,7 @@ import { onAccountEnded, onCopySynced } from "../backup/copy-events.ts";
 import { withLock } from "../backup/lock.ts";
 import { loadBackupRecord } from "../backup/record.ts";
 import type { CloudCopy } from "../backup/use-cloud-copy.ts";
+import { idle, loading, ok, valueOf, type Remote } from "@/naptap/domain/remote.ts";
 import { loadLog } from "@/naptap/storage/storage.ts";
 import { createAssistantKeyAction, revokeAssistantKeyAction } from "./actions.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
@@ -36,6 +37,9 @@ export const PULL_EVERY_MS = 60_000;
 // How long the toast, and its Desfazer, stay (ADR 0002, section 4).
 export const TOAST_MS = 8000;
 
+/** A call on the assistant key: make a new one, or revoke it. */
+export type KeyCall = "make" | "drop";
+
 /** What the last pull did to the log, for the toast. */
 export type Landing = { id: number; applied: Landed[]; skipped: Passed[] };
 
@@ -58,13 +62,15 @@ export type AssistantInbox = {
   /**
    * Makes a new key (revoking the old one) and keeps it for the Conta screen to show. The call
    * lives here, not in the screen, so leaving Conta while it is out cannot start a second one.
-   * False when it failed.
    */
-  makeKey(): Promise<boolean>;
-  /** Revokes the key. False when it failed. */
-  dropKey(): Promise<boolean>;
-  /** A key call is in flight. */
-  keyBusy: boolean;
+  makeKey(): Promise<void>;
+  /** Revokes the key. */
+  dropKey(): Promise<void>;
+  /**
+   * The last key call for this account: loading while it is out, and failed with a retry that
+   * makes the same call again. Held here, so a failure is still said after leaving Conta.
+   */
+  keyCall: Remote<KeyCall>;
   /**
    * A key was made in this session and the session has not said so yet, so it counts as a key:
    * making another asks first. Held here, not in the Conta screen, so leaving Conta keeps it.
@@ -105,12 +111,13 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
   const pullNowRef = useRef<(() => Promise<void>) | null>(null);
 
   const { accountId, phase, refresh } = cloud;
+  const screen = valueOf(phase);
   const mode =
     !assistantInboxEnabled() || !accountId
       ? "off"
-      : phase === "linked"
+      : screen === "linked"
         ? "apply"
-        : phase === "ask-copy" || phase === "offer-restore" || phase === "choose"
+        : screen === "ask-copy" || screen === "offer-restore" || screen === "choose"
           ? "peek"
           : "off";
 
@@ -215,42 +222,47 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
     [accountId],
   );
 
-  const [keyBusy, setKeyBusy] = useState(false);
+  // The account the last key call was for, and how it went; another account's is not shown.
+  const [lastKeyCall, setLastKeyCall] = useState<{
+    accountId: string;
+    call: KeyCall;
+    state: "loading" | "ok" | "error";
+  } | null>(null);
   const keyBusyRef = useRef(false);
   const hideKey = useCallback(() => setRevealed(null), []);
 
-  const makeKey = useCallback(async () => {
-    if (!accountId || keyBusyRef.current) return false;
-    keyBusyRef.current = true;
-    setKeyBusy(true);
-    try {
-      // A rejection (offline, a server error, a stale action id) fails the same way.
-      const result = await createAssistantKeyAction().catch(() => ({ ok: false as const }));
-      if (!result.ok) return false;
-      setRevealed({ accountId, key: result.key });
-      setMadeFor(accountId);
-      return true;
-    } finally {
-      keyBusyRef.current = false;
-      setKeyBusy(false);
-    }
-  }, [accountId]);
-
-  const dropKey = useCallback(async () => {
-    if (!accountId || keyBusyRef.current) return false;
-    keyBusyRef.current = true;
-    setKeyBusy(true);
-    try {
-      const result = await revokeAssistantKeyAction().catch(() => ({ ok: false }));
-      if (!result.ok) return false;
-      setRevealed(null);
-      setMadeFor(null);
-      return true;
-    } finally {
-      keyBusyRef.current = false;
-      setKeyBusy(false);
-    }
-  }, [accountId]);
+  const runKeyCall = useCallback(
+    async (call: KeyCall) => {
+      if (!accountId || keyBusyRef.current) return;
+      keyBusyRef.current = true;
+      setLastKeyCall({ accountId, call, state: "loading" });
+      let answered = false;
+      try {
+        // A rejection (offline, a server error, a stale action id) fails the same way.
+        if (call === "make") {
+          const result = await createAssistantKeyAction().catch(() => ({ ok: false as const }));
+          if (!result.ok) return;
+          setRevealed({ accountId, key: result.key });
+          setMadeFor(accountId);
+        } else {
+          const result = await revokeAssistantKeyAction().catch(() => ({ ok: false }));
+          if (!result.ok) return;
+          setRevealed(null);
+          setMadeFor(null);
+        }
+        answered = true;
+        // The session says when the key was made, or that there is none now.
+        refresh();
+      } finally {
+        // Settled whatever happened above: loading never outlives the call.
+        keyBusyRef.current = false;
+        setLastKeyCall({ accountId, call, state: answered ? "ok" : "error" });
+      }
+    },
+    [accountId, refresh],
+  );
+  const makeKey = useCallback(() => runKeyCall("make"), [runKeyCall]);
+  const dropKey = useCallback(() => runKeyCall("drop"), [runKeyCall]);
 
   const discardHeld = useCallback(
     async (batchId: string) => {
@@ -266,6 +278,19 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
   const dismissLanding = useCallback(() => setLanding(null), []);
 
   const revealedKey = revealed && revealed.accountId === accountId ? revealed.key : null;
+  const shownCall = lastKeyCall?.accountId === accountId ? lastKeyCall : null;
+  const retryKeyCall = useCallback(() => {
+    if (shownCall) void runKeyCall(shownCall.call);
+  }, [shownCall, runKeyCall]);
+  // The error is a literal, not failed(retryKeyCall): the React compiler takes handing that
+  // callback to a function during render for a read of the ref it closes over.
+  const keyCall: Remote<KeyCall> = !shownCall
+    ? idle
+    : shownCall.state === "loading"
+      ? loading
+      : shownCall.state === "ok"
+        ? ok(shownCall.call)
+        : { kind: "error", retry: retryKeyCall };
   const keyMade = madeFor !== null && madeFor === accountId;
   return {
     record,
@@ -276,10 +301,11 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
     hideKey,
     makeKey,
     dropKey,
-    keyBusy,
+    keyCall,
     keyMade,
     undo,
     addBatch,
     discardHeld,
   };
 }
+

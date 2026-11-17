@@ -10,6 +10,7 @@ import { withLock } from "./lock.ts";
 import { loadBackupRecord, BACKUP_KEY } from "./record.ts";
 import { hashState, snapshotJson, snapshotOf, summarizeSnapshot } from "./snapshot.ts";
 import { newRecord } from "./link.ts";
+import { t } from "@/naptap/i18n.ts";
 import { MOVED_KEYS } from "@/naptap/storage/legacy-keys.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -51,6 +52,9 @@ let serverVersion: number;
 let serverLog: LogState;
 // When set, GET /api/backup answers this body (one the phone cannot read, say).
 let backupBody: string | null;
+// When set, GET /api/session waits for it; with sessionDown, it then answers 503.
+let sessionGate: Promise<void> | null;
+let sessionDown: boolean;
 
 const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -72,6 +76,8 @@ beforeEach(() => {
   serverVersion = 3;
   serverLog = cloudLog;
   backupBody = null;
+  sessionGate = null;
+  sessionDown = false;
   actions.signOutAction.mockReset().mockResolvedValue(undefined);
   actions.deleteAccountAction.mockReset().mockResolvedValue({ ok: true });
   vi.stubGlobal(
@@ -79,6 +85,8 @@ beforeEach(() => {
     vi.fn(async (input: string, init?: RequestInit) => {
       if (input === "/api/session") {
         sessionCalls += 1;
+        if (sessionGate) await sessionGate;
+        if (sessionDown) return respond({}, 503);
         return respond({ signedIn: true, accountId: sessionAccount, email: sessionEmail });
       }
       if (input === "/api/backup" && init?.method === "PUT" && putConflicts) {
@@ -162,6 +170,34 @@ test("sign-in, and the cloud copy cannot be read: not 'loading' forever, and the
   // Nothing on the phone and nothing on the server: linked at once.
   assert.equal(loadBackupRecord()?.accountId, "acc");
   assert.ok(!container.textContent?.includes("Sem ligação à cópia na nuvem"));
+});
+
+test("while the session is out the group waits quietly; when it cannot be read, Tentar outra vez reads it again", async () => {
+  let answer: () => void = () => undefined;
+  sessionGate = new Promise<void>((resolve) => (answer = resolve));
+  sessionDown = true;
+  await mount();
+  // Loading: the hint, with no failure and nothing to tap yet.
+  assert.ok(container.textContent?.includes(t("pt", "cloud.hint")));
+  assert.ok(!container.textContent?.includes("Sem ligação à cópia na nuvem"));
+  assert.equal(button("Tentar outra vez"), undefined);
+
+  sessionGate = null;
+  await act(async () => answer());
+  await settle();
+  // Failed: said, with the retry, and no account to leave since nobody is known to be signed in.
+  assert.ok(container.textContent?.includes("Sem ligação à cópia na nuvem"));
+  assert.equal(button("Sair"), undefined);
+  const calls = sessionCalls;
+
+  sessionDown = false;
+  backupStatus = 404;
+  await act(async () => button("Tentar outra vez").click());
+  await settle();
+  assert.equal(sessionCalls, calls + 1);
+  assert.ok(!container.textContent?.includes("Sem ligação à cópia na nuvem"));
+  assert.equal(loadBackupRecord()?.accountId, "acc");
+  assert.ok(button("Sair"));
 });
 
 test("the plan is tried again when the app comes back to the foreground", async () => {
