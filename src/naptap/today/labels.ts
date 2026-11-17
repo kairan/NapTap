@@ -15,11 +15,13 @@ export function stateHeading(state: NowState, locale: Locale): string {
   if (state.kind === "neutral") return t(locale, "state.neutral");
   if (state.kind === "awake") return t(locale, "state.awake");
   if (state.kind === "sleeping") return t(locale, "state.sleeping");
-  let heading = t(locale, "state.feeding");
-  if (!state.paused && state.side) {
-    heading = `${heading} ${sideLetter(state.side, locale)}`;
+  const heading = t(locale, "state.feeding");
+  switch (state.feed.phase) {
+    case "running":
+      return `${heading} ${sideLetter(state.feed.side, locale)}`;
+    case "paused":
+      return heading;
   }
-  return heading;
 }
 
 export function stateKicker(state: NowState, locale: Locale): string {

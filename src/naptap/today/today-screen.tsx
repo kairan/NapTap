@@ -170,7 +170,7 @@ export function TodayScreen({
               id={panelIds.breast}
               locale={locale}
               feeding={feeding}
-              feedSide={state.kind === "feeding" ? state.side : null}
+              feedSide={state.kind === "feeding" && state.feed.phase === "running" ? state.feed.side : null}
               openFeed={feeding ? openBreast(store) : null}
               nextSide={nextBreastSide(store.entries) ?? "left"}
               lastFeed={lastRunLabel(store.entries, "breast", nowDate, locale)}

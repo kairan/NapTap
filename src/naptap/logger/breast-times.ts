@@ -1,6 +1,7 @@
-import { activeSide, breastTimesProblem, canStartBreastAt, pauseDurationMs, planBreast, sideTotals, type BreastTimes } from "@/naptap/domain/log/breast.ts";
+import { breastTimesProblem, canStartBreastAt, pauseDurationMs, planBreast, sideTotals, type BreastTimes } from "@/naptap/domain/log/breast.ts";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "@/naptap/domain/time.ts";
 import type { MessageKey } from "@/naptap/i18n.ts";
+import { feedPhase } from "@/naptap/domain/feed-phase.ts";
 import type { BreastEntry } from "@/naptap/domain/types.ts";
 
 /** What the parent has typed so far on a feed's edit page; null means left as stored. */
@@ -20,8 +21,9 @@ export type BreastEdits = {
  */
 export function breastEditView(entry: BreastEntry, edits: BreastEdits, now: number) {
   const nowDate = new Date(now);
-  const side = activeSide(entry);
-  const finished = entry.endedAt !== null;
+  const phase = feedPhase(entry);
+  const side = phase.phase === "running" ? phase.side : null;
+  const finished = phase.phase === "ended";
   const totals = sideTotals(entry, nowDate);
   const storedPauseMs = pauseDurationMs(entry, nowDate);
   const startedAt = keepStoredInstant(edits.startedAtLocal, entry.startedAt);
@@ -61,8 +63,9 @@ export function breastEditView(entry: BreastEntry, edits: BreastEdits, now: numb
   const pauseMs = typedPauseMs ?? followedPauseMs;
   const times: BreastTimes = { startedAt, leftMs, rightMs, pauseMs };
   return {
+    phase,
     side,
-    running: side !== null,
+    running: phase.phase === "running",
     finished,
     totals,
     startedAt,
