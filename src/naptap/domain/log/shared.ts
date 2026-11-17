@@ -14,6 +14,8 @@ export function newId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
+  // An id, not a time: only a browser with no crypto.randomUUID reaches it.
+  // eslint-disable-next-line no-restricted-syntax -- the clock as entropy for an id, never stored as a time
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 

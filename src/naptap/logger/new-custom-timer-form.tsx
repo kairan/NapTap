@@ -6,6 +6,7 @@ import { colorClass } from "@/naptap/ui/event-color.ts";
 import { t } from "@/naptap/i18n.ts";
 import { createCompletedCustomTimer, startCustomTimer } from "@/naptap/domain/log/custom.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
+import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import type { CustomEntry, EventType } from "@/naptap/domain/types.ts";
 import { StartButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
@@ -43,6 +44,8 @@ export function NewCustomTimerForm({
   const [endLocal, setEndLocal] = useState(initial.end);
   const [note, setNote] = useState("");
   const problem = useFormProblem();
+  // Iniciar hands over to the edit page, whose Parar sits where it was.
+  const allowTap = useFlipTap();
   const measure = useMeasureField(null, eventType.id, eventType.amount === true);
   const dirty =
     startLocal !== initial.start || endLocal !== initial.end || note !== "" || measure.dirty;
@@ -50,17 +53,12 @@ export function NewCustomTimerForm({
   if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
 
   function save(): boolean {
-    const nowDate = new Date(readNow ? readNow() : now);
-    const span = typedSpan({ start: startLocal, end: endLocal }, initial, nowDate, false);
+    const span = typedSpan({ start: startLocal, end: endLocal }, initial, new Date(readNow()), false);
     if ("problem" in span) return problem.refuse(t(locale, span.problem));
     const amount = measure.read();
     if (amount === "refused") return problem.refuse(t(locale, "form.amount"));
-    const saved = commit((state) =>
-      createCompletedCustomTimer(
-        state,
-        { typeId: eventType.id, ...span, amount, note },
-        nowDate,
-      ),
+    const saved = commit((state, at) =>
+      createCompletedCustomTimer(state, { typeId: eventType.id, ...span, amount, note }, at),
     );
     return problem.stored(saved, locale);
   }
@@ -83,9 +81,7 @@ export function NewCustomTimerForm({
           label={t(locale, "timer.start")}
           action="start-custom-timer"
           onClick={() =>
-            commit((state) =>
-              startCustomTimer(state, eventType.id, new Date(readNow ? readNow() : now)),
-            )
+            allowTap("timer", "start") && commit((state, at) => startCustomTimer(state, eventType.id, at))
           }
         />
       }

@@ -3,7 +3,7 @@ import { useConfirmFlash } from "@/motion/confirm-pop.tsx";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
 import type { EventType } from "@/naptap/domain/types.ts";
-import { useTimerTapGuard } from "./use-timer-tap-guard.ts";
+import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 
 // The panels that open under the orb row.
 export type QuickPanel = "sleep" | "breast" | "diaper" | "medicine" | "health" | `custom:${string}`;
@@ -39,7 +39,7 @@ export function useQuickPanels({
   const healthSubmitting = useRef(false);
   const customSubmitting = useRef(false);
   const [confirmKey, flashConfirm] = useConfirmFlash();
-  const allowTimerTap = useTimerTapGuard();
+  const allowTap = useFlipTap();
   const customTypeId = openPanel?.startsWith("custom:") ? openPanel.slice("custom:".length) : null;
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export function useQuickPanels({
 
   // A timer's panel stays open: what it offers next (stop, switch side) is right there.
   function timerFromPanel(action: QuickAction, orb: string) {
-    if (!allowTimerTap(action, orb)) return;
+    if (!allowTap(orb, action.type === "start-side" ? `start-side-${action.side}` : action.type)) return;
     flashConfirm(orb);
     onQuickLog(action);
   }

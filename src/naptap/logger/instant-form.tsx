@@ -46,7 +46,7 @@ export function InstantForm({
   now: number;
   onClose: () => void;
 }) {
-  const { commit, store } = useLog();
+  const { commit, store, readNow } = useLog();
   // A new entry starts at the minute the page opened, and the clock ticking on is not an edit.
   const [initialAt] = useState(() => toDatetimeLocal(new Date(entry ? entry.at : now)));
   const initialName = entry?.kind === "medicine" ? entry.name : "";
@@ -79,14 +79,13 @@ export function InstantForm({
       fields: { name, amount, unit, title, condition, note },
       atLocal,
       storedAt: entry?.at,
-      now,
+      now: readNow(),
     });
     if ("problem" in plan) return problem.refuse(t(locale, plan.problem));
-    const nowDate = new Date(now);
-    const saved = commit((state) =>
+    const saved = commit((state, at) =>
       entry
-        ? updateInstant(state, entry.id, plan.draft, nowDate)
-        : createInstant(state, plan.draft, nowDate),
+        ? updateInstant(state, entry.id, plan.draft, at)
+        : createInstant(state, plan.draft, at),
     );
     return problem.stored(saved, locale);
   }

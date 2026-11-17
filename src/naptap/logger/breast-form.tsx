@@ -9,6 +9,7 @@ import { continueSide, openBreast, rewriteBreast, stopBreast } from "@/naptap/do
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
 import { saveTimed } from "@/naptap/domain/log/timed.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
+import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import { formatAgo, toDatetimeLocal } from "@/naptap/domain/time.ts";
 import type { BreastEntry, Locale, Side } from "@/naptap/domain/types.ts";
 import { StopButton } from "./buttons.tsx";
@@ -33,7 +34,6 @@ export function BreastForm({
   onClose: () => void;
 }) {
   const { commit, store, readNow } = useLog();
-  const nowDate = new Date(now);
   const [note, setNote] = useState(entry.note);
   const [startedAtLocal, setStartedAtLocal] = useState(() =>
     toDatetimeLocal(new Date(entry.startedAt)),
@@ -45,6 +45,7 @@ export function BreastForm({
   // pause so the end follows; editing the pause itself replaces it.
   const [endEditLocal, setEndEditLocal] = useState<string | null>(null);
   const problem = useFormProblem();
+  const allowTap = useFlipTap();
   const view = breastEditView(
     entry,
     { startedAtLocal, leftEdit, rightEdit, pauseEdit, endEditLocal },
@@ -70,20 +71,19 @@ export function BreastForm({
 
   function save(): boolean {
     // The real clock, not the shown second: an end that is past already must not be refused.
-    const clock = new Date(readNow ? readNow() : now);
-    const plan = planBreastEditSave(entry, view, now, clock);
+    const plan = planBreastEditSave(entry, view, now, new Date(readNow()));
     if ("problem" in plan) return problem.refuse(t(locale, plan.problem));
     const saved =
       plan.how === "rewrite"
-        ? commit((state) => rewriteBreast(state, entry.id, { ...view.times, note }, clock))
-        : commit((state) =>
+        ? commit((state, at) => rewriteBreast(state, entry.id, { ...view.times, note }, at))
+        : commit((state, at) =>
             saveTimed(
               state,
               entry.id,
               running
                 ? { note, startedAt: view.startedAt }
                 : { note, startedAt: view.startedAt, pauseMs },
-              nowDate,
+              at,
             ),
           );
     return problem.stored(saved, locale);
@@ -111,7 +111,7 @@ export function BreastForm({
             <StopButton
               running={false}
               label={t(locale, "action.end")}
-              onClick={() => commit((state) => stopBreast(state, entry.id, nowDate))}
+              onClick={() => commit((state, at) => stopBreast(state, entry.id, at))}
             />
           ) : null}
           {entry.endedAt === null || !openBreast(store) ? (
@@ -123,13 +123,15 @@ export function BreastForm({
                   data-side={choice}
                   glyph={running && side === choice ? "stop" : "start"}
                   running={Boolean(running && side === choice)}
-                  onClick={() =>
-                    commit((state) =>
+                  onClick={() => {
+                    // The running side's button flips to start once it stops, and the other's to stop.
+                    if (!allowTap(choice, side === choice ? "stop" : "start")) return;
+                    commit((state, at) =>
                       side === choice
-                        ? stopBreast(state, entry.id, nowDate)
-                        : continueSide(state, entry.id, choice, nowDate),
-                    )
-                  }
+                        ? stopBreast(state, entry.id, at)
+                        : continueSide(state, entry.id, choice, at),
+                    );
+                  }}
                 >
                   {sideLabel(locale, choice, side, entry.endedAt !== null)}
                 </LogButton>

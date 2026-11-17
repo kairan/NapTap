@@ -8,6 +8,7 @@ import { t } from "@/naptap/i18n.ts";
 import { nextBreastSide } from "@/naptap/domain/next-side.ts";
 import { breastTimesProblem, createCompletedBreast, openBreast, planBreast, startSide } from "@/naptap/domain/log/breast.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
+import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import type { Side } from "@/naptap/domain/types.ts";
 import { newBreastStartedAt } from "./breast-times.ts";
 import { EditFrame } from "./edit-frame.tsx";
@@ -30,6 +31,8 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
   const [firstSide, setFirstSide] = useState<Side | null>(null);
   const [note, setNote] = useState("");
   const problem = useFormProblem();
+  // A side hands over to the edit page, where the same side reads Parar.
+  const allowTap = useFlipTap();
 
   if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
 
@@ -48,14 +51,12 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
       : null;
 
   function save(): boolean {
-    const nowDate = new Date(readNow ? readNow() : now);
-    const startedAt = newBreastStartedAt(startLocal, lengthMs, nowDate.getTime());
+    const clock = readNow();
+    const startedAt = newBreastStartedAt(startLocal, lengthMs, clock);
     const times = { startedAt: startedAt ?? "", leftMs, rightMs, pauseMs };
-    const refused = breastTimesProblem(times, nowDate);
+    const refused = breastTimesProblem(times, new Date(clock));
     if (refused) return problem.refuse(t(locale, refused));
-    const saved = commit((state) =>
-      createCompletedBreast(state, { ...times, note, first }, nowDate),
-    );
+    const saved = commit((state, at) => createCompletedBreast(state, { ...times, note, first }, at));
     return problem.stored(saved, locale);
   }
 
@@ -80,9 +81,7 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
               className={side === primarySide ? "naptap-button naptap-button-primary" : "naptap-button"}
               data-side={side}
               glyph="start"
-              onClick={() =>
-                commit((state) => startSide(state, side, new Date(readNow ? readNow() : now)))
-              }
+              onClick={() => allowTap(side, "start") && commit((state, at) => startSide(state, side, at))}
             >
               {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
             </LogButton>

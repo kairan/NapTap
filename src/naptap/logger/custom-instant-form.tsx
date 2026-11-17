@@ -41,7 +41,7 @@ export function CustomInstantForm({
   now: number;
   onClose: () => void;
 }) {
-  const { commit, store } = useLog();
+  const { commit, store, readNow } = useLog();
   const [initialAt] = useState(() => toDatetimeLocal(new Date(entry ? entry.at : now)));
   const [atLocal, setAtLocal] = useState(initialAt);
   const [note, setNote] = useState(entry?.note ?? "");
@@ -50,16 +50,14 @@ export function CustomInstantForm({
   const measure = useMeasureField(entry, typeId, takesAmount);
 
   function save(): boolean {
-    const nowDate = new Date(now);
-    const time = instantTime(entry?.at, atLocal, now);
+    const time = instantTime(entry?.at, atLocal, readNow());
     if ("problem" in time) return problem.refuse(t(locale, time.problem));
-    const { at } = time;
     const amount = measure.read();
     if (amount === "refused") return problem.refuse(t(locale, "form.amount"));
-    const saved = commit((state) =>
+    const saved = commit((state, at) =>
       entry
-        ? updateCustomEntry(state, entry.id, { at, amount, note }, nowDate)
-        : createCustomEntry(state, { typeId, at, amount, note }, nowDate),
+        ? updateCustomEntry(state, entry.id, { at: time.at, amount, note }, at)
+        : createCustomEntry(state, { typeId, at: time.at, amount, note }, at),
     );
     return problem.stored(saved, locale);
   }

@@ -6,6 +6,7 @@ import { t } from "@/naptap/i18n.ts";
 import { createCompletedSleep, openSleep, sleepKindFromStart, startSleep } from "@/naptap/domain/log/sleep.ts";
 import type { SleepKind } from "@/naptap/domain/types.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
+import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import { StartButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
 import { EditEntryScreen } from "./edit-entry-screen.tsx";
@@ -29,6 +30,8 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
   // Null until the parent taps a chip: the start hour picks the kind, and nothing is stored.
   const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
   const problem = useFormProblem();
+  // Iniciar hands over to the edit page, whose Parar sits where it was.
+  const allowTap = useFlipTap();
   // A tap on the chip already pressed is no change, so it does not wake Guardar on its own.
   const kindChanged = chosenKind !== null && chosenKind !== sleepKindFromStart(startLocal);
   const dirty = startLocal !== initial.start || endLocal !== initial.end || note !== "" || kindChanged;
@@ -39,11 +42,10 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
   const overlapSpan = "problem" in typed ? null : { startedAt: typed.startedAt, endedAt: typed.endedAt };
 
   function save(): boolean {
-    const nowDate = new Date(readNow ? readNow() : now);
-    const span = typedSpan({ start: startLocal, end: endLocal }, initial, nowDate, true);
+    const span = typedSpan({ start: startLocal, end: endLocal }, initial, new Date(readNow()), true);
     if ("problem" in span) return problem.refuse(t(locale, span.problem));
-    const saved = commit((state) =>
-      createCompletedSleep(state, span.startedAt, span.endedAt, nowDate, note, chosenKind ?? undefined),
+    const saved = commit((state, at) =>
+      createCompletedSleep(state, span.startedAt, span.endedAt, at, note, chosenKind ?? undefined),
     );
     return problem.stored(saved, locale);
   }
@@ -66,9 +68,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
           label={t(locale, "timer.start")}
           action="start-sleep"
           onClick={() =>
-            commit((state) =>
-              startSleep(state, new Date(readNow ? readNow() : now), chosenKind ?? undefined),
-            )
+            allowTap("timer", "start") && commit((state, at) => startSleep(state, at, chosenKind ?? undefined))
           }
         />
       }

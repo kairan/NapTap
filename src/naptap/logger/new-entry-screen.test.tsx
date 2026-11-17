@@ -14,7 +14,7 @@ Object.assign(globalThis, {
   true;
 
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { AppShell } from "@/naptap/shell";
@@ -47,12 +47,13 @@ function ReactiveSky({
   }, [onStore]);
   const api: LogApi = {
     now: currentNow,
+    readNow: () => currentNow,
     ready: true,
     recovered: false,
     saveError,
     store,
     commit(recipe) {
-      const next = recipe(storeRef.current);
+      const next = recipe(storeRef.current, new Date(currentNow));
       if (next === storeRef.current) return false;
       if (failWrites) {
         setSaveError(true);
@@ -242,7 +243,45 @@ test("the + sheet on Dia opens the Sky page for every kind", async () => {
   }
 });
 
+// Only Date is faked: a button that flips in place ignores a different tap on it inside a short
+// window (the bounce of a double tap), so a test moves the clock past it, or stays inside it.
+function fakeClock(): (ms: number) => void {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(nowMs);
+  return (ms) => vi.setSystemTime(Date.now() + ms);
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("a double tap on Iniciar starts the sleep once and leaves it running", async () => {
+  const wait = fakeClock();
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "sleep");
+  await click(container.querySelector('[data-action="start-sleep"]'));
+  // The edit page takes over, with Parar where Iniciar was.
+  wait(120);
+  await click(byText(container, "Parar"));
+  assert.equal(getStore().entries.length, 1);
+  assert.ok(endedAt(getStore().entries[0]) === null);
+  await unmount();
+});
+
+test("a double tap on a side starts the feed once and leaves it running", async () => {
+  const wait = fakeClock();
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "breast");
+  await click(container.querySelector('[data-side="left"]'));
+  wait(120);
+  await click(container.querySelector('[data-side="left"]'));
+  const [entry] = getStore().entries;
+  assert.ok(entry.kind === "breast" && entry.endedAt === null && entry.runs.length === 1);
+  await unmount();
+});
+
 test("a sleep starts from Iniciar and stays on the Sky page, in lavender, after Parar", async () => {
+  const wait = fakeClock();
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "sleep");
   assert.ok(container.querySelector(".naptap-edit-icon.naptap-kind-sleep"));
@@ -253,6 +292,7 @@ test("a sleep starts from Iniciar and stays on the Sky page, in lavender, after 
   assert.ok(endedAt(started) === null);
   assertSkyPage(container);
   assert.ok(byText(container, "Parar"));
+  wait(700);
   await click(byText(container, "Parar"));
   assert.equal(typeof endedAt(getStore().entries[0]), "string");
   assertSkyPage(container);
@@ -261,6 +301,7 @@ test("a sleep starts from Iniciar and stays on the Sky page, in lavender, after 
 });
 
 test("a breast session starts on a side, switches side and ends with Parar on the running side", async () => {
+  const wait = fakeClock();
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "breast");
   assert.equal(container.querySelectorAll('[data-side]').length, 2);
@@ -283,6 +324,7 @@ test("a breast session starts on a side, switches side and ends with Parar on th
   );
   // Parar on the running side ends the feed, so there is no separate Terminar.
   assert.ok(byText(container, "Terminar") === null);
+  wait(700);
   await click(container.querySelector('[data-side="right"]'));
   entry = getStore().entries[0];
   assert.equal(typeof endedAt(entry), "string");
@@ -291,9 +333,11 @@ test("a breast session starts on a side, switches side and ends with Parar on th
 });
 
 test("a breast side button ends the feed from the running side", async () => {
+  const wait = fakeClock();
   const { container, getStore, unmount } = await renderSky();
   await openForm(container, "breast");
   await click(container.querySelector('[data-side="right"]'));
+  wait(700);
   await click(container.querySelector('[data-side="right"]'));
   const [entry] = getStore().entries;
   assert.equal(entry.kind === "breast" ? entry.runs[0].endedAt !== null : false, true);

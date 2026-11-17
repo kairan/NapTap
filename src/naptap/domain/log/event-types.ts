@@ -82,7 +82,7 @@ export function updateEventType(state: LogState, id: string, input: EventTypeInp
     ...(input.amount === true ? { amount: true as const } : {}),
     timed,
   };
-  if (JSON.stringify(next) === JSON.stringify(type)) return state;
+  if (sameEventType(next, type)) return state;
   const entries = next.amount
     ? state.entries
     : state.entries.map((entry) => {
@@ -105,4 +105,14 @@ export function removeEventType(state: LogState, id: string): LogState {
     eventTypes: state.eventTypes.filter((type) => type.id !== id),
     entries: state.entries.filter((entry) => entry.kind !== "custom" || entry.typeId !== id),
   };
+}
+
+function sameEventType(a: EventType, b: EventType): boolean {
+  return (
+    a.name === b.name &&
+    a.icon === b.icon &&
+    (a.color ?? null) === (b.color ?? null) &&
+    (a.amount === true) === (b.amount === true) &&
+    a.timed === b.timed
+  );
 }

@@ -15,6 +15,7 @@ import {
   commitMemory,
   type CommitOptions,
   type LogMemory,
+  type LogRecipe,
 } from "./commit.ts";
 import {
   confirmDevSampleOverwrite,
@@ -26,23 +27,28 @@ import { moveLegacyKeys } from "./legacy-keys.ts";
 import { LOG_KEY, loadLog, saveLog } from "./storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
 
-export type { LogMemory };
+export type { LogMemory, LogRecipe };
 export { SERVER_SNAPSHOT, commitMemory as commitTransition };
 
 export type LogApi = {
-  /** The clock as of the last one-second tick: what the screens show. */
+  /** The clock as of the last one-second tick: what the screens show, never what they store. */
   now: number;
   /**
-   * The clock itself. A tap that starts or stops a timer is stamped with this, not with `now`,
-   * which stands still for up to a second: two taps in one tick would otherwise store the same
-   * instant, a start and a stop with no time between them. A provider without it has no tick.
+   * The clock itself, for a check a form makes before it commits. `now` stands still for up to a
+   * second, so a time typed a moment ago can read as ahead of it. What a commit writes is stamped
+   * with the recipe's `at` instead.
    */
-  readNow?: () => number;
+  readNow: () => number;
   ready: boolean;
   recovered: boolean;
   saveError: boolean;
   store: LogState;
-  commit(recipe: (state: LogState) => LogState, options?: CommitOptions): boolean;
+  /**
+   * Builds the next log from the stored one and saves it. `at` is `readNow()` as the commit runs:
+   * two taps in one tick would otherwise store the same instant, a start and a stop with no time
+   * between them.
+   */
+  commit(recipe: LogRecipe, options?: CommitOptions): boolean;
 };
 
 let memory: LogMemory | null = null;
@@ -54,7 +60,7 @@ function readMemory(): LogMemory {
     // First read on this page, before the cloud copy and the inbox read their own keys below it.
     moveLegacyKeys();
     const loaded = loadLog();
-    const devSample = devSampleFromUrl();
+    const devSample = devSampleFromUrl(new Date());
     if (devSample) {
       stripDevSampleParam();
       const useSample =
@@ -186,7 +192,7 @@ export function LogProvider({ children }: { children: ReactNode }) {
       commit(recipe, options) {
         // Start from what is saved now, not from this tab's copy, which may be stale.
         const current = memoryWithStoredLog();
-        const { memory: next, ok } = commitMemory(current, recipe, saveLog, options);
+        const { memory: next, ok } = commitMemory(current, recipe, saveLog, new Date(Date.now()), options);
         const shown = readMemory();
         if (next.store !== shown.store || next.saveError !== shown.saveError) {
           publish(next);

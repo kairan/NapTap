@@ -174,7 +174,5 @@ export function quickLog(
         ),
       );
     }
-    default:
-      return result(state);
   }
 }

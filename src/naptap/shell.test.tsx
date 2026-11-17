@@ -43,12 +43,13 @@ function Reactive({ initial }: { initial: LogState }) {
   const [store, setStore] = useState(initial);
   const api: LogApi = {
     now: nowMs,
+    readNow: () => nowMs,
     ready: true,
     recovered: false,
     saveError: false,
     store,
     commit(recipe) {
-      const next = recipe(storeRef.current);
+      const next = recipe(storeRef.current, new Date(nowMs));
       if (next === storeRef.current) return false;
       storeRef.current = next;
       setStore(next);

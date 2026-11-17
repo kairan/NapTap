@@ -102,7 +102,7 @@ function ReactiveSky({
     saveError: false,
     store,
     commit(recipe) {
-      const next = recipe(storeRef.current);
+      const next = recipe(storeRef.current, new Date(vi.isFakeTimers() ? Date.now() : at));
       if (next === storeRef.current) return false;
       storeRef.current = next;
       setStore(next);

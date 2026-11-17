@@ -11,6 +11,7 @@ import { t } from "./i18n.ts";
 import { DayViewSwitch, type DayView } from "@/naptap/day/view-switch";
 import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
+import { FlipTapScope } from "@/naptap/ui/flip-tap.tsx";
 import { parseDayKey } from "@/naptap/domain/view.ts";
 import { LogMotionRoot } from "@/motion/root.tsx";
 import { SHEET_EXIT_MS } from "@/motion/timing.ts";
@@ -53,7 +54,6 @@ export function AppShell() {
     store,
     now,
     commit,
-    readNow,
   } = useLog();
   const locale = store.locale;
   const [tab, setTab] = useState<Tab>("today");
@@ -98,11 +98,9 @@ export function AppShell() {
   }
 
   function runQuickLog(action: QuickAction) {
-    // The real clock, not the shown second: see `readNow`.
-    const nowDate = new Date(readNow ? readNow() : now);
     const opened: { kind: QuickLogResult["openLogger"] } = { kind: null };
-    commit((state) => {
-      const result = quickLog(state, action, nowDate);
+    commit((state, at) => {
+      const result = quickLog(state, action, at);
       opened.kind = result.openLogger;
       return result.state;
     });
@@ -245,7 +243,7 @@ export function AppShell() {
                 : "naptap-fade-in"
           }`}
         >
-          {renderBody()}
+          <FlipTapScope>{renderBody()}</FlipTapScope>
         </div>
       </div>
 

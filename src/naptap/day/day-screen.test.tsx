@@ -93,12 +93,13 @@ function ReactiveSky({
   }, [onStore]);
   const api: LogApi = {
     now: at,
+    readNow: () => at,
     ready: true,
     recovered: false,
     saveError: false,
     store,
     commit(recipe) {
-      const next = recipe(storeRef.current);
+      const next = recipe(storeRef.current, new Date(at));
       if (next === storeRef.current) return false;
       storeRef.current = next;
       setStore(next);

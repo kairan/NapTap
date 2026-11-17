@@ -1,6 +1,6 @@
 import { loadLog } from "@/naptap/storage/storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
-import type { BackupRecord } from "./record.ts";
+import { storedRecordForm, type BackupRecord } from "./record.ts";
 import { hashState, snapshotJson, snapshotOf, type SnapshotSummary } from "./snapshot.ts";
 
 export type PutResult =
@@ -125,14 +125,14 @@ export async function runUpload(rawDeps: UploadDeps, accountId: string): Promise
 type GuardedDeps = Omit<UploadDeps, "saveRecord"> & { saveRecord(record: BackupRecord): boolean };
 
 function writeOnlyIfUnchanged(deps: UploadDeps, accountId: string, start: BackupRecord): GuardedDeps {
-  let expected = JSON.stringify(start);
+  let expected = storedRecordForm(start);
   return {
     ...deps,
     saveRecord(record) {
       const stored = deps.loadRecord();
-      if (stored?.accountId !== accountId || JSON.stringify(stored) !== expected) return false;
+      if (stored?.accountId !== accountId || storedRecordForm(stored) !== expected) return false;
       deps.saveRecord(record);
-      expected = JSON.stringify(record);
+      expected = storedRecordForm(record);
       return true;
     },
   };
