@@ -53,7 +53,7 @@ export function EditFlow() {
         </Step>
         <Step n={4} caption="If the phone could not write, the page stays open and says so above Guardar. Nothing changed.">
           <Phone>
-            <AfterFailedSave>
+            <AfterFailedSave change>
               <EditEntryScreen entryId="design-diaper-1640" onClose={noop} />
             </AfterFailedSave>
           </Phone>

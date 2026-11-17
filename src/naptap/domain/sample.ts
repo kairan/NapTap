@@ -1,4 +1,5 @@
 import type { BreastEntry, LogEntry, LogState, Side, SleepEntry } from "./types.ts";
+import { entrySpan } from "./entry-span.ts";
 import { startOfDay } from "./time.ts";
 
 export const SAMPLE_SEED = "isaac-2026-09-28";
@@ -201,7 +202,17 @@ export function sampleState(): LogState {
   return buildSampleState(SAMPLE_ANCHOR);
 }
 
-/** Isaac day anchored to the caller's local calendar today, with yesterday filled for paging tests. */
+/**
+ * Isaac day anchored to the caller's local calendar today, with yesterday filled for paging tests.
+ * The day is written for a whole day, so what has not happened by `now` is left out: an entry
+ * ahead of the clock would read "há <1min" and contradict the rest of the screen.
+ */
 export function sampleStateForNow(now: Date): LogState {
-  return buildSampleState(startOfDay(now), { fillYesterday: true });
+  const state = buildSampleState(startOfDay(now), { fillYesterday: true });
+  return { ...state, entries: state.entries.filter((entry) => endsBy(entry, now.getTime())) };
+}
+
+function endsBy(entry: LogEntry, nowMs: number): boolean {
+  const span = entrySpan(entry);
+  return span.shape === "instant" ? span.atMs <= nowMs : span.endMs !== null && span.endMs <= nowMs;
 }

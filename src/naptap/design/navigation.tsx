@@ -120,19 +120,35 @@ export function LoggerHeaderCard() {
  * sees when the phone could not write. The form's own message, not a copy of it. The tap lives
  * inside the log, so a log drawn again (a new sky or language) is tapped again.
  */
-export function AfterFailedSave({ children }: { children: ReactNode }) {
+export function AfterFailedSave({ change = false, children }: { change?: boolean; children: ReactNode }) {
   return (
     <DesignLog failSaves>
-      <TapSave>{children}</TapSave>
+      <TapSave change={change}>{children}</TapSave>
     </DesignLog>
   );
 }
 
-function TapSave({ children }: { children: ReactNode }) {
+/**
+ * `change` first picks a choice that is not pressed (a diaper's kind): Guardar on an untouched
+ * entry has nothing to write, so it would never reach the write that fails.
+ */
+function TapSave({ change, children }: { change: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Picked, then saved on the render after, so Guardar reads the new choice. No timer: the
+  // screenshots freeze the clock. Each step runs once, though development runs effects twice.
+  const [picked, setPicked] = useState(!change);
+  const done = useRef({ pick: false, save: false });
   useEffect(() => {
+    if (picked || done.current.pick) return;
+    done.current.pick = true;
+    ref.current?.querySelector<HTMLButtonElement>('.naptap-edit-choices button[aria-pressed="false"]')?.click();
+    setPicked(true);
+  }, [picked]);
+  useEffect(() => {
+    if (!picked || done.current.save) return;
+    done.current.save = true;
     ref.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
-  }, []);
+  }, [picked]);
   return (
     <div ref={ref} className="naptap-design-screen">
       {children}
@@ -165,7 +181,7 @@ export function DockCard() {
       </State>
       <State label="Refused save" note="The phone could not write: the page stays, the problem sits above Guardar">
         <Phone>
-          <AfterFailedSave>
+          <AfterFailedSave change>
             <EditEntryScreen entryId="design-diaper-1640" onClose={noop} />
           </AfterFailedSave>
         </Phone>

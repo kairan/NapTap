@@ -10,7 +10,9 @@ import { expect, test, type Page } from "@playwright/test";
 // The log is the Isaac sample day, which only a development server serves (`/?sample`).
 
 const SKIES = ["dawn", "day", "dusk", "night"] as const;
-const NOW = new Date("2026-11-15T14:30:00Z");
+// Evening, so the whole sample day has happened (it ends at 17:56). Lisbon is on UTC in November;
+// the config pins the time zone, so the clock reads 18:30 on every machine.
+const NOW = new Date("2026-11-15T18:30:00Z");
 const LOG_KEY = "naptap.log.v1";
 
 async function openApp(page: Page, sky: (typeof SKIES)[number]) {

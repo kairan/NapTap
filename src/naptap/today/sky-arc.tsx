@@ -38,42 +38,48 @@ export function SkyArc({
   const showLastFeed = state.sinceLastFeedMs !== null && state.kind !== "feeding";
   return (
     <section className="sky-arc">
-      <div
-        className="sky-arc-stage"
-        {...(hint.kind === "hint"
-          ? { role: "img", "aria-label": gaugeDescription(hint, locale) }
-          : {})}
-      >
-        <SunPath journal={journal} wakeBand={wakeBand} />
-        {journal.now ? <span className="sky-sun" style={sunAnchor(journal.now.minute)} /> : null}
+      {/* The frame is what the centre is placed against, so the line under the horizon does not
+          move it. */}
+      <div className="sky-arc-frame">
+        <div
+          className="sky-arc-stage"
+          {...(hint.kind === "hint"
+            ? { role: "img", "aria-label": gaugeDescription(hint, locale) }
+            : {})}
+        >
+          <SunPath journal={journal} wakeBand={wakeBand} />
+          {journal.now ? <span className="sky-sun" style={sunAnchor(journal.now.minute)} /> : null}
+        </div>
+        <div className="naptap-center">
+          {/* Only the state is live: it speaks when a sleep or feed starts or stops, and the
+              minutes below it change without a word. */}
+          <small role="status">{stateKicker(state, locale)}</small>
+          {state.kind !== "neutral" ? <LiveDuration ms={state.elapsedMs} /> : null}
+          {showSince || showLastFeed ? (
+            <p className="naptap-center-meta">
+              {showSince ? (
+                <span>
+                  {t(locale, "state.since")} {formatClock(new Date(state.kind === "feeding" ? state.feed.since : state.since))}
+                </span>
+              ) : null}
+              {showLastFeed ? (
+                <span>
+                  {fill(t(locale, "state.lastFeed"), {
+                    time: formatLiveDuration(state.sinceLastFeedMs ?? 0),
+                  })}
+                </span>
+              ) : null}
+            </p>
+          ) : null}
+        </div>
       </div>
-      <div className="naptap-center">
-        {/* Only the state is live: it speaks when a sleep or feed starts or stops, and the
-            minutes below it change without a word. */}
-        <small role="status">{stateKicker(state, locale)}</small>
-        {state.kind !== "neutral" ? <LiveDuration ms={state.elapsedMs} /> : null}
-        {showSince || showLastFeed ? (
-          <p className="naptap-center-meta">
-            {showSince ? (
-              <span>
-                {t(locale, "state.since")} {formatClock(new Date(state.kind === "feeding" ? state.feed.since : state.since))}
-              </span>
-            ) : null}
-            {showLastFeed ? (
-              <span>
-                {fill(t(locale, "state.lastFeed"), {
-                  time: formatLiveDuration(state.sinceLastFeedMs ?? 0),
-                })}
-              </span>
-            ) : null}
-          </p>
-        ) : null}
-        {nextSleep ? (
-          <p className="naptap-center-next" data-testid="next-sleep">
-            {nextSleepText(nextSleep, locale)}
-          </p>
-        ) : null}
-      </div>
+      {/* Under the horizon, not inside the arc: one more line there pushed the state word up into
+          the sun's path around midday. */}
+      {nextSleep ? (
+        <p className="naptap-center-next" data-testid="next-sleep">
+          {nextSleepText(nextSleep, locale)}
+        </p>
+      ) : null}
     </section>
   );
 }

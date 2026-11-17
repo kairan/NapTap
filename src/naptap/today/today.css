@@ -151,6 +151,10 @@ button.naptap-avatar {
   margin-top: var(--naptap-space-2);
 }
 
+.sky-arc-frame {
+  position: relative;
+}
+
 .sky-arc-stage {
   position: relative;
   width: min(326px, 100%);
@@ -320,11 +324,13 @@ button.naptap-avatar {
   display: block;
 }
 
-/* The next sleep is the one line on the arc a parent plans by, so it reads before the meta. */
+/* The next sleep is the one line a parent plans by, so it is semibold. It sits under the horizon,
+   outside the arc, where it can never meet the sun. */
 .naptap-center-next {
   box-sizing: border-box;
   max-width: min(236px, calc((100vw - 32px) * 0.72));
   margin: var(--naptap-space-4) auto 0;
+  text-align: center;
   font-size: var(--naptap-fs-meta);
   font-weight: var(--naptap-weight-semibold);
   line-height: var(--naptap-leading-125);

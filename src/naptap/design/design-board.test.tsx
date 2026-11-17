@@ -15,7 +15,7 @@ Object.assign(globalThis, {
 
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vitest";
-import { act } from "react";
+import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import type { SkyAppearance } from "@/naptap/domain/appearance.ts";
 import { DesignBoard } from "./design-board.tsx";
@@ -63,4 +63,32 @@ test("the design page is off in a production build unless NEXT_PUBLIC_DESIGN_PAG
   vi.stubEnv("NODE_ENV", "development");
   vi.stubEnv("NEXT_PUBLIC_DESIGN_PAGE", "");
   assert.equal(designPageEnabled(), true);
+});
+
+// A frame that says "the phone could not write" must show the failure: a tap on an untouched entry
+// writes nothing and fails nothing. It holds under development's double effects, and with the
+// clock stopped, as `pnpm run screenshots` stops it: fake timers that never run.
+test("every frame drawn after a failed save shows the failure", async () => {
+  vi.useFakeTimers();
+  try {
+    localStorage.clear();
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () =>
+      root.render(
+        <StrictMode>
+          <DesignBoard initialSky="day" />
+        </StrictMode>,
+      ),
+    );
+    const frames = [...container.querySelectorAll(".naptap-design-screen")];
+    assert.ok(frames.length >= 3, "the dock, the edit flow and the notices each draw one");
+    for (const frame of frames) {
+      assert.ok(frame.querySelector(".naptap-edit-problem"), `no failure in: ${frame.textContent?.slice(0, 60)}`);
+    }
+    await act(async () => root.unmount());
+  } finally {
+    vi.useRealTimers();
+  }
 });
