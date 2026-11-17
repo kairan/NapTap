@@ -1,5 +1,5 @@
 import type { BreastEntry, LogEntry, LogState, Side, SleepEntry } from "./types.ts";
-import { entrySpan } from "./entry-span.ts";
+import { isTimed } from "./entry-span.ts";
 import { startOfDay } from "./time.ts";
 
 export const SAMPLE_SEED = "isaac-2026-09-28";
@@ -204,15 +204,33 @@ export function sampleState(): LogState {
 
 /**
  * Isaac day anchored to the caller's local calendar today, with yesterday filled for paging tests.
- * The day is written for a whole day, so what has not happened by `now` is left out: an entry
- * ahead of the clock would read "há <1min" and contradict the rest of the screen.
+ * The day is written for a whole day, so it is cut at `now`: what has not started is left out (an
+ * entry ahead of the clock would read "daqui a …" and contradict the rest of the screen), and what
+ * has started but not ended is still running, as it would be on a real phone.
  */
 export function sampleStateForNow(now: Date): LogState {
   const state = buildSampleState(startOfDay(now), { fillYesterday: true });
-  return { ...state, entries: state.entries.filter((entry) => endsBy(entry, now.getTime())) };
+  const nowMs = now.getTime();
+  return {
+    ...state,
+    entries: state.entries.flatMap((entry) => {
+      const cut = cutAt(entry, nowMs);
+      return cut ? [cut] : [];
+    }),
+  };
 }
 
-function endsBy(entry: LogEntry, nowMs: number): boolean {
-  const span = entrySpan(entry);
-  return span.shape === "instant" ? span.atMs <= nowMs : span.endMs !== null && span.endMs <= nowMs;
+function cutAt(entry: LogEntry, nowMs: number): LogEntry | null {
+  if (!isTimed(entry)) return Date.parse(entry.at) <= nowMs ? entry : null;
+  if (Date.parse(entry.startedAt) > nowMs) return null;
+  if (entry.endedAt !== null && Date.parse(entry.endedAt) <= nowMs) return entry;
+  if (entry.kind !== "breast") return { ...entry, endedAt: null };
+  // A feed runs on the side it is on now; a side that has not started yet is left out.
+  const runs = entry.runs.filter((run) => Date.parse(run.startedAt) <= nowMs);
+  const last = runs.length - 1;
+  return {
+    ...entry,
+    endedAt: null,
+    runs: runs.map((run, index) => (index === last && (run.endedAt === null || Date.parse(run.endedAt) > nowMs) ? { ...run, endedAt: null } : run)),
+  };
 }
