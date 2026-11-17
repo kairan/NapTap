@@ -33,24 +33,29 @@ The core is in good shape, and the findings below build on it.
 
 ## Ranked summary
 
-| # | Finding | Kind | Impact | Size |
-|---|---|---|---|---|
-| 1 | Logger taps and saves are stamped with the tick, not the clock | live rule violation | high | S |
-| 2 | A change cannot say "refused": `next === state` decides | type | high | M |
-| 3 | `BreastEntry` has three different rules for what is valid | boundary | high | M |
-| 4 | Forms and the log check the same input twice, and the log repairs it | boundary | high | M |
-| 5 | A timer's phase is spread over nullable fields; open-entry lookups disagree | state machine | medium-high | M |
-| 6 | "Instant or span" is re-derived in 8+ places, with no exhaustiveness | union / registry | medium | S |
-| 7 | Logger navigation and confirms are parallel booleans | union | medium | S |
-| 8 | Feed side buttons flip in place without the tap guard | live rule violation | medium | S |
-| 9 | Re-spelled unions and grab-bag input types | type tidy | low | S |
-| 10 | Rules from `AGENTS.md`/`DESIGN.md` that can be encoded (part 2) | structure | high, cumulative | S each |
+| # | Finding | Kind | Impact | Size | Status |
+|---|---|---|---|---|---|
+| 1 | Logger taps and saves are stamped with the tick, not the clock | live rule violation | high | S | fixed in #189 |
+| 2 | A change cannot say "refused": `next === state` decides | type | high | M | fixed in #191 |
+| 3 | `BreastEntry` has three different rules for what is valid | boundary | high | M | fixed in #190 |
+| 4 | Forms and the log check the same input twice, and the log repairs it | boundary | high | M | fixed in #191, #195, #196 |
+| 5 | A timer's phase is spread over nullable fields; open-entry lookups disagree | state machine | medium-high | M | fixed in #190 and #192 (`FeedPhase`; `TimerPhase` dropped) |
+| 6 | "Instant or span" is re-derived in 8+ places, with no exhaustiveness | union / registry | medium | S | fixed in #190 |
+| 7 | Logger navigation and confirms are parallel booleans | union | medium | S | fixed in #192 |
+| 8 | Feed side buttons flip in place without the tap guard | live rule violation | medium | S | fixed in #189 |
+| 9 | Re-spelled unions and grab-bag input types | type tidy | low | S | fixed in #192 |
+| 10 | Rules from `AGENTS.md`/`DESIGN.md` that can be encoded (part 2) | structure | high, cumulative | S each | done in #189–#198 (R15 dropped) |
 
-The order of work is at the end.
+The order of work is at the end. The kinds ("live rule violation" and the rest) describe the code at
+`24df70e`; the **Status** column says which PR fixed each one.
 
 ---
 
 ## Part 1: `/architect`
+
+Each finding below describes the code at `24df70e`, before the fixes, so some files and lines it
+names are gone (for example `today/use-timer-tap-guard.ts`, now `ui/flip-tap.tsx`). The ranked
+summary says which PR fixed each one.
 
 ### 1. Logger taps and saves are stamped with the tick, not the clock
 
@@ -369,7 +374,7 @@ evidence that the mistake happens, and how to prove the check works.
 | R10 | *Dumb screens* (AGENTS.md, Taste) | **Done** (#192). Guard `dumb-screens.test.ts` ratchets the screens that parse a time or search the log | **Lint** (ratchet): in `*.tsx` outside `design/`, fail when a change adds `Date.parse` or `store.entries.(find\|filter\|some)` beyond today's count (3 and 4 files). The message names `domain/` | today's count is the baseline |
 | R11 | *Place with the drawn box* (AGENTS.md) | **Done** (#192). Guard `stylesheets.test.ts` keeps the border-box preflight loaded and refuses `content-box` | **Test** in `src/guards/stylesheets.test.ts`: every rule that sets both `top` and `height` resolves to `box-sizing: border-box` | the blocks Dia places by `top` and `height` (`day/day.css:728`, `:922` set it by hand) |
 | R12 | *A sheet says its own failure* (AGENTS.md) | **Done** (#192). The sheets and `ConfirmSheet` take a required `problem`, so a failed delete keeps the sheet open and says so | **Type**: the sheet component takes `problem: string \| null` as a required prop, not an optional one, so a sheet with nowhere to show a failure does not compile | the sheets in `ui/` |
-| R13 | *Every answer has an exit* (AGENTS.md) | **Done.** `Remote<T>` (`domain/remote.ts`) is the cloud copy's `phase`, its answers (Restore, Keep, Delete account) and the assistant key's `keyCall`; Conta draws each through a switch the exhaustiveness lint holds, and the error carries its retry | **Type**: one `Remote<T> = idle \| loading \| ok \| { error; retry }` for the cloud copy and inbox screens, rendered through an exhaustive switch, so an error state cannot be left out | `backup/use-cloud-copy.ts`, `inbox/use-assistant-inbox.ts` |
+| R13 | *Every answer has an exit* (AGENTS.md) | **Done** (#197, #198). `Remote<T>` (`domain/remote.ts`) is the cloud copy's `phase`, its answers (Restore, Keep, Delete account) and the assistant key's `keyCall`; Conta draws each through a switch the exhaustiveness lint holds, and the error carries its retry | **Type**: one `Remote<T> = idle \| loading \| ok \| { error; retry }` for the cloud copy and inbox screens, rendered through an exhaustive switch, so an error state cannot be left out | `backup/use-cloud-copy.ts`, `inbox/use-assistant-inbox.ts` |
 | R14 | *Fail closed in production* (AGENTS.md) | **Done** (#192). `isProduction()` and `devFallback()` in `src/server/environment.ts`; a lint keeps `NODE_ENV` out of the rest of the server and `src/alerts` | **Architecture**: one `devFallback(name, make)` that throws when `NODE_ENV=production`. **Lint**: `process.env.NODE_ENV` only in that helper and in `flag.ts` files | `server/mailer.ts`, `server/index.ts`, `server/session.ts`, `server/cleanup.ts`, `alerts/report.ts` read it directly |
 | R15 | *Untrusted keys* (AGENTS.md) | **Dropped** (#192). The lint flagged 26 hits, mostly server-made ids, prefixed keys and array indices, so the rule stays judgment | **Lint** in `src/inbox`, `src/backup`, `src/server`: ban a computed assignment `obj[expr] = …` on a plain object; the message names `Map` or a key prefix | count the offenders first; add only if there are few |
 | R16 | *A checked rule can fail* (AGENTS.md, TLA+) | **Done** (#192). `scripts/tlc-mutate.mjs` (`pnpm run tlc:mutate`) with a `mutations.txt` per spec; each named invariant breaks without its guard (5 of 5). Not part of `check`: it needs Java | **Script**: `scripts/tlc-mutate.sh` removes each guard named in an invariant in turn, and expects TLC to fail | `docs/statecharts` |
@@ -445,7 +450,8 @@ makes the next one smaller.
    rule). The follow-up took the text and the amounts: the forms trim (`logger/typed-text.ts`,
    `parseInstantFields`, the baby sheet, the type form) and read an amount as typed, and a change
    refuses a note, name, title or event type name it would have to trim or cut, and an amount it
-   would have to round (`isStoredNote`, `isStoredName`, `isStorableAmount`). `entryProblem` holds
+   would have to round (`isStoredNote`, `isStoredName`, `isStorableAmount`) (#196). #195 took the
+   pauses: the sleep and feed pages keep a pause as typed, and Guardar refuses one that does not fit. `entryProblem` holds
    the same rules, so storage loads text into that shape and the inbox refuses a note with spaces
    around it. The one repair left in `domain/log` is outside this step: `saveBaby` keeps the
    stored birth date when the typed one is ahead of today, and the sheet says so.
