@@ -14,6 +14,10 @@ pstack skills installed in this PR (`.claude/settings.json`, `pstack@cursor-plug
 The findings are ranked by impact: a live bug first, then what removes a whole class of mistakes,
 then tidying. Line numbers are at `24df70e`.
 
+**Status at `34c3559`:** the order of work is finished. Every step landed in #189–#198, except
+`TimerPhase` (step 8) and the R15 lint, which were dropped on purpose. Each step and each rule
+below says which PR took it and what was dropped.
+
 ## What already works
 
 The core is in good shape, and the findings below build on it.
@@ -351,25 +355,25 @@ evidence that the mistake happens, and how to prove the check works.
 
 ### Rules to encode now
 
-| # | Rule (source) | Today | Proposed level and check | Proof it fails on a real mistake |
+| # | Rule (source) | Status | Proposed level and check | Proof it fails on a real mistake |
 |---|---|---|---|---|
-| R1 | *Stamp a tap with the clock* (AGENTS.md, Review rules) | doc only; 11 live call sites (finding 1) | **Architecture**: `commit((state, at) => …)` (finding 1). Then a **lint** in `src/naptap/**/*.tsx`: no identifier `now` or `nowDate` inside a `commit(` argument; the message names `commit((state, at) => …)` | `sleep-form.tsx:92`, `breast-form.tsx:114`, `instant-form.tsx:89` |
-| R2 | *Unchanged is not saved* (AGENTS.md) | doc only | **Type**: `Change` (finding 2). Until then, a **lint** banning `===`/`!==` between `next` and `state` or `current`, with a message pointing at `Change` | `storage/commit.ts:31`, `inbox/pull.ts:231` |
-| R3 | *Write at write time*: `commit(() => …)` throws away what was just read | lint, but only for `src/backup` and `src/inbox` (`eslint.config.mjs:142`) | **Lint**: extend the same selector to `src/naptap/**`. Mark the one deliberate replace with a disable comment and its reason | `account/account-screen.tsx:25` (loading the sample replaces the log on purpose, so it needs the exception) |
-| R4 | *Compare what is stored* (AGENTS.md) | doc only | **Lint**: ban a `BinaryExpression` whose two sides are both `JSON.stringify(…)`, outside `hashState`. The message names `hashState` and `parseLog` | `storage/commit.ts:75`, `domain/log/event-types.ts:85`, `backup/upload.ts:133` |
-| R5 | *Refuse, do not repair* and *Saved means stored as typed* | doc and some tests | **Architecture**: drafts are parsed at the form (finding 4), and the core loses `instantAt` and `nextIntervalTimes`. **Test**: a property test that whatever a draft parser accepts is stored field for field | `instant.ts:42` moves a future time to now; `shared.ts:84-90` keeps the old start |
-| R6 | One entry invariant (new, finding 3) | none | **Test**: `entryProblem` is null after every random sequence of `domain/log` mutators, and `parseProposedEntry(serialize(e))` accepts every entry the app wrote | a paused feed from `pauseBreast`, refused by `inbox/parse.ts:173` |
-| R7 | *A control that flips in place* (AGENTS.md) | doc and a Hoje test | **Architecture**: one guard in `ui/` (finding 8). **Test**: double-tap each flipping button with a fake clock | `breast-form.tsx:119-136` |
-| R8 | Exhaustive switches over `kind` and `type` (new, finding 6) | none | **Lint**: `@typescript-eslint/switch-exhaustiveness-check` with `requireDefaultForNonUnion: false`, plus `assertNever` in `domain/` | `quick-log.ts:177` (`default:` hides a new action) |
-| R9 | *Pure core*: the domain takes `now`, never reads the clock (AGENTS.md, Taste) | holds by convention | **Lint** in `src/naptap/domain/**`: ban `Date.now()`, a bare `new Date()` and `import … from "react"`. Exceptions with reasons: `newId` (`shared.ts:17`), `sampleStateForNow` (`sample.ts:205`) | none at present; this is a ratchet so it stays that way |
-| R10 | *Dumb screens* (AGENTS.md, Taste) | holds by convention | **Lint** (ratchet): in `*.tsx` outside `design/`, fail when a change adds `Date.parse` or `store.entries.(find\|filter\|some)` beyond today's count (3 and 4 files). The message names `domain/` | today's count is the baseline |
-| R11 | *Place with the drawn box* (AGENTS.md) | doc only | **Test** in `src/guards/stylesheets.test.ts`: every rule that sets both `top` and `height` resolves to `box-sizing: border-box` | the blocks Dia places by `top` and `height` (`day/day.css:728`, `:922` set it by hand) |
-| R12 | *A sheet says its own failure* (AGENTS.md) | doc only | **Type**: the sheet component takes `problem: string \| null` as a required prop, not an optional one, so a sheet with nowhere to show a failure does not compile | the sheets in `ui/` |
+| R1 | *Stamp a tap with the clock* (AGENTS.md, Review rules) | **Done** (#189). `commit((state, at) => …)` hands the recipe the clock, and a lint refuses `now`, `nowDate`, `nowMs` or `readNow` inside a `commit(`. The rule left `AGENTS.md` | **Architecture**: `commit((state, at) => …)` (finding 1). Then a **lint** in `src/naptap/**/*.tsx`: no identifier `now` or `nowDate` inside a `commit(` argument; the message names `commit((state, at) => …)` | `sleep-form.tsx:92`, `breast-form.tsx:114`, `instant-form.tsx:89` |
+| R2 | *Unchanged is not saved* (AGENTS.md) | **Done** (#191). Every change returns a `Change` (`domain/change.ts`): changed, unchanged or refused. The rule left `AGENTS.md` | **Type**: `Change` (finding 2). Until then, a **lint** banning `===`/`!==` between `next` and `state` or `current`, with a message pointing at `Change` | `storage/commit.ts:31`, `inbox/pull.ts:231` |
+| R3 | *Write at write time*: `commit(() => …)` throws away what was just read | **Done** (#189). The `commit(() => …)` lint covers `src/naptap` too | **Lint**: extend the same selector to `src/naptap/**`. Mark the one deliberate replace with a disable comment and its reason | `account/account-screen.tsx:25` (loading the sample replaces the log on purpose, so it needs the exception) |
+| R4 | *Compare what is stored* (AGENTS.md) | **Done** (#189). A lint refuses equality through `JSON.stringify` and names `hashState` and `sameStoredLog` | **Lint**: ban a `BinaryExpression` whose two sides are both `JSON.stringify(…)`, outside `hashState`. The message names `hashState` and `parseLog` | `storage/commit.ts:75`, `domain/log/event-types.ts:85`, `backup/upload.ts:133` |
+| R5 | *Refuse, do not repair* and *Saved means stored as typed* | **Done** (#191, #196). The forms parse their drafts, and a change refuses what it would have to repair (step 7) | **Architecture**: drafts are parsed at the form (finding 4), and the core loses `instantAt` and `nextIntervalTimes`. **Test**: a property test that whatever a draft parser accepts is stored field for field | `instant.ts:42` moves a future time to now; `shared.ts:84-90` keeps the old start |
+| R6 | One entry invariant (new, finding 3) | **Done** (#190). `entryProblem` (`domain/entry-rules.ts`) is the one rule for storage and the inbox, with a property test in `entry-rules.test.ts` | **Test**: `entryProblem` is null after every random sequence of `domain/log` mutators, and `parseProposedEntry(serialize(e))` accepts every entry the app wrote | a paused feed from `pauseBreast`, refused by `inbox/parse.ts:173` |
+| R7 | *A control that flips in place* (AGENTS.md) | **Done** (#189). `FlipTapScope` and `useFlipTap` (`ui/flip-tap.tsx`) guard every flip-in-place button | **Architecture**: one guard in `ui/` (finding 8). **Test**: double-tap each flipping button with a fake clock | `breast-form.tsx:119-136` |
+| R8 | Exhaustive switches over `kind` and `type` (new, finding 6) | **Done** (#189). `switch-exhaustiveness-check` over `src/naptap`. No `assertNever`: the lint already refuses a missing case or a `default:` | **Lint**: `@typescript-eslint/switch-exhaustiveness-check` with `requireDefaultForNonUnion: false`, plus `assertNever` in `domain/` | `quick-log.ts:177` (`default:` hides a new action) |
+| R9 | *Pure core*: the domain takes `now`, never reads the clock (AGENTS.md, Taste) | **Done** (#189). A lint in `src/naptap/domain` refuses the clock and React | **Lint** in `src/naptap/domain/**`: ban `Date.now()`, a bare `new Date()` and `import … from "react"`. Exceptions with reasons: `newId` (`shared.ts:17`), `sampleStateForNow` (`sample.ts:205`) | none at present; this is a ratchet so it stays that way |
+| R10 | *Dumb screens* (AGENTS.md, Taste) | **Done** (#192). Guard `dumb-screens.test.ts` ratchets the screens that parse a time or search the log | **Lint** (ratchet): in `*.tsx` outside `design/`, fail when a change adds `Date.parse` or `store.entries.(find\|filter\|some)` beyond today's count (3 and 4 files). The message names `domain/` | today's count is the baseline |
+| R11 | *Place with the drawn box* (AGENTS.md) | **Done** (#192). Guard `stylesheets.test.ts` keeps the border-box preflight loaded and refuses `content-box` | **Test** in `src/guards/stylesheets.test.ts`: every rule that sets both `top` and `height` resolves to `box-sizing: border-box` | the blocks Dia places by `top` and `height` (`day/day.css:728`, `:922` set it by hand) |
+| R12 | *A sheet says its own failure* (AGENTS.md) | **Done** (#192). The sheets and `ConfirmSheet` take a required `problem`, so a failed delete keeps the sheet open and says so | **Type**: the sheet component takes `problem: string \| null` as a required prop, not an optional one, so a sheet with nowhere to show a failure does not compile | the sheets in `ui/` |
 | R13 | *Every answer has an exit* (AGENTS.md) | **Done.** `Remote<T>` (`domain/remote.ts`) is the cloud copy's `phase`, its answers (Restore, Keep, Delete account) and the assistant key's `keyCall`; Conta draws each through a switch the exhaustiveness lint holds, and the error carries its retry | **Type**: one `Remote<T> = idle \| loading \| ok \| { error; retry }` for the cloud copy and inbox screens, rendered through an exhaustive switch, so an error state cannot be left out | `backup/use-cloud-copy.ts`, `inbox/use-assistant-inbox.ts` |
-| R14 | *Fail closed in production* (AGENTS.md) | doc and some tests | **Architecture**: one `devFallback(name, make)` that throws when `NODE_ENV=production`. **Lint**: `process.env.NODE_ENV` only in that helper and in `flag.ts` files | `server/mailer.ts`, `server/index.ts`, `server/session.ts`, `server/cleanup.ts`, `alerts/report.ts` read it directly |
-| R15 | *Untrusted keys* (AGENTS.md) | doc only | **Lint** in `src/inbox`, `src/backup`, `src/server`: ban a computed assignment `obj[expr] = …` on a plain object; the message names `Map` or a key prefix | count the offenders first; add only if there are few |
-| R16 | *A checked rule can fail* (AGENTS.md, TLA+) | doc only | **Script**: `scripts/tlc-mutate.sh` removes each guard named in an invariant in turn, and expects TLC to fail | `docs/statecharts` |
-| R17 | *A new component goes on `/design`* (AGENTS.md, Design) | partly (`design-doc.test.ts` checks the names in DESIGN.md) | **Test**: every component exported from `src/naptap/ui/*.tsx` appears in `design/catalog.ts` | a new widget in `ui/` |
+| R14 | *Fail closed in production* (AGENTS.md) | **Done** (#192). `isProduction()` and `devFallback()` in `src/server/environment.ts`; a lint keeps `NODE_ENV` out of the rest of the server and `src/alerts` | **Architecture**: one `devFallback(name, make)` that throws when `NODE_ENV=production`. **Lint**: `process.env.NODE_ENV` only in that helper and in `flag.ts` files | `server/mailer.ts`, `server/index.ts`, `server/session.ts`, `server/cleanup.ts`, `alerts/report.ts` read it directly |
+| R15 | *Untrusted keys* (AGENTS.md) | **Dropped** (#192). The lint flagged 26 hits, mostly server-made ids, prefixed keys and array indices, so the rule stays judgment | **Lint** in `src/inbox`, `src/backup`, `src/server`: ban a computed assignment `obj[expr] = …` on a plain object; the message names `Map` or a key prefix | count the offenders first; add only if there are few |
+| R16 | *A checked rule can fail* (AGENTS.md, TLA+) | **Done** (#192). `scripts/tlc-mutate.mjs` (`pnpm run tlc:mutate`) with a `mutations.txt` per spec; each named invariant breaks without its guard (5 of 5). Not part of `check`: it needs Java | **Script**: `scripts/tlc-mutate.sh` removes each guard named in an invariant in turn, and expects TLC to fail | `docs/statecharts` |
+| R17 | *A new component goes on `/design`* (AGENTS.md, Design) | **Done** (#192). Guard `ui-catalog.test.ts` requires a `/design` card for every component in `src/naptap/ui` | **Test**: every component exported from `src/naptap/ui/*.tsx` appears in `design/catalog.ts` | a new widget in `ui/` |
 
 ### Rules that stay in the docs
 
@@ -409,6 +413,7 @@ example of the failure, as *Encode Lessons in Structure* says.
 for dropping a rule once its mistake cannot happen. **Proposal:** in `AGENTS.md` → Review rules, add
 an `Enforced by` column (lint rule, guard test, type or "judgment"). Delete *Unchanged is not saved*
 once R2 lands, and *Stamp a tap with the clock* once R1 lands, because the structure then holds them.
+**Done** in #192: `AGENTS.md` → Review rules is a table with that column, and both rules are gone.
 
 ---
 
@@ -418,19 +423,22 @@ Each step is one PR that passes `pnpm run check` on its own. The steps are in an
 makes the next one smaller.
 
 1. **`commit((state, at) => …)` and the R1 lint** (finding 1). This fixes 11 call sites (6 taps, 5 saves), and is
-   small and mechanical.
+   small and mechanical. **Done** in #189.
 2. **Side-button tap guard in `ui/`, with a double-tap test** (finding 8, R7). A live violation, and
-   small.
+   small. **Done** in #189 (`ui/flip-tap.tsx`).
 3. **The cheap lints**: R3 (extend `commit(() =>`), R4 (`JSON.stringify` equality), R8
    (exhaustiveness and `assertNever`), R9 (no clock or React in `domain/`). Each comes with its
-   example in `src/guards/lint-rules.test.ts`.
+   example in `src/guards/lint-rules.test.ts`. **Done** in #189, without `assertNever`, since the lint
+   already refuses a missing case.
 4. **`entrySpan` and `openEntry`** (findings 5 and 6, without the phase types yet). This removes the
    copies and fixes the future-start disagreement. Add a test with an inbox-landed sleep two minutes
-   ahead.
+   ahead. **Done** in #190. A start ahead of the clock now counts as open everywhere.
 5. **`entry-rules.ts` and the property test** (finding 3, R6). Decide the paused-feed and
-   trailing-pause rules here, and make storage and the inbox call the same function.
+   trailing-pause rules here, and make storage and the inbox call the same function. **Done** in #190.
+   Both are valid stored shapes. The inbox still refuses them, as its own policy (ADR 0002).
 6. **The `Change` result** (finding 2, R2). It touches about 25 mutators, `commitState`, `inbox/pull.ts`
    and `useFormProblem`. After this, the form can say "refused" and "storage failed" apart.
+   **Done** in #191.
 7. **Draft parsers at the forms; the core stops repairing** (finding 4, R5). Form by form, starting
    from `breast-times.ts`, which is the model. **Done.** #191 took the times (`instantAt`,
    `nextIntervalTimes` and the clamps went; the form's check and the change's refusal are one
@@ -442,7 +450,10 @@ makes the next one smaller.
    around it. The one repair left in `domain/log` is outside this step: `saveBaby` keeps the
    stored birth date when the typed one is ahead of today, and the sheet says so.
 8. **`FeedPhase` and `TimerPhase`** (finding 5). `NowState.feeding` takes a phase and `sleepId`.
-   Screens switch on `phase`.
-9. **`LoggerRoute`, `Sheet` and `Confirm`** (finding 7), and the type tidying (finding 9).
+   Screens switch on `phase`. **Done** in #192 for `FeedPhase`. `TimerPhase` was dropped: nothing would
+   read it, because a sleep's or timer's two phases are already `endedAt === null`.
+9. **`LoggerRoute`, `Sheet` and `Confirm`** (finding 7), and the type tidying (finding 9). **Done** in
+   #192.
 10. **The longer-tail checks**: R10–R17, then the `Enforced by` column in `AGENTS.md`, removing the
-    rules that steps 1 and 6 made structural.
+    rules that steps 1 and 6 made structural. **Done** in #192, except R13 (#197 and #198) and R15
+    (dropped; see its row).
