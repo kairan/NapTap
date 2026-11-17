@@ -88,3 +88,10 @@ test("every naptap-* class DESIGN.md and the /design cards name is used in the c
   );
   assert.deepEqual(missing, []);
 });
+
+// The craft skills (.agents/skills/craft) treat a DESIGN.md with no Product section as a missing
+// brief and call craft-setup, which would rewrite this file in its own template (AGENTS.md, Design
+// skills).
+test("DESIGN.md keeps the Product section the craft skills look for", () => {
+  assert.match(doc, /^## Product$/m);
+});
