@@ -222,12 +222,14 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
     [accountId],
   );
 
-  // The account the last key call was for, and how it went; another account's is not shown.
+  // The account the last key call was for, and how it went.
   const [lastKeyCall, setLastKeyCall] = useState<{
     accountId: string;
     call: KeyCall;
     state: "loading" | "ok" | "error";
   } | null>(null);
+  // A call from before a sign-out, or for another account, is over: Conta starts idle again.
+  if (lastKeyCall !== null && lastKeyCall.accountId !== accountId) setLastKeyCall(null);
   const keyBusyRef = useRef(false);
   const hideKey = useCallback(() => setRevealed(null), []);
 
