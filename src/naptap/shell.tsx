@@ -102,7 +102,7 @@ export function AppShell() {
     commit((state, at) => {
       const result = quickLog(state, action, at);
       opened.kind = result.openLogger;
-      return result.state;
+      return result.change;
     });
     if (opened.kind) openLogger({ kind: opened.kind, editId: null });
   }

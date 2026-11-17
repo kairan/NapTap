@@ -19,6 +19,7 @@ import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { AppShell } from "@/naptap/shell";
 import { emptyState } from "@/naptap/storage/storage.ts";
+import { commitState } from "@/naptap/storage/commit.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
 import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
 
@@ -50,11 +51,12 @@ function ReactiveSky({
     saveError: false,
     store,
     commit(recipe) {
-      const next = recipe(storeRef.current, new Date(nowMs + clockAheadMs));
-      if (next === storeRef.current) return false;
-      storeRef.current = next;
-      setStore(next);
-      return true;
+      const save = (next: LogState) => {
+        storeRef.current = next;
+        setStore(next);
+        return true;
+      };
+      return commitState(storeRef.current, recipe, save, new Date(nowMs + clockAheadMs)).outcome;
     },
   };
   return (
@@ -1071,11 +1073,12 @@ test("a failed sleep save keeps the note and shows retry copy", async () => {
     saveError: false,
     store: { ...emptyState(), entries: [sleep("s1", at(11))] },
     commit(recipe) {
-      if (blockSave) return false;
-      const next = recipe(getStore(), new Date(nowMs));
-      if (next === getStore()) return false;
-      api.store = next;
-      return true;
+      const save = (next: LogState) => {
+        if (blockSave) return false;
+        api.store = next;
+        return true;
+      };
+      return commitState(getStore(), recipe, save, new Date(nowMs)).outcome;
     },
   };
   let storeRef = api.store;
@@ -1090,12 +1093,13 @@ test("a failed sleep save keeps the note and shows retry copy", async () => {
       ...api,
       store,
       commit(recipe) {
-        if (blockSave) return false;
-        const next = recipe(storeRef, new Date(nowMs));
-        if (next === storeRef) return false;
-        storeRef = next;
-        setStore(next);
-        return true;
+        const save = (next: LogState) => {
+          if (blockSave) return false;
+          storeRef = next;
+          setStore(next);
+          return true;
+        };
+        return commitState(storeRef, recipe, save, new Date(nowMs)).outcome;
       },
     };
     return (

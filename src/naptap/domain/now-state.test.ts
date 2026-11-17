@@ -246,8 +246,10 @@ test("a sleep the inbox landed two minutes ahead reads as asleep, and Acordou st
   assert.equal(state.kind === "sleeping" && state.elapsedMs, 0);
   const base = emptyState();
   // Dormir agora does not start a second sleep; Acordou ends the one that is there.
-  assert.equal(quickLog({ ...base, entries: [ahead] }, { type: "start-sleep" }, now).state.entries.length, 1);
-  const stopped = quickLog({ ...base, entries: [ahead] }, { type: "stop-sleep" }, d(2026, 10, 17, 15, 5)).state;
+  assert.equal(quickLog({ ...base, entries: [ahead] }, { type: "start-sleep" }, now).change.kind, "unchanged");
+  const stopChange = quickLog({ ...base, entries: [ahead] }, { type: "stop-sleep" }, d(2026, 10, 17, 15, 5)).change;
+  assert.ok(stopChange.kind === "changed");
+  const stopped = stopChange.state;
   assert.ok(stopped.entries[0].kind === "sleep" && stopped.entries[0].endedAt !== null);
 });
 

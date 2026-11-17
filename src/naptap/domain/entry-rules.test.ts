@@ -3,27 +3,29 @@ import { test } from "vitest";
 import { parseProposedEntry } from "@/inbox/parse.ts";
 import { emptyState, parseLog } from "@/naptap/storage/storage.ts";
 import { entryProblem } from "./entry-rules.ts";
+import { openBreast } from "./log/breast.ts";
+import { runningTimer } from "./log/custom.ts";
+import { openSleep } from "./log/sleep.ts";
 import {
   continueSide,
   createCompletedBreast,
-  openBreast,
-  pauseBreast,
-  rewriteBreast,
-  startSide,
-  stopBreast,
-} from "./log/breast.ts";
-import {
   createCompletedCustomTimer,
+  createCompletedSleep,
+  createInstant,
+  deleteEntry,
+  pauseBreast,
   resumeCustomTimer,
-  runningTimer,
+  resumeSleep,
+  rewriteBreast,
   saveCustomTimer,
+  saveTimed,
   startCustomTimer,
+  startSide,
+  startSleep,
+  stopBreast,
   stopCustomTimer,
-} from "./log/custom.ts";
-import { deleteEntry } from "./log/entries.ts";
-import { createInstant } from "./log/instant.ts";
-import { createCompletedSleep, openSleep, resumeSleep, startSleep, stopSleep } from "./log/sleep.ts";
-import { saveTimed } from "./log/timed.ts";
+  stopSleep,
+} from "./log/test-support.ts";
 import type { BreastEntry, LogEntry, LogState, Side } from "./types.ts";
 
 // A seeded generator, so a failure names the seed and replays.

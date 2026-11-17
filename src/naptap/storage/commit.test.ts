@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { changed, refused, unchanged } from "@/naptap/domain/change.ts";
 import { adoptSavedState, commitState } from "./commit.ts";
 import { emptyState } from "./storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
@@ -10,61 +11,49 @@ function stateWithLocale(locale: "pt" | "en"): LogState {
   return { ...emptyState(), locale };
 }
 
-test("commitState skips save when the recipe returns the same state", () => {
+test("nothing to do saves nothing, keeps the notice as it was, and answers ok", () => {
   const state = emptyState();
   let saveCalls = 0;
-  const result = commitState(
-    state,
-    (current) => current,
-    () => {
-      saveCalls += 1;
-      return true;
-    },
-    AT,
-  );
+  const save = () => {
+    saveCalls += 1;
+    return true;
+  };
+  const result = commitState(state, () => unchanged, save, AT, true);
   assert.equal(saveCalls, 0);
   assert.equal(result.state, state);
-  assert.equal(result.saveError, false);
-  assert.equal(result.saved, false);
-});
-
-test("commitState keeps save error when the recipe returns the same state", () => {
-  const state = emptyState();
-  const result = commitState(
-    state,
-    (current) => current,
-    () => true,
-    AT,
-    true,
-  );
-  assert.equal(result.state, state);
   assert.equal(result.saveError, true);
-  assert.equal(result.saved, false);
+  assert.deepEqual(result.outcome, { ok: true, how: "unchanged" });
 });
 
-test("commitState replaces memory and clears save error when save succeeds", () => {
+test("a refusal saves nothing and hands back its reason, not a storage failure", () => {
   const state = emptyState();
+  const result = commitState(state, () => refused("form.timeFuture"), () => true, AT);
+  assert.equal(result.state, state);
+  assert.equal(result.saveError, false);
+  assert.deepEqual(result.outcome, { ok: false, how: "refused", problem: "form.timeFuture" });
+});
+
+test("a change that saves replaces the log and clears the notice", () => {
   const next = stateWithLocale("en");
-  const result = commitState(state, () => next, () => true, AT);
+  const result = commitState(emptyState(), () => changed(next), () => true, AT, true);
   assert.equal(result.state, next);
   assert.equal(result.saveError, false);
-  assert.equal(result.saved, true);
+  assert.deepEqual(result.outcome, { ok: true, how: "saved" });
 });
 
-test("commitState keeps memory and sets save error when save fails", () => {
+test("a change the store does not take keeps the log and raises the notice", () => {
   const state = emptyState();
-  const next = stateWithLocale("en");
-  const result = commitState(state, () => next, () => false, AT);
+  const result = commitState(state, () => changed(stateWithLocale("en")), () => false, AT);
   assert.equal(result.state, state);
   assert.equal(result.saveError, true);
-  assert.equal(result.saved, false);
+  assert.deepEqual(result.outcome, { ok: false, how: "storage" });
 });
 
 test("commitState hands the recipe the instant it was given, for a tap to stamp", () => {
   let seen: Date | null = null;
   commitState(emptyState(), (current, at) => {
     seen = at;
-    return current;
+    return changed(current);
   }, () => true, AT);
   assert.equal(seen, AT);
 });

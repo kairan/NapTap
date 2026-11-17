@@ -20,6 +20,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { AppShell } from "@/naptap/shell";
 import { t } from "@/naptap/i18n.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
+import { commitState } from "@/naptap/storage/commit.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
 import type { LogEntry, LogState, EventType } from "@/naptap/domain/types.ts";
 
@@ -53,15 +54,16 @@ function ReactiveSky({
     saveError,
     store,
     commit(recipe) {
-      const next = recipe(storeRef.current, new Date(currentNow));
-      if (next === storeRef.current) return false;
-      if (failWrites) {
-        setSaveError(true);
-        return false;
-      }
-      storeRef.current = next;
-      setStore(next);
-      return true;
+      const save = (next: LogState) => {
+        if (failWrites) {
+          setSaveError(true);
+          return false;
+        }
+        storeRef.current = next;
+        setStore(next);
+        return true;
+      };
+      return commitState(storeRef.current, recipe, save, new Date(currentNow)).outcome;
     },
   };
   return (

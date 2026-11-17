@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { changed, unchanged } from "@/naptap/domain/change.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import {
   INBOX_LOCK_NAME,
@@ -153,10 +154,11 @@ export function useCloudCopy(): CloudCopy {
       let outcome: RestoreOutcome = "failed";
       await withWebLock(INBOX_LOCK_NAME, async () => {
         const taken: { step: RestoreStep | null } = { step: null };
-        const saved = commit((current) => {
-          taken.step = restoreStep(current, server.body, onlyIfEmpty);
-          return taken.step.kind === "restored" ? taken.step.next : current;
-        });
+        const saved =
+          commit((current) => {
+            taken.step = restoreStep(current, server.body, onlyIfEmpty);
+            return taken.step.kind === "restored" ? changed(taken.step.next) : unchanged;
+          }).how === "saved";
         outcome = restoreOutcome(taken.step, saved);
         if (taken.step?.kind !== "restored" || !saved) return;
         saveBackupRecord(newRecord(account, taken.step.next, server.version, new Date().toISOString()));

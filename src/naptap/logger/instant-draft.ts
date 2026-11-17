@@ -45,7 +45,7 @@ export function instantDraft(kind: InstantKind, fields: InstantFields, at: strin
     };
   }
   if (kind === "diaper") {
-    return { kind: "diaper", condition: fields.condition, at, note: fields.note };
+    return fields.condition ? { kind: "diaper", condition: fields.condition, at, note: fields.note } : null;
   }
   return {
     kind: "health",

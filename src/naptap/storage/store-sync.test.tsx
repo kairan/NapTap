@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, test, vi } from "vitest";
+import { changed } from "@/naptap/domain/change.ts";
 import { MOVED_KEYS } from "./legacy-keys.ts";
 import { LOG_KEY, emptyState, loadLog, saveLog } from "./storage.ts";
 import {
@@ -78,7 +79,7 @@ test("a log saved under the old key name is the log, and the next save goes to t
   assert.deepEqual(ids(loadLog().state), ["a"]);
 
   await act(async () => {
-    api.commit((state) => ({ ...state, entries: [...state.entries, diaper("b")] }));
+    api.commit((state) => changed({ ...state, entries: [...state.entries, diaper("b")] }));
   });
   assert.ok(localStorage.getItem(oldKey) === null);
   assert.deepEqual(ids(loadLog().state), ["a", "b"]);
@@ -94,7 +95,7 @@ test("a commit keeps the entry another tab saved without sending this tab an eve
   saveLog(withEntries("a", "b"));
 
   await act(async () => {
-    api.commit((state) => ({ ...state, entries: [...state.entries, diaper("c")] }));
+    api.commit((state) => changed({ ...state, entries: [...state.entries, diaper("c")] }));
   });
 
   assert.deepEqual(ids(loadLog().state), ["a", "b", "c"]);
@@ -110,7 +111,7 @@ test("a commit that cannot be saved keeps what the other tab saved and raises th
   });
   try {
     await act(async () => {
-      api.commit((state) => ({ ...state, entries: [...state.entries, diaper("c")] }));
+      api.commit((state) => changed({ ...state, entries: [...state.entries, diaper("c")] }));
     });
   } finally {
     full.mockRestore();
@@ -126,14 +127,14 @@ test("a damaged or missing save is not followed, so the log in memory survives",
 
   localStorage.setItem(LOG_KEY, "{not json");
   await act(async () => {
-    api.commit((state) => ({ ...state, entries: [...state.entries, diaper("b")] }));
+    api.commit((state) => changed({ ...state, entries: [...state.entries, diaper("b")] }));
   });
   assert.deepEqual(ids(api.store), ["a", "b"]);
   assert.deepEqual(ids(loadLog().state), ["a", "b"]);
 
   localStorage.removeItem(LOG_KEY);
   await act(async () => {
-    api.commit((state) => ({ ...state, entries: [...state.entries, diaper("c")] }));
+    api.commit((state) => changed({ ...state, entries: [...state.entries, diaper("c")] }));
   });
   assert.deepEqual(ids(api.store), ["a", "b", "c"]);
   assert.deepEqual(ids(loadLog().state), ["a", "b", "c"]);

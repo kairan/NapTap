@@ -14,6 +14,7 @@ import {
   adoptSavedState,
   commitMemory,
   type CommitOptions,
+  type CommitOutcome,
   type LogMemory,
   type LogRecipe,
 } from "./commit.ts";
@@ -26,8 +27,9 @@ import {
 import { moveLegacyKeys } from "./legacy-keys.ts";
 import { LOG_KEY, loadLog, saveLog } from "./storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
+import type { MessageKey } from "@/naptap/i18n.ts";
 
-export type { LogMemory, LogRecipe };
+export type { CommitOutcome, LogMemory, LogRecipe };
 export { SERVER_SNAPSHOT, commitMemory as commitTransition };
 
 export type LogApi = {
@@ -48,7 +50,7 @@ export type LogApi = {
    * two taps in one tick would otherwise store the same instant, a start and a stop with no time
    * between them.
    */
-  commit(recipe: LogRecipe, options?: CommitOptions): boolean;
+  commit<P extends string = MessageKey>(recipe: LogRecipe<P>, options?: CommitOptions): CommitOutcome<P>;
 };
 
 let memory: LogMemory | null = null;
@@ -189,15 +191,15 @@ export function LogProvider({ children }: { children: ReactNode }) {
       recovered: snapshot.recovered,
       saveError: snapshot.saveError,
       store: snapshot.store,
-      commit(recipe, options) {
+      commit<P extends string>(recipe: LogRecipe<P>, options?: CommitOptions) {
         // Start from what is saved now, not from this tab's copy, which may be stale.
         const current = memoryWithStoredLog();
-        const { memory: next, ok } = commitMemory(current, recipe, saveLog, new Date(Date.now()), options);
+        const { memory: next, outcome } = commitMemory(current, recipe, saveLog, new Date(Date.now()), options);
         const shown = readMemory();
         if (next.store !== shown.store || next.saveError !== shown.saveError) {
           publish(next);
         }
-        return ok;
+        return outcome;
       },
     }),
     [snapshot, now],

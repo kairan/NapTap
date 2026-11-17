@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { referenceAge } from "../routine.ts";
-import { applyRoutineEdits, routineEditsChange, saveRoutineAge } from "./routine.ts";
+import { routineEditsChange } from "./routine.ts";
+import { applyRoutineEdits, saveRoutineAge } from "./test-support.ts";
 
 test("saving keeps only the figures that differ from the reference", () => {
   const reference = referenceAge(4).values;

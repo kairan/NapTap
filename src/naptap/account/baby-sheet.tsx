@@ -1,6 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
+import { stateAfter } from "@/naptap/domain/change.ts";
 import { X } from "lucide-react";
 import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { t } from "@/naptap/i18n.ts";
@@ -68,10 +69,10 @@ function useBabyForm({
         },
         today,
       );
-      storedBirthDate = next.baby.birthDate;
+      storedBirthDate = stateAfter(state, next).baby.birthDate;
       return next;
     });
-    if (!saved) {
+    if (!saved.ok) {
       setFailed(true);
       return false;
     }

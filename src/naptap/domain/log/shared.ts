@@ -1,14 +1,4 @@
-import type { SleepKind } from "../types.ts";
-
-/** What a form hands `saveTimed` for a sleep or a feed. */
-export type TimedInput = {
-  note: string;
-  startedAt: string;
-  endedAt?: string;
-  pauseMs?: number;
-  /** A sleep's kind, when the parent chose one; left out, the stored one stays. */
-  sleepKind?: SleepKind;
-};
+import type { MessageKey } from "@/naptap/i18n.ts";
 
 export function newId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -27,20 +17,32 @@ export function trimName(value: string): string {
   return value.trim().slice(0, 80);
 }
 
-export function instantAt(at: string, now: Date): string {
-  const parsed = Date.parse(at);
-  if (Number.isNaN(parsed) || parsed > now.getTime()) return now.toISOString();
-  return at;
+/**
+ * Why an instant cannot be stored as given, or null. A time ahead of this clock is refused, not
+ * moved to now: what the parent typed is stored as typed, or not at all.
+ */
+export function instantProblem(at: string, now: Date): MessageKey | null {
+  const ms = Date.parse(at);
+  if (Number.isNaN(ms)) return "log.invalid";
+  return ms > now.getTime() ? "form.timeFuture" : null;
 }
 
 /**
- * The time an edited instant is saved with. A time the form left as stored stays exactly as
- * stored, even when it is ahead of this clock (the assistant inbox allows a few minutes of
- * skew, and another device's clock may run ahead): saving a note is not a request to move it.
- * A time the parent changed is held to the same rule as a new one.
+ * The same for an edited instant. A time the form left as stored stays exactly as stored, even
+ * when it is ahead of this clock (the assistant inbox allows a few minutes of skew, and another
+ * device's clock may run ahead): saving a note is not a request to move it.
  */
-export function editedInstantAt(stored: string, at: string, now: Date): string {
-  return at === stored ? stored : instantAt(at, now);
+export function editedInstantProblem(stored: string, at: string, now: Date): MessageKey | null {
+  return at === stored ? null : instantProblem(at, now);
+}
+
+/** Why a span typed in after the fact cannot be stored, or null. */
+export function typedSpanProblem(startedAt: string, endedAt: string, now: Date): MessageKey | null {
+  const startMs = Date.parse(startedAt);
+  const endMs = Date.parse(endedAt);
+  if (Number.isNaN(startMs) || Number.isNaN(endMs)) return "log.invalid";
+  if (startMs > now.getTime() || endMs > now.getTime()) return "form.timeFuture";
+  return endMs < startMs ? "form.endBeforeStart" : null;
 }
 
 export function isValidStart(
@@ -63,33 +65,23 @@ export function isValidEnd(endedAt: string, startedAt: string, now: Date): boole
   return true;
 }
 
-export function nextIntervalTimes(
+/**
+ * Why a timer's new start and end cannot be stored, or null. The form says it while the parent
+ * types (time-rules.ts), and the change refuses with it: one rule, and nothing is kept from the
+ * stored times behind the parent's back. An unchanged time is never refused.
+ */
+export function intervalProblem(
   entry: { startedAt: string; endedAt: string | null },
-  input: { startedAt: string; endedAt?: string },
-  now: Date,
-): { startedAt: string; endedAt: string | null } {
-  if (entry.endedAt === null) {
-    return {
-      startedAt: isValidStart(input.startedAt, now, null)
-        ? input.startedAt
-        : entry.startedAt,
-      endedAt: null,
-    };
+  startedAt: string,
+  endedAt: string | undefined,
+  now: number,
+): MessageKey | null {
+  if (Number.isNaN(Date.parse(startedAt))) return "log.invalid";
+  if (startedAt !== entry.startedAt && Date.parse(startedAt) > now) return "form.timeFuture";
+  if (endedAt !== undefined) {
+    if (Number.isNaN(Date.parse(endedAt))) return "log.invalid";
+    if (endedAt !== entry.endedAt && Date.parse(endedAt) > now) return "form.timeFuture";
+    if (Date.parse(endedAt) < Date.parse(startedAt)) return "form.endBeforeStart";
   }
-  const proposedEnd = input.endedAt ?? entry.endedAt;
-  if (
-    isValidStart(input.startedAt, now, proposedEnd) &&
-    isValidEnd(proposedEnd, input.startedAt, now)
-  ) {
-    return { startedAt: input.startedAt, endedAt: proposedEnd };
-  }
-  if (isValidStart(input.startedAt, now, entry.endedAt)) {
-    return { startedAt: input.startedAt, endedAt: entry.endedAt };
-  }
-  if (isValidEnd(proposedEnd, entry.startedAt, now)) {
-    return { startedAt: entry.startedAt, endedAt: proposedEnd };
-  }
-  return { startedAt: entry.startedAt, endedAt: entry.endedAt };
+  return null;
 }
-
-

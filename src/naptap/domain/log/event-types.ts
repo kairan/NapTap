@@ -1,3 +1,4 @@
+import { changed, refused, unchanged, type Change } from "../change.ts";
 import type { CustomEntry, EventColor, EventIcon, EventType, LogState } from "../types.ts";
 import { isEventColor, isEventIcon } from "../types.ts";
 import { runningTimer } from "./custom.ts";
@@ -25,14 +26,14 @@ export type EventTypeInput = {
 export function addEventType(
   state: LogState,
   input: { name: string; icon: EventIcon; color?: EventColor; amount?: boolean; timed?: boolean },
-): LogState {
+): Change {
   const name = eventTypeName(input.name);
-  if (!name || !isEventIcon(input.icon)) return state;
-  if (input.color !== undefined && !isEventColor(input.color)) return state;
+  if (!name || !isEventIcon(input.icon)) return refused("log.invalid");
+  if (input.color !== undefined && !isEventColor(input.color)) return refused("log.invalid");
   const color = input.color && input.color !== "white" ? input.color : null;
-  if (state.eventTypes.length >= MAX_EVENT_TYPES) return state;
-  if (state.eventTypes.some((type) => sameEventTypeName(type.name, name))) return state;
-  return {
+  if (state.eventTypes.length >= MAX_EVENT_TYPES) return refused("eventType.limit");
+  if (state.eventTypes.some((type) => sameEventTypeName(type.name, name))) return refused("eventType.duplicate");
+  return changed({
     ...state,
     eventTypes: [
       ...state.eventTypes,
@@ -45,7 +46,7 @@ export function addEventType(
         timed: input.timed === true,
       },
     ],
-  };
+  });
 }
 
 /** How many logged entries of this type would lose their amount: Montante turned off. */
@@ -62,17 +63,17 @@ export function eventTypeUpdateCost(state: LogState, id: string, input: EventTyp
  * and end), so turning it off and on loses nothing. Amounts go when the type stops taking them.
  * A type with a timer still running keeps its timer: that change is refused.
  */
-export function updateEventType(state: LogState, id: string, input: EventTypeInput): LogState {
+export function updateEventType(state: LogState, id: string, input: EventTypeInput): Change {
   const type = state.eventTypes.find((item) => item.id === id);
-  if (!type) return state;
+  if (!type) return refused("log.typeGone");
   const name = eventTypeName(input.name);
-  if (!name || !isEventIcon(input.icon)) return state;
-  if (input.color !== undefined && !isEventColor(input.color)) return state;
+  if (!name || !isEventIcon(input.icon)) return refused("log.invalid");
+  if (input.color !== undefined && !isEventColor(input.color)) return refused("log.invalid");
   if (state.eventTypes.some((other) => other.id !== id && sameEventTypeName(other.name, name))) {
-    return state;
+    return refused("eventType.duplicate");
   }
   const timed = input.timed === true;
-  if (type.timed && !timed && runningTimer(state, id) !== null) return state;
+  if (type.timed && !timed && runningTimer(state, id) !== null) return refused("eventType.timerRunning");
   const color = input.color && input.color !== "white" ? input.color : null;
   const next: EventType = {
     id,
@@ -82,7 +83,7 @@ export function updateEventType(state: LogState, id: string, input: EventTypeInp
     ...(input.amount === true ? { amount: true as const } : {}),
     timed,
   };
-  if (sameEventType(next, type)) return state;
+  if (sameEventType(next, type)) return unchanged;
   const entries = next.amount
     ? state.entries
     : state.entries.map((entry) => {
@@ -91,20 +92,21 @@ export function updateEventType(state: LogState, id: string, input: EventTypeInp
         delete kept.amount;
         return kept;
       });
-  return {
+  return changed({
     ...state,
     eventTypes: state.eventTypes.map((item) => (item.id === id ? next : item)),
     entries,
-  };
+  });
 }
 
-export function removeEventType(state: LogState, id: string): LogState {
-  if (!state.eventTypes.some((type) => type.id === id)) return state;
-  return {
+/** Removing a type that is already gone (in another tab) is nothing to do. */
+export function removeEventType(state: LogState, id: string): Change {
+  if (!state.eventTypes.some((type) => type.id === id)) return unchanged;
+  return changed({
     ...state,
     eventTypes: state.eventTypes.filter((type) => type.id !== id),
     entries: state.entries.filter((entry) => entry.kind !== "custom" || entry.typeId !== id),
-  };
+  });
 }
 
 function sameEventType(a: EventType, b: EventType): boolean {

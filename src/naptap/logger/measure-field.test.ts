@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { createCustomEntry } from "@/naptap/domain/log/custom.ts";
-import { addEventType } from "@/naptap/domain/log/event-types.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { lastMeasureUnit, measureToSave } from "./measure-field.ts";
+import { addEventType, createCustomEntry } from "@/naptap/domain/log/test-support.ts";
 
 const now = new Date(2026, 8, 28, 15, 0, 0);
 

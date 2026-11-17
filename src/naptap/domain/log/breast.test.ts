@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import { activeSide, breastTimesProblem, continueSide, createCompletedBreast, openBreast, pauseBreast, pauseDurationMs, rewriteBreast, sideTotals, startSide, stopBreast } from "./breast.ts";
+import { activeSide, breastTimesProblem, openBreast, pauseDurationMs, sideTotals } from "./breast.ts";
 import type { BreastEntry } from "../types.ts";
+import { continueSide, createCompletedBreast, pauseBreast, rewriteBreast, startSide, stopBreast } from "./test-support.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
 

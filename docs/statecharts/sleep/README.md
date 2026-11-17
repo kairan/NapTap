@@ -27,23 +27,23 @@ Touching intervals are not an overlap: one may end at the instant the next start
 
 `NoOverlappingSleeps` fails. The other rules TLC checks hold: the log stays well typed, at most one sleep is open, Acordou does nothing unless one is open, an end is never before its start, and a pause is kept only when the sleep has length. TLC found no deadlock. `NoStopWithoutStart` is not a tautology: with the `OpenIndex # 0` guard taken off `Acordou`, TLC breaks it.
 
-`PauseFitsInTheSleep` checks only half of that rule. It catches **Retomar** storing a pause with no gap: TLC breaks it if **Retomar** always sets a pause. It does not test the clamp in **Guardar**. The model never moves a start later or an end earlier, so no action shortens a sleep, and TLC stays green with that clamp removed.
+`PauseFitsInTheSleep` checks only half of that rule. It catches **Retomar** storing a pause with no gap: TLC breaks it if **Retomar** always sets a pause. It does not test the check in **Guardar** that refuses a pause longer than the sleep. The model never moves a start later or an end earlier, so no action shortens a sleep, and TLC stays green with that check removed.
 
 TLC reached 484 states and 1508 steps. The chart draws 10 states and 36 arrows. 232 steps stay inside one box and are not drawn. The view hides 763 more.
 
-The shortest break is eight taps, and the same steps fail against the functions in `src/naptap/domain/log/` (`sleep.ts` for start, stop and resume, `timed.ts` for `saveTimed`, `shared.ts` for `nextIntervalTimes`):
+The shortest break is eight taps, and the same steps fail against the functions in `src/naptap/domain/log/` (`sleep.ts` for start, stop, resume and `saveSleep`, `shared.ts` for `intervalProblem`):
 
 1. Open the Sono panel and tap **Dormir agora** at 00:00 (a noite).
 2. Time passes to 08:00. Tap **Acordou**. The night is saved as 00:00–08:00.
 3. Tap **Dormir agora** again. The new sleep starts at 08:00 and is still open, so it only touches the night.
 4. Tap **Mais detalhes**, move **Começou** back to 00:00, and tap **Guardar**.
 
-`saveTimed` on an open sleep accepts any past start (`nextIntervalTimes` keeps `endedAt` null) and never compares the other sleeps. The open sleep is now 00:00–now, which covers the night. A replay of `startSleep`, `stopSleep` and `saveTimed` produced that overlap.
+`saveSleep` on an open sleep accepts any past start (`intervalProblem` refuses only a start ahead of the clock) and never compares the other sleeps. The open sleep is now 00:00–now, which covers the night. A replay of `startSleep`, `stopSleep` and `saveSleep` produced that overlap.
 
 Two more ways into the same box:
 
 - **Retomar.** `resumeSleep` only checks that the chosen sleep is stopped and that none is open. Reopening an earlier sleep extends it to now, so it covers a later one. On the chart, **Retomar** from **Sono guardado** and from **Horário por guardar** both reach **Sonos sobrepostos**. The clock in the model stops at 08:00, so the clearest case is outside those two hours and was replayed on the real functions: sleep A 00:00–08:00, sleep B 08:00–20:00, **Retomar** A at 20:00. A is open from 00:00 to now (the gap is stored as `pausedMs`) and covers B.
-- **A later end.** Moving the end of a finished sleep forward is in the model (`MudaFim`) but its arrow is hidden, so the chart does not draw "atrasas o fim". **Guardar** from **Horário por guardar** writes that edit too. Replayed: 00:00–08:00 and 08:00–12:00, then save the first end as 12:00. They overlap. `saveTimed` accepts the times and does not look at the neighbour.
+- **A later end.** Moving the end of a finished sleep forward is in the model (`MudaFim`) but its arrow is hidden, so the chart does not draw "atrasas o fim". **Guardar** from **Horário por guardar** writes that edit too. Replayed: 00:00–08:00 and 08:00–12:00, then save the first end as 12:00. They overlap. `saveSleep` accepts the times and does not look at the neighbour.
 
 The assistant inbox refuses a second open sleep and an overlap of the same kind. The parent's edit sheet and **Retomar** do not use that check.
 

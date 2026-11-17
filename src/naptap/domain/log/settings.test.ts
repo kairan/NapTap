@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import { setLocale } from "./settings.ts";
+import { setLocale } from "./test-support.ts";
 
 test("setLocale stores English", () => {
   const state = setLocale(emptyState(), "en");

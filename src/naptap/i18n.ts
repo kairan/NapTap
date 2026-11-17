@@ -229,6 +229,11 @@ export type MessageKey =
   | "form.breastEmpty"
   | "form.breastEndFuture"
   | "form.breastEndEarly"
+  | "form.pauseTooLong"
+  | "log.otherRunning"
+  | "log.entryGone"
+  | "log.typeGone"
+  | "log.invalid"
   | "panel.asleepSince"
   | "discard.title"
   | "discard.discard"
@@ -588,6 +593,11 @@ const PT: Record<MessageKey, string> = {
   "form.breastEmpty": "Indica o tempo de pelo menos um lado.",
   "form.breastEndFuture": "Com estes tempos, a amamentação acabaria depois de agora.",
   "form.breastEndEarly": "O fim não pode ser antes de os lados acabarem.",
+  "form.pauseTooLong": "A pausa não pode ser mais longa do que o tempo todo.",
+  "log.otherRunning": "Já há outro a decorrer. Pare-o primeiro.",
+  "log.entryGone": "Este registo já não existe.",
+  "log.typeGone": "Este tipo de evento já não existe ou mudou.",
+  "log.invalid": "Não é possível guardar isto assim.",
   "panel.asleepSince": "A dormir desde {time}",
   "discard.title": "Alterações por guardar",
   "discard.discard": "Descartar",
@@ -947,6 +957,11 @@ const EN: Record<MessageKey, string> = {
   "form.breastEmpty": "Enter the time on at least one side.",
   "form.breastEndFuture": "With these times, the feed would end after now.",
   "form.breastEndEarly": "The end can't come before the sides are done.",
+  "form.pauseTooLong": "The pause can't be longer than the whole time.",
+  "log.otherRunning": "Another one is already running. Stop it first.",
+  "log.entryGone": "This entry no longer exists.",
+  "log.typeGone": "This event type no longer exists or has changed.",
+  "log.invalid": "This can't be saved like this.",
   "panel.asleepSince": "Asleep since {time}",
   "discard.title": "Unsaved changes",
   "discard.discard": "Discard",

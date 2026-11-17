@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import { deleteEntry } from "./entries.ts";
-import { openSleep, startSleep } from "./sleep.ts";
+import { openSleep } from "./sleep.ts";
 import type { SleepEntry } from "../types.ts";
+import { deleteEntry, startSleep } from "./test-support.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
 

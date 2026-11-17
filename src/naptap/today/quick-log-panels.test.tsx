@@ -20,6 +20,7 @@ import { t } from "@/naptap/i18n.ts";
 import { openBreast } from "@/naptap/domain/log/breast.ts";
 import { AppShell } from "@/naptap/shell";
 import { emptyState } from "@/naptap/storage/storage.ts";
+import { commitState } from "@/naptap/storage/commit.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
 import type { LogEntry, LogState, HealthEntry, MedicineEntry } from "@/naptap/domain/types.ts";
 
@@ -80,11 +81,12 @@ function ReactiveSky({
     store,
     commit(recipe) {
       if (apiPatch?.commit) return apiPatch.commit(recipe);
-      const next = recipe(storeRef.current, new Date(vi.isFakeTimers() ? Date.now() : nowMs));
-      if (next === storeRef.current) return false;
-      storeRef.current = next;
-      setStore(next);
-      return true;
+      const save = (next: LogState) => {
+        storeRef.current = next;
+        setStore(next);
+        return true;
+      };
+      return commitState(storeRef.current, recipe, save, new Date(vi.isFakeTimers() ? Date.now() : nowMs)).outcome;
     },
     ...apiPatch,
   };
@@ -344,7 +346,7 @@ test("failed commit shows save failed and does not add diaper", async () => {
   const { container, root, getStore } = await renderSky(emptyState(), {
     saveError: true,
     commit() {
-      return false;
+      return { ok: false, how: "storage" } as const;
     },
   });
   await openInicio(container);

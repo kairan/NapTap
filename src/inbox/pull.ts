@@ -1,6 +1,8 @@
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
 import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
-import { applyProposedEntry, decideProposed, type SkipReason } from "./apply.ts";
+import { applyProposedEntry, type SkipReason } from "./apply.ts";
+import { chain, type Change } from "@/naptap/domain/change.ts";
+import type { CommitOutcome } from "@/naptap/storage/commit.ts";
 import type { InboxApi } from "./client.ts";
 import { AUTO_APPLY_BATCH_MAX } from "./limits.ts";
 import {
@@ -22,7 +24,7 @@ export type PullDeps = {
    * The ordinary Save path: runs the recipe on the log and saves it. True only if it saved.
    * `quiet` keeps a failed Save from raising the save-failed notice.
    */
-  commit(recipe: (state: LogState) => LogState, options?: { quiet?: boolean }): boolean;
+  commit<P extends string>(recipe: (state: LogState) => Change<P>, options?: { quiet?: boolean }): CommitOutcome<P>;
   loadRecord(): InboxRecord | null;
   saveRecord(record: InboxRecord): void;
   /** False once this phone is no longer linked to the account: a late answer then writes nothing. */
@@ -224,24 +226,20 @@ export async function runPull(
         reason: SkipReason | null;
         typeName: (typeId: string) => string | undefined;
       } = { landed: null, reason: null, typeName: () => undefined };
-      const saved = deps.commit(
+      const outcome = deps.commit(
         (state) => {
           trace.typeName = (typeId) => state.eventTypes.find((type) => type.id === typeId)?.name;
-          const next = applyProposedEntry(state, item.entry, nowDate);
-          if (next !== state) {
-            trace.landed = next.entries[next.entries.length - 1];
-            return next;
-          }
-          const decision = decideProposed(state, item.entry, nowMs);
-          if (decision.kind === "skip") trace.reason = decision.reason;
-          return state;
+          const change = applyProposedEntry(state, item.entry, nowDate);
+          if (change.kind === "changed") trace.landed = change.state.entries[change.state.entries.length - 1];
+          if (change.kind === "refused") trace.reason = change.problem;
+          return change;
         },
         // The parent did not just ask for this write: a failed Save is retried at the next
         // pull, and does not use the save-failed notice (ADR 0002, section 4).
         { quiet: true },
       );
       const heard = item.heard ? { heard: item.heard } : {};
-      if (trace.landed && !saved) {
+      if (trace.landed && outcome.how !== "saved") {
         // A failed Save changes nothing and acks nothing; the next pull tries again.
         saveFailed = true;
         waiting += items.length - index;
@@ -335,11 +333,8 @@ export function confirmBatch(record: InboxRecord, batchId: string): InboxRecord 
  */
 export async function undoApplied(deps: PullDeps, accountId: string, ids: string[]): Promise<boolean> {
   const drop = new Set(ids);
-  const saved = deps.commit((state) =>
-    state.entries.some((entry) => drop.has(entry.id))
-      ? ids.reduce((next, id) => deleteEntry(next, id), state)
-      : state,
-  );
+  const outcome = deps.commit((state) => chain(state, ids.map((id) => (current: LogState) => deleteEntry(current, id))));
+  const saved = outcome.how === "saved";
   const present = deps.loadState()?.entries.some((entry) => drop.has(entry.id)) ?? false;
   if (!saved && present) return false;
   const nowDate = deps.now();

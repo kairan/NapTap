@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { activeSide, openBreast } from "./log/breast.ts";
 import { openSleep } from "./log/sleep.ts";
-import { quickLog } from "./quick-log.ts";
+import { stateAfter } from "./change.ts";
+import { quickLog as runQuickLog, type QuickAction } from "./quick-log.ts";
+import type { LogState } from "./types.ts";
+
+// The log after the tap, and which form it opens.
+function quickLog(state: LogState, action: QuickAction, now: Date) {
+  const result = runQuickLog(state, action, now);
+  return { state: stateAfter(state, result.change), change: result.change, openLogger: result.openLogger };
+}
 import { emptyState } from "@/naptap/storage/storage.ts";
 import type { BreastEntry, DiaperEntry, EventType, MedicineEntry, SleepEntry } from "./types.ts";
 

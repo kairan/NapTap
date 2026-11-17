@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { t } from "@/naptap/i18n.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
+import type { CommitOutcome } from "@/naptap/storage/commit.ts";
 
 /** The message under a form that refused to save. Any edit takes it away. */
 export function useFormProblem() {
@@ -17,10 +18,14 @@ export function useFormProblem() {
       set(value);
       setText(null);
     },
-    /** Passes the answer of `commit` on, saying so when the store would not take it. */
-    stored(saved: boolean, locale: Locale): boolean {
-      if (!saved) setText(t(locale, "notice.saveFailedRetry"));
-      return saved;
+    /**
+     * True when the form may close: the log took the change, or already held it. A refusal says
+     * its own reason; only a failed write asks for a retry.
+     */
+    stored(outcome: CommitOutcome, locale: Locale): boolean {
+      if (outcome.ok) return true;
+      setText(t(locale, outcome.how === "refused" ? outcome.problem : "notice.saveFailedRetry"));
+      return false;
     },
   };
 }

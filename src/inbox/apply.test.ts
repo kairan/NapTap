@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
-import { applyProposedEntry, decideProposed } from "./apply.ts";
+import { stateAfter } from "@/naptap/domain/change.ts";
+import { applyProposedEntry as applyChange, decideProposed } from "./apply.ts";
+
+// The log after the recipe: the same log when the row waits or is skipped.
+const applyProposedEntry = (log: LogState, proposed: unknown, now: Date) =>
+  stateAfter(log, applyChange(log, proposed, now));
 
 // 24 Oct 2026, 15:00 in Lisbon.
 const NOW = new Date("2026-10-24T14:00:00.000Z");

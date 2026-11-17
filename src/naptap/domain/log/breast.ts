@@ -1,7 +1,19 @@
+import { changed, refused, unchanged, type Change } from "../change.ts";
 import type { BreastEntry, LogState, Side, SideRun } from "../types.ts";
 import { openEntry } from "./open-entry.ts";
 import { isValidStart, newId, trimNote } from "./shared.ts";
-import type { TimedInput } from "./shared.ts";
+
+/** What a feed's edit page saves when it does not rewrite the times: the start, the pause, the note. */
+export type FeedDraft = {
+  note: string;
+  startedAt: string;
+  /** Left out while a side runs: nothing is paused then. */
+  pauseMs?: number;
+};
+
+function withEntry(state: LogState, entry: BreastEntry): Change {
+  return changed({ ...state, entries: state.entries.map((item) => (item.id === entry.id ? entry : item)) });
+}
 
 export function openBreast(state: LogState): BreastEntry | null {
   return openEntry(state.entries, "breast");
@@ -57,20 +69,6 @@ export function pauseDurationMs(entry: BreastEntry, now: Date): number {
   return Math.max(0, end - start - feedingMs(entry.runs, now));
 }
 
-function breastSessionEnd(
-  startedAt: string,
-  runs: SideRun[],
-  pauseMs: number | undefined,
-  now: Date,
-): string | null {
-  const latest = latestRunEnd(runs);
-  if (!latest) return null;
-  if (pauseMs === undefined) return latest;
-  const proposed = Date.parse(startedAt) + feedingMs(runs, now) + pauseMs;
-  if (Number.isNaN(proposed)) return latest;
-  const endMs = Math.min(Math.max(proposed, Date.parse(latest)), now.getTime());
-  return new Date(endMs).toISOString();
-}
 
 function pauseOpenRun(runs: SideRun[], now: Date): SideRun[] {
   return runs.map((run) =>
@@ -83,31 +81,22 @@ export function continueSide(
   id: string,
   side: Side,
   now: Date,
-): LogState {
-  const current = state.entries.find(
-    (entry) => entry.id === id && entry.kind === "breast",
-  );
-  if (!current || current.kind !== "breast") return state;
+): Change {
+  const current = state.entries.find((entry) => entry.id === id);
+  if (!current || current.kind !== "breast") return refused("log.entryGone");
   const otherOpen = openBreast(state);
-  if (otherOpen && otherOpen.id !== id) return state;
-  if (activeSide(current) === side) return state;
+  if (otherOpen && otherOpen.id !== id) return refused("log.otherRunning");
+  if (activeSide(current) === side) return unchanged;
   const runs = pauseOpenRun(current.runs, now);
   runs.push({ side, startedAt: now.toISOString(), endedAt: null });
-  return {
-    ...state,
-    entries: state.entries.map((entry) =>
-      entry.id === id && entry.kind === "breast"
-        ? { ...entry, runs, endedAt: null }
-        : entry,
-    ),
-  };
+  return withEntry(state, { ...current, runs, endedAt: null });
 }
 
 export function startSide(
   state: LogState,
   side: Side,
   now: Date,
-): LogState {
+): Change {
   const open = openBreast(state);
   if (!open) {
     const entry: BreastEntry = {
@@ -118,53 +107,36 @@ export function startSide(
       runs: [{ side, startedAt: now.toISOString(), endedAt: null }],
       note: "",
     };
-    return { ...state, entries: [...state.entries, entry] };
+    return changed({ ...state, entries: [...state.entries, entry] });
   }
-  const running = activeSide(open);
-  if (running === side) return state;
+  if (activeSide(open) === side) return unchanged;
   const runs = pauseOpenRun(open.runs, now);
   runs.push({ side, startedAt: now.toISOString(), endedAt: null });
-  return {
-    ...state,
-    entries: state.entries.map((entry) =>
-      entry.id === open.id && entry.kind === "breast"
-        ? { ...entry, runs }
-        : entry,
-    ),
-  };
+  return withEntry(state, { ...open, runs });
 }
 
 export function pauseBreast(
   state: LogState,
   id: string,
   now: Date,
-): LogState {
-  return {
-    ...state,
-    entries: state.entries.map((entry) => {
-      if (entry.id !== id || entry.kind !== "breast") return entry;
-      return { ...entry, runs: pauseOpenRun(entry.runs, now) };
-    }),
-  };
+): Change {
+  const current = state.entries.find((entry) => entry.id === id);
+  if (!current || current.kind !== "breast") return refused("log.entryGone");
+  if (activeSide(current) === null) return unchanged;
+  return withEntry(state, { ...current, runs: pauseOpenRun(current.runs, now) });
 }
 
 export function stopBreast(
   state: LogState,
   id: string,
   now: Date,
-): LogState {
-  return {
-    ...state,
-    entries: state.entries.map((entry) => {
-      if (entry.id !== id || entry.kind !== "breast" || entry.endedAt !== null) {
-        return entry;
-      }
-      const runs = pauseOpenRun(entry.runs, now);
-      const endedAt =
-        breastSessionEnd(entry.startedAt, runs, undefined, now) ?? now.toISOString();
-      return { ...entry, runs, endedAt };
-    }),
-  };
+): Change {
+  const current = state.entries.find((entry) => entry.id === id);
+  if (!current || current.kind !== "breast") return refused("log.entryGone");
+  if (current.endedAt !== null) return unchanged;
+  const runs = pauseOpenRun(current.runs, now);
+  // A paused feed ends where its last side did: Terminar does not add the pause since.
+  return withEntry(state, { ...current, runs, endedAt: latestRunEnd(runs) ?? now.toISOString() });
 }
 
 /**
@@ -176,23 +148,54 @@ export function canStartBreastAt(entry: BreastEntry, startedAt: string, now: Dat
   return isValidStart(startedAt, now, firstEnd);
 }
 
-/** The feed as `saveTimed` stores it: a start that cannot hold is ignored, and the end follows the runs. */
-export function saveBreastTimes(entry: BreastEntry, input: TimedInput, note: string, now: Date): BreastEntry {
-  const nextStart = canStartBreastAt(entry, input.startedAt, now)
-    ? input.startedAt
-    : entry.startedAt;
+/**
+ * Stores a new start, pause and note on a feed, as given. The first side starts with the feed, and
+ * the end follows: the start, the time on the breast, then the pause. A start or end it cannot
+ * hold is refused; an end left as stored stays exactly as stored.
+ */
+export function saveFeed(state: LogState, id: string, draft: FeedDraft, now: Date): Change {
+  const current = state.entries.find((entry) => entry.id === id);
+  if (!current || current.kind !== "breast") return refused("log.entryGone");
+  const startedAt = draft.startedAt;
+  if (startedAt !== current.startedAt) {
+    if (Number.isNaN(Date.parse(startedAt))) return refused("log.invalid");
+    if (Date.parse(startedAt) > now.getTime()) return refused("form.timeFuture");
+    if (!canStartBreastAt(current, startedAt, now)) return refused("form.breastStart");
+  }
   const runs =
-    nextStart !== entry.startedAt && entry.runs.length > 0
-      ? [{ ...entry.runs[0], startedAt: nextStart }, ...entry.runs.slice(1)]
-      : entry.runs;
-  const openRun = runs.some((run) => run.endedAt === null);
-  return {
-    ...entry,
-    note,
-    startedAt: nextStart,
-    runs,
-    endedAt: openRun ? null : breastSessionEnd(nextStart, runs, input.pauseMs, now),
-  };
+    startedAt !== current.startedAt && current.runs.length > 0
+      ? [{ ...current.runs[0], startedAt }, ...current.runs.slice(1)]
+      : current.runs;
+  const end = feedEnd(current, startedAt, runs, draft.pauseMs, now);
+  if (end !== null && typeof end === "object") return end;
+  const saved: BreastEntry = { ...current, note: trimNote(draft.note), startedAt, runs, endedAt: end };
+  if (
+    saved.note === current.note &&
+    saved.startedAt === current.startedAt &&
+    saved.endedAt === current.endedAt
+  ) {
+    return unchanged;
+  }
+  return withEntry(state, saved);
+}
+
+function feedEnd(
+  current: BreastEntry,
+  startedAt: string,
+  runs: SideRun[],
+  pauseMs: number | undefined,
+  now: Date,
+): string | null | Change {
+  if (runs.some((run) => run.endedAt === null)) return null;
+  const latest = latestRunEnd(runs);
+  if (latest === null) return current.endedAt;
+  if (pauseMs === undefined) return current.endedAt ?? latest;
+  if (!Number.isFinite(pauseMs) || pauseMs < 0) return refused("log.invalid");
+  const endMs = Date.parse(startedAt) + feedingMs(runs, now) + pauseMs;
+  if (current.endedAt !== null && endMs === Date.parse(current.endedAt)) return current.endedAt;
+  if (endMs < Date.parse(latest)) return refused("form.breastEndEarly");
+  if (endMs > now.getTime()) return refused("form.breastEndFuture");
+  return new Date(endMs).toISOString();
 }
 
 /** A finished feed as the parent types it: when it began and how long each side and the pause took. */
@@ -275,11 +278,14 @@ export function rewriteBreast(
   id: string,
   input: BreastTimes & { note: string },
   now: Date,
-): LogState {
+): Change {
   const entry = state.entries.find(
     (item): item is BreastEntry => item.id === id && item.kind === "breast",
   );
-  if (!entry || entry.endedAt === null || breastTimesProblem(input, now)) return state;
+  if (!entry) return refused("log.entryGone");
+  if (entry.endedAt === null) return refused("log.invalid");
+  const problem = breastTimesProblem(input, now);
+  if (problem) return refused(problem);
   const plan = planBreast(input, sidesInOrder(entry.runs), {
     startedAt: entry.startedAt,
     runs: entry.runs,
@@ -292,10 +298,7 @@ export function rewriteBreast(
     runs: plan.runs,
     endedAt: plan.endedAt,
   };
-  return {
-    ...state,
-    entries: state.entries.map((item) => (item.id === id ? saved : item)),
-  };
+  return withEntry(state, saved);
 }
 
 /** Logs a feed that already happened, as typed. Not while another feed is going. */
@@ -303,8 +306,10 @@ export function createCompletedBreast(
   state: LogState,
   input: BreastTimes & { note: string; first: Side },
   now: Date,
-): LogState {
-  if (openBreast(state) || breastTimesProblem(input, now)) return state;
+): Change {
+  if (openBreast(state)) return refused("log.otherRunning");
+  const problem = breastTimesProblem(input, now);
+  if (problem) return refused(problem);
   const plan = planBreast(input, [input.first], null);
   const entry: BreastEntry = {
     id: newId(),
@@ -314,5 +319,5 @@ export function createCompletedBreast(
     runs: plan.runs,
     note: trimNote(input.note),
   };
-  return { ...state, entries: [...state.entries, entry] };
+  return changed({ ...state, entries: [...state.entries, entry] });
 }
