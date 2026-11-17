@@ -83,3 +83,13 @@ test("the markup check reads plain and template classNames, and skips the parts 
   assert.deepEqual(markupClasses(source), ["sky-ed-shown", "naptap-row", "sky-q"]);
   assert.deepEqual(badClasses(markupClasses(source)), ["sky-ed-shown", "sky-q"]);
 });
+
+// Place with the drawn box (AGENTS.md): Dia stacks blocks by `top` and `height`, so padding and a
+// border must sit inside that height. Tailwind's preflight, loaded first, makes every box
+// border-box; this holds while it is loaded and no stylesheet turns a box back to content-box.
+test("every box is border-box: the preflight is loaded and nothing sets content-box (R11)", () => {
+  const globals = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(globals, /^@import "tailwindcss";$/m);
+  const css = `${readStylesheets()}\n${globals}\n${readFileSync(join(process.cwd(), DESIGN_SHEET), "utf8")}`;
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /box-sizing:\s*content-box/);
+});

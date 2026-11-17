@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { clientIpBucket } from "./client-ip.ts";
+import { isProduction } from "./environment.ts";
 import { getStore } from "./index.ts";
 import type { Account, ServerStore } from "./store.ts";
 import { SESSION_TTL_MS, hashToken, newToken } from "./tokens.ts";
@@ -10,7 +11,7 @@ export const SESSION_COOKIE = "naptap_session";
 export function sessionCookieOptions() {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isProduction(),
     sameSite: "lax" as const,
     path: "/",
     maxAge: SESSION_TTL_MS / 1000,
@@ -50,7 +51,7 @@ export async function endSession(): Promise<void> {
  */
 export async function publicOrigin(): Promise<string | null> {
   const configured = process.env.NAPTAP_PUBLIC_URL?.trim().replace(/\/+$/, "");
-  const production = process.env.NODE_ENV === "production";
+  const production = isProduction();
   if (configured) {
     return (production ? /^https:\/\/[^/\s]+$/ : /^https?:\/\/[^/\s]+$/).test(configured) ? configured : null;
   }

@@ -21,7 +21,8 @@
     "migrate": "tsx scripts/migrate.ts",
     "e2e": "playwright test",
     "screenshots": "playwright test -c playwright.screenshots.config.ts",
-    "lighthouse": "bash scripts/lighthouse.sh"
+    "lighthouse": "bash scripts/lighthouse.sh",
+    "tlc:mutate": "node scripts/tlc-mutate.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

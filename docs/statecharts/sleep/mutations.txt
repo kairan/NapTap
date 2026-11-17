@@ -1,0 +1,12 @@
+# Each block removes one guard; TLC must then break the invariant named (scripts/tlc-mutate.mjs).
+
+# Acordou with nothing open records an orphan stop.
+invariant NoStopWithoutStart
+find Acordou ==
+find   /\ OpenIndex # 0
+replace Acordou ==
+
+# Retomar keeps a pause only when there was a gap; always keeping one breaks it.
+invariant PauseFitsInTheSleep
+find pause |-> IF hour > s.end THEN 1 ELSE s.pause]]
+replace pause |-> 1]]

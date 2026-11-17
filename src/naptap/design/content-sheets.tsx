@@ -90,6 +90,16 @@ export function ConfirmCard() {
           </SheetMirror>
         </Phone>
       </State>
+      <State label="Write failed" note="The sheet covers the shell's notice, so it stays open and says the failure itself">
+        <Phone size="medium">
+          <SheetMirror title={t(locale, "delete.title")}>
+            <p role="alert" className="naptap-edit-problem">
+              {t(locale, "notice.saveFailedRetry")}
+            </p>
+            <ConfirmActs first={t(locale, "delete.keep")} second={t(locale, "delete.remove")} danger />
+          </SheetMirror>
+        </Phone>
+      </State>
       <State label="Live" note="ConfirmSheet itself: focus moves in, Escape answers no">
         <OpenReal>
           {(close) => (
@@ -98,6 +108,7 @@ export function ConfirmCard() {
               title={t(locale, "delete.title")}
               cancel={t(locale, "delete.keep")}
               confirm={t(locale, "delete.remove")}
+              problem={null}
               onCancel={close}
               onConfirm={close}
             />

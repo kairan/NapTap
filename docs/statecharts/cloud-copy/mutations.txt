@@ -1,0 +1,26 @@
+# Each block removes one guard; TLC must then break the invariant named (scripts/tlc-mutate.mjs).
+
+# Upload without the linked guard.
+invariant NoUploadUnlessLinked
+find Upload(p) ==
+find   /\ phase[p] = "linked" /\ wire[p] = "idle" /\ pending[p] = NoPending
+replace Upload(p) ==
+replace   /\ wire[p] = "idle" /\ pending[p] = NoPending
+
+# Settle without the branch that adopts this phone's own upload after a lost answer.
+invariant NoChoiceOverOwnCopy
+find   /\ IF snap = pending[p][1] THEN
+find        /\ rv' = [rv EXCEPT ![p] = ver] /\ uh' = [uh EXCEPT ![p] = pending[p][1]]
+find        /\ pending' = [pending EXCEPT ![p] = NoPending]
+find        /\ UNCHANGED <<phase, seen, shown>>
+find      ELSE IF ver = pending[p][2] THEN
+replace   /\ IF ver = pending[p][2] THEN
+
+# Keep links from whatever version it reads, not the one its question described.
+invariant NoSilentOverwrite
+find Keep(p) ==
+find   /\ phase[p] = "choose"
+find   /\ IF ver = shown[p] THEN
+replace Keep(p) ==
+replace   /\ phase[p] = "choose"
+replace   /\ IF TRUE THEN

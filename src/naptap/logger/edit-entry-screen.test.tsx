@@ -26,6 +26,8 @@ import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
 const nowMs = new Date(2026, 8, 28, 15, 0, 0).getTime();
 // How far the real clock (readNow) runs past the shown second; 0 unless a test moves it.
 let clockAheadMs = 0;
+// A full phone: every write fails. False unless a test sets it, and puts it back.
+let writesFail = false;
 
 function at(hour: number, minute = 0): string {
   return new Date(2026, 8, 28, hour, minute, 0).toISOString();
@@ -52,6 +54,7 @@ function ReactiveSky({
     store,
     commit(recipe) {
       const save = (next: LogState) => {
+        if (writesFail) return false;
         storeRef.current = next;
         setStore(next);
         return true;
@@ -343,6 +346,28 @@ test("removing an entry needs a confirm, and Manter keeps it", async () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
   assert.ok(container.querySelector('[data-testid="naptap-edit"]') === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a remove the phone cannot store keeps the sheet open and says so inside it", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(11))]);
+  await click(container.querySelector('button[aria-label="Remover registo"]'));
+  writesFail = true;
+  try {
+    await click(container.querySelector('[data-action="delete-remove"]'));
+  } finally {
+    writesFail = false;
+  }
+  const sheet = container.querySelector('[data-action="delete-confirm"]');
+  assert.ok(sheet, "the sheet stays open");
+  assert.match(sheet.querySelector('[role="alert"]')?.textContent ?? "", /Tenta outra vez\./);
+  assert.equal(getStore().entries.length, 1);
+  // Keeping the entry clears the failure for the next time the question is asked.
+  await click(container.querySelector('[data-action="delete-keep"]'));
+  await click(container.querySelector('button[aria-label="Remover registo"]'));
+  assert.ok(container.querySelector('[data-action="delete-confirm"] [role="alert"]') === null);
   await act(async () => {
     root.unmount();
   });

@@ -1,4 +1,5 @@
 import "server-only";
+import { isProduction } from "./environment.ts";
 import { appendFile } from "node:fs/promises";
 import { LOGIN_TOKEN_TTL_MS, hashToken } from "./tokens.ts";
 
@@ -40,7 +41,7 @@ const RESEND_TIMEOUT_MS = 8_000;
 // the link is access to the account.
 export const consoleMailer: Mailer = {
   async sendSignInLink(email, link) {
-    if (process.env.NODE_ENV === "production") {
+    if (isProduction()) {
       console.warn("[naptap] no email sender is configured, so no sign-in link was sent");
       return false;
     }

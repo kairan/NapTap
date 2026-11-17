@@ -39,6 +39,7 @@ beforeEach(async () => {
         title="Apagar?"
         cancel="Cancelar"
         confirm="Apagar a conta"
+        problem={null}
         onCancel={onCancel}
         onConfirm={onConfirm}
       />,
@@ -71,11 +72,21 @@ test("focus starts on the safe answer", () => {
 test("the confirm button waits while another action is running", async () => {
   await act(async () =>
     root?.render(
-      <ConfirmSheet name="delete-account" title="Apagar?" cancel="Cancelar" confirm="Apagar a conta" busy onCancel={onCancel} onConfirm={onConfirm} />,
+      <ConfirmSheet name="delete-account" title="Apagar?" cancel="Cancelar" confirm="Apagar a conta" busy problem={null} onCancel={onCancel} onConfirm={onConfirm} />,
     ),
   );
   assert.equal(button("Apagar a conta").disabled, true);
   assert.equal(button("Cancelar").disabled, false);
+});
+
+test("a sheet that stays open on a failure says it inside the sheet", async () => {
+  assert.ok(sky.querySelector('[role="alertdialog"] [role="alert"]') === null);
+  await act(async () =>
+    root?.render(
+      <ConfirmSheet name="delete-account" title="Apagar?" cancel="Cancelar" confirm="Apagar a conta" problem="Tente outra vez." onCancel={onCancel} onConfirm={onConfirm} />,
+    ),
+  );
+  assert.equal(sky.querySelector('[role="alertdialog"] [role="alert"]')?.textContent, "Tente outra vez.");
 });
 
 test("Cancelar, Escape and the dimmed page answer no; the other button answers yes", async () => {

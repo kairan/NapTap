@@ -4,6 +4,7 @@ import { Data, Effect, type Layer } from "effect";
 import { recordOutcome } from "@/alerts/record";
 import { runDailyReport } from "@/alerts/report";
 import { cloudBackupEnabled } from "../backup/flag.ts";
+import { isProduction } from "./environment.ts";
 import { json } from "./http.ts";
 import { respond, type Answers } from "./respond.ts";
 import { Store } from "./services.ts";
@@ -28,7 +29,7 @@ function sameSecret(given: string | null, secret: string): boolean {
 const clean = (request: Request) =>
   Effect.gen(function* () {
     const secret = process.env.CRON_SECRET;
-    if (process.env.NODE_ENV === "production" && !secret) return yield* Effect.fail(new NoSecret());
+    if (isProduction() && !secret) return yield* Effect.fail(new NoSecret());
     if (secret && !sameSecret(request.headers.get("authorization"), secret)) {
       return yield* Effect.fail(new WrongBearer());
     }

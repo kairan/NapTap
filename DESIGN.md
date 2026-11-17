@@ -588,7 +588,8 @@ sheet) → **Descartar** leaves, **Guardar** saves, Back again closes the questi
 
 ### Remove something
 Trash → the confirm sheet (keep or remove) → remove → the page closes. If the save fails, the
-sheet and the entry stay, and the sheet shows the failure.
+sheet and the entry stay, and the sheet shows the failure: a sheet takes `problem` as a required
+prop, so one that can fail says where its failure shows.
 
 ### A sheet over the shell
 While any sheet or logger is open, the tab bar hides (`visibility: hidden`), so focus and the

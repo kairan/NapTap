@@ -320,3 +320,13 @@ test("a switch over a union names every member, with no default to hide a new on
     [],
   );
 });
+
+test("server code reads production through src/server/environment.ts only (R14, Fail closed)", async () => {
+  const code = 'export const live = () => process.env.NODE_ENV === "production";';
+  for (const file of [SERVER_FILE, "src/backup/server/example.ts", "src/app/api/example/route.ts", "src/alerts/example.ts"]) {
+    assert.equal((await messages(file, code)).length, 1, file);
+  }
+  assert.deepEqual(await messages("src/server/environment.ts", code), []);
+  // The server block keeps its other selectors next to this one.
+  assert.equal((await messages(SERVER_FILE, 'export const go = () => fetch("https://example.com");')).length, 1);
+});
