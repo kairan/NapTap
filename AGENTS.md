@@ -44,7 +44,7 @@ Read `DESIGN.md` before you build or change anything a parent sees. It holds the
 
 The [craft](https://github.com/diego3g/craft) skills live in `.agents/skills/` (Cursor reads them there; `.claude/skills/` links them for Claude Code; `skills-lock.json` pins the version, and `npx skills update` moves it). Before you answer anything that designs, reviews or changes a UI, check this table and use the skill.
 
-`DESIGN.md` already exists. It was written with Impeccable in #185, and it is the brief every craft skill reads first. Its `## Product` section is there so craft's `craft` skill sees a brief and does not call craft-setup; `PRODUCT.md` holds the rest. It does not use craft's eight-section template, and that is fine: do not run craft-setup, even when a skill says it is required, and do not replace or reshape `DESIGN.md`, `tokens.css` or `/design`. `using-craft` says to pick the skill before reading files. That is compatible with reading `DESIGN.md` first, because each craft skill's first step reads `DESIGN.md` and the design system. Where a craft default disagrees with them (a rule in craft-critique, a states matrix in craft-system), the project wins. Craft's "draw" and "render" steps mean this repo's `/design` board and `pnpm run screenshots`, not a new HTML board.
+`DESIGN.md` already exists. It was written with Impeccable in #185, and it is the brief every craft skill reads first. Its `## Product` section is there so craft's `craft` skill sees a brief and does not call craft-setup; `PRODUCT.md` holds the rest. It does not use craft's eight-section template, and that is fine. Read `DESIGN.md`, `tokens.css` and `/design` before any design work, and extend them in place: a new component, state or token goes there in the same PR, as the Design section above says. Do not run craft-setup, even when a skill says it is required: it would replace `DESIGN.md` with craft's template. `using-craft` says to pick the skill before reading files. That is compatible with reading `DESIGN.md` first, because each craft skill's first step reads `DESIGN.md` and the design system. Where a craft default disagrees with them (a rule in craft-critique, a states matrix in craft-system), the project wins. Craft's "draw" and "render" steps mean this repo's `/design` board and `pnpm run screenshots`, not a new HTML board.
 
 - Design / create / redesign a page, screen, flow or element → craft
 - "Options", "alternatives", "I don't like it" → craft-explore
@@ -52,7 +52,7 @@ The [craft](https://github.com/diego3g/craft) skills live in `.agents/skills/` (
 - Tokens, style guide, a component, "audit" → craft-system (within `tokens.css` and `/design`)
 - "Apply the guide changes to the code" → craft-sync (`tokens.css` is the code side)
 - "What states are missing?" → craft-states
-- Never craft-setup: `DESIGN.md` is the base. Extend it in place.
+- Never craft-setup: `DESIGN.md` is the base. Read it first and extend it in place.
 
 Small edits the person described exactly (one value, label or size): just make them. A stop means ending your turn with the question. Never make a stop's decision for the person. The last review is in `docs/craft-review.md`.
 
