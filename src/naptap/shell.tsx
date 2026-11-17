@@ -9,7 +9,7 @@ import { quickLog, type QuickAction, type QuickLogResult } from "@/naptap/domain
 import { TodayScreen } from "@/naptap/today/today-screen";
 import { t } from "./i18n.ts";
 import { DayViewSwitch, type DayView } from "@/naptap/day/view-switch";
-import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
+import { newOrEdit, routeKey, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { FlipTapScope } from "@/naptap/ui/flip-tap.tsx";
 import { parseDayKey } from "@/naptap/domain/view.ts";
@@ -40,11 +40,8 @@ const RoutineScreen = dynamic(loaders.routine);
 // Hoje, Dia, Rotina and Conta. The week list lives inside Dia.
 type Tab = "today" | "day" | "routine" | "account";
 
-function loggerKey(logger: LoggerTarget): string {
-  if (logger.kind === "new-type") return "new-type";
-  if (logger.kind === "custom") return `custom-${logger.typeId}-${logger.editId ?? "new"}`;
-  return `logger-${logger.kind}-${logger.editId ?? "new"}`;
-}
+/** The logger sheet over the tabs. `closing` holds the route while the sheet animates out. */
+type Sheet = { phase: "closed" } | { phase: "open" | "closing"; route: LoggerRoute };
 
 export function AppShell() {
   const {
@@ -59,11 +56,10 @@ export function AppShell() {
   const [tab, setTab] = useState<Tab>("today");
   const [dayView, setDayView] = useState<DayView>("day");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [logger, setLogger] = useState<LoggerTarget | null>(null);
+  const [sheet, setSheet] = useState<Sheet>({ phase: "closed" });
   const [babyOpen, setBabyOpen] = useState(false);
   const [filter, setFilter] = useState("all");
   const [pinnedDay, setPinnedDay] = useState<string | null>(null);
-  const [closing, setClosing] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -104,7 +100,7 @@ export function AppShell() {
       opened.kind = result.openLogger;
       return result.change;
     });
-    if (opened.kind) openLogger({ kind: opened.kind, editId: null });
+    if (opened.kind) openLogger(newOrEdit({ kind: opened.kind }));
   }
 
   function clearCloseTimer() {
@@ -117,49 +113,43 @@ export function AppShell() {
     return <main className="sky naptap relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-1 flex-col" />;
   }
 
+  const logger = sheet.phase === "closed" ? null : sheet.route;
   const nowDate = new Date(now);
   const todayStart = startOfDay(nowDate);
   const diaDay = selectedDay ? parseDayKey(selectedDay) : todayStart;
   const sky = skyAppearance(nowDate, store.skyTheme);
 
   function closeLogger() {
-    if (!logger || closing) return;
-    setClosing(true);
+    if (sheet.phase !== "open") return;
+    setSheet({ phase: "closing", route: sheet.route });
     closeTimer.current = setTimeout(() => {
       closeTimer.current = null;
-      setLogger(null);
-      setClosing(false);
+      setSheet({ phase: "closed" });
     }, SHEET_EXIT_MS);
   }
 
-  function openLogger(next: LoggerTarget) {
+  function openLogger(route: LoggerRoute) {
     clearCloseTimer();
-    setClosing(false);
-    setLogger(next);
+    setSheet({ phase: "open", route });
   }
 
   function openEntry(id: string) {
-    const entry = store.entries.find((item) => item.id === id);
-    if (!entry) return;
-    if (entry.kind === "custom") {
-      openLogger({ kind: "custom", typeId: entry.typeId, editId: entry.id });
-      return;
-    }
-    openLogger({ kind: entry.kind, editId: entry.id });
+    if (store.entries.some((item) => item.id === id)) openLogger({ mode: "edit", entryId: id });
   }
 
   const viewSwitch = <DayViewSwitch locale={locale} view={dayView} onView={setDayView} />;
 
   function renderBody() {
     // Every entry, existing or new, and defining a new event type, is a logger page.
-    if (logger?.kind === "new-type") {
-      return <EventTypeScreen onClose={closeLogger} />;
-    }
-    if (logger?.editId) {
-      return <EditEntryScreen entryId={logger.editId} onClose={closeLogger} />;
-    }
     if (logger) {
-      return <NewEntryScreen target={logger} onClose={closeLogger} />;
+      switch (logger.mode) {
+        case "new-type":
+          return <EventTypeScreen onClose={closeLogger} />;
+        case "edit":
+          return <EditEntryScreen entryId={logger.entryId} onClose={closeLogger} />;
+        case "new":
+          return <NewEntryScreen target={logger.what} onClose={closeLogger} />;
+      }
     }
     if (tab === "today") {
       return (
@@ -234,9 +224,9 @@ export function AppShell() {
         }`}
       >
         <div
-          key={logger ? loggerKey(logger) : `${tab}-${tab === "day" ? dayView : ""}`}
+          key={logger ? routeKey(logger) : `${tab}-${tab === "day" ? dayView : ""}`}
           className={`flex min-h-0 flex-1 flex-col ${
-            closing
+            sheet.phase === "closing"
               ? "naptap-sheet-out pointer-events-none"
               : logger
                 ? "naptap-sheet-in"

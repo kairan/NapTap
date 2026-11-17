@@ -4,17 +4,17 @@ import { createInstant } from "./log/instant.ts";
 import { openSleep, startSleep, stopSleep } from "./log/sleep.ts";
 import { entryStartMs } from "./entry-span.ts";
 import { unchanged, type Change } from "./change.ts";
-import type { LogState, HealthEntry, MedicineEntry } from "./types.ts";
+import type { DiaperCondition, LogState, HealthEntry, MedicineEntry, Side } from "./types.ts";
 
 export type QuickAction =
   | { type: "start-sleep" }
   | { type: "stop-sleep" }
-  | { type: "start-side"; side: "left" | "right" }
+  | { type: "start-side"; side: Side }
   | { type: "end-feed" }
   | { type: "pause-feed" }
   | { type: "start-custom"; typeId: string }
   | { type: "stop-custom"; typeId: string }
-  | { type: "diaper"; condition: "wet" | "dirty" | "both" }
+  | { type: "diaper"; condition: DiaperCondition }
   | { type: "medicine" }
   | { type: "health" }
   | { type: "custom-instant"; typeId: string };

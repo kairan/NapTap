@@ -2,7 +2,7 @@ import { LogButton } from "@/motion/log-button.tsx";
 import { sideLetter, t } from "@/naptap/i18n.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import type { BreastEntry, Locale, Side } from "@/naptap/domain/types.ts";
-import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
+import { newOrEdit, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
 import { feedSides } from "./feed-sides.ts";
 
 export function BreastPanel({
@@ -25,7 +25,7 @@ export function BreastPanel({
   nextSide: Side;
   lastFeed: { ago: string; side: string | null } | null;
   onTimer: (action: QuickAction, orb: string) => void;
-  onOpenLogger: (target: LoggerTarget) => void;
+  onOpenLogger: (target: LoggerRoute) => void;
 }) {
   const { resume: resumeSide, other: otherFeedSide } = feedSides(openFeed, feedSide, nextSide);
   return (
@@ -96,7 +96,7 @@ export function BreastPanel({
       <button
         type="button"
         className="naptap-form-link"
-        onClick={() => onOpenLogger({ kind: "breast", editId: openFeed?.id ?? null })}
+        onClick={() => onOpenLogger(newOrEdit({ kind: "breast" }, openFeed?.id ?? null))}
       >
         {t(locale, "action.fullForm")}
       </button>

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { CustomInstantForm } from "./custom-instant-form.tsx";
 import { InstantForm } from "./instant-form.tsx";
-import type { LoggerTarget } from "./logger-target.ts";
+import type { NewEntryTarget } from "./logger-route.ts";
 import { NewBreastForm } from "./new-breast-form.tsx";
 import { NewCustomTimerForm } from "./new-custom-timer-form.tsx";
 import { NewSleepForm } from "./new-sleep-form.tsx";
@@ -18,7 +18,7 @@ export function NewEntryScreen({
   target,
   onClose,
 }: {
-  target: Exclude<LoggerTarget, { kind: "new-type" }>;
+  target: NewEntryTarget;
   onClose: () => void;
 }) {
   const { store, now } = useLog();

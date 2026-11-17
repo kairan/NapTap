@@ -4,10 +4,18 @@ export type Locale = "pt" | "en";
 // "auto" follows the clock; the others pin one sky on /sky.
 export const SKY_THEMES = ["auto", "dawn", "day", "dusk", "night"] as const;
 export type SkyTheme = (typeof SKY_THEMES)[number];
-export type Side = "left" | "right";
+export const SIDES = ["left", "right"] as const;
+export type Side = (typeof SIDES)[number];
 export type ActivityKind = "sleep" | "breast" | "medicine" | "diaper" | "health";
-export type DiaperCondition = "wet" | "dirty" | "both";
-export type DoseUnit = "drops" | "ml";
+export const DIAPER_CONDITIONS = ["wet", "dirty", "both"] as const;
+export type DiaperCondition = (typeof DIAPER_CONDITIONS)[number];
+export const DOSE_UNITS = ["drops", "ml"] as const;
+export type DoseUnit = (typeof DOSE_UNITS)[number];
+
+/** Whether `value` is one of `values`: the storage and inbox parsers read each union through its list. */
+export function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
+  return typeof value === "string" && (values as readonly string[]).includes(value);
+}
 
 export const EVENT_ICONS = [
   "bottle",

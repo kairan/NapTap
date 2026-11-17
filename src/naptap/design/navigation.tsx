@@ -100,7 +100,7 @@ export function LoggerHeaderCard() {
       <State label="New entry" note="Back only: nothing to remove yet">
         <Phone>
           <DesignLog>
-            <NewEntryScreen target={{ kind: "medicine", editId: null }} onClose={noop} />
+            <NewEntryScreen target={{ kind: "medicine" }} onClose={noop} />
           </DesignLog>
         </Phone>
       </State>
@@ -159,7 +159,7 @@ export function DockCard() {
       <State label="Actions and Guardar" note="New diaper: the conditions dock above Guardar">
         <Phone>
           <DesignLog>
-            <NewEntryScreen target={{ kind: "diaper", editId: null }} onClose={noop} />
+            <NewEntryScreen target={{ kind: "diaper" }} onClose={noop} />
           </DesignLog>
         </Phone>
       </State>

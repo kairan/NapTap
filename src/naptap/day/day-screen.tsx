@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { dayKey, isSameDay } from "@/naptap/domain/time.ts";
 import { babyInitial } from "@/naptap/domain/baby-initial.ts";
 import { dayJournal } from "@/naptap/domain/journal-layout.ts";
-import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
+import type { LoggerRoute } from "@/naptap/logger/logger-route.ts";
 import { nowState } from "@/naptap/domain/now-state.ts";
 import { nextSleepOnDay } from "@/naptap/domain/wake-window.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
@@ -22,7 +22,7 @@ import { liveSessions } from "./live-sessions.ts";
 type DayScreenProps = {
   day: Date;
   onEdit: (id: string) => void;
-  onOpenLogger: (target: LoggerTarget) => void;
+  onOpenLogger: (target: LoggerRoute) => void;
   onAvatar: () => void;
   onSelectDay: (key: string) => void;
   onQuickLog: (action: QuickAction) => void;

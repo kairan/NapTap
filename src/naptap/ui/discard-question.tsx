@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@/naptap/i18n.ts";
-import { closeLogger } from "@/naptap/logger/logger-close.ts";
+import { backStep } from "@/naptap/logger/logger-close.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 
 // The X turns into the question and a second close turns it back, so the bounce of a double tap
@@ -48,12 +48,14 @@ export function useCloseGuard(
       const since = Date.now() - flippedAt.current;
       if (since >= 0 && since < QUESTION_TAP_WINDOW_MS) return;
     }
-    closeLogger({
-      confirms: [{ open: asking, dismiss: goBack }],
-      dirty,
-      askDiscard: ask,
-      close: onClose,
-    });
+    switch (backStep(asking ? "discard" : null, dirty)) {
+      case "dismiss":
+        return goBack();
+      case "ask-discard":
+        return ask();
+      case "close":
+        return onClose();
+    }
   }
 
   // The latest close, so the Dialog never runs one that read an older draft. A layout effect,

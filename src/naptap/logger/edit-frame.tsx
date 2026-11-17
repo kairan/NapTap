@@ -3,7 +3,7 @@
 import { ArrowLeft, Check, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { t } from "@/naptap/i18n.ts";
-import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
+import { afterSuccessfulSave, backStep, type Confirm } from "./logger-close.ts";
 import { useModalFocus } from "@/naptap/ui/use-modal-focus.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 
@@ -67,23 +67,23 @@ export function EditFrame({
   after?: ReactNode;
   children?: ReactNode;
 }) {
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  // The page's own question; "other" belongs to the caller, so it comes in as a prop.
+  const [question, setQuestion] = useState<"delete" | "discard" | null>(null);
+  const confirm: Confirm = confirmRemoveOther ? "other" : question;
+  const confirmDiscard = confirm === "discard";
+  const confirmDelete = confirm === "delete";
 
   function requestClose() {
-    closeLogger({
-      confirms: [
-        {
-          open: !!confirmRemoveOther,
-          dismiss: () => confirmRemoveOther?.onKeep(),
-        },
-        { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
-        { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
-      ],
-      dirty,
-      askDiscard: () => setConfirmDiscard(true),
-      close: onClose,
-    });
+    switch (backStep(confirm, dirty)) {
+      case "dismiss":
+        if (confirm === "other") confirmRemoveOther?.onKeep();
+        else setQuestion(null);
+        return;
+      case "ask-discard":
+        return setQuestion("discard");
+      case "close":
+        return onClose();
+    }
   }
 
   useEffect(() => {
@@ -101,7 +101,7 @@ export function EditFrame({
 
   function saveAndClose() {
     if (!save?.()) {
-      setConfirmDiscard(false);
+      setQuestion(null);
       return;
     }
     onClose();
@@ -110,7 +110,7 @@ export function EditFrame({
   function removeEntry() {
     if (!remove) return;
     afterSuccessfulSave(remove(), () => {
-      setConfirmDelete(false);
+      setQuestion(null);
       onClose();
     });
   }
@@ -133,7 +133,7 @@ export function EditFrame({
             className="naptap-edit-icon-btn"
             aria-label={t(locale, "edit.trash")}
             data-action="trash"
-            onClick={() => setConfirmDelete(true)}
+            onClick={() => setQuestion("delete")}
           >
             <Trash2 aria-hidden="true" size={20} />
           </button>
@@ -204,7 +204,7 @@ export function EditFrame({
           title={removeTitle ?? t(locale, "delete.title")}
           secondary={t(locale, "delete.keep")}
           primary={t(locale, "delete.remove")}
-          onSecondary={() => setConfirmDelete(false)}
+          onSecondary={() => setQuestion(null)}
           onPrimary={removeEntry}
           onDismiss={requestClose}
         />

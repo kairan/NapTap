@@ -4,7 +4,7 @@ import { sleepActiveMs } from "@/naptap/domain/log/sleep.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import { formatClock, formatLiveDuration } from "@/naptap/domain/time.ts";
 import type { Locale, SleepEntry } from "@/naptap/domain/types.ts";
-import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
+import { newOrEdit, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
 
 export function SleepPanel({
   id,
@@ -23,7 +23,7 @@ export function SleepPanel({
   runningSleep: SleepEntry | null;
   lastSleep: { ago: string } | null;
   onTimer: (action: QuickAction, orb: string) => void;
-  onOpenLogger: (target: LoggerTarget) => void;
+  onOpenLogger: (target: LoggerRoute) => void;
 }) {
   return (
     <div id={id} className="naptap-glass naptap-diaper-panel" data-testid="sky-sleep-panel">
@@ -57,7 +57,7 @@ export function SleepPanel({
         type="button"
         className="naptap-form-link"
         onClick={() =>
-          onOpenLogger({ kind: "sleep", editId: asleep ? (runningSleep?.id ?? null) : null })
+          onOpenLogger(newOrEdit({ kind: "sleep" }, asleep ? (runningSleep?.id ?? null) : null))
         }
       >
         {t(locale, "action.fullForm")}
