@@ -43,9 +43,10 @@ export function SleepForm({
   // Parar and Retomar take turns in one place.
   const allowTap = useFlipTap();
   const storedPauseMs = entry.pausedMs ?? 0;
-  // The pause is part of the sleep, so it can be no longer than the sleep so far.
   const spanMs = elapsedMs(entry, form.startedAt, form.endedAt, now);
-  const pauseMs = Math.min(pauseEdit ?? storedPauseMs, spanMs);
+  // As typed, even when longer than the sleep: Guardar refuses it, and says so under the row.
+  const pauseMs = pauseEdit ?? storedPauseMs;
+  const pauseRefused = problem.refused === "form.pauseTooLong";
 
   const timesProblem = intervalProblem(entry, form.startedAt, form.endedAt, now);
   const overlapSpan = timesProblem
@@ -80,7 +81,7 @@ export function SleepForm({
       hero={durationLabel(Math.max(0, spanMs - pauseMs), running, locale)}
       running={running}
       dirty={form.dirty || pauseMs !== storedPauseMs || (chosenKind !== null && chosenKind !== sleepKindOf(entry))}
-      problem={problem.text}
+      problem={pauseRefused ? null : problem.text}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id)).ok}
@@ -126,10 +127,14 @@ export function SleepForm({
           id="sleep-pause"
           label={t(locale, "card.pause")}
           valueMs={pauseMs}
-          maxMs={spanMs}
           locale={locale}
           onChange={(value) => problem.edit(setPauseEdit, value)}
         />
+        {pauseRefused ? (
+          <p role="alert" className="naptap-edit-problem">
+            {problem.text}
+          </p>
+        ) : null}
         <NoteRow locale={locale} value={form.note} onChange={(value) => problem.edit(form.setNote, value)} />
       </Card>
       <SleepOverlapNote locale={locale} selfId={entry.id} span={overlapSpan} now={now} />

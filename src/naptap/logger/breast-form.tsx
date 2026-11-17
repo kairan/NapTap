@@ -45,13 +45,16 @@ export function BreastForm({
   // pause so the end follows; editing the pause itself replaces it.
   const [endEditLocal, setEndEditLocal] = useState<string | null>(null);
   const problem = useFormProblem();
+  // A typed pause that would end the feed after now is said under the Pausa row. Any other way to
+  // that refusal (a start or a side) is said in the dock, since another row has to change.
+  const pauseRefused = problem.refused === "form.breastEndFuture" && pauseEdit !== null;
   const allowTap = useFlipTap();
   const view = breastEditView(
     entry,
     { startedAtLocal, leftEdit, rightEdit, pauseEdit, endEditLocal },
     now,
   );
-  const { side, running, finished, totals, maxPauseMs, leftMs, rightMs, pauseMs } = view;
+  const { side, running, finished, totals, leftMs, rightMs, pauseMs } = view;
   const subtitle = running
     ? t(locale, "timer.inProgressEllipsis")
     : `${t(locale, "card.started")}: ${formatAgo(now - Date.parse(entry.startedAt), locale)}`;
@@ -72,7 +75,7 @@ export function BreastForm({
   function save(): boolean {
     // The real clock, not the shown second: an end that is past already must not be refused.
     const plan = planBreastEditSave(entry, view, now, new Date(readNow()));
-    if ("problem" in plan) return problem.refuse(t(locale, plan.problem));
+    if ("problem" in plan) return problem.refuse(t(locale, plan.problem), plan.problem);
     const savedNote = parseNote(note);
     const saved =
       plan.how === "rewrite"
@@ -99,7 +102,7 @@ export function BreastForm({
       hero={durationLabel(leftMs + rightMs, running, locale)}
       running={running}
       dirty={note !== entry.note || view.timesChanged}
-      problem={problem.text ?? (view.endTooEarly ? t(locale, "form.breastEndEarly") : null)}
+      problem={(pauseRefused ? null : problem.text) ?? (view.endTooEarly ? t(locale, "form.breastEndEarly") : null)}
       locale={locale}
       save={save}
       remove={() => commit((state) => deleteEntry(state, entry.id)).ok}
@@ -179,11 +182,15 @@ export function BreastForm({
             id="breast-pause"
             label={t(locale, "card.pause")}
             valueMs={pauseMs}
-            maxMs={maxPauseMs}
             locale={locale}
             onChange={editPause}
           />
         )}
+        {pauseRefused ? (
+          <p role="alert" className="naptap-edit-problem">
+            {problem.text}
+          </p>
+        ) : null}
         <StampRow
           id="breast-start"
           label={t(locale, "card.started")}
