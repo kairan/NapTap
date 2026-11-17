@@ -28,6 +28,15 @@ import {
 } from "./record.ts";
 import { loadSavedState, type GetResult } from "./upload.ts";
 
+/** The answers that wait on the server, one at a time. */
+export type Answer = "restore" | "keep" | "delete";
+
+/**
+ * How the last of them went, for the account it was made for. The sign-in's own restore of an
+ * empty phone counts as "restore": when it fails, the offer's Restaurar is its retry.
+ */
+export type LastAnswer = { accountId: string; answer: Answer; state: "loading" | "ok" | "error" };
+
 /** What the answers share with the hook that follows the session and the link plan. */
 export type AnswerContext = {
   accountId: string | null;
@@ -44,7 +53,7 @@ export type AnswerContext = {
     server: Extract<GetResult, { kind: "ok" }>,
     onlyIfEmpty: boolean,
   ): Promise<RestoreOutcome>;
-  setRestoreFailed: Dispatch<SetStateAction<boolean>>;
+  setLastAnswer: Dispatch<SetStateAction<LastAnswer | null>>;
   setAutoRestored: Dispatch<SetStateAction<boolean>>;
 };
 
@@ -62,15 +71,13 @@ export function useCloudAnswers({
   refresh,
   refreshSession,
   applyRestore,
-  setRestoreFailed,
+  setLastAnswer,
   setAutoRestored,
 }: AnswerContext) {
   // The choice screen Keep put again because the cloud copy moved. The notice shows while that
   // is still the plan, so any other plan, or the next answer, takes it away.
   const [movedPlan, setMovedPlan] = useState<LinkPlan | null>(null);
-  const [working, setWorking] = useState(false);
   const workingRef = useRef(false);
-  const [deleteFailed, setDeleteFailed] = useState(false);
 
   // Every write of the record goes under the backup lock, the lock an upload holds from the read
   // of the record to its answer: a PUT that comes back 409 from another tab cannot then write
@@ -115,32 +122,39 @@ export function useCloudAnswers({
   }, [accountId, commit, setPlan, stillAsked]);
 
   // Restore and keep each read the backup, then write; two at once would stamp a
-  // snapshot the other one has already replaced. One at a time.
-  const exclusive = useCallback(async (action: () => Promise<void>) => {
-    if (workingRef.current) return;
-    workingRef.current = true;
-    setWorking(true);
-    setRestoreFailed(false);
-    setMovedPlan(null);
-    try {
-      await action();
-    } finally {
-      workingRef.current = false;
-      setWorking(false);
-    }
-  }, [setRestoreFailed]);
+  // snapshot the other one has already replaced. One at a time. The answer is loading while it
+  // runs and is settled in `finally`: failed when the action said so or threw, ok otherwise
+  // (an answer that stood down because another tab answered first did not fail).
+  const exclusive = useCallback(
+    async (answer: Answer, action: (fail: () => void) => Promise<void>) => {
+      if (!accountId || workingRef.current) return;
+      workingRef.current = true;
+      setLastAnswer({ accountId, answer, state: "loading" });
+      setMovedPlan(null);
+      let failed = false;
+      let finished = false;
+      try {
+        await action(() => (failed = true));
+        finished = true;
+      } finally {
+        workingRef.current = false;
+        setLastAnswer({ accountId, answer, state: finished && !failed ? "ok" : "error" });
+      }
+    },
+    [accountId, setLastAnswer],
+  );
 
   // The screen the parent tapped on: the offer is shown only while this tab's log is empty
   // (see `phase`). Once it shows the choice, Restaurar a cópia was confirmed and restores.
   const offered = plan?.kind === "offer-restore" && !phoneHasLog(store);
   const restore = useCallback(
     () =>
-      exclusive(() =>
+      exclusive("restore", (fail) =>
         withWebLock(BACKUP_LOCK_NAME, async () => {
           if (!accountId) return;
           const server = await backupApi.get(accountId);
           if (server.kind !== "ok") {
-            setRestoreFailed(true);
+            fail();
             return;
           }
           if (!stillAsked()) return;
@@ -148,23 +162,23 @@ export function useCloudAnswers({
           // restoring would throw it away unasked: it becomes the choice screen.
           const after = afterRestore(await applyRestore(accountId, server, offered), server);
           if (after.kind === "choose") setPlan(after.plan);
-          else if (after.kind === "failed") setRestoreFailed(true);
+          else if (after.kind === "failed") fail();
           else setPlan(null);
         }),
       ),
-    [accountId, applyRestore, exclusive, offered, setPlan, setRestoreFailed, stillAsked],
+    [accountId, applyRestore, exclusive, offered, setPlan, stillAsked],
   );
 
   const askedVersion = askedVersionOf(plan);
   const keepPhone = useCallback(
     () =>
-      exclusive(() =>
+      exclusive("keep", (fail) =>
         withWebLock(BACKUP_LOCK_NAME, async () => {
           if (!accountId) return;
           const server = await backupApi.get(accountId);
           const answer = keepAnswer(accountId, askedVersion, server);
           if (answer.kind === "failed") {
-            setRestoreFailed(true);
+            fail();
             return;
           }
           if (!stillAsked()) return;
@@ -177,19 +191,17 @@ export function useCloudAnswers({
           setPlan(null);
         }),
       ),
-    [accountId, askedVersion, exclusive, setPlan, setRestoreFailed, stillAsked],
+    [accountId, askedVersion, exclusive, setPlan, stillAsked],
   );
 
   // Through `exclusive`, so it cannot run while a restore or keep is writing the record.
   const deleteAccount = useCallback(
     () =>
-      exclusive(async () => {
-        // The notice of the attempt before this one goes now.
-        setDeleteFailed(false);
+      exclusive("delete", async (fail) => {
         // A rejection (offline, a server error, a stale action id) fails the same way.
         const result = await deleteAccountAction().catch(() => ({ ok: false }));
         if (!result.ok) {
-          setDeleteFailed(true);
+          fail();
           return;
         }
         setAutoRestored(false);
@@ -209,5 +221,5 @@ export function useCloudAnswers({
     [exclusive, refreshSession, setAutoRestored, setPlan],
   );
 
-  return { working, movedPlan, deleteFailed, copy, startEmpty, restore, keepPhone, deleteAccount };
+  return { movedPlan, copy, startEmpty, restore, keepPhone, deleteAccount };
 }

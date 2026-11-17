@@ -228,8 +228,10 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
     call: KeyCall;
     state: "loading" | "ok" | "error";
   } | null>(null);
-  // A call from before a sign-out, or for another account, is over: Conta starts idle again.
-  if (lastKeyCall !== null && lastKeyCall.accountId !== accountId) setLastKeyCall(null);
+  // A finished call from before a sign-out, or for another account, is over: Conta starts idle
+  // again. One still out stays: its buttons stay off until it settles.
+  const shownCall = lastKeyCall?.state === "loading" || lastKeyCall?.accountId === accountId ? lastKeyCall : null;
+  if (lastKeyCall !== null && shownCall === null) setLastKeyCall(null);
   const keyBusyRef = useRef(false);
   const hideKey = useCallback(() => setRevealed(null), []);
 
@@ -280,7 +282,6 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
   const dismissLanding = useCallback(() => setLanding(null), []);
 
   const revealedKey = revealed && revealed.accountId === accountId ? revealed.key : null;
-  const shownCall = lastKeyCall?.accountId === accountId ? lastKeyCall : null;
   const retryKeyCall = useCallback(() => {
     if (shownCall) void runKeyCall(shownCall.call);
   }, [shownCall, runKeyCall]);
@@ -292,7 +293,7 @@ export function useAssistantInbox(cloud: CloudCopy): AssistantInbox {
       ? loading
       : shownCall.state === "ok"
         ? ok(shownCall.call)
-        : { kind: "error", retry: retryKeyCall };
+        : { kind: "error", error: null, retry: retryKeyCall };
   const keyMade = madeFor !== null && madeFor === accountId;
   return {
     record,

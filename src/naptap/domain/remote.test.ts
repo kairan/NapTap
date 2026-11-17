@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { failed, idle, loading, ok, valueOf, type Remote } from "./remote.ts";
+import { failed, failedWith, idle, loading, ok, valueOf, type Remote } from "./remote.ts";
 
 // A screen draws each state through a switch; this one stands in for it.
 function draw(remote: Remote<string>): string {
@@ -33,4 +33,14 @@ test("a failure carries the retry it was made with", () => {
   assert.equal(remote.kind, "error");
   if (remote.kind === "error") remote.retry();
   assert.equal(retried, 1);
+});
+
+test("a failure can say which call it was, and keeps its retry", () => {
+  let retried = 0;
+  const remote: Remote<string, "restore" | "delete"> = failedWith("delete", () => void (retried += 1));
+  assert.ok(remote.kind === "error" && remote.error === "delete");
+  if (remote.kind === "error") remote.retry();
+  assert.equal(retried, 1);
+  const plain = failed(() => undefined);
+  assert.ok(plain.kind === "error" && plain.error === null);
 });

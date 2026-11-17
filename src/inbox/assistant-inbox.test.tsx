@@ -545,3 +545,25 @@ test("Conta: a key call that failed before a sign-out is not said after signing 
   assert.ok(!text().includes("Não foi possível"));
   assert.equal(button("Tentar outra vez"), undefined);
 });
+
+test("Conta: a key call still out across a sign-out and back keeps the buttons off until it settles", async () => {
+  let answer: (value: { ok: true; key: string }) => void = () => undefined;
+  keyActions.create.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+
+  const unlinked = () =>
+    window.dispatchEvent(new StorageEvent("storage", { key: BACKUP_KEY, newValue: null }));
+  signedIn = false;
+  await act(async () => unlinked());
+  await settle();
+  signedIn = true;
+  await act(async () => unlinked());
+  await settle();
+  assert.equal(button("Criar chave do assistente").disabled, true);
+
+  await act(async () => answer({ ok: true, key: "LATE-KEY" }));
+  await settle();
+  assert.equal(button("Criar chave do assistente")?.disabled ?? false, false);
+  assert.equal(keyActions.create.mock.calls.length, 1);
+});

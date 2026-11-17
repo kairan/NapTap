@@ -316,3 +316,34 @@ test("the cloud copy cannot be read after sign-in: the group says so, and Tentar
   await expect(cloud).toContainText("Ainda sem nada para copiar");
   await phone.context.close();
 });
+
+test("a delete that does not get through says so, and Apagar a conta again deletes", async ({ browser }) => {
+  const email = `apagar-${Date.now()}@example.com`;
+  const phone = await freshPhone(browser);
+  await signIn(phone.page, email);
+  await phone.page.getByText("Conta", { exact: true }).click();
+  const cloud = phone.page.getByTestId("naptap-cloud");
+  await expect(cloud).toContainText("Ainda sem nada para copiar");
+
+  // The server action does not get through, as offline.
+  let down = true;
+  await phone.page.route("**/*", (route) =>
+    down && route.request().method() === "POST" && route.request().headers()["next-action"]
+      ? route.abort()
+      : route.fallback(),
+  );
+  const confirmDelete = async () => {
+    await cloud.getByRole("button", { name: "Apagar a conta" }).click();
+    await phone.page.getByRole("alertdialog").getByRole("button", { name: "Apagar a conta" }).click();
+  };
+  await confirmDelete();
+  await expect(cloud.getByRole("alert")).toContainText("Não foi possível apagar a conta");
+  expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toMatchObject({ signedIn: true });
+
+  down = false;
+  await confirmDelete();
+  await expect(cloud.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+  await expect(cloud.getByRole("alert")).toHaveCount(0);
+  expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toEqual({ signedIn: false });
+  await phone.context.close();
+});

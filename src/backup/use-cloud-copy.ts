@@ -36,7 +36,8 @@ import { withLock as withWebLock } from "./lock.ts";
 import { createUploadScheduler } from "./scheduler.ts";
 import { hashState, snapshotOf, summarizeSnapshot, type SnapshotSummary } from "./snapshot.ts";
 import { loadSavedState, runUpload, type GetResult } from "./upload.ts";
-import { useCloudAnswers } from "./use-cloud-answers.ts";
+import { useCloudAnswers, type Answer, type LastAnswer } from "./use-cloud-answers.ts";
+import { idle, loading, type Remote } from "@/naptap/domain/remote.ts";
 
 export type { CloudPhase };
 
@@ -54,16 +55,16 @@ export type CloudCopy = {
   uploadedAt: string | null;
   /** The last upload did not go through; the next trigger tries again. */
   failed: boolean;
-  /** Restoring did not work; nothing on the phone changed. */
-  restoreFailed: boolean;
   /** This session restored the cloud copy onto an empty phone by itself, after sign-in. */
   autoRestored: boolean;
-  /** A restore or a keep is in progress; the choice buttons are off until it ends. */
-  working: boolean;
+  /**
+   * Restore, Keep or Delete account: loading while one is out (the answer buttons are off until it
+   * ends), and failed, naming which, when it did not work. Nothing changed then; the button that
+   * asked is the retry, and it runs the failure's `retry`.
+   */
+  answer: Remote<Answer, Answer>;
   /** Keep found the cloud copy changed since the choice screen was put, and asked again. */
   copyMoved: boolean;
-  /** Deleting the account did not work; the account and the cloud copy are still there. */
-  deleteFailed: boolean;
   /** What the cloud copy holds, on the offer and choice screens. */
   server: SnapshotSummary | null;
   /** What this phone holds, on the choice screen. */
@@ -99,10 +100,14 @@ export function useCloudCopy(): CloudCopy {
   // Bumped to run the plan again after a failure.
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [restoreFailed, setRestoreFailed] = useState(false);
+  const [lastAnswer, setLastAnswer] = useState<LastAnswer | null>(null);
   const [autoRestored, setAutoRestored] = useState(false);
   const signedIn = session !== "loading" && session !== "unreachable" && session.signedIn;
   const accountId = signedIn ? session.accountId : null;
+  // A finished answer from before a sign-out, or for another account, is over. One still out
+  // stays: its buttons stay off until it settles, whoever is signed in by then.
+  const shownAnswer = lastAnswer?.state === "loading" || lastAnswer?.accountId === accountId ? lastAnswer : null;
+  if (lastAnswer !== null && shownAnswer === null) setLastAnswer(null);
 
   const refreshSession = useCallback(() => {
     if (!enabled) return;
@@ -219,7 +224,7 @@ export function useCloudCopy(): CloudCopy {
           return;
         }
         // The copy could not be put on the phone: the offer stays, its button is the retry.
-        setRestoreFailed(true);
+        setLastAnswer({ accountId, answer: "restore", state: "error" });
       }
       askedAgainst.current = backupRecordSnapshot();
       setPlan(next);
@@ -301,9 +306,26 @@ export function useCloudCopy(): CloudCopy {
     refresh,
     refreshSession,
     applyRestore,
-    setRestoreFailed,
+    setLastAnswer,
     setAutoRestored,
   });
+
+  const { restore, keepPhone, deleteAccount } = answers;
+  const retryAnswer = useCallback(() => {
+    if (shownAnswer?.answer === "restore") void restore();
+    else if (shownAnswer?.answer === "keep") void keepPhone();
+    else if (shownAnswer?.answer === "delete") void deleteAccount();
+  }, [shownAnswer, restore, keepPhone, deleteAccount]);
+  // Literals, not ok() or failedWith(retryAnswer): the React compiler takes handing that
+  // callback to a function during render for a read of the ref the answers close over.
+  const answer: Remote<Answer, Answer> =
+    shownAnswer === null
+      ? idle
+      : shownAnswer.state === "loading"
+        ? loading
+        : shownAnswer.state === "ok"
+          ? { kind: "ok", value: shownAnswer.answer }
+          : { kind: "error", error: shownAnswer.answer, retry: retryAnswer };
 
   // Another tab of this phone deleted the account or unlinked the phone: look again at who
   // is signed in, or this tab would wait for an answer that never comes.
@@ -333,18 +355,16 @@ export function useCloudCopy(): CloudCopy {
     waiting,
     uploadedAt: record?.uploadedAt ?? null,
     failed,
-    restoreFailed,
     autoRestored,
-    working: answers.working,
+    answer,
     copyMoved: plan !== null && plan === answers.movedPlan,
-    deleteFailed: answers.deleteFailed,
     server: plan?.kind === "choose" || plan?.kind === "offer-restore" ? plan.server : null,
     phone: summarizeSnapshot(snapshotOf(store)),
     refresh,
     copy: answers.copy,
     startEmpty: answers.startEmpty,
-    restore: answers.restore,
-    keepPhone: answers.keepPhone,
-    deleteAccount: answers.deleteAccount,
+    restore,
+    keepPhone,
+    deleteAccount,
   };
 }
