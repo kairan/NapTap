@@ -290,3 +290,29 @@ test("deleting the account signs out and keeps the log on the phone", async ({ b
   await expect(phone.page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);
   await phone.context.close();
 });
+
+test("the cloud copy cannot be read after sign-in: the group says so, and Tentar outra vez links the phone", async ({
+  browser,
+}) => {
+  const email = `erro-${Date.now()}@example.com`;
+  const phone = await freshPhone(browser);
+  // The first look at the cloud copy fails, as it would offline or on a server error.
+  let down = true;
+  await phone.page.route("**/api/backup", (route) =>
+    down && route.request().method() === "GET" ? route.fulfill({ status: 503, body: "{}" }) : route.fallback(),
+  );
+  await signIn(phone.page, email);
+  await phone.page.getByText("Conta", { exact: true }).click();
+  const cloud = phone.page.getByTestId("naptap-cloud");
+  await expect(cloud).toContainText("Sem ligação à cópia na nuvem.");
+  // Not stuck: the parent can still leave.
+  await expect(cloud.getByRole("button", { name: "Sair" })).toBeVisible();
+
+  down = false;
+  await cloud.getByRole("button", { name: "Tentar outra vez" }).click();
+  await expect(cloud).not.toContainText("Sem ligação à cópia na nuvem.");
+  await expect(cloud.getByRole("button", { name: "Tentar outra vez" })).toHaveCount(0);
+  // Linked: an empty phone has nothing to copy yet.
+  await expect(cloud).toContainText("Ainda sem nada para copiar");
+  await phone.context.close();
+});

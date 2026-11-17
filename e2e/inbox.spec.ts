@@ -132,3 +132,34 @@ test("Desfazer removes what the assistant added, and a retry of the same id does
   await expect(page.getByTestId("assistant-recent")).toContainText("Desfeita");
   await expect(page.getByRole("button", { name: /^Fralda/ })).toHaveCount(0);
 });
+
+test("a key that could not be made says so, and Tentar outra vez makes it", async ({ page }) => {
+  const email = `chave-${Date.now()}@example.com`;
+  await page.goto("/");
+  await page.getByText("Conta", { exact: true }).click();
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
+  await page.goto(lastLinkFor(email));
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByText("Conta", { exact: true }).click();
+
+  // The server action does not get through, as offline.
+  let down = true;
+  await page.route("**/*", (route) =>
+    down && route.request().method() === "POST" && route.request().headers()["next-action"]
+      ? route.abort()
+      : route.fallback(),
+  );
+  const assistant = page.getByTestId("naptap-assistant");
+  await assistant.getByRole("button", { name: "Criar chave do assistente" }).click();
+  await expect(assistant.getByRole("alert")).toContainText("Não foi possível");
+  await expect(page.getByTestId("assistant-key")).toHaveCount(0);
+
+  down = false;
+  await assistant.getByRole("button", { name: "Tentar outra vez" }).click();
+  await expect(page.getByTestId("assistant-key")).toHaveText(/^[A-Za-z0-9_-]{43}$/);
+  await expect(assistant.getByRole("alert")).toHaveCount(0);
+});

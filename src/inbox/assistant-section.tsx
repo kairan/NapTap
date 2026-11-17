@@ -5,9 +5,11 @@ import type { CloudCopy } from "../backup/use-cloud-copy.ts";
 import { fill, t } from "../naptap/i18n.ts";
 import { formatClock, formatDayStamp } from "@/naptap/domain/time.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
+import type { Remote } from "@/naptap/domain/remote.ts";
 import { useAssistantInboxState } from "./assistant-inbox.tsx";
 import { describeOutcome } from "./describe.ts";
 import { assistantInboxEnabled } from "./flag.ts";
+import type { KeyCall } from "./use-assistant-inbox.ts";
 
 /**
  * The assistant group inside the Cloud copy group on Conta (ADR 0002): the key (made once,
@@ -36,38 +38,28 @@ function Assistant({
   // A key made a moment ago counts as a key before the session says so (the inbox state keeps
   // that across Conta), so making another asks first instead of revoking the one just copied.
   const hasKey = cloud.assistantKey !== null || inbox.keyMade;
-  const [copied, setCopied] = useState(false);
+  // Which key the parent copied: a new key shows "Copiar" again.
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const copied = shownKey !== null && copiedKey === shownKey;
   // The key calls live in the inbox state, so leaving Conta while one is out cannot start another.
-  const busy = inbox.keyBusy;
-  const [failed, setFailed] = useState(false);
+  const busy = inbox.keyCall.kind === "loading";
 
-  async function create() {
+  function create() {
     if (busy) return;
     if (hasKey && !window.confirm(t(locale, "assistant.replaceConfirm"))) return;
-    setFailed(false);
-    if (!(await inbox.makeKey())) {
-      setFailed(true);
-      return;
-    }
-    setCopied(false);
-    cloud.refresh();
+    void inbox.makeKey();
   }
 
-  async function revoke() {
+  function revoke() {
     if (busy || !window.confirm(t(locale, "assistant.revokeConfirm"))) return;
-    setFailed(false);
-    if (!(await inbox.dropKey())) {
-      setFailed(true);
-      return;
-    }
-    cloud.refresh();
+    void inbox.dropKey();
   }
 
   async function copyKey() {
     if (!shownKey) return;
     try {
       await navigator.clipboard.writeText(shownKey);
-      setCopied(true);
+      setCopiedKey(shownKey);
     } catch {
       // The key is on screen and selectable; copying by hand still works.
     }
@@ -103,24 +95,20 @@ function Assistant({
             })}
           </p>
           <div className="naptap-assistant-actions">
-            <button type="button" className="naptap-button" disabled={busy} onClick={() => void create()}>
+            <button type="button" className="naptap-button" disabled={busy} onClick={create}>
               {t(locale, "assistant.replace")}
             </button>
-            <button type="button" className="naptap-button" disabled={busy} onClick={() => void revoke()}>
+            <button type="button" className="naptap-button" disabled={busy} onClick={revoke}>
               {t(locale, "assistant.revoke")}
             </button>
           </div>
         </>
       ) : (
-        <button type="button" className="naptap-button naptap-button-primary" disabled={busy} onClick={() => void create()}>
+        <button type="button" className="naptap-button naptap-button-primary" disabled={busy} onClick={create}>
           {t(locale, "assistant.create")}
         </button>
       )}
-      {failed ? (
-        <p className="naptap-muted" role="alert">
-          {t(locale, "assistant.failed")}
-        </p>
-      ) : null}
+      <KeyCallNotice call={inbox.keyCall} locale={locale} />
 
       {waitingNotLinked > 0 ? (
         <p role="status" data-testid="assistant-waiting">
@@ -165,4 +153,24 @@ function Assistant({
       ) : null}
     </div>
   );
+}
+
+function KeyCallNotice({ call, locale }: { call: Remote<KeyCall>; locale: Locale }) {
+  switch (call.kind) {
+    case "idle":
+    case "loading":
+    case "ok":
+      return null;
+    case "error":
+      return (
+        <>
+          <p className="naptap-muted" role="alert">
+            {t(locale, "assistant.failed")}
+          </p>
+          <button type="button" className="naptap-button" onClick={call.retry}>
+            {t(locale, "cloud.retry")}
+          </button>
+        </>
+      );
+  }
 }

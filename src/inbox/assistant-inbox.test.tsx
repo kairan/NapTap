@@ -25,6 +25,7 @@ vi.mock("./actions.ts", () => ({
 }));
 
 let assistantKey: { createdAt: string } | null;
+let signedIn: boolean;
 // While set, a PUT /api/backup is held until it resolves: the copy has not answered yet.
 let putGate: Promise<void> | null;
 let releasePut: () => void = () => undefined;
@@ -64,6 +65,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "1");
   vi.stubEnv("NEXT_PUBLIC_ASSISTANT_INBOX", "1");
   assistantKey = null;
+  signedIn = true;
   keyActions.create.mockClear();
   keyActions.revoke.mockClear();
   calls = { acks: [], puts: 0 };
@@ -74,6 +76,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (input: string, init?: RequestInit) => {
       if (input === "/api/session") {
+        if (!signedIn) return respond({ signedIn: false });
         return respond({ signedIn: true, accountId: "acc", email: "a@b.co", assistantKey });
       }
       if (input === "/api/backup" && init?.method === "PUT") {
@@ -460,4 +463,85 @@ test("Conta: leaving while the key is being made, and coming back, does not allo
   await act(async () => release({ ok: true, key: "FIRST-KEY" }));
   await settle();
   assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "FIRST-KEY");
+});
+
+test("Conta: a failed key call offers Tentar outra vez, kept across leaving Conta, which makes the same call", async () => {
+  keyActions.create.mockResolvedValueOnce({ ok: false } as never);
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+  await settle();
+  assert.match(text(), /Não foi possível/);
+
+  // The failure lives in the inbox state: leaving Conta and coming back still says it.
+  await act(async () => conta.show(false));
+  await act(async () => conta.show(true));
+  await settle();
+  assert.match(text(), /Não foi possível/);
+
+  // The retry is the call the parent already asked for: it does not ask again.
+  const ask = vi.fn(() => false);
+  window.confirm = ask;
+  await act(async () => button("Tentar outra vez").click());
+  await settle();
+  assert.equal(keyActions.create.mock.calls.length, 2);
+  assert.equal(ask.mock.calls.length, 0);
+  assert.equal(container.querySelector('[data-testid="assistant-key"]')?.textContent, "KEY-SHOWN-ONCE");
+  assert.ok(!text().includes("Não foi possível"));
+  assert.equal(button("Tentar outra vez"), undefined);
+});
+
+test("Conta: a failed revoke retries the revoke, not a new key", async () => {
+  assistantKey = { createdAt: new Date().toISOString() };
+  keyActions.revoke.mockResolvedValueOnce({ ok: false });
+  window.confirm = vi.fn(() => true);
+  await mount();
+  await act(async () => button("Revogar").click());
+  await settle();
+  assert.match(text(), /Não foi possível/);
+
+  assistantKey = null;
+  await act(async () => button("Tentar outra vez").click());
+  await settle();
+  assert.equal(keyActions.revoke.mock.calls.length, 2);
+  assert.equal(keyActions.create.mock.calls.length, 0);
+  assert.match(text(), /Criar chave do assistente/);
+  assert.ok(!text().includes("Não foi possível"));
+});
+
+test("Conta: while a key call is out, no failure shows and the buttons are off; a rejected call settles to the failure", async () => {
+  let reject: (error: Error) => void = () => undefined;
+  keyActions.create.mockImplementationOnce(
+    () => new Promise<never>((_, fail) => (reject = fail)),
+  );
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+  assert.equal(button("Criar chave do assistente").disabled, true);
+  assert.ok(!text().includes("Não foi possível"));
+
+  await act(async () => reject(new Error("offline")));
+  await settle();
+  assert.equal(button("Criar chave do assistente").disabled, false);
+  assert.match(text(), /Não foi possível/);
+  assert.ok(button("Tentar outra vez"));
+});
+
+test("Conta: a key call that failed before a sign-out is not said after signing in again", async () => {
+  keyActions.create.mockResolvedValueOnce({ ok: false } as never);
+  await mount();
+  await act(async () => button("Criar chave do assistente").click());
+  await settle();
+  assert.match(text(), /Não foi possível/);
+
+  // Another tab signs out, then in again to the same account: this tab reads the session each time.
+  const unlinked = () =>
+    window.dispatchEvent(new StorageEvent("storage", { key: BACKUP_KEY, newValue: null }));
+  signedIn = false;
+  await act(async () => unlinked());
+  await settle();
+  signedIn = true;
+  await act(async () => unlinked());
+  await settle();
+  assert.match(text(), /Criar chave do assistente/);
+  assert.ok(!text().includes("Não foi possível"));
+  assert.equal(button("Tentar outra vez"), undefined);
 });
