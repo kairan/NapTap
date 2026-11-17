@@ -83,12 +83,12 @@ for (const { name, executor, reset } of implementations) {
     test("a pull that finds nothing overdue writes nothing, however many tombstones there are", async () => {
       const { store, account, spy } = await setup();
       await store.postInbox(account.id, [item("a"), item("b")], T0);
-      for (let i = 0; i < 200; i += 1) {
-        await spy.sql.query(
-          "INSERT INTO inbox_tombstones (account_id, id, entry_hash, status, created_at) VALUES ($1, $2, 'h', 'applied', $3)",
-          [account.id, `t${i}`, T0],
-        );
-      }
+      // One statement: 200 round trips to a real server took most of the test's time limit.
+      const rows = Array.from({ length: 200 }, (_, i) => `($1, 't${i}', 'h', 'applied', $2)`);
+      await spy.sql.query(
+        `INSERT INTO inbox_tombstones (account_id, id, entry_hash, status, created_at) VALUES ${rows.join(", ")}`,
+        [account.id, T0],
+      );
       spy.log.length = 0;
       const listed = await store.listInbox(account.id, T0 + 1);
       assert.deepEqual(listed.items.map((pending) => pending.id), ["a", "b"]);
