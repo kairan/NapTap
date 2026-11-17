@@ -31,7 +31,7 @@ The core is in good shape, and the findings below build on it.
 
 | # | Finding | Kind | Impact | Size |
 |---|---|---|---|---|
-| 1 | Taps on the edit pages are stamped with the tick, not the clock | live rule violation | high | S |
+| 1 | Logger taps and saves are stamped with the tick, not the clock | live rule violation | high | S |
 | 2 | A change cannot say "refused": `next === state` decides | type | high | M |
 | 3 | `BreastEntry` has three different rules for what is valid | boundary | high | M |
 | 4 | Forms and the log check the same input twice, and the log repairs it | boundary | high | M |
@@ -48,18 +48,26 @@ The order of work is at the end.
 
 ## Part 1: `/architect`
 
-### 1. Taps on the edit pages are stamped with the tick, not the clock
+### 1. Logger taps and saves are stamped with the tick, not the clock
 
 The review rule *Stamp a tap with the clock, not the tick* says that a tap which writes a time uses
-`readNow()`. Several edit pages break it. They build `nowDate = new Date(now)` from `useLog()`'s
-`now`, which can be up to a second old, and pass it into the commit:
+`readNow()`. Several logger pages break it. They build `nowDate = new Date(now)` from `useLog()`'s
+`now`, which can be up to a second old, and pass it into the commit. There are 11 call sites, in two
+groups:
 
-- `logger/sleep-form.tsx:92` (Parar) and `:97` (Retomar)
-- `logger/breast-form.tsx:114` (Terminar), `:129` and `:130` (the side buttons)
-- `logger/custom-timer-form.tsx:98` (Parar)
+- **Taps that write the tick as the time (6).** `logger/sleep-form.tsx:92` (Parar) and `:97`
+  (Retomar); `logger/breast-form.tsx:114` (Terminar), `:129` and `:130` (the side buttons);
+  `logger/custom-timer-form.tsx:98` (Parar).
+- **Saves that check against the tick (5).** The save on `logger/sleep-form.tsx:56-67`,
+  `logger/breast-form.tsx:79-86` (the `saveTimed` branch) and `logger/custom-timer-form.tsx:64-69`,
+  and both paths of `logger/instant-form.tsx:85-89` and `logger/custom-instant-form.tsx:53-62`. The
+  log uses this `now` as the "not in the future" limit, so it can refuse or repair a time typed less
+  than a second ago. That is the case `breast-form.tsx:72-73` already guards against for its rewrite
+  branch.
 
-`shell.tsx:102`, `breast-form.tsx:73` and the new-entry forms do it right. So the rule is known and
-still missed, which makes it a structural problem.
+`shell.tsx:102`, the rewrite branch of `breast-form.tsx:73` and the three forms that log a timer
+after the fact (`new-sleep-form.tsx`, `new-breast-form.tsx`, `new-custom-timer-form.tsx`) do it
+right. So the rule is known and still missed, which makes it a structural problem.
 
 **Shape A (recommended): `commit` hands the recipe the instant.** Change `commit(recipe)` in
 `storage/store.tsx:45` to `commit((state, at) => …)`. `at` is `readNow()`, taken inside `commit`. The
@@ -251,7 +259,7 @@ The predicate `kind === "sleep" || kind === "breast" || (kind === "custom" && mo
 copied at `domain/view.ts:97-100`, `:108-110`, `:118-119`, `:536-538`; `domain/journal-layout.ts:134-136`;
 `domain/event-title.ts:20-22`; `today/labels.ts:52-54`; and `inbox/apply.ts:52-54`. The start and end
 helpers are copied too: `view.ts:96` `entryStart`, `view.ts:106` and `journal-layout.ts:132`
-`entryEndMs`, `journal-layout.ts:488` `entryStartMs`, and `quick-log.ts:78`.
+`entryEndMs`, `journal-layout.ts:489` `entryStartMs`, and `quick-log.ts:78`.
 
 Nothing checks exhaustiveness. There is no `assertNever` in `src/`. `quickLog` ends in
 `default: return result(state)` (`quick-log.ts:177-178`), which turns a new `QuickAction` into a
@@ -345,7 +353,7 @@ evidence that the mistake happens, and how to prove the check works.
 
 | # | Rule (source) | Today | Proposed level and check | Proof it fails on a real mistake |
 |---|---|---|---|---|
-| R1 | *Stamp a tap with the clock* (AGENTS.md, Review rules) | doc only; 6 live violations | **Architecture**: `commit((state, at) => …)` (finding 1). Then a **lint** in `src/naptap/**/*.tsx`: no identifier `now` or `nowDate` inside a `commit(` argument; the message names `commit((state, at) => …)` | `sleep-form.tsx:92`, `breast-form.tsx:114` |
+| R1 | *Stamp a tap with the clock* (AGENTS.md, Review rules) | doc only; 11 live call sites (finding 1) | **Architecture**: `commit((state, at) => …)` (finding 1). Then a **lint** in `src/naptap/**/*.tsx`: no identifier `now` or `nowDate` inside a `commit(` argument; the message names `commit((state, at) => …)` | `sleep-form.tsx:92`, `breast-form.tsx:114`, `instant-form.tsx:89` |
 | R2 | *Unchanged is not saved* (AGENTS.md) | doc only | **Type**: `Change` (finding 2). Until then, a **lint** banning `===`/`!==` between `next` and `state` or `current`, with a message pointing at `Change` | `storage/commit.ts:31`, `inbox/pull.ts:231` |
 | R3 | *Write at write time*: `commit(() => …)` throws away what was just read | lint, but only for `src/backup` and `src/inbox` (`eslint.config.mjs:142`) | **Lint**: extend the same selector to `src/naptap/**`. Mark the one deliberate replace with a disable comment and its reason | `account/account-screen.tsx:25` (loading the sample replaces the log on purpose, so it needs the exception) |
 | R4 | *Compare what is stored* (AGENTS.md) | doc only | **Lint**: ban a `BinaryExpression` whose two sides are both `JSON.stringify(…)`, outside `hashState`. The message names `hashState` and `parseLog` | `storage/commit.ts:75`, `domain/log/event-types.ts:85`, `backup/upload.ts:133` |
@@ -409,7 +417,7 @@ once R2 lands, and *Stamp a tap with the clock* once R1 lands, because the struc
 Each step is one PR that passes `pnpm run check` on its own. The steps are in an order where each
 makes the next one smaller.
 
-1. **`commit((state, at) => …)` and the R1 lint** (finding 1). This fixes 6 live violations, and is
+1. **`commit((state, at) => …)` and the R1 lint** (finding 1). This fixes 11 call sites (6 taps, 5 saves), and is
    small and mechanical.
 2. **Side-button tap guard in `ui/`, with a double-tap test** (finding 8, R7). A live violation, and
    small.
