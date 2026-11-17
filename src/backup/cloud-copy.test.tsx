@@ -614,3 +614,26 @@ test("an answer that failed for one account is not said once another account is 
   assert.ok(button("Manter o diário deste telemóvel"), "the other account is asked to choose");
   assert.ok(!container.textContent?.includes("Não foi possível"));
 });
+
+test("an answer still out when another account signs in keeps the buttons off, and its failure is not said to that account", async () => {
+  storeLog(phoneLog);
+  await mount();
+  let answer: (value: { ok: boolean }) => void = () => undefined;
+  actions.deleteAccountAction.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+  await confirmDelete();
+  assert.ok(button("Apagar a conta").disabled);
+
+  // Another tab signs into another account while the delete is out.
+  sessionAccount = "other-acc";
+  await act(async () => void window.dispatchEvent(new StorageEvent("storage", { key: BACKUP_KEY, newValue: null })));
+  await settle();
+  assert.ok(container.textContent?.includes("a@b.co"));
+  assert.ok(button("Apagar a conta").disabled, "a tap now would do nothing, so the button says so");
+  assert.ok(button("Manter o diário deste telemóvel").disabled);
+
+  await act(async () => answer({ ok: false }));
+  await settle();
+  assert.ok(!container.textContent?.includes("Não foi possível"), "the failure was the other account's");
+  assert.ok(button("Apagar a conta").disabled === false);
+  assert.ok(button("Manter o diário deste telemóvel").disabled === false);
+});

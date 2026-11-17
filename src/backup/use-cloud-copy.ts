@@ -104,8 +104,10 @@ export function useCloudCopy(): CloudCopy {
   const [autoRestored, setAutoRestored] = useState(false);
   const signedIn = session !== "loading" && session !== "unreachable" && session.signedIn;
   const accountId = signedIn ? session.accountId : null;
-  // An answer from before a sign-out, or for another account, is over.
-  if (lastAnswer !== null && lastAnswer.accountId !== accountId) setLastAnswer(null);
+  // A finished answer from before a sign-out, or for another account, is over. One still out
+  // stays: its buttons stay off until it settles, whoever is signed in by then.
+  const shownAnswer = lastAnswer?.state === "loading" || lastAnswer?.accountId === accountId ? lastAnswer : null;
+  if (lastAnswer !== null && shownAnswer === null) setLastAnswer(null);
 
   const refreshSession = useCallback(() => {
     if (!enabled) return;
@@ -310,20 +312,20 @@ export function useCloudCopy(): CloudCopy {
 
   const { restore, keepPhone, deleteAccount } = answers;
   const retryAnswer = useCallback(() => {
-    if (lastAnswer?.answer === "restore") void restore();
-    else if (lastAnswer?.answer === "keep") void keepPhone();
-    else if (lastAnswer?.answer === "delete") void deleteAccount();
-  }, [lastAnswer, restore, keepPhone, deleteAccount]);
+    if (shownAnswer?.answer === "restore") void restore();
+    else if (shownAnswer?.answer === "keep") void keepPhone();
+    else if (shownAnswer?.answer === "delete") void deleteAccount();
+  }, [shownAnswer, restore, keepPhone, deleteAccount]);
   // Literals, not ok() or failedWith(retryAnswer): the React compiler takes handing that
   // callback to a function during render for a read of the ref the answers close over.
   const answer: Remote<Answer, Answer> =
-    lastAnswer === null
+    shownAnswer === null
       ? idle
-      : lastAnswer.state === "loading"
+      : shownAnswer.state === "loading"
         ? loading
-        : lastAnswer.state === "ok"
-          ? { kind: "ok", value: lastAnswer.answer }
-          : { kind: "error", error: lastAnswer.answer, retry: retryAnswer };
+        : shownAnswer.state === "ok"
+          ? { kind: "ok", value: shownAnswer.answer }
+          : { kind: "error", error: shownAnswer.answer, retry: retryAnswer };
 
   // Another tab of this phone deleted the account or unlinked the phone: look again at who
   // is signed in, or this tab would wait for an answer that never comes.
