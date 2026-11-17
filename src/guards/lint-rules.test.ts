@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { ESLint } from "eslint";
 import { beforeAll, test } from "vitest";
+import { timeLimit } from "@/time-limit.mts";
 
 // The project's own lint rules (eslint.config.mjs), pinned by example so that dropping one fails
 // `pnpm run check`. Each came out of a review finding.
@@ -11,7 +12,7 @@ let eslint: ESLint;
 beforeAll(async () => {
   eslint = new ESLint({ cwd: process.cwd() });
   await eslint.lintText("export {};", { filePath: "src/naptap/example.ts" });
-}, 60_000);
+}, timeLimit(60_000));
 
 async function messages(filePath: string, code: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });

@@ -28,7 +28,7 @@ Two optional layers hang off the log, each off unless its build flag is on, and 
 - `src/backup`, `src/inbox` — the cloud copy and the assistant inbox: phone side at the top of each folder, their routes in `server/`. The cloud copy's hook is two: `use-cloud-copy.ts` follows the session, the link plan and the uploads; `use-cloud-answers.ts` runs the parent's answers.
 - `src/server` — what both stand on: accounts, sign-in, sessions, the mailer, the daily cleanup and the one store (JSON file or Postgres, migrations). `backup` is the cloud copy's implementation name (GLOSSARY.md).
 - `src/alerts` — the server's outcome counts and the operator's daily report (ADR 0006).
-- `src/motion` — the shared animation pieces. `src/guards` — tests that check the codebase itself (copy, routes, button fonts, tokens, DESIGN.md, lint rules, the merge gate, the real-Postgres cases, the shape below).
+- `src/motion` — the shared animation pieces. `src/guards` — tests that check the codebase itself (copy, routes, button fonts, tokens, DESIGN.md, lint rules, the merge gate, test time limits, the real-Postgres cases, the shape below).
 - `docs/adr` — decisions and their reasons. `docs/operations` — production setup. `docs/statecharts` — the TLA+ model of a sleep.
 
 ## Design
@@ -61,6 +61,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 ## Gates
 
 - Run `pnpm run check` (lint, typecheck, tests, build) before calling work done. Fix failures; never report done on a red check.
+- Outside CI, a test or hook gets 40% of CI's time limit (`src/time-limit.mts`): CI's runner is about twice as slow, so a test near its limit fails locally instead of on `main` (#193). A test that needs more time sets it with `timeLimit(ciMs)`, never a bare number (guard `time-limit`).
 - `git push` runs it through the husky pre-push hook, and Claude Code runs it in a Stop hook. Do not bypass with `--no-verify`. Run `pnpm install` once in a new worktree so the hook exists.
 - Merge only with `scripts/merge-pr.sh <pr-number>`. GitHub cannot block red merges on this plan, so the script refuses non-`main` bases, drafts and conflicts, then runs the gate itself (`scripts/merge-gate.sh`) on the PR head in your checkout: `pnpm run check`, `pnpm run test:postgres` when the branch touches `src/server`, `src/backup/server`, `src/inbox/server` or `migrations/`, `pnpm run e2e` and `pnpm run lighthouse`. It stops at the first failure and merges nothing. Check out the PR head first (`gh pr checkout <n>`) with a clean tree; the Postgres step needs `NAPTAP_TEST_DATABASE_URL` or a working Docker. Stacked PRs: retarget to `main` (`gh pr edit <n> --base main`) before merging.
 - CI does not run on pull requests (a private repo is billed per minute, and every push paid for a full run). It runs once on `main` after each merge, as a backstop with the same steps. A red run on `main` is a bug in the gate: fix it and say what the gate missed.
