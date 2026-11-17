@@ -135,8 +135,9 @@ function BabyForm({
     <>
       <header className="naptap-baby-head">
         <div>
-          <Dialog.Title className="naptap-serif">{t(locale, "account.baby")}</Dialog.Title>
-          {saved ? (
+          {/* While the discard question shows, its own heading is the one title in view. */}
+          <Dialog.Title className={asking ? "naptap-serif sr-only" : "naptap-serif"}>{t(locale, "account.baby")}</Dialog.Title>
+          {saved && !asking ? (
             <Dialog.Description className="naptap-muted">
               {ageLineLong(baby, new Date(now), locale)}
             </Dialog.Description>

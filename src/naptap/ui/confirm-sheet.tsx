@@ -9,8 +9,9 @@ import { useModalFocus } from "./use-modal-focus.ts";
  * the app instead of the browser's own alert. It is drawn at the root of the sky, because a
  * sheet is positioned against it and a screen that scrolls or animates would move it.
  *
- * Focus lands on the first button, so that is the safe answer. Escape and a tap on the dimmed
- * page answer "no".
+ * Focus lands on the first button. The strong one (primary) is the first, the safe answer, unless
+ * `strong` is "confirm" (Guardar in "Alterações por guardar"). Escape and a tap on the dimmed page
+ * answer "no", or `onDismiss` when "no" is itself an action (Descartar loses the edits).
  *
  * A sheet covers the shell's save-failed notice, so `problem` is required: a sheet that stays open
  * on a failure says it here, and a caller that closes first passes null and says where it shows.
@@ -22,8 +23,11 @@ export function ConfirmSheet({
   confirm,
   busy = false,
   problem,
+  strong = "cancel",
+  actions,
   onCancel,
   onConfirm,
+  onDismiss,
 }: {
   name: string;
   title: string;
@@ -32,16 +36,23 @@ export function ConfirmSheet({
   /** Another action is running: the confirm button waits, so a tap is never swallowed. */
   busy?: boolean;
   problem: string | null;
+  /** Which answer is the primary button; the other is secondary. */
+  strong?: "cancel" | "confirm";
+  /** The buttons' data-action names, when they are not `<name>-cancel` and `<name>-ok`. */
+  actions?: { cancel: string; confirm: string };
   onCancel: () => void;
   onConfirm: () => void;
+  /** Escape and a tap on the dimmed page; `onCancel` when not given. */
+  onDismiss?: () => void;
 }) {
   const titleId = `sky-confirm-${name}-title`;
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalFocus(dialogRef, true);
-  // The latest onCancel, so the listener below is added once and not at every render.
-  const cancelRef = useRef(onCancel);
+  const dismiss = onDismiss ?? onCancel;
+  // The latest dismiss, so the listener below is added once and not at every render.
+  const cancelRef = useRef(dismiss);
   useEffect(() => {
-    cancelRef.current = onCancel;
+    cancelRef.current = dismiss;
   });
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -56,7 +67,7 @@ export function ConfirmSheet({
   }, []);
   return createPortal(
     <>
-      <div className="naptap-sheet-bg naptap-confirm-bg" data-modal-scrim aria-hidden="true" onClick={onCancel} />
+      <div className="naptap-sheet-bg naptap-confirm-bg" data-modal-scrim aria-hidden="true" onClick={dismiss} />
       <div
         ref={dialogRef}
         role="alertdialog"
@@ -73,10 +84,21 @@ export function ConfirmSheet({
           </p>
         ) : null}
         <div className="naptap-edit-confirm-acts">
-          <button type="button" className="naptap-button naptap-button-primary" data-action={`${name}-cancel`} onClick={onCancel}>
+          <button
+            type="button"
+            className={strong === "cancel" ? "naptap-button naptap-button-primary" : "naptap-button"}
+            data-action={actions?.cancel ?? `${name}-cancel`}
+            onClick={onCancel}
+          >
             {cancel}
           </button>
-          <button type="button" className="naptap-button" data-action={`${name}-ok`} disabled={busy} onClick={onConfirm}>
+          <button
+            type="button"
+            className={strong === "confirm" ? "naptap-button naptap-button-primary" : "naptap-button"}
+            data-action={actions?.confirm ?? `${name}-ok`}
+            disabled={busy}
+            onClick={onConfirm}
+          >
             {confirm}
           </button>
         </div>

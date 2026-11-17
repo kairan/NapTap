@@ -35,6 +35,14 @@ test("weekOfLife returns 23 for the spec example", () => {
   assert.equal(weekOfLife(birthDate, today), 23);
 });
 
+test("formatAgo says how far ahead a moment later than the clock is, never just now", () => {
+  assert.equal(formatAgo(-(3 * 60 + 21) * 60_000, "pt"), "daqui a 3h 21min");
+  assert.equal(formatAgo(-(3 * 60 + 21) * 60_000, "en"), "in 3h 21min");
+  assert.equal(formatAgo(-5 * 60_000, "pt"), "daqui a 5min");
+  assert.equal(formatAgo(-30_000, "pt"), "há <1min");
+  assert.equal(formatAgo(-(2 * 24 + 4) * 3_600_000, "en"), "in 2d 4h");
+});
+
 test("formatAgo shows under one minute in Portuguese and English", () => {
   assert.equal(formatAgo(30_000, "pt"), "há <1min");
   assert.equal(formatAgo(30_000, "en"), "<1min ago");

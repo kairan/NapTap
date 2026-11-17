@@ -443,7 +443,7 @@ test("health quick log without prior opens the form and adds no entry", async ()
   });
 });
 
-test("Sono and Mamada panels say how long ago the last one ended", async () => {
+test("Mamada's panel says how long ago the last feed ended; Sono's leaves it to the state card while awake", async () => {
   const sleep: LogEntry = {
     id: "s-1",
     kind: "sleep",
@@ -471,7 +471,8 @@ test("Sono and Mamada panels say how long ago the last one ended", async () => {
     (container.querySelector('[data-testid="sky-orb-sleep"]') as HTMLElement).click();
   });
   const sleepPanel = container.querySelector('[data-testid="sky-sleep-panel"]');
-  assert.match(sleepPanel?.textContent ?? "", /Último sono\s*há 1h 30min/);
+  // The state card reads "Acordado há 1h 30min" right above: the panel does not repeat it.
+  assert.doesNotMatch(sleepPanel?.textContent ?? "", /Último sono/);
   await act(async () => {
     (container.querySelector('[data-testid="sky-orb-breast"]') as HTMLElement).click();
   });

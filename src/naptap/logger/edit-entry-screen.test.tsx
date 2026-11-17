@@ -290,11 +290,12 @@ test("the discard sheet holds focus: the form behind is inert and Tab wraps insi
   await click(container.querySelector('button[aria-label="Voltar"]'));
   const dialog = container.querySelector('[data-action="discard-confirm"]') as HTMLElement;
   assert.ok(dialog);
+  // The sheet is drawn at the root of the sky, like every confirm: the page behind goes inert as
+  // a whole, and the sheet and its dim stay live.
   const edit = container.querySelector('[data-testid="naptap-edit"]') as HTMLElement;
-  for (const el of edit.children) {
-    const live = el === dialog || el.classList.contains("naptap-sheet-bg");
-    assert.equal(el.hasAttribute("inert"), !live, el.className);
-  }
+  assert.ok(edit.closest("[inert]"), "the page behind is inert");
+  assert.ok(dialog.closest("[inert]") === null, "the sheet is live");
+  assert.ok(!container.querySelector(".naptap-sheet-bg")?.closest("[inert]"), "the dim is live");
   const buttons = [...dialog.querySelectorAll("button")] as HTMLElement[];
   assert.equal(document.activeElement, buttons[0]);
   const forward = new window.KeyboardEvent("keydown", {
@@ -326,11 +327,12 @@ test("the delete sheet holds focus too: form inert, Tab wraps both ways, Manter 
   await click(trash);
   const dialog = container.querySelector('[data-action="delete-confirm"]') as HTMLElement;
   assert.ok(dialog);
+  // The sheet is drawn at the root of the sky, like every confirm: the page behind goes inert as
+  // a whole, and the sheet and its dim stay live.
   const edit = container.querySelector('[data-testid="naptap-edit"]') as HTMLElement;
-  for (const el of edit.children) {
-    const live = el === dialog || el.classList.contains("naptap-sheet-bg");
-    assert.equal(el.hasAttribute("inert"), !live, el.className);
-  }
+  assert.ok(edit.closest("[inert]"), "the page behind is inert");
+  assert.ok(dialog.closest("[inert]") === null, "the sheet is live");
+  assert.ok(!container.querySelector(".naptap-sheet-bg")?.closest("[inert]"), "the dim is live");
   const buttons = [...dialog.querySelectorAll("button")] as HTMLElement[];
   const first = buttons[0];
   const last = buttons[buttons.length - 1];
@@ -444,6 +446,9 @@ function fakeClock(): (ms: number) => void {
 
 afterEach(() => {
   vi.useRealTimers();
+  // A sheet is drawn into the first .sky on the page: a test that failed before unmounting must
+  // not leave its app behind for the next one.
+  document.body.innerHTML = "";
 });
 
 test("a double tap on Parar leaves the sleep stopped, and Retomar goes through after the window", async () => {

@@ -91,10 +91,25 @@
 .naptap-top h1 {
   display: block;
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--naptap-fs-title);
   font-weight: var(--naptap-weight-semibold);
   letter-spacing: var(--naptap-tracking-minus-1);
   line-height: var(--naptap-leading-115);
+}
+
+/* The name's column shrinks instead of pushing the avatar off the row. */
+.naptap-top > div {
+  min-width: 0;
+}
+
+/* The name may be 80 characters: two lines at most, so the arc stays where it is. */
+.naptap-top h1 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .naptap-top small {
@@ -119,6 +134,7 @@
 .naptap-avatar {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   border-radius: var(--naptap-radius-round);
   display: grid;
   place-items: center;
@@ -633,6 +649,15 @@ button.naptap-item-stop {
 .naptap-item-grow {
   flex: 1;
   min-width: 0;
+}
+
+/* One line, so every row keeps its height: a medicine or a custom type may be named in up to 80
+   characters, and the time under it is what a parent scans for. */
+.naptap-item-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .naptap-item-grow small {

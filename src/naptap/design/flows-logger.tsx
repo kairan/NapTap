@@ -76,7 +76,7 @@ export function DiscardFlow() {
             <DesignLog>
               <EditEntryScreen entryId="sample-medicine-1354" onClose={noop} />
             </DesignLog>
-            <SheetMirror title={t(locale, "discard.title")} confirmLayer={false}>
+            <SheetMirror title={t(locale, "discard.title")}>
               <ConfirmActs first={t(locale, "discard.discard")} second={t(locale, "discard.save")} />
             </SheetMirror>
           </Phone>

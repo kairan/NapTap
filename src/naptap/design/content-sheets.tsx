@@ -18,7 +18,7 @@ const noop = () => {};
  * An open sheet, drawn in place. ConfirmSheet and PickerSheet portal to the root of the sky and
  * make the rest of the page inert while they are open, so a page of many open sheets cannot
  * render them; this is their markup, with their classes (src/naptap/ui/confirm-sheet.tsx,
- * picker-sheet.tsx, and the Confirm in src/naptap/logger/edit-frame.tsx). The real ones open
+ * picker-sheet.tsx; the logger's questions in src/naptap/logger/edit-frame.tsx are ConfirmSheet too). The real ones open
  * from the "Open the real one" button in each card.
  */
 export function SheetMirror({
@@ -27,8 +27,9 @@ export function SheetMirror({
   extra = "",
   children,
 }: {
-  title: string;
-  /** The confirm and picker sheets sit over the tab bar; the edit page's own confirm does not. */
+  /** Left out where the sheet's title steps aside for the discard question's own heading. */
+  title?: string;
+  /** The confirm and picker sheets sit over the tab bar. */
   confirmLayer?: boolean;
   extra?: string;
   children: ReactNode;
@@ -38,7 +39,7 @@ export function SheetMirror({
       <div className={confirmLayer ? "naptap-sheet-bg naptap-confirm-bg" : "naptap-sheet-bg"} aria-hidden="true" />
       <div className={`naptap-sheet${confirmLayer ? " naptap-confirm-sheet" : ""}${extra}`} role="presentation">
         <div className="naptap-grab" />
-        <h2>{title}</h2>
+        {title ? <h2>{title}</h2> : null}
         {children}
       </div>
     </>
@@ -125,14 +126,14 @@ export function DiscardCard() {
     <ComponentCard id="discard">
       <State label="On a logger page" note="A sheet over the page: Descartar, Guardar">
         <Phone size="short">
-          <SheetMirror title={t(locale, "discard.title")} confirmLayer={false}>
+          <SheetMirror title={t(locale, "discard.title")}>
             <ConfirmActs first={t(locale, "discard.discard")} second={t(locale, "discard.save")} />
           </SheetMirror>
         </Phone>
       </State>
       <State label="Inside a sheet" note="DiscardQuestion takes the form's place">
         <Phone size="medium">
-          <SheetMirror title={t(locale, "account.baby")} extra=" naptap-baby">
+          <SheetMirror extra=" naptap-baby">
             {/* Inert: the question focuses its first button when it mounts, which would scroll
                 the board to it. */}
             <div inert>

@@ -7,7 +7,6 @@ import { openSleep } from "@/naptap/domain/log/sleep.ts";
 import { isAsleep } from "@/naptap/domain/now-state.ts";
 import { quickLog, type QuickAction } from "@/naptap/domain/quick-log.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
-import { lastRunLabel } from "@/naptap/domain/view.ts";
 import { DiaperPanel } from "@/naptap/today/instant-panels.tsx";
 import { QuickOrbs } from "@/naptap/today/quick-orbs.tsx";
 import { RecentList } from "@/naptap/today/recent-list.tsx";
@@ -87,7 +86,7 @@ function sleepPanel(store: LogState) {
       now={DESIGN_NOW}
       asleep={isAsleep(state)}
       runningSleep={openSleep(store)}
-      lastSleep={lastRunLabel(store.entries, "sleep", DESIGN_NOW, store.locale)}
+      lastSleep={null}
       onTimer={noop}
       onOpenLogger={noop}
     />
@@ -135,7 +134,7 @@ export function TimerFlow() {
   return (
     <ComponentCard id="flow-timer" wide>
       <Steps>
-        <Step n={1} caption="Sono opens its panel: the last sleep and Dormir agora.">
+        <Step n={1} caption="Sono opens its panel: Dormir agora, and Mais detalhes for the full page.">
           <TodayCrop store={idle} open="sleep" rows={1} panel={sleepPanel(idle)} />
         </Step>
         <Step n={2} caption="Dormir agora starts the sleep. The panel stays open on Acordou, the circle rings, and the list gains a running row.">
