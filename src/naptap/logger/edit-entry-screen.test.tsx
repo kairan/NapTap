@@ -1900,3 +1900,17 @@ test("a finished feed waits while another feed is open, and says why", async () 
     root.unmount();
   });
 });
+
+test("a finished custom timer waits while another of its type runs, and says why", async () => {
+  const walk = { id: "walk", name: "Passeio", icon: "walk" as const, timed: true };
+  const finished: LogEntry = { id: "c1", kind: "custom", mode: "timer", typeId: "walk", startedAt: at(13), endedAt: at(14), note: "" };
+  const running: LogEntry = { id: "c2", kind: "custom", mode: "timer", typeId: "walk", startedAt: at(14, 30), endedAt: null, note: "" };
+  const { container, root } = await openEntry([finished, running], { eventTypes: [walk] });
+  const resume = button(container, "Retomar") as HTMLButtonElement | null;
+  assert.ok(resume, "Retomar stays where it was");
+  assert.equal(resume.disabled, true);
+  assert.match(container.querySelector(".naptap-edit-dock")?.textContent ?? "", /Já há outro deste tipo a decorrer/);
+  await act(async () => {
+    root.unmount();
+  });
+});

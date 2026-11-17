@@ -234,6 +234,7 @@ export type MessageKey =
   | "form.goneTitle"
   | "form.sleepRunningElsewhere"
   | "form.feedRunningElsewhere"
+  | "form.timerRunningElsewhere"
   | "form.pauseTooLong"
   | "log.otherRunning"
   | "log.entryGone"
@@ -603,6 +604,7 @@ const PT: Record<MessageKey, string> = {
   "form.goneTitle": "Removido",
   "form.sleepRunningElsewhere": "Já há um sono a decorrer. Pode retomar este quando esse terminar.",
   "form.feedRunningElsewhere": "Já há uma amamentação a decorrer. Pode retomar esta quando essa terminar.",
+  "form.timerRunningElsewhere": "Já há outro deste tipo a decorrer. Pode retomar este quando esse terminar.",
   "form.pauseTooLong": "A pausa não pode ser mais longa do que o tempo todo.",
   "log.otherRunning": "Já há outro a decorrer. Pare-o primeiro.",
   "log.entryGone": "Este registo já não existe.",
@@ -972,6 +974,7 @@ const EN: Record<MessageKey, string> = {
   "form.goneTitle": "Removed",
   "form.sleepRunningElsewhere": "Another sleep is running. You can resume this one once it ends.",
   "form.feedRunningElsewhere": "Another feed is running. You can resume this one once it ends.",
+  "form.timerRunningElsewhere": "Another one of this type is running. You can resume this one once it ends.",
   "form.pauseTooLong": "The pause can't be longer than the whole time.",
   "log.otherRunning": "Another one is already running. Stop it first.",
   "log.entryGone": "This entry no longer exists.",

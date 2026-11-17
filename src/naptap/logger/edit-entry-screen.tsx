@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { BreastForm } from "./breast-form.tsx";
 import { CustomInstantForm } from "./custom-instant-form.tsx";
@@ -31,6 +31,12 @@ export function EditEntryScreen({
     setClosing(true);
     onClose();
   }, [onClose]);
+  // An id that was never in the log (a stale link) has nothing to say it was removed: the page
+  // closes, as before.
+  const neverSeen = !entry && !lastSeen;
+  useEffect(() => {
+    if (neverSeen) onClose();
+  }, [neverSeen, onClose]);
 
   if (!entry) {
     if (closing || !lastSeen) return null;

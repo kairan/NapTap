@@ -10,7 +10,7 @@ import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import type { EventColor, EventIcon, Locale } from "@/naptap/domain/types.ts";
 import type { TimerCustomEntry } from "@/naptap/domain/entry-span.ts";
-import { ResumeButton, StopButton } from "./buttons.tsx";
+import { DockNote, ResumeButton, StopButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
 import { useMeasureField } from "./measure-field.ts";
 import { MeasureRow } from "./measure-row.tsx";
@@ -92,11 +92,16 @@ export function CustomTimerForm({
             label={t(locale, "timer.stop")}
             onClick={() => allowTap("timer", "stop") && commit((state, at) => stopCustomTimer(state, entry.id, at))}
           />
-        ) : otherOpen || !typeTimed ? null : (
-          <ResumeButton
-            label={t(locale, "timer.resume")}
-            onClick={() => allowTap("timer", "resume") && commit((state) => resumeCustomTimer(state, entry.id))}
-          />
+        ) : !typeTimed ? null : (
+          <>
+            {/* One timer of a type runs at a time: with another running, Retomar waits and says why. */}
+            {otherOpen ? <DockNote text={t(locale, "form.timerRunningElsewhere")} /> : null}
+            <ResumeButton
+              label={t(locale, "timer.resume")}
+              disabled={otherOpen}
+              onClick={() => allowTap("timer", "resume") && commit((state) => resumeCustomTimer(state, entry.id))}
+            />
+          </>
         )
       }
     >
