@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { createCompletedBreast, openBreast, startSide } from "@/naptap/domain/log/breast.ts";
+import { openBreast } from "@/naptap/domain/log/breast.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import type { BreastEntry } from "@/naptap/domain/types.ts";
+import { createCompletedBreast, startSide } from "@/naptap/domain/log/test-support.ts";
 import {
   breastEditView,
   newBreastStartedAt,

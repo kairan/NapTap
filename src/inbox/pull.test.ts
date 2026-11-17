@@ -62,7 +62,7 @@ function deps(): PullDeps {
       fake.duringCommit?.();
       const result = commitState(fake.state, recipe, () => fake.saveWorks, new Date(fake.clockMs));
       fake.state = result.state;
-      return result.saved;
+      return result.outcome;
     },
     loadRecord: () => fake.record,
     saveRecord: (record) => void (fake.record = record),

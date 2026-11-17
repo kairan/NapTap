@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { nowState } from "@/naptap/domain/now-state.ts";
-import { startSide } from "@/naptap/domain/log/breast.ts";
-import { startSleep } from "@/naptap/domain/log/sleep.ts";
 import { t } from "@/naptap/i18n.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { liveSessions } from "./live-sessions.ts";
+import { startSide, startSleep } from "@/naptap/domain/log/test-support.ts";
 
 const now = new Date(2026, 8, 28, 15, 0, 0);
 

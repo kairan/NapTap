@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
+import { changed } from "@/naptap/domain/change.ts";
 import { Button } from "@/naptap/account/button";
 import { CloudCopySection } from "@/backup/cloud-copy.tsx";
 import { babyInitial } from "@/naptap/domain/baby-initial.ts";
@@ -23,7 +24,7 @@ export function AccountScreen({ onOpenBaby }: { onOpenBaby: () => void }) {
   function loadDevSample() {
     if (logHasUserData(store) && !confirmDevSampleOverwrite(locale)) return;
     // The sample replaces the log on purpose, whatever is stored.
-    commit((_state, at) => sampleStateForNow(at));
+    commit((_state, at) => changed(sampleStateForNow(at)));
   }
 
   // Production builds can opt in with NEXT_PUBLIC_SHOW_DEV_SAMPLE=1 while testing.

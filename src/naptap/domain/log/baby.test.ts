@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import { saveBaby } from "./baby.ts";
+import { saveBaby } from "./test-support.ts";
 
 const today = new Date(2026, 8, 28, 12, 0);
 

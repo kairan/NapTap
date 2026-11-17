@@ -20,6 +20,7 @@ import { AppShell } from "@/naptap/shell";
 import { t } from "@/naptap/i18n.ts";
 import { QUESTION_TAP_WINDOW_MS } from "@/naptap/ui/discard-question.tsx";
 import { emptyState } from "@/naptap/storage/storage.ts";
+import { commitState } from "@/naptap/storage/commit.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
 import type { LogState } from "@/naptap/domain/types.ts";
 
@@ -56,11 +57,13 @@ function Harness({
     saveError: false,
     store,
     commit(recipe) {
-      const next = recipe(storeRef.current, new Date(nowMs));
-      if (failWrites || next === storeRef.current) return false;
-      storeRef.current = next;
-      setStore(next);
-      return true;
+      const save = (next: LogState) => {
+        if (failWrites) return false;
+        storeRef.current = next;
+        setStore(next);
+        return true;
+      };
+      return commitState(storeRef.current, recipe, save, new Date(nowMs)).outcome;
     },
   };
   return <LogTestProvider value={api}>{children}</LogTestProvider>;

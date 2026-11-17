@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { dayJournal } from "@/naptap/domain/journal-layout.ts";
-import { startCustomTimer } from "@/naptap/domain/log/custom.ts";
-import { addEventType } from "@/naptap/domain/log/event-types.ts";
-import { createInstant } from "@/naptap/domain/log/instant.ts";
-import { startSleep } from "@/naptap/domain/log/sleep.ts";
 import { t } from "@/naptap/i18n.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { recentItems } from "./recent-items.ts";
+import { addEventType, createInstant, startCustomTimer, startSleep } from "@/naptap/domain/log/test-support.ts";
 
 const now = new Date(2026, 8, 28, 15, 0, 0);
 const today = new Date(2026, 8, 28);

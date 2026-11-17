@@ -1,24 +1,8 @@
-import type { MessageKey } from "@/naptap/i18n.ts";
 import { fromDatetimeLocal, keepStoredInstant, toDatetimeLocal } from "@/naptap/domain/time.ts";
 
-/**
- * Why an interval cannot be saved as typed, or null. The log repairs a time it cannot hold
- * (a start or end in the future, an end before the start) by keeping the old one, so the
- * form says no instead of closing as if it had saved. An unchanged time is never refused.
- */
-export function intervalProblem(
-  entry: { startedAt: string; endedAt: string | null },
-  startedAt: string,
-  endedAt: string | undefined,
-  now: number,
-): MessageKey | null {
-  if (startedAt !== entry.startedAt && Date.parse(startedAt) > now) return "form.timeFuture";
-  if (endedAt !== undefined) {
-    if (endedAt !== entry.endedAt && Date.parse(endedAt) > now) return "form.timeFuture";
-    if (Date.parse(endedAt) < Date.parse(startedAt)) return "form.endBeforeStart";
-  }
-  return null;
-}
+// Why a timer's typed times cannot be saved is the log's own rule (intervalProblem in
+// domain/log/shared.ts): the form says it while the parent types, and the change refuses with it.
+export { intervalProblem } from "@/naptap/domain/log/shared.ts";
 
 export function elapsedMs(
   entry: { endedAt: string | null },
@@ -32,8 +16,8 @@ export function elapsedMs(
 
 /**
  * The time an instant form saves with: the stamp as typed, or the stored instant when the
- * stamp was left alone. A new entry with no readable stamp is now. The log would set a time
- * in the future to now, so the form says no instead.
+ * stamp was left alone. A new entry with no readable stamp is now. A changed time ahead of the
+ * clock is refused here, as the log would refuse it.
  */
 export function instantTime(
   storedAt: string | undefined,

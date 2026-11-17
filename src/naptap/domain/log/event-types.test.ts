@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import { createCustomEntry, startCustomTimer } from "./custom.ts";
-import { addEventType, eventTypeUpdateCost, updateEventType } from "./event-types.ts";
+import { eventTypeUpdateCost } from "./event-types.ts";
+import { addEventType, createCustomEntry, startCustomTimer, updateEventType } from "./test-support.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
 

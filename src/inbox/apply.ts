@@ -1,4 +1,5 @@
 import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
+import { changed, refused, unchanged, type Change } from "@/naptap/domain/change.ts";
 import { isTimed, type TimedEntry } from "@/naptap/domain/entry-span.ts";
 import { CLOCK_SKEW_MS } from "./limits.ts";
 import { parseProposedEntry } from "./parse.ts";
@@ -139,11 +140,17 @@ export function decideProposed(state: LogState, proposed: unknown, nowMs: number
 }
 
 /**
- * The recipe for `commit`: adds the proposed entry with its own id, or returns the same
- * state when it would be skipped or must wait. It never calls `newId()` or `instantAt`.
+ * The recipe for `commit`: adds the proposed entry with its own id; a row that must wait is
+ * nothing to do yet, and a skipped one is refused with its reason. It never calls `newId()`.
  */
-export function applyProposedEntry(state: LogState, proposed: unknown, now: Date): LogState {
+export function applyProposedEntry(state: LogState, proposed: unknown, now: Date): Change<SkipReason> {
   const decision = decideProposed(state, proposed, now.getTime());
-  if (decision.kind !== "apply") return state;
-  return { ...state, entries: [...state.entries, decision.entry] };
+  switch (decision.kind) {
+    case "apply":
+      return changed({ ...state, entries: [...state.entries, decision.entry] });
+    case "wait":
+      return unchanged;
+    case "skip":
+      return refused(decision.reason);
+  }
 }

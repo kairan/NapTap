@@ -1,7 +1,9 @@
 import { isStorableAmount } from "../amount.ts";
-import type { DiaperCondition, DoseUnit, LogState } from "../types.ts";
-import { editedInstantAt, instantAt, newId, trimName, trimNote } from "./shared.ts";
+import { changed, refused, unchanged, type Change } from "../change.ts";
+import type { DiaperCondition, DoseUnit, LogEntry, LogState } from "../types.ts";
+import { editedInstantProblem, instantProblem, newId, trimName, trimNote } from "./shared.ts";
 
+/** What the medicine, diaper and health forms save: every field present, as the form read it. */
 export type InstantDraft =
   | {
       kind: "medicine";
@@ -13,7 +15,7 @@ export type InstantDraft =
     }
   | {
       kind: "diaper";
-      condition?: DiaperCondition;
+      condition: DiaperCondition;
       at: string;
       note: string;
     }
@@ -24,60 +26,40 @@ export type InstantDraft =
       note: string;
     };
 
+type InstantEntry = Extract<LogEntry, { kind: InstantDraft["kind"] }>;
+
+/** The entry a draft stores, or why it cannot be stored. */
+function entryOf(id: string, draft: InstantDraft): InstantEntry | Change {
+  const note = trimNote(draft.note);
+  switch (draft.kind) {
+    case "medicine": {
+      const name = trimName(draft.name);
+      if (!name) return refused("form.medicineName");
+      if (!isStorableAmount(draft.amount)) return refused("form.medicineAmount");
+      return { id, kind: "medicine", at: draft.at, name, amount: draft.amount, unit: draft.unit, note };
+    }
+    case "diaper":
+      return { id, kind: "diaper", at: draft.at, condition: draft.condition, note };
+    case "health": {
+      const title = trimName(draft.title);
+      if (!title) return refused("form.healthTitle");
+      return { id, kind: "health", at: draft.at, title, note };
+    }
+  }
+}
+
+const isChange = (value: InstantEntry | Change): value is Change => !("id" in value);
+
 export function createInstant(
   state: LogState,
   draft: InstantDraft,
   now: Date,
-): LogState {
-  if (draft.kind === "medicine") {
-    if (!trimName(draft.name)) return state;
-    if (!isStorableAmount(draft.amount)) return state;
-    return {
-      ...state,
-      entries: [
-        ...state.entries,
-        {
-          id: newId(),
-          kind: "medicine",
-          at: instantAt(draft.at, now),
-          name: trimName(draft.name),
-          amount: draft.amount,
-          unit: draft.unit,
-          note: trimNote(draft.note),
-        },
-      ],
-    };
-  }
-  if (draft.kind === "diaper") {
-    if (!draft.condition) return state;
-    return {
-      ...state,
-      entries: [
-        ...state.entries,
-        {
-          id: newId(),
-          kind: "diaper",
-          at: instantAt(draft.at, now),
-          condition: draft.condition,
-          note: trimNote(draft.note),
-        },
-      ],
-    };
-  }
-  if (!trimName(draft.title)) return state;
-  return {
-    ...state,
-    entries: [
-      ...state.entries,
-      {
-        id: newId(),
-        kind: "health",
-        at: instantAt(draft.at, now),
-        title: trimName(draft.title),
-        note: trimNote(draft.note),
-      },
-    ],
-  };
+): Change {
+  const problem = instantProblem(draft.at, now);
+  if (problem) return refused(problem);
+  const entry = entryOf(newId(), draft);
+  if (isChange(entry)) return entry;
+  return changed({ ...state, entries: [...state.entries, entry] });
 }
 
 export function updateInstant(
@@ -85,56 +67,21 @@ export function updateInstant(
   id: string,
   draft: InstantDraft,
   now: Date,
-): LogState {
+): Change {
   const current = state.entries.find((entry) => entry.id === id);
-  if (!current || current.kind !== draft.kind) return state;
-  if (draft.kind === "medicine") {
-    if (!trimName(draft.name) || !isStorableAmount(draft.amount)) return state;
-    return {
-      ...state,
-      entries: state.entries.map((entry) =>
-        entry.id === id && entry.kind === "medicine"
-          ? {
-              ...entry,
-              at: editedInstantAt(entry.at, draft.at, now),
-              name: trimName(draft.name),
-              amount: draft.amount,
-              unit: draft.unit,
-              note: trimNote(draft.note),
-            }
-          : entry,
-      ),
-    };
-  }
-  if (draft.kind === "diaper") {
-    if (!draft.condition) return state;
-    const condition = draft.condition;
-    return {
-      ...state,
-      entries: state.entries.map((entry) =>
-        entry.id === id && entry.kind === "diaper"
-          ? {
-              ...entry,
-              at: editedInstantAt(entry.at, draft.at, now),
-              condition,
-              note: trimNote(draft.note),
-            }
-          : entry,
-      ),
-    };
-  }
-  if (!trimName(draft.title)) return state;
-  return {
-    ...state,
-    entries: state.entries.map((entry) =>
-      entry.id === id && entry.kind === "health"
-        ? {
-            ...entry,
-            at: editedInstantAt(entry.at, draft.at, now),
-            title: trimName(draft.title),
-            note: trimNote(draft.note),
-          }
-        : entry,
-    ),
-  };
+  if (!current || current.kind !== draft.kind) return refused("log.entryGone");
+  const problem = editedInstantProblem(current.at, draft.at, now);
+  if (problem) return refused(problem);
+  const entry = entryOf(id, draft);
+  if (isChange(entry)) return entry;
+  if (sameFields(entry, current)) return unchanged;
+  return changed({ ...state, entries: state.entries.map((item) => (item.id === id ? entry : item)) });
+}
+
+// Every field holds a string or a number, so one comparison per field says it.
+function sameFields(a: InstantEntry, b: InstantEntry): boolean {
+  const left: Record<string, unknown> = a;
+  const right: Record<string, unknown> = b;
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+  return [...keys].every((key) => left[key] === right[key]);
 }

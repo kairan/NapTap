@@ -5,9 +5,8 @@ import { LogButton } from "@/motion/log-button.tsx";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
-import { continueSide, openBreast, rewriteBreast, stopBreast } from "@/naptap/domain/log/breast.ts";
+import { continueSide, openBreast, rewriteBreast, saveFeed, stopBreast } from "@/naptap/domain/log/breast.ts";
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
-import { saveTimed } from "@/naptap/domain/log/timed.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import { formatAgo, toDatetimeLocal } from "@/naptap/domain/time.ts";
@@ -77,7 +76,7 @@ export function BreastForm({
       plan.how === "rewrite"
         ? commit((state, at) => rewriteBreast(state, entry.id, { ...view.times, note }, at))
         : commit((state, at) =>
-            saveTimed(
+            saveFeed(
               state,
               entry.id,
               running
@@ -101,7 +100,7 @@ export function BreastForm({
       problem={problem.text ?? (view.endTooEarly ? t(locale, "form.breastEndEarly") : null)}
       locale={locale}
       save={save}
-      remove={() => commit((state) => deleteEntry(state, entry.id))}
+      remove={() => commit((state) => deleteEntry(state, entry.id)).ok}
       removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}
       actions={

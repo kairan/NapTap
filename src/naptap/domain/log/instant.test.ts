@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import { updateCustomEntry } from "./custom.ts";
-import { createInstant, updateInstant } from "./instant.ts";
 import type { MedicineEntry } from "../types.ts";
+import * as instantChanges from "./instant.ts";
+import { createInstant, updateCustomEntry, updateInstant } from "./test-support.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
 
@@ -177,19 +177,6 @@ test("createInstant rejects a blank health title", () => {
   assert.equal(state.entries.length, 0);
 });
 
-test("createInstant rejects a diaper entry with no choice", () => {
-  const state = createInstant(
-    emptyState(),
-    {
-      kind: "diaper",
-      at: today.toISOString(),
-      note: "",
-    },
-    today,
-  );
-  assert.equal(state.entries.length, 0);
-});
-
 test("createInstant trims and cuts a health title at eighty characters", () => {
   const longTitle = `  ${"t".repeat(90)}  `;
   const state = createInstant(
@@ -229,10 +216,14 @@ test("updateInstant and updateCustomEntry keep an unchanged time that is ahead o
     assert.equal("at" in entry && entry.at, ahead, entry.id);
     assert.equal(entry.note, "n", entry.id);
   }
-  // A different time in the future is still set to now.
+  // A different time in the future is refused, not moved to now: nothing is saved.
   const later = new Date(now.getTime() + 2 * 60 * 60_000).toISOString();
-  const moved = updateInstant(state, "d", { kind: "diaper", condition: "wet", at: later, note: "" }, now);
-  assert.equal((moved.entries[0] as { at: string }).at, now.toISOString());
+  const draft = { kind: "diaper" as const, condition: "wet" as const, at: later, note: "n" };
+  assert.deepEqual(instantChanges.updateInstant(state, "d", draft, now), { kind: "refused", problem: "form.timeFuture" });
+  assert.deepEqual(
+    instantChanges.createInstant(state, draft, now),
+    { kind: "refused", problem: "form.timeFuture" },
+  );
 });
 
 test("a medicine amount with two decimals is stored exactly as given", () => {

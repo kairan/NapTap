@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import { openBreast, pauseBreast, startSide } from "./breast.ts";
-import { saveCustomTimer } from "./custom.ts";
-import { openSleep, startSleep, stopSleep } from "./sleep.ts";
-import { saveTimed } from "./timed.ts";
+import { openBreast, saveFeed } from "./breast.ts";
+import { openSleep, saveSleep } from "./sleep.ts";
 import type { BreastEntry, SleepEntry } from "../types.ts";
+import { pauseBreast, saveCustomTimer, saveTimed, startSide, startSleep, stopSleep } from "./test-support.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
 
@@ -21,7 +20,7 @@ function breastEntry(state: ReturnType<typeof startSide>): BreastEntry {
   return entry;
 }
 
-test("saveTimed sets a sleep's pause within its length, and a zero pause clears it", () => {
+test("saveTimed sets a sleep's pause, refuses one longer than the sleep, and a zero pause clears it", () => {
   const started = startSleep(emptyState(), now);
   const sleep = sleepEntry(started);
   const end = new Date(2026, 8, 28, 15, 0, 0);
@@ -31,9 +30,11 @@ test("saveTimed sets a sleep's pause within its length, and a zero pause clears 
   assert.equal((paused.entries[0] as SleepEntry).pausedMs, 5 * 60_000);
   const kept = saveTimed(paused, sleep.id, input, end);
   assert.equal((kept.entries[0] as SleepEntry).pausedMs, 5 * 60_000);
-  const clamped = saveTimed(paused, sleep.id, { ...input, pauseMs: 99 * 3_600_000 }, end);
-  const span = end.getTime() - Date.parse(sleep.startedAt);
-  assert.equal((clamped.entries[0] as SleepEntry).pausedMs, span);
+  // Not fitted to the sleep behind the parent's back: refused, with the reason.
+  assert.deepEqual(
+    saveSleep(paused, sleep.id, { ...input, pauseMs: 99 * 3_600_000 }, end),
+    { kind: "refused", problem: "form.pauseTooLong" },
+  );
   const cleared = saveTimed(paused, sleep.id, { ...input, pauseMs: 0 }, end);
   assert.equal("pausedMs" in (cleared.entries[0] as SleepEntry), false);
 });
@@ -216,11 +217,11 @@ test("saveTimed refuses a feed start after the end of its first side", () => {
     note: "",
   };
   const state = { ...emptyState(), entries: [feed] };
-  const late = saveTimed(state, "b1", { note: "n", startedAt: at(10, 15) }, now);
-  const kept = late.entries[0] as BreastEntry;
-  assert.equal(kept.startedAt, at(10, 0));
-  assert.deepEqual(kept.runs, feed.runs);
-  assert.equal(kept.note, "n");
+  // Refused as a whole, with the reason: the note is not saved with the old start kept.
+  assert.deepEqual(
+    saveFeed(state, "b1", { note: "n", startedAt: at(10, 15) }, now),
+    { kind: "refused", problem: "form.breastStart" },
+  );
   const earlier = saveTimed(state, "b1", { note: "", startedAt: at(10, 3) }, now);
   const moved = earlier.entries[0] as BreastEntry;
   assert.equal(moved.startedAt, at(10, 3));

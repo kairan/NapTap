@@ -10,6 +10,7 @@ import {
   type RoutineField,
   type Span,
 } from "../routine.ts";
+import { changed, refused, unchanged, type Change } from "../change.ts";
 import type { LogState } from "../types.ts";
 
 function sameAdjustment(a: RoutineAdjustment | undefined, b: RoutineAdjustment | undefined) {
@@ -20,32 +21,32 @@ function sameAdjustment(a: RoutineAdjustment | undefined, b: RoutineAdjustment |
 /**
  * Keeps the parent's figures for one age. A field equal to the reference is not a change, so it
  * is left out, and an age with no change left has no adjustment. A span that cannot be kept
- * refuses the whole save: the state comes back unchanged.
+ * refuses the whole save.
  */
 export function saveRoutineAge(
   state: LogState,
   fromMonth: number,
   draft: Partial<Record<RoutineField, Span>>,
-): LogState {
+): Change {
   const row = referenceAgeFrom(fromMonth);
-  if (!row) return state;
+  if (!row) return refused("log.invalid");
   const next: RoutineAdjustment = { fromMonth };
   for (const field of ROUTINE_FIELDS) {
     const span = draft[field];
     const reference = row.values[field];
     if (!span || reference === null) continue;
-    if (spanProblem(field, span) !== null) return state;
+    if (spanProblem(field, span) !== null) return refused("log.invalid");
     if (!sameSpan(span, reference)) next[field] = { min: span.min, max: span.max };
   }
-  const changed = ROUTINE_FIELDS.some((field) => next[field]);
+  const adjusted = ROUTINE_FIELDS.some((field) => next[field]);
   const current = state.routine.find((item) => item.fromMonth === fromMonth);
-  if (sameAdjustment(current, changed ? next : undefined)) return state;
+  if (sameAdjustment(current, adjusted ? next : undefined)) return unchanged;
   const others = state.routine.filter((item) => item.fromMonth !== fromMonth);
-  const routine = changed ? [...others, next] : others;
+  const routine = adjusted ? [...others, next] : others;
   const order = (item: RoutineAdjustment) =>
     ROUTINE_REFERENCE.findIndex((reference) => reference.fromMonth === item.fromMonth);
   routine.sort((a, b) => order(a) - order(b));
-  return { ...state, routine };
+  return changed({ ...state, routine });
 }
 
 /**
@@ -56,9 +57,9 @@ export function applyRoutineEdits(
   state: LogState,
   fromMonth: number,
   edits: Partial<Record<RoutineField, Span>>,
-): LogState {
+): Change {
   const row = referenceAgeFrom(fromMonth);
-  if (!row) return state;
+  if (!row) return refused("log.invalid");
   return saveRoutineAge(state, fromMonth, { ...routineDraft(resolveAge(row, state.routine)), ...edits });
 }
 

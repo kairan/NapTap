@@ -5,8 +5,7 @@ import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
-import { openSleep, resumeSleep, sleepKindOf, stopSleep } from "@/naptap/domain/log/sleep.ts";
-import { saveTimed } from "@/naptap/domain/log/timed.ts";
+import { openSleep, resumeSleep, saveSleep, sleepKindOf, stopSleep } from "@/naptap/domain/log/sleep.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import type { Locale, SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
@@ -32,7 +31,7 @@ export function SleepForm({
   now: number;
   onClose: () => void;
 }) {
-  const { commit, store, readNow } = useLog();
+  const { commit, store } = useLog();
   const form = useInterval(entry);
   const running = entry.endedAt === null;
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
@@ -53,10 +52,9 @@ export function SleepForm({
     : { startedAt: form.startedAt, endedAt: running ? null : (form.endedAt ?? entry.endedAt) };
 
   function save(): boolean {
-    const refused = intervalProblem(entry, form.startedAt, form.endedAt, readNow());
-    if (refused) return problem.refuse(t(locale, refused));
+    // The log refuses times it cannot hold with the rule the row above uses, and says why.
     const saved = commit((state, at) =>
-      saveTimed(
+      saveSleep(
         state,
         entry.id,
         {
@@ -84,7 +82,7 @@ export function SleepForm({
       problem={problem.text}
       locale={locale}
       save={save}
-      remove={() => commit((state) => deleteEntry(state, entry.id))}
+      remove={() => commit((state) => deleteEntry(state, entry.id)).ok}
       removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}
       actions={

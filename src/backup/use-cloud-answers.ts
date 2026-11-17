@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { changed } from "@/naptap/domain/change.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
 import type { useLog } from "@/naptap/storage/store.tsx";
 import { INBOX_LOCK_NAME, clearInboxRecord } from "../inbox/record.ts";
@@ -105,8 +106,9 @@ export function useCloudAnswers({
       // Clearing the log is not undone: only if nobody has answered since the question.
       if (!stillAsked()) return;
       let cleared = loadSavedState();
-      const saved = commit((current) => (cleared = clearLog(current)));
-      if (!saved) return;
+      // Start empty clears the log whatever it holds: always a change.
+      const outcome = commit((current) => changed((cleared = clearLog(current))));
+      if (outcome.how !== "saved") return;
       saveBackupRecord(startEmptyRecord(accountId, cleared));
       setPlan(null);
     });

@@ -69,23 +69,15 @@ function RoutineAgeForm({
       setProblem(problemLabel(found, locale));
       return false;
     }
-    // Figures the log already holds change nothing and are not a failure: the sheet closes. It is
-    // read from the figures of the log the commit starts from, so another tab that saved the same
-    // figures first is "nothing to do", and a refused save is never taken for it.
-    let nothingToDo = false;
-    const saved = commit((state) => {
-      if (!routineEditsChange(state, row.fromMonth, edits)) {
-        nothingToDo = true;
-        return state;
-      }
-      return applyRoutineEdits(state, row.fromMonth, edits);
-    });
-    if (saved || nothingToDo) {
+    // Figures the log already holds (another tab saved them first) change nothing and are not a
+    // failure: the sheet closes.
+    const outcome = commit((state) => applyRoutineEdits(state, row.fromMonth, edits));
+    if (outcome.ok) {
       onClose();
       return true;
     }
     // The shell's save-failed notice sits under this sheet, so the sheet says it too.
-    setProblem(t(locale, "notice.saveFailed"));
+    setProblem(t(locale, outcome.how === "refused" ? outcome.problem : "notice.saveFailed"));
     return false;
   }
 

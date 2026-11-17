@@ -1,19 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import {
-  createCompletedSleep,
-  openSleep,
-  overlappingSleeps,
-  resumeSleep,
-  saveSleepTimes,
-  sleepActiveMs,
-  sleepKindFromStart,
-  sleepKindOf,
-  startSleep,
-  stopSleep,
-} from "./sleep.ts";
+import { openSleep, overlappingSleeps, sleepActiveMs, sleepKindFromStart, sleepKindOf } from "./sleep.ts";
 import type { LogEntry, SleepEntry } from "../types.ts";
+import { createCompletedSleep, resumeSleep, saveSleep, startSleep, stopSleep } from "./test-support.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
 
@@ -85,10 +75,11 @@ test("saving a sleep sets the kind the parent chose and keeps the stored one oth
     sleepKind: "night",
     note: "",
   };
-  const kept = saveSleepTimes(entry, { note: "", startedAt: entry.startedAt }, "", now);
-  assert.equal(kept.sleepKind, "night");
-  const changed = saveSleepTimes(entry, { note: "", startedAt: entry.startedAt, sleepKind: "nap" }, "", now);
-  assert.equal(changed.sleepKind, "nap");
+  const state = { ...emptyState(), entries: [entry] };
+  const kept = saveSleep(state, entry.id, { note: "x", startedAt: entry.startedAt, pauseMs: 0 }, now);
+  assert.equal(kept.entries[0].kind === "sleep" && kept.entries[0].sleepKind, "night");
+  const changed = saveSleep(state, entry.id, { note: "", startedAt: entry.startedAt, pauseMs: 0, sleepKind: "nap" }, now);
+  assert.equal(changed.entries[0].kind === "sleep" && changed.entries[0].sleepKind, "nap");
 });
 
 test("startSleep again returns the same state", () => {

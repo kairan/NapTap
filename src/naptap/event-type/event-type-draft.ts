@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { refused } from "@/naptap/domain/change.ts";
 import type { MessageKey } from "@/naptap/i18n.ts";
 import { runningTimer } from "@/naptap/domain/log/custom.ts";
 import { MAX_EVENT_TYPES, addEventType, eventTypeUpdateCost, removeEventType, updateEventType, type EventTypeInput } from "@/naptap/domain/log/event-types.ts";
@@ -106,30 +107,20 @@ export function useEventTypeDraft(editing: EventType | null = null) {
       if (!changed || !stored) return true;
       // Refused while a timer of the type runs, whichever button asked.
       if (timerRunning) return false;
-      // Already as stored (another tab made the same change): nothing to write. Compared field by
-      // field, because updateEventType also hands back the same state when it refuses.
-      if (
-        input.name === stored.name &&
-        input.icon === stored.icon &&
-        input.color === (stored.color ?? "white") &&
-        input.amount === (stored.amount === true) &&
-        input.timed === stored.timed
-      ) {
-        return true;
-      }
-      // Over the type as stored at write time, not as this render saw it.
+      // Over the type as stored at write time, not as this render saw it. Already as stored
+      // (another tab made the same change) is nothing to write, and saves.
       return commit((state) => {
         const current = state.eventTypes.find((type) => type.id === editing.id);
-        return current ? updateEventType(state, editing.id, over(current)) : state;
-      });
+        return current ? updateEventType(state, editing.id, over(current)) : refused("log.typeGone");
+      }).ok;
     }
-    const saved = commit((state) => addEventType(state, input));
+    const saved = commit((state) => addEventType(state, input)).ok;
     if (saved) setName("");
     return saved;
   }
 
   function remove(id: string): boolean {
-    return commit((state) => removeEventType(state, id));
+    return commit((state) => removeEventType(state, id)).ok;
   }
 
   return {

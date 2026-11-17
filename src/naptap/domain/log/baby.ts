@@ -1,3 +1,4 @@
+import { changed, unchanged, type Change } from "../change.ts";
 import type { BabyProfile, LogState } from "../types.ts";
 import { isBirthDate, startOfDay } from "@/naptap/domain/time.ts";
 import { trimName } from "./shared.ts";
@@ -6,7 +7,7 @@ export function saveBaby(
   state: LogState,
   baby: BabyProfile,
   today: Date,
-): LogState {
+): Change {
   const name = trimName(baby.name);
   let birthDate = state.baby.birthDate;
   if (baby.birthDate && isBirthDate(baby.birthDate)) {
@@ -16,5 +17,8 @@ export function saveBaby(
       birthDate = baby.birthDate;
     }
   }
-  return { ...state, baby: { name, birthDate } };
+  // A birth date that cannot be kept (ahead of today) leaves the stored one: the sheet reads the
+  // stored date back and says so (baby.futureDate).
+  if (name === state.baby.name && birthDate === state.baby.birthDate) return unchanged;
+  return changed({ ...state, baby: { name, birthDate } });
 }

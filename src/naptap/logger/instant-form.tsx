@@ -100,7 +100,7 @@ export function InstantForm({
       problem={problem.text}
       locale={locale}
       save={save}
-      remove={entry ? () => commit((state) => deleteEntry(state, entry.id)) : null}
+      remove={entry ? () => commit((state) => deleteEntry(state, entry.id)).ok : null}
       removeTitle={entry ? removeEntryQuestion(entry, locale, store.eventTypes) : undefined}
       onClose={onClose}
       actions={

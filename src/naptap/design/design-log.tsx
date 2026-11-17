@@ -4,6 +4,7 @@ import { createContext, useContext, useRef, useState, type ReactNode } from "rea
 import { quickLog, type QuickAction } from "@/naptap/domain/quick-log.ts";
 import type { Locale, LogState } from "@/naptap/domain/types.ts";
 import type { SkyAppearance } from "@/naptap/domain/appearance.ts";
+import { commitState } from "@/naptap/storage/commit.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
 import { DESIGN_NOW_MS, designState, type DesignScenario } from "./fixtures.ts";
 
@@ -51,11 +52,13 @@ function MemoryLog({ initial, failSaves, children }: { initial: LogState; failSa
     saveError: false,
     store,
     commit(recipe) {
-      if (failSaves) return false;
-      const next = recipe(current.current, new Date(DESIGN_NOW_MS));
-      current.current = next;
-      setStore(next);
-      return true;
+      const save = (next: LogState) => {
+        if (failSaves) return false;
+        current.current = next;
+        setStore(next);
+        return true;
+      };
+      return commitState(current.current, recipe, save, new Date(DESIGN_NOW_MS)).outcome;
     },
   };
   return <LogTestProvider value={api}>{children}</LogTestProvider>;
@@ -67,7 +70,7 @@ export function runQuickLog(commit: LogApi["commit"], action: QuickAction): "med
   commit((state, at) => {
     const result = quickLog(state, action, at);
     opened.kind = result.openLogger;
-    return result.state;
+    return result.change;
   });
   return opened.kind;
 }

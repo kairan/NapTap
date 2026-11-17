@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { stateAfter } from "@/naptap/domain/change.ts";
 import { runningTimer } from "@/naptap/domain/log/custom.ts";
 import { openSleep } from "@/naptap/domain/log/sleep.ts";
 import { isAsleep } from "@/naptap/domain/now-state.ts";
@@ -27,7 +28,7 @@ const PANEL_IDS = {
   custom: "flow-custom",
 };
 
-const after = (state: LogState, action: QuickAction) => quickLog(state, action, DESIGN_NOW).state;
+const after = (state: LogState, action: QuickAction) => stateAfter(state, quickLog(state, action, DESIGN_NOW).change);
 
 /**
  * The top of Hoje for one log: the circles, the panel under them if one is open, and the first

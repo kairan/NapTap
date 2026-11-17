@@ -16,7 +16,7 @@ import { useMeasureField } from "./measure-field.ts";
 import { MeasureRow } from "./measure-row.tsx";
 import { Card, NoteRow, StampRow } from "./rows.tsx";
 import { durationLabel, runningSubtitle } from "./timer-labels.ts";
-import { elapsedMs, intervalProblem } from "./time-rules.ts";
+import { elapsedMs } from "./time-rules.ts";
 import { useFormProblem } from "./use-form-problem.ts";
 import { useInterval } from "./use-interval.ts";
 
@@ -41,7 +41,7 @@ export function CustomTimerForm({
   now: number;
   onClose: () => void;
 }) {
-  const { commit, store, readNow } = useLog();
+  const { commit, store } = useLog();
   const form = useInterval(entry);
   const running = entry.endedAt === null;
   // Retomar runs a timer, which a type with its timer turned off does not do any more.
@@ -53,8 +53,6 @@ export function CustomTimerForm({
   const measure = useMeasureField(entry, entry.typeId, takesAmount);
 
   function save(): boolean {
-    const refused = intervalProblem(entry, form.startedAt, form.endedAt, readNow());
-    if (refused) return problem.refuse(t(locale, refused));
     const amount = measure.read();
     if (amount === "refused") return problem.refuse(t(locale, "form.amount"));
     const saved = commit((state, at) =>
@@ -84,7 +82,7 @@ export function CustomTimerForm({
       problem={problem.text}
       locale={locale}
       save={save}
-      remove={() => commit((state) => deleteEntry(state, entry.id))}
+      remove={() => commit((state) => deleteEntry(state, entry.id)).ok}
       removeTitle={removeEntryQuestion(entry, locale, store.eventTypes)}
       onClose={onClose}
       actions={

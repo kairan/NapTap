@@ -16,13 +16,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { startSleep } from "@/naptap/domain/log/sleep.ts";
 import { nowScrollTop, placeSpans } from "./journal-placement";
 import type { JournalEventRow } from "@/naptap/domain/journal-layout.ts";
 import { AppShell } from "@/naptap/shell";
 import { emptyState } from "@/naptap/storage/storage.ts";
+import { commitState } from "@/naptap/storage/commit.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
 import type { LogEntry, LogState, SleepKind } from "@/naptap/domain/types.ts";
+import { startSleep } from "@/naptap/domain/log/test-support.ts";
 
 const style = document.createElement("style");
 style.textContent =
@@ -99,11 +100,12 @@ function ReactiveSky({
     saveError: false,
     store,
     commit(recipe) {
-      const next = recipe(storeRef.current, new Date(at));
-      if (next === storeRef.current) return false;
-      storeRef.current = next;
-      setStore(next);
-      return true;
+      const save = (next: LogState) => {
+        storeRef.current = next;
+        setStore(next);
+        return true;
+      };
+      return commitState(storeRef.current, recipe, save, new Date(at)).outcome;
     },
   };
   return (
