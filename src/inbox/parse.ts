@@ -1,3 +1,4 @@
+import { entryProblem } from "@/naptap/domain/entry-rules.ts";
 import type {
   BreastEntry,
   CustomEntry,
@@ -127,16 +128,12 @@ function parseSleep(value: Record<string, unknown>, id: string, nowMs: number): 
   };
 }
 
-function parseRun(value: unknown, nowMs: number): { run: SideRun; startMs: number; endMs: number | null } | Fail {
+function parseRun(value: unknown, nowMs: number): SideRun | Fail {
   if (!isRecord(value)) return fail("a run must be an object");
   if (value.side !== "left" && value.side !== "right") return fail("a run needs a side");
   const interval = intervalFields(value, nowMs);
   if ("ok" in interval) return interval;
-  return {
-    run: { side: value.side as Side, startedAt: interval.startedAt, endedAt: interval.endedAt },
-    startMs: interval.startMs,
-    endMs: interval.endMs,
-  };
+  return { side: value.side as Side, startedAt: interval.startedAt, endedAt: interval.endedAt };
 }
 
 function parseBreast(value: Record<string, unknown>, id: string, nowMs: number): EntryResult {
@@ -148,29 +145,10 @@ function parseBreast(value: Record<string, unknown>, id: string, nowMs: number):
     return fail("a breastfeeding entry needs at least one side run");
   }
   const runs: SideRun[] = [];
-  let previousEndMs: number | null = null;
-  let previousOpen = false;
   for (const item of value.runs) {
     const parsed = parseRun(item, nowMs);
     if ("ok" in parsed) return parsed;
-    if (previousOpen) return fail("only the last run may be open");
-    if (parsed.startMs < interval.startMs) return fail("a run starts before the session");
-    if (previousEndMs !== null && parsed.startMs < previousEndMs) {
-      return fail("runs must be in order");
-    }
-    if (parsed.endMs !== null && interval.endMs !== null && parsed.endMs > interval.endMs) {
-      return fail("a run ends after the session");
-    }
-    runs.push(parsed.run);
-    previousOpen = parsed.endMs === null;
-    previousEndMs = parsed.endMs ?? previousEndMs;
-  }
-  const last = runs[runs.length - 1];
-  if (interval.endedAt !== null) {
-    if (last.endedAt === null) return fail("a finished session has an open run");
-    if (last.endedAt !== interval.endedAt) return fail("endedAt must equal the last run's end");
-  } else if (last.endedAt !== null) {
-    return fail("an open session needs an open last run");
+    runs.push(parsed);
   }
   const note = noteField(value.note);
   if (!note.ok) return note;
@@ -182,6 +160,15 @@ function parseBreast(value: Record<string, unknown>, id: string, nowMs: number):
     runs,
     note: note.note,
   };
+  const problem = entryProblem(entry);
+  if (problem) return fail(problem);
+  // The inbox's own policy, on top of what every stored entry holds: a pause is made on the
+  // phone, so a proposal neither leaves a feed paused nor ends it after its last run.
+  const last = runs[runs.length - 1];
+  if (interval.endedAt === null && last.endedAt !== null) return fail("an open session needs an open last run");
+  if (interval.endedAt !== null && last.endedAt !== interval.endedAt) {
+    return fail("endedAt must equal the last run's end");
+  }
   return { ok: true, entry };
 }
 
