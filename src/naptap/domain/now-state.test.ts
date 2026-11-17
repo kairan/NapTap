@@ -262,3 +262,25 @@ test("a feed whose running side starts ahead of the clock reads as feeding on th
   const state = nowState([feed], now);
   assert.ok(state.kind === "feeding" && state.feed.phase === "running" && state.feed.side === "left" && state.elapsedMs === 0);
 });
+
+test("a paused feed whose last side ends ahead of the clock pauses from that end, and reads zero until then", () => {
+  // The same rule as a start ahead of the clock (open-entry.ts): the inbox lands times up to five
+  // minutes ahead, and counting the pause from an earlier side's end would overstate it.
+  const now = d(2026, 10, 17, 15, 0);
+  const ahead = d(2026, 10, 17, 15, 3).toISOString();
+  const feed: LogEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: d(2026, 10, 17, 14, 30).toISOString(),
+    endedAt: null,
+    runs: [
+      { side: "left", startedAt: d(2026, 10, 17, 14, 30).toISOString(), endedAt: d(2026, 10, 17, 14, 40).toISOString() },
+      { side: "right", startedAt: d(2026, 10, 17, 14, 45).toISOString(), endedAt: ahead },
+    ],
+    note: "",
+  };
+  const state = nowState([feed], now);
+  assert.ok(state.kind === "feeding");
+  assert.deepEqual(state.feed, { phase: "paused", since: ahead });
+  assert.equal(state.elapsedMs, 0);
+});
