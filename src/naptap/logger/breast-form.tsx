@@ -106,7 +106,7 @@ export function BreastForm({
       actions={
         <>
           {/* Stopping the running side ends the feed, so only a paused feed needs Terminar. */}
-          {!running && entry.endedAt === null ? (
+          {view.phase.phase === "paused" ? (
             <StopButton
               running={false}
               label={t(locale, "action.end")}

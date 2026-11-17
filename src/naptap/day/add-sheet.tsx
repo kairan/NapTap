@@ -4,7 +4,7 @@ import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { t } from "@/naptap/i18n.ts";
 import type { ActivityKind, EventType, Locale } from "@/naptap/domain/types.ts";
-import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
+import { newOrEdit, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
 import { useModalFocus } from "@/naptap/ui/use-modal-focus.ts";
 import { registerOrbLabel, registerTitleLabel } from "./journal-labels.ts";
 
@@ -20,7 +20,7 @@ export function AddSheet({
   eventTypes: EventType[];
   open: boolean;
   setOpen: Dispatch<SetStateAction<boolean>>;
-  onOpenLogger: (target: LoggerTarget) => void;
+  onOpenLogger: (target: LoggerRoute) => void;
 }) {
   const fabRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -38,7 +38,7 @@ export function AddSheet({
   }, [open, setOpen]);
 
   function openKind(kind: ActivityKind) {
-    onOpenLogger({ kind, editId: null });
+    onOpenLogger(newOrEdit({ kind }));
     setOpen(false);
   }
 
@@ -101,7 +101,7 @@ export function AddSheet({
                   key={type.id}
                   className={`naptap-add-card naptap-kind-custom${colorClass(type)}`}
                   onClick={() => {
-                    onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
+                    onOpenLogger(newOrEdit({ kind: "custom", typeId: type.id }));
                     setOpen(false);
                   }}
                 >
@@ -114,7 +114,7 @@ export function AddSheet({
               <LogButton
                 className="naptap-add-card naptap-kind-custom"
                 onClick={() => {
-                  onOpenLogger({ kind: "new-type" });
+                  onOpenLogger({ mode: "new-type" });
                   setOpen(false);
                 }}
               >

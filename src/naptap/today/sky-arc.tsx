@@ -56,7 +56,7 @@ export function SkyArc({
           <p className="naptap-center-meta">
             {showSince ? (
               <span>
-                {t(locale, "state.since")} {formatClock(new Date(state.since))}
+                {t(locale, "state.since")} {formatClock(new Date(state.kind === "feeding" ? state.feed.since : state.since))}
               </span>
             ) : null}
             {showLastFeed ? (

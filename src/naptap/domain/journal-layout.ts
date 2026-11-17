@@ -1,14 +1,14 @@
 import { sideTotals } from "./log/breast.ts";
 import { entryEndMs, entryStartMs } from "./entry-span.ts";
 import { dayKey, isSameDay, startOfDay } from "./time.ts";
-import type { BreastEntry, LogEntry, SleepEntry } from "./types.ts";
+import type { BreastEntry, LogEntry, SleepKind } from "./types.ts";
 import { sleepActiveMs, sleepKindOf } from "./log/sleep.ts";
 
-export type JournalSleepLabel = "soneca" | "noite";
 
 export type JournalSleepBlock = {
   id: string;
-  label: JournalSleepLabel;
+  /** A nap (Sesta) or the night (Sono noturno); the words are t()'s. */
+  kind: SleepKind;
   startMinute: number;
   endMinute: number;
   /** The real instants the block spans, for labels and lengths; the minutes only place it. */
@@ -126,9 +126,6 @@ export function minuteOfDay(ms: number, day: Date): number {
   return (after - dayStartMs) / 60_000;
 }
 
-export function sleepLabelOf(entry: Pick<SleepEntry, "startedAt" | "sleepKind">): JournalSleepLabel {
-  return sleepKindOf(entry) === "nap" ? "soneca" : "noite";
-}
 
 
 function clipSleepBlock(
@@ -154,7 +151,7 @@ function clipSleepBlock(
   return {
     block: {
       id: entry.id,
-      label: sleepLabelOf(entry),
+      kind: sleepKindOf(entry),
       startMinute,
       endMinute: Math.max(startMinute, minuteOfDay(endMs, day)),
       startMs,
@@ -439,7 +436,7 @@ function buildTotals(
     const clipped = clipSleepBlock(entry, day, now);
     if (!clipped) continue;
     sleepMs += clipped.durationMs;
-    if (clipped.block.label === "soneca") napMs += clipped.durationMs;
+    if (clipped.block.kind === "nap") napMs += clipped.durationMs;
   }
 
   let feedCount = 0;
@@ -462,7 +459,7 @@ function buildTotals(
 
   return {
     sleepMs,
-    napCount: sleepBlocks.filter((block) => block.label === "soneca").length,
+    napCount: sleepBlocks.filter((block) => block.kind === "nap").length,
     napMs,
     nightSleepCount: night.count,
     nightSleepMs: night.ms,

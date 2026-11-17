@@ -66,7 +66,7 @@ export function recentItems(
       title:
         entry?.kind === "sleep"
           ? sleepEntryTitle(block.open, entry, locale)
-          : block.label === "soneca"
+          : block.kind === "nap"
             ? t(locale, "journal.nap")
             : t(locale, "journal.night"),
       kind: "sleep",

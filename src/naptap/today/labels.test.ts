@@ -18,11 +18,9 @@ const iso = (date: Date) => date.toISOString();
 
 const feeding = (side: "left" | "right" | null, paused: boolean): NowState => ({
   kind: "feeding",
-  since: iso(at(10)),
+  feed: paused || side === null ? { phase: "paused", since: iso(at(10)) } : { phase: "running", side, since: iso(at(10)) },
   elapsedMs: 0,
-  side,
-  paused,
-  sleepingSince: null,
+  sleepId: null,
   sinceLastFeedMs: null,
 });
 

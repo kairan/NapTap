@@ -51,6 +51,7 @@ function EventTypeForm({
     draft;
   const [removeId, setRemoveId] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [removeFailed, setRemoveFailed] = useState(false);
   const [askRewrite, setAskRewrite] = useState(false);
   // A listed type tapped while the new type has a name: opening it would drop that draft.
   const [askOpen, setAskOpen] = useState<string | null>(null);
@@ -84,7 +85,10 @@ function EventTypeForm({
   }
 
   function confirmRemove() {
-    if (!removeId || !draft.remove(removeId)) return;
+    if (!removeId) return;
+    // The sheet stays open on a failed write and says so: it covers the shell's notice.
+    if (!draft.remove(removeId)) return setRemoveFailed(true);
+    setRemoveFailed(false);
     setRemoveId(null);
     setFailed(false);
   }
@@ -132,8 +136,12 @@ function EventTypeForm({
         removeId && removing
           ? {
               title: t(locale, "eventType.removeConfirm"),
-              onKeep: () => setRemoveId(null),
+              onKeep: () => {
+                setRemoveFailed(false);
+                setRemoveId(null);
+              },
               onRemove: confirmRemove,
+              problem: removeFailed ? t(locale, "notice.saveFailedRetry") : null,
             }
           : null
       }
@@ -278,6 +286,8 @@ function EventTypeForm({
           title={t(locale, "discard.title")}
           cancel={t(locale, "eventType.rewriteBack")}
           confirm={t(locale, "discard.discard")}
+          // Leaving for the other type writes nothing, so nothing can fail here.
+          problem={null}
           onCancel={() => setAskOpen(null)}
           onConfirm={() => onEdit(askOpen)}
         />
@@ -290,6 +300,8 @@ function EventTypeForm({
           })}
           cancel={t(locale, "eventType.rewriteBack")}
           confirm={t(locale, "timer.save")}
+          // The sheet closes before the save; a failure shows on the form under it.
+          problem={null}
           onCancel={() => setAskRewrite(false)}
           onConfirm={confirmRewrite}
         />

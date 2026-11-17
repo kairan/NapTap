@@ -1,5 +1,6 @@
 import "server-only";
 import { getStore } from "@/server";
+import { isProduction } from "@/server/environment";
 import type { ServerStore } from "@/server/store";
 import { DAY_MS } from "@/inbox/limits";
 import { OUTCOME_DAYS_KEPT, composeReport, dayOf, type Report } from "./outcomes.ts";
@@ -21,7 +22,7 @@ async function sendReport(report: Report, key: string): Promise<ReportStatus> {
   const from = process.env.NAPTAP_EMAIL_FROM;
   if (!to || !apiKey || !from) {
     // Counts only, so printing it in development is harmless, and it is how to see one locally.
-    if (process.env.NODE_ENV !== "production") console.warn(`[naptap] report (not emailed):\n${report.subject}\n${report.text}`);
+    if (!isProduction()) console.warn(`[naptap] report (not emailed):\n${report.subject}\n${report.text}`);
     else console.warn("[naptap] NAPTAP_ALERT_EMAIL, RESEND_API_KEY or NAPTAP_EMAIL_FROM is not set, so the report was not sent");
     return "unconfigured";
   }

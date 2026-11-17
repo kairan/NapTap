@@ -35,6 +35,14 @@ const JSON_EQUALITY = {
     "Do not compare through JSON.stringify: key order and zero values differ between memory and storage. Compare the fields, or push both sides through the parser first (hashState in src/backup/snapshot.ts, sameStoredLog in src/naptap/storage/storage.ts).",
 };
 
+// Fail closed in production: server code asks src/server/environment.ts, so "is this production"
+// is decided in one place and a development stand-in cannot be built there.
+const NODE_ENV = {
+  selector: 'MemberExpression[object.object.name="process"][object.property.name="env"][property.name="NODE_ENV"]',
+  message:
+    "Server code reads production through isProduction(), and builds a development stand-in with devFallback() (src/server/environment.ts), which throws in production.",
+};
+
 // Every source file's no-restricted-syntax list starts with these.
 const SHARED = [...FILL_PLACEHOLDERS, JSON_EQUALITY];
 
@@ -178,8 +186,20 @@ const eslintConfig = defineConfig([
           message:
             "Do not handle UnknownError: it exists to answer a throw from a wrapped call, and a production throw (the JSON store, a lost connection) must reach Next as a 500 (ADR 0004).",
         },
+        NODE_ENV,
       ],
     },
+  },
+  {
+    // The operator's report runs on the server too.
+    files: ["src/alerts/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: { "no-restricted-syntax": ["error", ...SHARED, NODE_ENV] },
+  },
+  {
+    // The one file that reads NODE_ENV for server code.
+    files: ["src/server/environment.ts"],
+    rules: { "no-restricted-syntax": ["error", ...SHARED] },
   },
   {
     // The app: no rounded amounts, a recipe builds from its state, and a commit is stamped with

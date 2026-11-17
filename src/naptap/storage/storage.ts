@@ -21,7 +21,7 @@ import type {
   SleepEntry,
 } from "@/naptap/domain/types.ts";
 import { parseRoutine } from "@/naptap/domain/routine.ts";
-import { isAmountUnit, isEventColor, isEventIcon, SKY_THEMES } from "@/naptap/domain/types.ts";
+import { DIAPER_CONDITIONS, DOSE_UNITS, SIDES, isAmountUnit, isEventColor, isEventIcon, isOneOf, SKY_THEMES } from "@/naptap/domain/types.ts";
 
 export const LOG_KEY = "naptap.log.v1";
 
@@ -331,17 +331,9 @@ function isIso(value: unknown): value is string {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
-function isSide(value: unknown): value is Side {
-  return value === "left" || value === "right";
-}
-
-function isDoseUnit(value: unknown): value is DoseUnit {
-  return value === "drops" || value === "ml";
-}
-
-function isDiaperCondition(value: unknown): value is DiaperCondition {
-  return value === "wet" || value === "dirty" || value === "both";
-}
+const isSide = (value: unknown): value is Side => isOneOf(SIDES, value);
+const isDoseUnit = (value: unknown): value is DoseUnit => isOneOf(DOSE_UNITS, value);
+const isDiaperCondition = (value: unknown): value is DiaperCondition => isOneOf(DIAPER_CONDITIONS, value);
 
 function noteOf(value: unknown): string {
   return typeof value === "string" ? value.trim().slice(0, 3000) : "";

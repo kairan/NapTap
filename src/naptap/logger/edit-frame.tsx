@@ -3,7 +3,7 @@
 import { ArrowLeft, Check, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { t } from "@/naptap/i18n.ts";
-import { afterSuccessfulSave, closeLogger } from "./logger-close.ts";
+import { afterSuccessfulSave, backStep, type Confirm } from "./logger-close.ts";
 import { useModalFocus } from "@/naptap/ui/use-modal-focus.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 
@@ -56,7 +56,7 @@ export function EditFrame({
    * A remove question about something other than the entry, such as one of the event types
    * listed on the page. Back dismisses it first, like the others.
    */
-  confirmRemoveOther?: { title: string; onKeep: () => void; onRemove: () => void } | null;
+  confirmRemoveOther?: { title: string; onKeep: () => void; onRemove: () => void; problem: string | null } | null;
   onClose: () => void;
   /**
    * The page's main actions (Iniciar, Parar, a side, a diaper condition). They dock at the
@@ -67,23 +67,25 @@ export function EditFrame({
   after?: ReactNode;
   children?: ReactNode;
 }) {
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  // The page's own question; "other" belongs to the caller, so it comes in as a prop.
+  const [question, setQuestion] = useState<"delete" | "discard" | null>(null);
+  const confirm: Confirm = confirmRemoveOther ? "other" : question;
+  const confirmDiscard = confirm === "discard";
+  const confirmDelete = confirm === "delete";
+  const [removeFailed, setRemoveFailed] = useState(false);
 
   function requestClose() {
-    closeLogger({
-      confirms: [
-        {
-          open: !!confirmRemoveOther,
-          dismiss: () => confirmRemoveOther?.onKeep(),
-        },
-        { open: confirmDelete, dismiss: () => setConfirmDelete(false) },
-        { open: confirmDiscard, dismiss: () => setConfirmDiscard(false) },
-      ],
-      dirty,
-      askDiscard: () => setConfirmDiscard(true),
-      close: onClose,
-    });
+    switch (backStep(confirm, dirty)) {
+      case "dismiss":
+        if (confirm === "other") return confirmRemoveOther?.onKeep();
+        setRemoveFailed(false);
+        setQuestion(null);
+        return;
+      case "ask-discard":
+        return setQuestion("discard");
+      case "close":
+        return onClose();
+    }
   }
 
   useEffect(() => {
@@ -101,7 +103,7 @@ export function EditFrame({
 
   function saveAndClose() {
     if (!save?.()) {
-      setConfirmDiscard(false);
+      setQuestion(null);
       return;
     }
     onClose();
@@ -109,8 +111,11 @@ export function EditFrame({
 
   function removeEntry() {
     if (!remove) return;
-    afterSuccessfulSave(remove(), () => {
-      setConfirmDelete(false);
+    const removed = remove();
+    // The sheet stays open on a failed write and says so: it covers the shell's notice.
+    setRemoveFailed(!removed);
+    afterSuccessfulSave(removed, () => {
+      setQuestion(null);
       onClose();
     });
   }
@@ -133,7 +138,7 @@ export function EditFrame({
             className="naptap-edit-icon-btn"
             aria-label={t(locale, "edit.trash")}
             data-action="trash"
-            onClick={() => setConfirmDelete(true)}
+            onClick={() => setQuestion("delete")}
           >
             <Trash2 aria-hidden="true" size={20} />
           </button>
@@ -183,6 +188,8 @@ export function EditFrame({
           onSecondary={onClose}
           onPrimary={saveAndClose}
           onDismiss={requestClose}
+          // A refused or failed save closes this sheet, so the form shows why under it.
+          problem={null}
         />
       ) : null}
       {confirmRemoveOther ? (
@@ -195,6 +202,7 @@ export function EditFrame({
           onSecondary={confirmRemoveOther.onKeep}
           onPrimary={confirmRemoveOther.onRemove}
           onDismiss={requestClose}
+          problem={confirmRemoveOther.problem}
         />
       ) : null}
       {confirmDelete && remove ? (
@@ -204,9 +212,13 @@ export function EditFrame({
           title={removeTitle ?? t(locale, "delete.title")}
           secondary={t(locale, "delete.keep")}
           primary={t(locale, "delete.remove")}
-          onSecondary={() => setConfirmDelete(false)}
+          onSecondary={() => {
+            setRemoveFailed(false);
+            setQuestion(null);
+          }}
           onPrimary={removeEntry}
           onDismiss={requestClose}
+          problem={removeFailed ? t(locale, "notice.saveFailedRetry") : null}
         />
       ) : null}
     </div>
@@ -222,6 +234,7 @@ function Confirm({
   onSecondary,
   onPrimary,
   onDismiss,
+  problem,
 }: {
   name: "discard" | "delete";
   title: string;
@@ -232,6 +245,8 @@ function Confirm({
   onPrimary: () => void;
   /** A tap on the dimmed page closes the sheet and changes nothing. */
   onDismiss: () => void;
+  /** Required, like ConfirmSheet's: a sheet covers the shell's save-failed notice. */
+  problem: string | null;
 }) {
   const titleId = `sky-edit-${name}-title`;
   // The two outcomes read the same in both dialogs: leave the entry alone, or act on it.
@@ -258,6 +273,11 @@ function Confirm({
       >
         <div className="naptap-grab" />
         <h2 id={titleId}>{title}</h2>
+        {problem ? (
+          <p role="alert" className="naptap-edit-problem">
+            {problem}
+          </p>
+        ) : null}
         <div className="naptap-edit-confirm-acts">
           <button
             type="button"

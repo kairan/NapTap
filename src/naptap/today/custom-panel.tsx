@@ -2,7 +2,7 @@ import { LogButton } from "@/motion/log-button.tsx";
 import { fill, t } from "@/naptap/i18n.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import type { CustomEntry, EventType, Locale } from "@/naptap/domain/types.ts";
-import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
+import { newOrEdit, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
 
 export function CustomPanel({
   id,
@@ -23,7 +23,7 @@ export function CustomPanel({
   last: string | null;
   onTimer: (action: QuickAction, orb: string) => void;
   onRepeat: (typeId: string) => void;
-  onOpenLogger: (target: LoggerTarget) => void;
+  onOpenLogger: (target: LoggerRoute) => void;
 }) {
   return (
     <div id={id} className="naptap-glass naptap-diaper-panel" data-testid="sky-custom-panel">
@@ -61,7 +61,7 @@ export function CustomPanel({
           <button
             type="button"
             className="naptap-form-link"
-            onClick={() => onOpenLogger({ kind: "custom", typeId: type.id, editId: null })}
+            onClick={() => onOpenLogger(newOrEdit({ kind: "custom", typeId: type.id }))}
           >
             {t(locale, "action.otherEvent")}
           </button>
@@ -73,7 +73,7 @@ export function CustomPanel({
           type="button"
           className="naptap-form-link"
           onClick={() =>
-            onOpenLogger({ kind: "custom", typeId: type.id, editId: running?.id ?? null })
+            onOpenLogger(newOrEdit({ kind: "custom", typeId: type.id }, running?.id ?? null))
           }
         >
           {t(locale, "action.fullForm")}

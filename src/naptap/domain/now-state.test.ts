@@ -100,9 +100,7 @@ test("open breast with open left run → feeding, side left", () => {
   assert.equal(state.kind, "feeding");
   if (state.kind !== "feeding") return;
   // `since` starts the clock `elapsedMs` measures: the running side, not the session.
-  assert.equal(state.since, runStart.toISOString());
-  assert.equal(state.side, "left");
-  assert.equal(state.paused, false);
+  assert.deepEqual(state.feed, { phase: "running", side: "left", since: runStart.toISOString() });
   assert.equal(state.elapsedMs, 12 * 60_000);
 });
 
@@ -129,8 +127,7 @@ test("open breast with open right run → feeding, side right", () => {
   const state = nowState(entries, now);
   assert.equal(state.kind, "feeding");
   if (state.kind !== "feeding") return;
-  assert.equal(state.side, "right");
-  assert.equal(state.paused, false);
+  assert.ok(state.feed.phase === "running" && state.feed.side === "right");
   assert.equal(state.elapsedMs, 12 * 60_000);
 });
 
@@ -158,10 +155,8 @@ test("open breast paused after finished left run → paused, elapsed from last r
   const state = nowState(entries, now);
   assert.equal(state.kind, "feeding");
   if (state.kind !== "feeding") return;
-  assert.ok(state.side === null);
-  assert.equal(state.paused, true);
+  assert.deepEqual(state.feed, { phase: "paused", since: runEnd.toISOString() });
   assert.equal(state.elapsedMs, 4 * 60_000);
-  assert.equal(state.since, runEnd.toISOString());
 });
 
 test("open sleep and open breast → feeding wins", () => {
@@ -186,11 +181,11 @@ test("open sleep and open breast → feeding wins", () => {
   const state = nowState(entries, now);
   assert.equal(state.kind, "feeding");
   if (state.kind !== "feeding") return;
-  // The sleep under the feed stays reachable, with its own start.
-  assert.equal(state.sleepingSince, d(2026, 8, 27, 23, 0).toISOString());
+  // The sleep under the feed stays reachable, by its id.
+  assert.equal(state.sleepId, "s1");
 });
 
-test("feeding without an open sleep has no sleepingSince", () => {
+test("feeding without an open sleep has no sleepId", () => {
   const entries: LogEntry[] = [
     {
       id: "b1",
@@ -202,7 +197,7 @@ test("feeding without an open sleep has no sleepingSince", () => {
     },
   ];
   const state = nowState(entries, d(2026, 8, 28, 15, 12));
-  assert.ok((state.kind === "feeding" && state.sleepingSince) === null);
+  assert.ok(state.kind === "feeding" && state.sleepId === null);
 });
 
 test("completed feed and sleep, now awake → sinceLastFeedMs from feed end", () => {
@@ -233,9 +228,9 @@ test("isAsleep is true while sleeping and while a sleep stays open under a feed"
   assert.equal(isAsleep({ kind: "neutral", sinceLastFeedMs: null }), false);
   assert.equal(isAsleep({ kind: "awake", ...base }), false);
   assert.equal(isAsleep({ kind: "sleeping", ...base }), true);
-  const feeding = { kind: "feeding" as const, ...base, side: "left" as const, paused: false };
-  assert.equal(isAsleep({ ...feeding, sleepingSince: null }), false);
-  assert.equal(isAsleep({ ...feeding, sleepingSince: base.since }), true);
+  const feeding = { kind: "feeding" as const, feed: { phase: "running" as const, side: "left" as const, since: base.since }, elapsedMs: 0, sinceLastFeedMs: null };
+  assert.equal(isAsleep({ ...feeding, sleepId: null }), false);
+  assert.equal(isAsleep({ ...feeding, sleepId: "s1" }), true);
 });
 
 test("a sleep the inbox landed two minutes ahead reads as asleep, and Acordou stops it", () => {
@@ -265,5 +260,27 @@ test("a feed whose running side starts ahead of the clock reads as feeding on th
     note: "",
   };
   const state = nowState([feed], now);
-  assert.ok(state.kind === "feeding" && state.side === "left" && !state.paused && state.elapsedMs === 0);
+  assert.ok(state.kind === "feeding" && state.feed.phase === "running" && state.feed.side === "left" && state.elapsedMs === 0);
+});
+
+test("a paused feed whose last side ends ahead of the clock pauses from that end, and reads zero until then", () => {
+  // The same rule as a start ahead of the clock (open-entry.ts): the inbox lands times up to five
+  // minutes ahead, and counting the pause from an earlier side's end would overstate it.
+  const now = d(2026, 10, 17, 15, 0);
+  const ahead = d(2026, 10, 17, 15, 3).toISOString();
+  const feed: LogEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: d(2026, 10, 17, 14, 30).toISOString(),
+    endedAt: null,
+    runs: [
+      { side: "left", startedAt: d(2026, 10, 17, 14, 30).toISOString(), endedAt: d(2026, 10, 17, 14, 40).toISOString() },
+      { side: "right", startedAt: d(2026, 10, 17, 14, 45).toISOString(), endedAt: ahead },
+    ],
+    note: "",
+  };
+  const state = nowState([feed], now);
+  assert.ok(state.kind === "feeding");
+  assert.deepEqual(state.feed, { phase: "paused", since: ahead });
+  assert.equal(state.elapsedMs, 0);
 });

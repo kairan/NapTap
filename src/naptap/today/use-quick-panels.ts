@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useConfirmFlash } from "@/motion/confirm-pop.tsx";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
-import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
-import type { EventType } from "@/naptap/domain/types.ts";
+import { newOrEdit, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
+import type { DiaperCondition, EventType } from "@/naptap/domain/types.ts";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 
 // The panels that open under the orb row.
@@ -10,7 +10,7 @@ export type QuickPanel = "sleep" | "breast" | "diaper" | "medicine" | "health" |
 
 type QuickPanelsInput = {
   onQuickLog: (action: QuickAction) => void;
-  onOpenLogger: (target: LoggerTarget) => void;
+  onOpenLogger: (target: LoggerRoute) => void;
   // Medicine and health open a panel to repeat the last one; with none, the orb logs straight away.
   hasPriorMedicine: boolean;
   hasPriorHealth: boolean;
@@ -70,12 +70,12 @@ export function useQuickPanels({
     onQuickLog(action);
   }
 
-  function openLoggerFromPanel(target: LoggerTarget) {
+  function openLoggerFromPanel(target: LoggerRoute) {
     setOpenPanel(null);
     onOpenLogger(target);
   }
 
-  function logDiaper(condition: "wet" | "dirty" | "both") {
+  function logDiaper(condition: DiaperCondition) {
     logFromPanel({ type: "diaper", condition }, "diaper");
   }
 
@@ -111,7 +111,7 @@ export function useQuickPanels({
 
   function toggleCustomPanel(type: EventType) {
     if (opensForm(type)) {
-      onOpenLogger({ kind: "custom", typeId: type.id, editId: null });
+      onOpenLogger(newOrEdit({ kind: "custom", typeId: type.id }));
       return;
     }
     if (customTypeId !== type.id) customSubmitting.current = false;

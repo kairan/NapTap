@@ -44,7 +44,7 @@ test("journalTitle drops the weekday's today prefix only for today", () => {
 
 const nap: JournalSleepBlock = {
   id: "n",
-  label: "soneca",
+  kind: "nap",
   startMinute: 600,
   endMinute: 660,
   startMs: at(10).getTime(),

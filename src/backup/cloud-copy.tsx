@@ -177,6 +177,8 @@ function Account({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
           cancel={t(locale, "cloud.deleteCancel")}
           confirm={t(locale, "cloud.deleteAccount")}
           busy={cloud.working}
+          // The sheet closes as the deletion starts; its failure shows under the button.
+          problem={null}
           onCancel={() => setConfirmingDelete(false)}
           onConfirm={deleteAccount}
         />

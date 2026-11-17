@@ -47,27 +47,27 @@ function sleep(
 test("sleep labels follow original start hour (soneca 07–18:59, noite otherwise)", () => {
   const day = d(2026, 8, 28);
   const now = d(2026, 8, 29);
-  const cases: { start: Date; label: "soneca" | "noite" }[] = [
-    { start: d(2026, 8, 28, 14, 0), label: "soneca" },
-    { start: d(2026, 8, 28, 20, 0), label: "noite" },
-    { start: d(2026, 8, 28, 7, 0), label: "soneca" },
-    { start: d(2026, 8, 28, 18, 59), label: "soneca" },
-    { start: d(2026, 8, 28, 6, 59), label: "noite" },
-    { start: d(2026, 8, 28, 19, 0), label: "noite" },
-    { start: d(2026, 8, 28, 18, 30), label: "soneca" },
+  const cases: { start: Date; label: SleepKind }[] = [
+    { start: d(2026, 8, 28, 14, 0), label: "nap" },
+    { start: d(2026, 8, 28, 20, 0), label: "night" },
+    { start: d(2026, 8, 28, 7, 0), label: "nap" },
+    { start: d(2026, 8, 28, 18, 59), label: "nap" },
+    { start: d(2026, 8, 28, 6, 59), label: "night" },
+    { start: d(2026, 8, 28, 19, 0), label: "night" },
+    { start: d(2026, 8, 28, 18, 30), label: "nap" },
   ];
   for (const { start, label } of cases) {
     const end = new Date(start.getTime() + 30 * 60_000);
     const journal = dayJournal([sleep(`s-${start.getHours()}`, start, end)], day, now);
     assert.equal(journal.sleepBlocks.length, 1);
-    assert.equal(journal.sleepBlocks[0].label, label);
+    assert.equal(journal.sleepBlocks[0].kind, label);
   }
   const evening = dayJournal(
     [sleep("s-evening", d(2026, 8, 28, 18, 30), d(2026, 8, 28, 20, 0))],
     day,
     now,
   );
-  assert.equal(evening.sleepBlocks[0].label, "soneca");
+  assert.equal(evening.sleepBlocks[0].kind, "nap");
 });
 
 test("past day shows one awake gap between sleeps, not before or after", () => {
@@ -220,14 +220,14 @@ test("overnight sleep clips per day with noite label on both slices", () => {
   assert.equal(startDay.sleepBlocks.length, 1);
   assert.equal(startDay.sleepBlocks[0].startMinute, 23 * 60);
   assert.equal(startDay.sleepBlocks[0].endMinute, 24 * 60);
-  assert.equal(startDay.sleepBlocks[0].label, "noite");
+  assert.equal(startDay.sleepBlocks[0].kind, "night");
   assert.equal(startDay.sleepBlocks[0].open, false);
 
   const nextDay = dayJournal(entries, d(2026, 8, 28), now);
   assert.equal(nextDay.sleepBlocks.length, 1);
   assert.equal(nextDay.sleepBlocks[0].startMinute, 0);
   assert.equal(nextDay.sleepBlocks[0].endMinute, 2 * 60);
-  assert.equal(nextDay.sleepBlocks[0].label, "noite");
+  assert.equal(nextDay.sleepBlocks[0].kind, "night");
   assert.equal(nextDay.sleepBlocks[0].open, false);
 });
 
@@ -428,7 +428,7 @@ test("an open sleep clips at midnight and stays open only on today", () => {
   assert.equal(yesterday.sleepBlocks[0].startMinute, 23 * 60);
   assert.equal(yesterday.sleepBlocks[0].endMinute, 24 * 60);
   assert.equal(yesterday.sleepBlocks[0].open, false);
-  assert.equal(yesterday.sleepBlocks[0].label, "noite");
+  assert.equal(yesterday.sleepBlocks[0].kind, "night");
   assert.equal(yesterday.totals.sleepMs, 3_600_000);
 
   const today = dayJournal(entries, d(2026, 8, 28), now);

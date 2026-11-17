@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DayScreen } from "@/naptap/day/day-screen.tsx";
 import { DayViewSwitch } from "@/naptap/day/view-switch";
 import { EditEntryScreen } from "@/naptap/logger/edit-entry-screen.tsx";
-import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
+import { newOrEdit, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
 import { NewEntryScreen } from "@/naptap/logger/new-entry-screen.tsx";
 import { AppShell } from "@/naptap/shell";
 import { startOfDay } from "@/naptap/domain/time.ts";
@@ -24,14 +24,10 @@ const noop = () => {};
  */
 function TodayInMemory({ withNav }: { withNav: boolean }) {
   const { commit } = useLog();
-  const [logger, setLogger] = useState<LoggerTarget | null>(null);
-  const [editId, setEditId] = useState<string | null>(null);
-  const close = () => {
-    setLogger(null);
-    setEditId(null);
-  };
-  if (editId) return <EditEntryScreen entryId={editId} onClose={close} />;
-  if (logger && logger.kind !== "new-type") return <NewEntryScreen target={logger} onClose={close} />;
+  const [logger, setLogger] = useState<LoggerRoute | null>(null);
+  const close = () => setLogger(null);
+  if (logger?.mode === "edit") return <EditEntryScreen entryId={logger.entryId} onClose={close} />;
+  if (logger?.mode === "new") return <NewEntryScreen target={logger.what} onClose={close} />;
   return (
     <>
       <TodayScreen
@@ -39,9 +35,9 @@ function TodayInMemory({ withNav }: { withNav: boolean }) {
         onOpenLogger={setLogger}
         onQuickLog={(action) => {
           const opens = runQuickLog(commit, action);
-          if (opens) setLogger({ kind: opens, editId: null });
+          if (opens) setLogger(newOrEdit({ kind: opens }));
         }}
-        onEdit={setEditId}
+        onEdit={(entryId) => setLogger({ mode: "edit", entryId })}
         onAvatar={noop}
       />
       {withNav ? <TabBar current="today" /> : null}

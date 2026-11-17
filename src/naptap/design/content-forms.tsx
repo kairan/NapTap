@@ -105,7 +105,7 @@ export function NoticesCard() {
       <State label="Refused: something missing" note="New medicine, Guardar with no name">
         <Phone>
           <AfterFailedSave>
-            <NewEntryScreen target={{ kind: "medicine", editId: null }} onClose={noop} />
+            <NewEntryScreen target={{ kind: "medicine" }} onClose={noop} />
           </AfterFailedSave>
         </Phone>
       </State>

@@ -29,27 +29,19 @@ export function liveSessions(
     lives.push({
       kind: "feeding",
       elapsed: formatDuration(state.elapsedMs, locale),
-      since: formatClock(new Date(state.since)),
+      since: formatClock(new Date(state.feed.since)),
       label: t(locale, "action.end"),
       action: { type: "end-feed" },
       title: t(locale, "state.feeding"),
     });
-    if (state.sleepingSince) {
-      const sleepingSince = Date.parse(state.sleepingSince);
-      // Same open sleep as the sleep-only card, so a pause stays out of this length too.
-      const sleep = entries.find(
-        (entry): entry is SleepEntry =>
-          entry.kind === "sleep" &&
-          entry.endedAt === null &&
-          entry.startedAt === state.sleepingSince,
-      );
+    // The open sleep under the feed, by its id. Same length as the sleep-only card, so a pause
+    // stays out of it too.
+    const sleep = entries.find((entry): entry is SleepEntry => entry.id === state.sleepId && entry.kind === "sleep");
+    if (sleep) {
       lives.push({
         kind: "sleeping",
-        elapsed: formatDuration(
-          sleep ? sleepActiveMs(sleep, now) : Math.max(0, now.getTime() - sleepingSince),
-          locale,
-        ),
-        since: formatClock(new Date(state.sleepingSince)),
+        elapsed: formatDuration(sleepActiveMs(sleep, now), locale),
+        since: formatClock(new Date(sleep.startedAt)),
         label: t(locale, "action.woke"),
         action: { type: "stop-sleep" },
         title: t(locale, "state.sleeping"),

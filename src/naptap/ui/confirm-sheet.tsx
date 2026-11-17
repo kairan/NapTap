@@ -11,6 +11,9 @@ import { useModalFocus } from "./use-modal-focus.ts";
  *
  * Focus lands on the first button, so that is the safe answer. Escape and a tap on the dimmed
  * page answer "no".
+ *
+ * A sheet covers the shell's save-failed notice, so `problem` is required: a sheet that stays open
+ * on a failure says it here, and a caller that closes first passes null and says where it shows.
  */
 export function ConfirmSheet({
   name,
@@ -18,6 +21,7 @@ export function ConfirmSheet({
   cancel,
   confirm,
   busy = false,
+  problem,
   onCancel,
   onConfirm,
 }: {
@@ -27,6 +31,7 @@ export function ConfirmSheet({
   confirm: string;
   /** Another action is running: the confirm button waits, so a tap is never swallowed. */
   busy?: boolean;
+  problem: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -62,6 +67,11 @@ export function ConfirmSheet({
       >
         <div className="naptap-grab" />
         <h2 id={titleId}>{title}</h2>
+        {problem ? (
+          <p role="alert" className="naptap-edit-problem">
+            {problem}
+          </p>
+        ) : null}
         <div className="naptap-edit-confirm-acts">
           <button type="button" className="naptap-button naptap-button-primary" data-action={`${name}-cancel`} onClick={onCancel}>
             {cancel}

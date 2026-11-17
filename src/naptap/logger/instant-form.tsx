@@ -12,7 +12,7 @@ import { useLog } from "@/naptap/storage/store.tsx";
 import { formatAgo, fromDatetimeLocal, toDatetimeLocal } from "@/naptap/domain/time.ts";
 import type { LogEntry, DiaperCondition, DoseUnit, Locale } from "@/naptap/domain/types.ts";
 import { EditFrame } from "./edit-frame.tsx";
-import { planInstantSave, type InstantKind } from "./instant-draft.ts";
+import { planInstantSave, type InstantFields, type InstantKind } from "./instant-draft.ts";
 import { Card, NoteRow, StampRow } from "./rows.tsx";
 import { useFormProblem } from "./use-form-problem.ts";
 
@@ -74,9 +74,14 @@ export function InstantForm({
   const atDate = fromDatetimeLocal(atLocal);
 
   function save(): boolean {
+    const fields: InstantFields =
+      kind === "medicine"
+        ? { kind, name, amount, unit, note }
+        : kind === "diaper"
+          ? { kind, condition, note }
+          : { kind, title, note };
     const plan = planInstantSave({
-      kind,
-      fields: { name, amount, unit, title, condition, note },
+      fields,
       atLocal,
       storedAt: entry?.at,
       now: readNow(),

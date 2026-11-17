@@ -18,6 +18,8 @@ import { sleepActiveMs } from "./log/sleep.ts";
 import type {
   ActivityKind,
   BabyProfile,
+  DiaperCondition,
+  DoseUnit,
   BreastEntry,
   LogEntry,
   EventType,
@@ -186,7 +188,7 @@ function breastSideLabel(entry: BreastEntry, locale: Locale): string {
 
 export function medicineValueLabel(
   amount: number,
-  unit: "drops" | "ml",
+  unit: DoseUnit,
   locale: Locale,
 ): string {
   const unitLabel = t(locale, unit === "drops" ? "unit.drops" : "unit.ml");
@@ -199,7 +201,7 @@ export function measureLabel(measure: Measure, locale: Locale): string {
 }
 
 function diaperValueLabel(
-  condition: "wet" | "dirty" | "both",
+  condition: DiaperCondition,
   locale: Locale,
 ): string {
   if (condition === "wet") return t(locale, "diaper.wet");

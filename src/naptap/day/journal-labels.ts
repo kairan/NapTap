@@ -63,7 +63,7 @@ export function sleepBlockLabel(
 ): string {
   const entry = entries.find((item) => item.id === block.id);
   if (entry?.kind === "sleep") return sleepEntryTitle(block.open, entry, locale);
-  return block.label === "soneca" ? t(locale, "journal.nap") : t(locale, "journal.night");
+  return block.kind === "nap" ? t(locale, "journal.nap") : t(locale, "journal.night");
 }
 
 // The block draws as little as its height allows; this name always carries all of it.

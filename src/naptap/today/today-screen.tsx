@@ -15,7 +15,7 @@ import {
   latestMedicineAtOrBefore,
   type QuickAction,
 } from "@/naptap/domain/quick-log.ts";
-import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
+import type { LoggerRoute } from "@/naptap/logger/logger-route.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import type { EventType } from "@/naptap/domain/types.ts";
 import { ageLineLong, homeRows, lastCustomAgo, lastRunLabel } from "@/naptap/domain/view.ts";
@@ -34,7 +34,7 @@ import { useQuickPanels } from "./use-quick-panels.ts";
 
 type TodayScreenProps = {
   onSeeDay: () => void;
-  onOpenLogger: (target: LoggerTarget) => void;
+  onOpenLogger: (target: LoggerRoute) => void;
   onQuickLog: (action: QuickAction) => void;
   onEdit: (id: string) => void;
   onAvatar: () => void;
@@ -138,7 +138,7 @@ export function TodayScreen({
             onMedicine={panels.toggleMedicinePanel}
             onHealth={panels.toggleHealthPanel}
             onCustom={panels.toggleCustomPanel}
-            onNewType={() => onOpenLogger({ kind: "new-type" })}
+            onNewType={() => onOpenLogger({ mode: "new-type" })}
           />
 
           {openPanel === "sleep" ? (
@@ -170,7 +170,7 @@ export function TodayScreen({
               id={panelIds.breast}
               locale={locale}
               feeding={feeding}
-              feedSide={state.kind === "feeding" ? state.side : null}
+              feedSide={state.kind === "feeding" && state.feed.phase === "running" ? state.feed.side : null}
               openFeed={feeding ? openBreast(store) : null}
               nextSide={nextBreastSide(store.entries) ?? "left"}
               lastFeed={lastRunLabel(store.entries, "breast", nowDate, locale)}

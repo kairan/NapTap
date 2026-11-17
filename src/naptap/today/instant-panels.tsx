@@ -1,15 +1,15 @@
 import { LogButton } from "@/motion/log-button.tsx";
 import { fill, t } from "@/naptap/i18n.ts";
 import { formatAgo } from "@/naptap/domain/time.ts";
-import type { HealthEntry, Locale, MedicineEntry } from "@/naptap/domain/types.ts";
+import type { DiaperCondition, HealthEntry, Locale, MedicineEntry } from "@/naptap/domain/types.ts";
 import { medicineValueLabel } from "@/naptap/domain/view.ts";
 import { DiaperConditionIcons } from "@/naptap/ui/diaper-icons.tsx";
-import type { LoggerTarget } from "@/naptap/logger/logger-target.ts";
+import { newOrEdit, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
 
 type PanelProps = {
   id: string;
   locale: Locale;
-  onOpenLogger: (target: LoggerTarget) => void;
+  onOpenLogger: (target: LoggerRoute) => void;
 };
 
 export function DiaperPanel({
@@ -17,7 +17,7 @@ export function DiaperPanel({
   locale,
   onLog,
   onOpenLogger,
-}: PanelProps & { onLog: (condition: "wet" | "dirty" | "both") => void }) {
+}: PanelProps & { onLog: (condition: DiaperCondition) => void }) {
   return (
     <div id={id} className="naptap-glass naptap-diaper-panel" data-testid="naptap-diaper-panel">
       <div className="naptap-diaper-acts">
@@ -31,7 +31,7 @@ export function DiaperPanel({
       <button
         type="button"
         className="naptap-form-link"
-        onClick={() => onOpenLogger({ kind: "diaper", editId: null })}
+        onClick={() => onOpenLogger(newOrEdit({ kind: "diaper" }))}
       >
         {t(locale, "action.fullForm")}
       </button>
@@ -70,7 +70,7 @@ export function MedicinePanel({
       <button
         type="button"
         className="naptap-form-link"
-        onClick={() => onOpenLogger({ kind: "medicine", editId: null })}
+        onClick={() => onOpenLogger(newOrEdit({ kind: "medicine" }))}
       >
         {t(locale, "action.medicineOtherDose")}
       </button>
@@ -104,7 +104,7 @@ export function HealthPanel({
       <button
         type="button"
         className="naptap-form-link"
-        onClick={() => onOpenLogger({ kind: "health", editId: null })}
+        onClick={() => onOpenLogger(newOrEdit({ kind: "health" }))}
       >
         {t(locale, "action.otherEvent")}
       </button>
