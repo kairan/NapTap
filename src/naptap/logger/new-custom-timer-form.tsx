@@ -4,10 +4,10 @@ import { useState } from "react";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { t } from "@/naptap/i18n.ts";
-import { createCompletedCustomTimer, startCustomTimer } from "@/naptap/domain/log/custom.ts";
+import { createCompletedCustomTimer, runningTimer, startCustomTimer } from "@/naptap/domain/log/custom.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
-import type { CustomEntry, EventType } from "@/naptap/domain/types.ts";
+import type { EventType } from "@/naptap/domain/types.ts";
 import { StartButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
 import { EditEntryScreen } from "./edit-entry-screen.tsx";
@@ -18,7 +18,6 @@ import { hourBefore, typedSpan } from "./time-rules.ts";
 import { useFormProblem } from "./use-form-problem.ts";
 import { useStartedId } from "./use-started-id.ts";
 
-type TimerCustom = Extract<CustomEntry, { mode: "timer" }>;
 
 export function NewCustomTimerForm({
   eventType,
@@ -29,13 +28,7 @@ export function NewCustomTimerForm({
 }) {
   const { store, now, readNow, commit } = useLog();
   const locale = store.locale;
-  const open = store.entries.find(
-    (entry): entry is TimerCustom =>
-      entry.kind === "custom" &&
-      entry.mode === "timer" &&
-      entry.typeId === eventType.id &&
-      entry.endedAt === null,
-  );
+  const open = runningTimer(store, eventType.id);
   const startedId = useStartedId(open?.id);
   // Like a sleep: one that already happened is typed into the card and saved with Guardar,
   // Iniciar starts one now. The card opens on the hour before now; Guardar waits for a change.

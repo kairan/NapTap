@@ -1,4 +1,5 @@
 import { fill, sideLetter, t } from "@/naptap/i18n.ts";
+import { isTimed } from "@/naptap/domain/entry-span.ts";
 import { activeSide, sideTotals } from "@/naptap/domain/log/breast.ts";
 import { sleepActiveMs } from "@/naptap/domain/log/sleep.ts";
 import type { NowState } from "@/naptap/domain/now-state.ts";
@@ -48,11 +49,7 @@ export function gaugeDescription(
 // A timed entry reads as its span, so a finished one shows when it ended and a running one says
 // so; an instant shows only its time.
 export function timeSpan(start: Date, entry: LogEntry | undefined, locale: Locale): string {
-  const timed =
-    entry?.kind === "sleep" ||
-    entry?.kind === "breast" ||
-    (entry?.kind === "custom" && entry.mode === "timer");
-  if (!timed) return formatClock(start);
+  if (!entry || !isTimed(entry)) return formatClock(start);
   // The entry's own start, so a timer that began yesterday evening keeps its real clock time
   // even though the journal clips its row to today.
   const end = entry.endedAt === null ? t(locale, "timer.inProgress") : formatClock(new Date(entry.endedAt));

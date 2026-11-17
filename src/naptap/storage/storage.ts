@@ -1,4 +1,5 @@
 import { isStorableAmount } from "@/naptap/domain/amount.ts";
+import { entryProblem } from "@/naptap/domain/entry-rules.ts";
 import { isBirthDate } from "@/naptap/domain/time.ts";
 import type {
   BabyProfile,
@@ -105,7 +106,8 @@ export function parseLog(value: unknown): LogState | null {
   if (Array.isArray(value.entries)) {
     for (const item of value.entries) {
       const entry = parseEntry(item, typesById);
-      if (!entry || seen.has(entry.id)) continue;
+      // The shape is read here; what an entry must hold, whoever wrote it, is entryProblem's.
+      if (!entry || entryProblem(entry) !== null || seen.has(entry.id)) continue;
       seen.add(entry.id);
       entries.push(entry);
     }
@@ -172,7 +174,6 @@ function parseSleep(value: Record<string, unknown>): SleepEntry | null {
     return null;
   }
   const endedAt = isIso(value.endedAt) ? value.endedAt : null;
-  if (endedAt && Date.parse(endedAt) < Date.parse(value.startedAt)) return null;
   const pausedMs =
     typeof value.pausedMs === "number" && Number.isFinite(value.pausedMs) && value.pausedMs > 0
       ? value.pausedMs
@@ -200,11 +201,7 @@ function parseBreast(value: Record<string, unknown>): BreastEntry | null {
     if (!run) return null;
     runs.push(run);
   }
-  if (runs.length === 0) return null;
-  const openRuns = runs.filter((run) => run.endedAt === null).length;
-  if (openRuns > 1) return null;
   const endedAt = isIso(value.endedAt) ? value.endedAt : null;
-  if (endedAt && Date.parse(endedAt) < Date.parse(value.startedAt)) return null;
   return {
     id: value.id,
     kind: "breast",
@@ -221,7 +218,6 @@ function parseSideRun(value: unknown): SideRun | null {
     return null;
   }
   const endedAt = isIso(value.endedAt) ? value.endedAt : null;
-  if (endedAt && Date.parse(endedAt) < Date.parse(value.startedAt)) return null;
   return {
     side: value.side,
     startedAt: value.startedAt,
@@ -271,7 +267,6 @@ function parseCustom(
       return null;
     }
     const endedAt = isIso(value.endedAt) ? value.endedAt : null;
-    if (endedAt && Date.parse(endedAt) < Date.parse(value.startedAt)) return null;
     return {
       id: value.id,
       kind: "custom",

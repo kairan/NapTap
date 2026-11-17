@@ -1,9 +1,10 @@
 import type { BreastEntry, LogState, Side, SideRun } from "../types.ts";
-import { isValidStart, latestOpen, newId, trimNote } from "./shared.ts";
+import { openEntry } from "./open-entry.ts";
+import { isValidStart, newId, trimNote } from "./shared.ts";
 import type { TimedInput } from "./shared.ts";
 
 export function openBreast(state: LogState): BreastEntry | null {
-  return latestOpen<BreastEntry>(state.entries, "breast");
+  return openEntry(state.entries, "breast");
 }
 
 export function activeSide(entry: BreastEntry): Side | null {

@@ -1,4 +1,5 @@
 import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
+import { isTimed, type TimedEntry } from "@/naptap/domain/entry-span.ts";
 import { CLOCK_SKEW_MS } from "./limits.ts";
 import { parseProposedEntry } from "./parse.ts";
 
@@ -45,19 +46,9 @@ function instantsOf(entry: LogEntry): string[] {
   }
 }
 
-type TimerLike = { startedAt: string; endedAt: string | null };
-
-function isTimer(entry: LogEntry): entry is LogEntry & TimerLike {
-  return (
-    entry.kind === "sleep" ||
-    entry.kind === "breast" ||
-    (entry.kind === "custom" && entry.mode === "timer")
-  );
-}
-
 /** Timers of the same kind compete: sleep with sleep, breast with breast, a custom type with itself. */
 function sameTimerKind(left: LogEntry, right: LogEntry): boolean {
-  if (!isTimer(left) || !isTimer(right) || left.kind !== right.kind) return false;
+  if (!isTimed(left) || !isTimed(right) || left.kind !== right.kind) return false;
   return left.kind !== "custom" || (right.kind === "custom" && left.typeId === right.typeId);
 }
 
@@ -84,7 +75,7 @@ function distinguishing(entry: LogEntry): string | null {
 }
 
 function sameInstantKind(left: LogEntry, right: LogEntry): boolean {
-  if (isTimer(left) || isTimer(right) || left.kind !== right.kind) return false;
+  if (isTimed(left) || isTimed(right) || left.kind !== right.kind) return false;
   return distinguishing(left) === distinguishing(right);
 }
 
@@ -92,9 +83,9 @@ function instantMs(entry: LogEntry): number {
   return Date.parse(instantsOf(entry)[0]);
 }
 
-function decideTimer(state: LogState, entry: LogEntry & TimerLike, nowMs: number): Decision | null {
+function decideTimer(state: LogState, entry: LogEntry & TimedEntry, nowMs: number): Decision | null {
   const rivals = state.entries.filter(
-    (other): other is LogEntry & TimerLike => sameTimerKind(entry, other),
+    (other): other is LogEntry & TimedEntry => sameTimerKind(entry, other),
   );
   // An open one runs to now, so it overlaps whatever is proposed. We do not close it.
   if (rivals.some((other) => other.endedAt === null)) {
@@ -135,7 +126,7 @@ export function decideProposed(state: LogState, proposed: unknown, nowMs: number
     }
   }
 
-  if (isTimer(entry)) {
+  if (isTimed(entry)) {
     const skipped = decideTimer(state, entry, nowMs);
     return skipped ?? { kind: "apply", entry };
   }

@@ -1,4 +1,5 @@
 import type { JournalEventKind } from "./journal-layout.ts";
+import { entryStartMs } from "./entry-span.ts";
 import { sleepKindOf } from "./log/sleep.ts";
 import { fill, sideLetter, t } from "@/naptap/i18n.ts";
 import { formatClock } from "./time.ts";
@@ -15,16 +16,6 @@ export function sleepEntryTitle(
   return t(locale, sleepKindOf(entry) === "nap" ? "journal.nap" : "journal.night");
 }
 
-function entryInstant(entry: LogEntry): Date {
-  if (
-    entry.kind === "sleep" ||
-    entry.kind === "breast" ||
-    (entry.kind === "custom" && entry.mode === "timer")
-  ) {
-    return new Date(entry.startedAt);
-  }
-  return new Date(entry.at);
-}
 
 function removeWhat(
   entry: LogEntry,
@@ -59,7 +50,7 @@ export function removeEntryQuestion(
 ): string {
   return fill(t(locale, "delete.named"), {
     what: removeWhat(entry, locale, eventTypes),
-    time: formatClock(entryInstant(entry)),
+    time: formatClock(new Date(entryStartMs(entry))),
   });
 }
 

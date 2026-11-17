@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
-import { createCompletedCustomTimer, createCustomEntry, hasRunningTimer, resumeCustomTimer, runningTimer, startCustomTimer, stopCustomTimer, updateCustomEntry } from "./custom.ts";
+import { createCompletedCustomTimer, createCustomEntry, resumeCustomTimer, runningTimer, startCustomTimer, stopCustomTimer, updateCustomEntry } from "./custom.ts";
 import { addEventType, removeEventType, updateEventType } from "./event-types.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
@@ -172,6 +172,6 @@ test("runningTimer finds the unstopped timer of a type and nothing once it stops
   assert.ok(runningTimer(running, "other") === null);
   const done = stopCustomTimer(running, running.entries[0]!.id, now);
   assert.ok(runningTimer(done, id) === null);
-  assert.equal(hasRunningTimer(running, id), true);
-  assert.equal(hasRunningTimer(done, id), false);
+  assert.equal(runningTimer(running, id) !== null, true);
+  assert.equal(runningTimer(done, id) !== null, false);
 });
