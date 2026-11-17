@@ -5,7 +5,7 @@ import { quickLog, type QuickAction } from "@/naptap/domain/quick-log.ts";
 import type { Locale, LogState } from "@/naptap/domain/types.ts";
 import type { SkyAppearance } from "@/naptap/domain/appearance.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
-import { DESIGN_NOW, DESIGN_NOW_MS, designState, type DesignScenario } from "./fixtures.ts";
+import { DESIGN_NOW_MS, designState, type DesignScenario } from "./fixtures.ts";
 
 /** What the board's top bar chose: the sky every card is drawn in, and the language. */
 export const DesignContext = createContext<{ locale: Locale; sky: SkyAppearance }>({ locale: "pt", sky: "day" });
@@ -18,7 +18,7 @@ export function useDesign() {
  * A log in memory for the components a card renders. It goes through the app's own
  * LogTestProvider, so useLog() works, and it never reads or writes localStorage: the parent's
  * log at naptap.log.v1 is not touched by anything on this page. The clock stands still at
- * DESIGN_NOW (no readNow), so every card shows the same minute.
+ * DESIGN_NOW, readNow and commits included, so every card shows the same minute.
  */
 export function DesignLog({
   scenario = "idle",
@@ -45,13 +45,14 @@ function MemoryLog({ initial, failSaves, children }: { initial: LogState; failSa
   const [store, setStore] = useState(initial);
   const api: LogApi = {
     now: DESIGN_NOW_MS,
+    readNow: () => DESIGN_NOW_MS,
     ready: true,
     recovered: false,
     saveError: false,
     store,
     commit(recipe) {
       if (failSaves) return false;
-      const next = recipe(current.current);
+      const next = recipe(current.current, new Date(DESIGN_NOW_MS));
       current.current = next;
       setStore(next);
       return true;
@@ -63,8 +64,8 @@ function MemoryLog({ initial, failSaves, children }: { initial: LogState; failSa
 /** What the shell does with a circle's tap (shell.tsx, runQuickLog), against the board's clock. */
 export function runQuickLog(commit: LogApi["commit"], action: QuickAction): "medicine" | "health" | null {
   const opened: { kind: "medicine" | "health" | null } = { kind: null };
-  commit((state) => {
-    const result = quickLog(state, action, DESIGN_NOW);
+  commit((state, at) => {
+    const result = quickLog(state, action, at);
     opened.kind = result.openLogger;
     return result.state;
   });

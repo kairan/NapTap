@@ -52,7 +52,7 @@ export function TodayScreen({
   // `now` is up to a second old. A sleep or timer stamped after that tick would start in the
   // screen's future and be left out of the list, the hero and the orbs until the next tick (the
   // list, until the next minute), so the whole screen reads the clock itself.
-  const nowDate = new Date(Math.max(now, readNow?.() ?? now));
+  const nowDate = new Date(Math.max(now, readNow()));
   const today = startOfDay(nowDate);
   // The journal only changes when the log or the minute does, not on every one-second tick.
   const minute = Math.floor(nowDate.getTime() / 60_000);

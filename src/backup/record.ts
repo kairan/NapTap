@@ -93,6 +93,11 @@ export function clearBackupRecord(storage: StorageLike = defaultStorage()): void
   }
 }
 
+/** A record as storage hands it back, so a copy in memory and a stored one compare by content. */
+export function storedRecordForm(record: BackupRecord | null): string {
+  return JSON.stringify(record === null ? null : parseBackupRecord(JSON.parse(JSON.stringify(record))));
+}
+
 export function parseBackupRecord(value: unknown): BackupRecord | null {
   if (!isRecord(value) || typeof value.accountId !== "string" || !value.accountId) return null;
   if (!isVersion(value.version)) return null;

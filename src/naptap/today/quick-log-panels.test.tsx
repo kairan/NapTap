@@ -80,7 +80,7 @@ function ReactiveSky({
     store,
     commit(recipe) {
       if (apiPatch?.commit) return apiPatch.commit(recipe);
-      const next = recipe(storeRef.current);
+      const next = recipe(storeRef.current, new Date(vi.isFakeTimers() ? Date.now() : nowMs));
       if (next === storeRef.current) return false;
       storeRef.current = next;
       setStore(next);

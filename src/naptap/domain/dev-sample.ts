@@ -14,12 +14,12 @@ export function confirmDevSampleOverwrite(locale: Locale): boolean {
   return window.confirm(t(locale, "account.devSampleConfirm"));
 }
 
-export function devSampleFromUrl(): LogState | null {
+export function devSampleFromUrl(now: Date): LogState | null {
   if (process.env.NODE_ENV !== "development") return null;
   if (typeof window === "undefined") return null;
   const params = new URLSearchParams(window.location.search);
   if (!params.has("sample")) return null;
-  return sampleStateForNow();
+  return sampleStateForNow(now);
 }
 
 export function stripDevSampleParam(): void {

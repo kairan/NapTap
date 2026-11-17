@@ -78,6 +78,18 @@ export function saveLog(
   }
 }
 
+/**
+ * Whether two logs store the same. Both go through parseLog first: a log built in memory and the
+ * same log read back from storage differ in key order and in zero values.
+ */
+export function sameStoredLog(a: LogState, b: LogState): boolean {
+  return storedForm(a) === storedForm(b);
+}
+
+function storedForm(state: LogState): string {
+  return JSON.stringify(parseLog(state));
+}
+
 export function parseLog(value: unknown): LogState | null {
   if (!isRecord(value)) return null;
   if (value.version !== undefined && value.version !== 1) return null;

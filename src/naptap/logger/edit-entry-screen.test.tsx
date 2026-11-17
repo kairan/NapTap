@@ -14,7 +14,7 @@ Object.assign(globalThis, {
   true;
 
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { AppShell } from "@/naptap/shell";
@@ -50,7 +50,7 @@ function ReactiveSky({
     saveError: false,
     store,
     commit(recipe) {
-      const next = recipe(storeRef.current);
+      const next = recipe(storeRef.current, new Date(nowMs + clockAheadMs));
       if (next === storeRef.current) return false;
       storeRef.current = next;
       setStore(next);
@@ -367,6 +367,88 @@ test("an open sleep shows Parar, which ends it and keeps the page open", async (
   assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.ok(button(container, "Parar") === null);
   assert.ok(container.querySelector("#sleep-end"));
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+// Only Date is faked, for the tap guard: it ignores a tap that undoes the one before it on the
+// same button inside a short window, so a test stays inside that window or moves past it.
+function fakeClock(): (ms: number) => void {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(nowMs);
+  return (ms) => vi.setSystemTime(Date.now() + ms);
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("a double tap on Parar leaves the sleep stopped, and Retomar goes through after the window", async () => {
+  const wait = fakeClock();
+  const { container, root, getStore } = await openEntry([sleep("s1", null)]);
+  await click(button(container, "Parar"));
+  // The second tap lands on the same spot, which now reads Retomar.
+  wait(120);
+  await click(button(container, "Retomar"));
+  const stopped = getStore().entries[0];
+  assert.ok(stopped.kind === "sleep" && stopped.endedAt !== null);
+  wait(700);
+  await click(button(container, "Retomar"));
+  const resumed = getStore().entries[0];
+  assert.ok(resumed.kind === "sleep" && resumed.endedAt === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a double tap on a feed's running side ends the feed once, and the side resumes after the window", async () => {
+  const wait = fakeClock();
+  const breast: LogEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: at(14, 40),
+    endedAt: null,
+    runs: [{ side: "left", startedAt: at(14, 40), endedAt: null }],
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([breast]);
+  const left = () => container.querySelector('[data-side="left"]');
+  await click(left());
+  wait(120);
+  await click(left());
+  const ended = getStore().entries[0];
+  assert.ok(ended.kind === "breast" && ended.endedAt !== null);
+  assert.equal(ended.kind === "breast" && ended.runs.length, 1);
+  wait(700);
+  await click(left());
+  const resumed = getStore().entries[0];
+  assert.ok(resumed.kind === "breast" && resumed.endedAt === null);
+  assert.equal(resumed.kind === "breast" && resumed.runs.at(-1)?.side, "left");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a double tap on a custom timer's Parar leaves it stopped", async () => {
+  const wait = fakeClock();
+  const custom: LogEntry = {
+    id: "c2",
+    kind: "custom",
+    mode: "timer",
+    typeId: "t2",
+    startedAt: at(14, 30),
+    endedAt: null,
+    note: "",
+  };
+  const { container, root, getStore } = await openEntry([custom], {
+    eventTypes: [{ id: "t2", name: "Banho", icon: "bath", timed: true }],
+  });
+  await click(button(container, "Parar"));
+  wait(120);
+  await click(button(container, "Retomar"));
+  const stored = getStore().entries[0];
+  assert.ok(stored.kind === "custom" && stored.mode === "timer" && stored.endedAt !== null);
   await act(async () => {
     root.unmount();
   });
@@ -983,13 +1065,14 @@ test("a failed sleep save keeps the note and shows retry copy", async () => {
   let getStore: () => LogState = () => emptyState();
   const api: LogApi = {
     now: nowMs,
+    readNow: () => nowMs,
     ready: true,
     recovered: false,
     saveError: false,
     store: { ...emptyState(), entries: [sleep("s1", at(11))] },
     commit(recipe) {
       if (blockSave) return false;
-      const next = recipe(getStore());
+      const next = recipe(getStore(), new Date(nowMs));
       if (next === getStore()) return false;
       api.store = next;
       return true;
@@ -1008,7 +1091,7 @@ test("a failed sleep save keeps the note and shows retry copy", async () => {
       store,
       commit(recipe) {
         if (blockSave) return false;
-        const next = recipe(storeRef);
+        const next = recipe(storeRef, new Date(nowMs));
         if (next === storeRef) return false;
         storeRef = next;
         setStore(next);

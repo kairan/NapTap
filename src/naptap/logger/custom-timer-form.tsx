@@ -7,6 +7,7 @@ import { t } from "@/naptap/i18n.ts";
 import { resumeCustomTimer, saveCustomTimer, stopCustomTimer } from "@/naptap/domain/log/custom.ts";
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
+import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import type { CustomEntry, EventColor, EventIcon, Locale } from "@/naptap/domain/types.ts";
 import { ResumeButton, StopButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
@@ -40,8 +41,7 @@ export function CustomTimerForm({
   now: number;
   onClose: () => void;
 }) {
-  const { commit, store } = useLog();
-  const nowDate = new Date(now);
+  const { commit, store, readNow } = useLog();
   const form = useInterval(entry);
   const running = entry.endedAt === null;
   // Retomar runs a timer, which a type with its timer turned off does not do any more.
@@ -54,19 +54,21 @@ export function CustomTimerForm({
       other.endedAt === null,
   );
   const problem = useFormProblem();
+  // Parar and Retomar take turns in one place.
+  const allowTap = useFlipTap();
   const measure = useMeasureField(entry, entry.typeId, takesAmount);
 
   function save(): boolean {
-    const refused = intervalProblem(entry, form.startedAt, form.endedAt, now);
+    const refused = intervalProblem(entry, form.startedAt, form.endedAt, readNow());
     if (refused) return problem.refuse(t(locale, refused));
     const amount = measure.read();
     if (amount === "refused") return problem.refuse(t(locale, "form.amount"));
-    const saved = commit((state) =>
+    const saved = commit((state, at) =>
       saveCustomTimer(
         state,
         entry.id,
         { note: form.note, startedAt: form.startedAt, endedAt: form.endedAt, amount },
-        nowDate,
+        at,
       ),
     );
     return problem.stored(saved, locale);
@@ -95,12 +97,12 @@ export function CustomTimerForm({
         running ? (
           <StopButton
             label={t(locale, "timer.stop")}
-            onClick={() => commit((state) => stopCustomTimer(state, entry.id, nowDate))}
+            onClick={() => allowTap("timer", "stop") && commit((state, at) => stopCustomTimer(state, entry.id, at))}
           />
         ) : otherOpen || !typeTimed ? null : (
           <ResumeButton
             label={t(locale, "timer.resume")}
-            onClick={() => commit((state) => resumeCustomTimer(state, entry.id))}
+            onClick={() => allowTap("timer", "resume") && commit((state) => resumeCustomTimer(state, entry.id))}
           />
         )
       }

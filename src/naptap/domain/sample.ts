@@ -202,6 +202,6 @@ export function sampleState(): LogState {
 }
 
 /** Isaac day anchored to the caller's local calendar today, with yesterday filled for paging tests. */
-export function sampleStateForNow(now = new Date()): LogState {
+export function sampleStateForNow(now: Date): LogState {
   return buildSampleState(startOfDay(now), { fillYesterday: true });
 }

@@ -22,7 +22,8 @@ export function AccountScreen({ onOpenBaby }: { onOpenBaby: () => void }) {
 
   function loadDevSample() {
     if (logHasUserData(store) && !confirmDevSampleOverwrite(locale)) return;
-    commit(() => sampleStateForNow());
+    // The sample replaces the log on purpose, whatever is stored.
+    commit((_state, at) => sampleStateForNow(at));
   }
 
   // Production builds can opt in with NEXT_PUBLIC_SHOW_DEV_SAMPLE=1 while testing.

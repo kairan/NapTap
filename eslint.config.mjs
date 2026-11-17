@@ -24,6 +24,71 @@ const FILL_PLACEHOLDERS = [
   },
 ];
 
+// *Compare what is stored*: two serializations of one log differ in key order and zero values
+// between memory and storage, so equality through JSON.stringify reads an unchanged log as changed
+// (or the reverse). Push both sides through the parser first (hashState, sameStoredLog) or compare
+// the fields.
+const JSON_EQUALITY = {
+  selector:
+    'BinaryExpression[operator=/^[!=]==?$/]:matches([left.callee.object.name="JSON"][left.callee.property.name="stringify"], [right.callee.object.name="JSON"][right.callee.property.name="stringify"])',
+  message:
+    "Do not compare through JSON.stringify: key order and zero values differ between memory and storage. Compare the fields, or push both sides through the parser first (hashState in src/backup/snapshot.ts, sameStoredLog in src/naptap/storage/storage.ts).",
+};
+
+// Every source file's no-restricted-syntax list starts with these.
+const SHARED = [...FILL_PLACEHOLDERS, JSON_EQUALITY];
+
+const COMMIT = 'CallExpression:matches([callee.name="commit"], [callee.property.name="commit"])';
+
+// commit(() => next) throws away the log commit just read (it keeps this tab's log when the
+// saved one is missing or damaged) and saves a state built from an older read.
+const RECIPE_IGNORES_STATE = {
+  selector: `${COMMIT} > ArrowFunctionExpression[params.length=0]`,
+  message:
+    "Build the next log from the state commit hands the recipe: commit((current) => ...). A recipe that ignores it can save over the log this tab shows.",
+};
+
+// *Stamp a tap with the clock, not the tick*: useLog()'s `now` stands still for up to a second,
+// so a start and a stop stamped with it in one tick store the same instant. commit hands the
+// recipe the clock as `at`; nothing else that tells the time belongs inside a commit.
+const CLOCK_IN_COMMIT_MESSAGE =
+  "Stamp what a commit writes with the instant commit hands the recipe: commit((state, at) => stopSleep(state, id, at)). `now` is the shown second, up to a second old.";
+const CLOCK_IN_COMMIT = [
+  {
+    selector: `${COMMIT} Identifier[name=/^(now|nowDate|nowMs|readNow)$/]:not(MemberExpression > Identifier.property)`,
+    message: CLOCK_IN_COMMIT_MESSAGE,
+  },
+  {
+    selector: `${COMMIT} :matches(CallExpression[callee.object.name="Date"][callee.property.name="now"], NewExpression[callee.name="Date"][arguments.length=0])`,
+    message: CLOCK_IN_COMMIT_MESSAGE,
+  },
+];
+
+// Math.round(x * 100) / 100 repairs an amount behind the caller's back.
+const ROUND_AMOUNT = {
+  selector:
+    'BinaryExpression[operator="/"][right.value=100][left.callee.object.name="Math"][left.callee.property.name="round"]',
+  message:
+    "Do not round an amount to two decimals: refuse one that has more (isStorableAmount in src/naptap/domain/amount.ts).",
+};
+
+const NAPTAP_SYNTAX = [...SHARED, ROUND_AMOUNT, RECIPE_IGNORES_STATE, ...CLOCK_IN_COMMIT];
+
+// *Pure core*: the domain is handed the time and never reads the clock, so a test can pin it and
+// a commit stamps what it writes with one instant.
+const DOMAIN_CLOCK_MESSAGE =
+  "The domain takes the time as an argument (now: Date) and never reads the clock. Pass it in from the screen, or from commit's `at`.";
+const DOMAIN_CLOCK = [
+  {
+    selector: 'CallExpression[callee.object.name="Date"][callee.property.name="now"]',
+    message: DOMAIN_CLOCK_MESSAGE,
+  },
+  {
+    selector: 'NewExpression[callee.name="Date"][arguments.length=0]',
+    message: DOMAIN_CLOCK_MESSAGE,
+  },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -71,7 +136,7 @@ const eslintConfig = defineConfig([
     // because their list replaces this one.
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", ...FILL_PLACEHOLDERS] },
+    rules: { "no-restricted-syntax": ["error", ...SHARED] },
   },
   {
     // A busy flag raised before an await and lowered after it stays raised when the call
@@ -97,7 +162,7 @@ const eslintConfig = defineConfig([
       "no-console": ["error", { allow: ["warn", "error"] }],
       "no-restricted-syntax": [
         "error",
-        ...FILL_PLACEHOLDERS,
+        ...SHARED,
         {
           selector: 'CallExpression[callee.name="fetch"]:not(:has(ObjectExpression > Property[key.name="signal"]))',
           message:
@@ -117,42 +182,58 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // Math.round(x * 100) / 100 repairs an amount behind the caller's back. Refuse more than two
-    // decimals with isStorableAmount (src/naptap/domain/amount.ts) instead.
+    // The app: no rounded amounts, a recipe builds from its state, and a commit is stamped with
+    // the instant it hands the recipe.
     files: ["src/naptap/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-syntax": ["error", ...NAPTAP_SYNTAX] },
+  },
+  {
+    // The domain is pure: no clock and no React. A later block that matches the same files
+    // replaces an earlier list, so this one repeats the app's.
+    files: ["src/naptap/domain/**/*.ts"],
+    ignores: ["**/*.test.ts"],
     rules: {
-      "no-restricted-syntax": [
+      "no-restricted-syntax": ["error", ...NAPTAP_SYNTAX, ...DOMAIN_CLOCK],
+      "no-restricted-imports": [
         "error",
-        ...FILL_PLACEHOLDERS,
         {
-          selector:
-            'BinaryExpression[operator="/"][right.value=100][left.callee.object.name="Math"][left.callee.property.name="round"]',
-          message:
-            "Do not round an amount to two decimals: refuse one that has more (isStorableAmount in src/naptap/domain/amount.ts).",
+          patterns: [
+            {
+              regex: "^react($|-dom|/)",
+              message: "The domain is plain functions over the log: no React. Put the hook beside its screen.",
+            },
+          ],
         },
       ],
     },
   },
   {
-    // commit(() => next) throws away the log commit just read (it keeps this tab's log when the
-    // saved one is missing or damaged) and saves a state built from an older read. Build the
-    // next log from the recipe's argument: commit((current) => ...). Server code has its own
-    // no-restricted-syntax block, so it is left out here (a second block would replace it).
-    files: ["src/backup/**/*.{ts,tsx}", "src/inbox/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", "**/server/**"],
+    // A switch over a union names every member, so a new member (a QuickAction, an entry kind)
+    // fails to compile where it is not handled instead of falling into a default. It needs type
+    // information, so it reads the app's own source and nothing else.
+    files: ["src/naptap/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: {
+        // The examples src/guards/lint-rules.test.ts lints are not on disk.
+        projectService: { allowDefaultProject: ["src/naptap/example.ts?(x)", "src/naptap/*/example.ts?(x)"] },
+      },
+    },
     rules: {
-      "no-restricted-syntax": [
+      "@typescript-eslint/switch-exhaustiveness-check": [
         "error",
-        ...FILL_PLACEHOLDERS,
-        {
-          selector:
-            'CallExpression:matches([callee.name="commit"], [callee.property.name="commit"]) > ArrowFunctionExpression[params.length=0]',
-          message:
-            "Build the next log from the state commit hands the recipe: commit((current) => ...). A recipe that ignores it can save over the log this tab shows.",
-        },
+        { requireDefaultForNonUnion: false, considerDefaultExhaustiveForUnions: false, allowDefaultCaseForExhaustiveSwitch: false },
       ],
     },
+  },
+  {
+    // The cloud copy and the inbox build each commit from the state it hands them. Server code
+    // has its own no-restricted-syntax block, so it is left out here (a second block would
+    // replace it).
+    files: ["src/backup/**/*.{ts,tsx}", "src/inbox/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "**/server/**"],
+    rules: { "no-restricted-syntax": ["error", ...SHARED, RECIPE_IGNORES_STATE] },
   },
   {
     // The migrate CLI prints its progress.

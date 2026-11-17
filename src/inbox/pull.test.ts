@@ -60,7 +60,7 @@ function deps(): PullDeps {
     commit(recipe, options) {
       commitOptions.push(options);
       fake.duringCommit?.();
-      const result = commitState(fake.state, recipe, () => fake.saveWorks);
+      const result = commitState(fake.state, recipe, () => fake.saveWorks, new Date(fake.clockMs));
       fake.state = result.state;
       return result.saved;
     },

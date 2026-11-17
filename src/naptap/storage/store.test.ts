@@ -4,6 +4,8 @@ import { SERVER_SNAPSHOT, commitMemory } from "./commit.ts";
 import { emptyState } from "./storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
 
+const AT = new Date(2026, 10, 17, 9, 30);
+
 type ExpectedLogApi = {
   now: number;
   ready: boolean;
@@ -41,6 +43,7 @@ test("commitTransition keeps store and sets saveError when save fails", () => {
     memory,
     () => next,
     () => false,
+    AT,
   );
   assert.equal(result.ok, false);
   assert.equal(result.memory.store, memory.store);
@@ -55,14 +58,14 @@ test("a quiet commit that fails changes nothing and does not raise saveError", (
     saveError: false,
   };
   const next = { ...emptyState(), locale: "en" as const };
-  const result = commitMemory(memory, () => next, () => false, { quiet: true });
+  const result = commitMemory(memory, () => next, () => false, AT, { quiet: true });
   assert.equal(result.ok, false);
   assert.equal(result.memory.store, memory.store);
   assert.equal(result.memory.saveError, false);
   // It leaves a notice that a tap raised, and a quiet success still clears it.
-  const raised = commitMemory({ ...memory, saveError: true }, () => next, () => false, { quiet: true });
+  const raised = commitMemory({ ...memory, saveError: true }, () => next, () => false, AT, { quiet: true });
   assert.equal(raised.memory.saveError, true);
-  const cleared = commitMemory({ ...memory, saveError: true }, () => next, () => true, { quiet: true });
+  const cleared = commitMemory({ ...memory, saveError: true }, () => next, () => true, AT, { quiet: true });
   assert.equal(cleared.memory.saveError, false);
 });
 
@@ -78,6 +81,7 @@ test("commitTransition replaces store and clears saveError when save succeeds", 
     memory,
     () => next,
     () => true,
+    AT,
   );
   assert.equal(result.ok, true);
   assert.equal(result.memory.store, next);
@@ -99,6 +103,7 @@ test("commitTransition returns false when the recipe returns the same state", ()
       saveCalls += 1;
       return true;
     },
+    AT,
   );
   assert.equal(result.ok, false);
   assert.equal(saveCalls, 0);
@@ -117,6 +122,7 @@ test("commitTransition keeps saveError when the recipe returns the same state", 
     memory,
     (state: LogState) => state,
     () => true,
+    AT,
   );
   assert.equal(result.ok, false);
   assert.equal(result.memory.store, memory.store);

@@ -245,3 +245,78 @@ test("lint skips what the merge gate leaves in the checkout, so the next check t
   }
   assert.equal(await eslint.isPathIgnored("src/naptap/app.tsx"), false);
 });
+
+const COMMIT_SIG = "commit: (r: (s: number, at: Date) => number) => boolean";
+
+test("a commit is stamped with the instant it hands the recipe, not the shown second (architecture review R1)", async () => {
+  const file = "src/naptap/logger/example.tsx";
+  for (const code of [
+    `export const go = (${COMMIT_SIG}, now: number) => commit((s) => s + now);`,
+    `export const go = (${COMMIT_SIG}, nowDate: Date) => commit((s) => s + nowDate.getTime());`,
+    `export const go = (${COMMIT_SIG}, readNow: () => number) => commit((s) => s + readNow());`,
+    `export const go = (${COMMIT_SIG}) => commit((s) => s + Date.now());`,
+    `export const go = (${COMMIT_SIG}) => commit((s) => s + new Date().getTime());`,
+  ]) {
+    const found = await messages(file, code);
+    assert.equal(found.length, 1, code);
+    assert.match(found[0], /commit\(\(state, at\) =>/);
+  }
+  assert.deepEqual(await messages(file, `export const go = (${COMMIT_SIG}) => commit((s, at) => s + at.getTime());`), []);
+  // A time read from the stored log is not the clock.
+  assert.deepEqual(
+    await messages(file, `export const go = (${COMMIT_SIG}, startedAt: string) => commit((s) => s + new Date(startedAt).getTime());`),
+    [],
+  );
+});
+
+test("a recipe that ignores its state is refused in the app too, not only in backup and inbox (R3)", async () => {
+  const code = `export const go = (${COMMIT_SIG}, next: number) => commit(() => next);`;
+  assert.equal((await messages("src/naptap/account/example.tsx", code)).length, 1);
+});
+
+test("equality through JSON.stringify is refused everywhere in src (R4, Compare what is stored)", async () => {
+  const both = "export const same = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b);";
+  const one = "export const differs = (a: object, b: string) => JSON.stringify(a) !== b;";
+  for (const file of ["src/naptap/domain/example.ts", "src/backup/example.ts", SERVER_FILE, "src/lib/example.ts"]) {
+    assert.equal((await messages(file, both)).length, 1, file);
+    assert.equal((await messages(file, one)).length, 1, file);
+  }
+  assert.deepEqual(await messages("src/lib/example.ts", "export const text = (a: object) => JSON.stringify(a);"), []);
+});
+
+test("the domain reads no clock and imports no React (R9, Pure core)", async () => {
+  const file = "src/naptap/domain/example.ts";
+  for (const code of [
+    "export const at = () => Date.now();",
+    "export const at = () => new Date();",
+    "export const at = (now = new Date()) => now;",
+    'import { useState } from "react";\nexport const hook = useState;',
+  ]) {
+    assert.equal((await messages(file, code)).length, 1, code);
+  }
+  assert.deepEqual(await messages(file, "export const at = (now: Date, iso: string) => new Date(iso).getTime() - now.getTime();"), []);
+  // A screen may read the clock: it is where the time comes from.
+  assert.deepEqual(await messages("src/naptap/today/example.ts", "export const at = () => Date.now();"), []);
+  // The domain block repeats the app's selectors, which a later block would otherwise replace.
+  const round = "export const round = (v: number) => Math.round(v * 100) / 100;";
+  assert.equal((await messages(file, round)).length, 1);
+});
+
+test("a switch over a union names every member, with no default to hide a new one (R8)", async () => {
+  const file = "src/naptap/domain/example.ts";
+  const head = 'type Action = { type: "start" } | { type: "stop" };\nexport function f(action: Action): number {\n  switch (action.type) {\n    case "start":\n      return 1;\n';
+  const missing = `${head}  }\n  return 0;\n}`;
+  const hiddenByDefault = `${head}    default:\n      return 0;\n  }\n}`;
+  const exhaustive = `${head}    case "stop":\n      return 2;\n  }\n}`;
+  const needlessDefault = `${head}    case "stop":\n      return 2;\n    default:\n      return 0;\n  }\n}`;
+  for (const code of [missing, hiddenByDefault, needlessDefault]) {
+    const found = await messages(file, code);
+    assert.equal(found.filter((m) => m.startsWith("@typescript-eslint/switch-exhaustiveness-check")).length, 1, code);
+  }
+  assert.deepEqual(await messages(file, exhaustive), []);
+  // A switch over a number or a string needs no case per value.
+  assert.deepEqual(
+    await messages(file, "export function g(n: number): number {\n  switch (n) {\n    case 1:\n      return 1;\n  }\n  return 0;\n}"),
+    [],
+  );
+});

@@ -8,6 +8,7 @@ import { deleteEntry } from "@/naptap/domain/log/entries.ts";
 import { openSleep, resumeSleep, sleepKindOf, stopSleep } from "@/naptap/domain/log/sleep.ts";
 import { saveTimed } from "@/naptap/domain/log/timed.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
+import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import type { Locale, SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
 import { ResumeButton, StopButton } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
@@ -31,8 +32,7 @@ export function SleepForm({
   now: number;
   onClose: () => void;
 }) {
-  const { commit, store } = useLog();
-  const nowDate = new Date(now);
+  const { commit, store, readNow } = useLog();
   const form = useInterval(entry);
   const running = entry.endedAt === null;
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
@@ -40,6 +40,8 @@ export function SleepForm({
   const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
   const shownKind = chosenKind ?? sleepKindOf({ ...entry, startedAt: form.startedAt });
   const problem = useFormProblem();
+  // Parar and Retomar take turns in one place.
+  const allowTap = useFlipTap();
   const storedPauseMs = entry.pausedMs ?? 0;
   // The pause is part of the sleep, so it can be no longer than the sleep so far.
   const spanMs = elapsedMs(entry, form.startedAt, form.endedAt, now);
@@ -51,9 +53,9 @@ export function SleepForm({
     : { startedAt: form.startedAt, endedAt: running ? null : (form.endedAt ?? entry.endedAt) };
 
   function save(): boolean {
-    const refused = intervalProblem(entry, form.startedAt, form.endedAt, now);
+    const refused = intervalProblem(entry, form.startedAt, form.endedAt, readNow());
     if (refused) return problem.refuse(t(locale, refused));
-    const saved = commit((state) =>
+    const saved = commit((state, at) =>
       saveTimed(
         state,
         entry.id,
@@ -64,7 +66,7 @@ export function SleepForm({
           pauseMs,
           ...(chosenKind ? { sleepKind: chosenKind } : {}),
         },
-        nowDate,
+        at,
       ),
     );
     return problem.stored(saved, locale);
@@ -89,12 +91,12 @@ export function SleepForm({
         running ? (
           <StopButton
             label={t(locale, "timer.stop")}
-            onClick={() => commit((state) => stopSleep(state, entry.id, nowDate))}
+            onClick={() => allowTap("timer", "stop") && commit((state, at) => stopSleep(state, entry.id, at))}
           />
         ) : openSleep(store) ? null : (
           <ResumeButton
             label={t(locale, "timer.resume")}
-            onClick={() => commit((state) => resumeSleep(state, entry.id, nowDate))}
+            onClick={() => allowTap("timer", "resume") && commit((state, at) => resumeSleep(state, entry.id, at))}
           />
         )
       }

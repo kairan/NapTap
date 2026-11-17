@@ -4,6 +4,8 @@ import { adoptSavedState, commitState } from "./commit.ts";
 import { emptyState } from "./storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
 
+const AT = new Date(2026, 10, 17, 9, 30);
+
 function stateWithLocale(locale: "pt" | "en"): LogState {
   return { ...emptyState(), locale };
 }
@@ -18,6 +20,7 @@ test("commitState skips save when the recipe returns the same state", () => {
       saveCalls += 1;
       return true;
     },
+    AT,
   );
   assert.equal(saveCalls, 0);
   assert.equal(result.state, state);
@@ -31,6 +34,7 @@ test("commitState keeps save error when the recipe returns the same state", () =
     state,
     (current) => current,
     () => true,
+    AT,
     true,
   );
   assert.equal(result.state, state);
@@ -41,7 +45,7 @@ test("commitState keeps save error when the recipe returns the same state", () =
 test("commitState replaces memory and clears save error when save succeeds", () => {
   const state = emptyState();
   const next = stateWithLocale("en");
-  const result = commitState(state, () => next, () => true);
+  const result = commitState(state, () => next, () => true, AT);
   assert.equal(result.state, next);
   assert.equal(result.saveError, false);
   assert.equal(result.saved, true);
@@ -50,10 +54,19 @@ test("commitState replaces memory and clears save error when save succeeds", () 
 test("commitState keeps memory and sets save error when save fails", () => {
   const state = emptyState();
   const next = stateWithLocale("en");
-  const result = commitState(state, () => next, () => false);
+  const result = commitState(state, () => next, () => false, AT);
   assert.equal(result.state, state);
   assert.equal(result.saveError, true);
   assert.equal(result.saved, false);
+});
+
+test("commitState hands the recipe the instant it was given, for a tap to stamp", () => {
+  let seen: Date | null = null;
+  commitState(emptyState(), (current, at) => {
+    seen = at;
+    return current;
+  }, () => true, AT);
+  assert.equal(seen, AT);
 });
 
 test("adoptSavedState follows another tab's save and keeps the rest of the memory", () => {

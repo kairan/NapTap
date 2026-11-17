@@ -1,4 +1,4 @@
-import { emptyState } from "./storage.ts";
+import { emptyState, sameStoredLog } from "./storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
 
 export type CommitResult = {
@@ -21,13 +21,20 @@ export const SERVER_SNAPSHOT: LogMemory = {
   saveError: false,
 };
 
+/**
+ * What a screen hands `commit`: the next log, built from the stored one. `at` is the clock as
+ * `commit` runs, so a tap that writes a time is stamped with it and never with the shown second.
+ */
+export type LogRecipe = (state: LogState, at: Date) => LogState;
+
 export function commitState(
   state: LogState,
-  recipe: (state: LogState) => LogState,
+  recipe: LogRecipe,
   save: (state: LogState) => boolean,
+  at: Date,
   saveError = false,
 ): CommitResult {
-  const next = recipe(state);
+  const next = recipe(state, at);
   if (next === state) {
     return { state, saveError, saved: false };
   }
@@ -47,11 +54,12 @@ export type CommitOptions = {
 
 export function commitMemory(
   memory: LogMemory,
-  recipe: (state: LogState) => LogState,
+  recipe: LogRecipe,
   save: (state: LogState) => boolean,
+  at: Date,
   options: CommitOptions = {},
 ): { memory: LogMemory; ok: boolean } {
-  const result = commitState(memory.store, recipe, save, memory.saveError);
+  const result = commitState(memory.store, recipe, save, at, memory.saveError);
   return {
     memory: {
       ...memory,
@@ -72,6 +80,6 @@ export function adoptSavedState(
   saved: { state: LogState; recovered: boolean },
 ): LogMemory | null {
   if (saved.recovered) return null;
-  if (JSON.stringify(saved.state) === JSON.stringify(memory.store)) return null;
+  if (sameStoredLog(saved.state, memory.store)) return null;
   return { ...memory, store: saved.state };
 }
