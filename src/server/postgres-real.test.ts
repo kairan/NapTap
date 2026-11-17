@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterAll, beforeEach, describe, test, vi } from "vitest";
 import { HOUR_MS, ITEM_TTL_MS } from "../inbox/limits.ts";
 import type { LogEntry } from "@/naptap/domain/types.ts";
+import { timeLimit } from "@/time-limit.mts";
 import { runMigrations } from "./migrate.ts";
 import { openRealPostgres } from "./postgres-test.ts";
 import type { ServerStore } from "./store.ts";
@@ -29,7 +30,7 @@ const item = (id: string) => ({ id, entry: diaper(id) });
 
 // A shared CI runner is several times slower than a laptop, and the race tests do hundreds of
 // round trips: the default 5 s is a flake, not a check.
-describe.skipIf(!real)("postgres store on a real database", { timeout: 60_000 }, () => {
+describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit(60_000) }, () => {
   const db = real!;
 
   beforeEach(() => db.reset());

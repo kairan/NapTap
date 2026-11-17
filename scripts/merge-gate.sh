@@ -10,6 +10,8 @@
 #
 #   1. pnpm run check            lint, typecheck, tests, build. Skipped when the pre-push hook
 #                               already passed this tree (it leaves a marker in the shared git dir).
+#                               Tests get 40% of CI's time limits (src/time-limit.mts), so a test
+#                               near CI's limit fails here, not on main.
 #   2. pnpm run test:postgres    only when the branch touches the store (src/server, src/backup/server,
 #                               src/inbox/server, migrations/). Uses NAPTAP_TEST_DATABASE_URL if
 #                               set, else starts a postgres:17 container, else refuses.
