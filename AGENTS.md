@@ -40,6 +40,22 @@ Read `DESIGN.md` before you build or change anything a parent sees. It holds the
 - **Look at it with Playwright.** `pnpm run screenshots` writes every screen in all four skies to `test-results/screenshots/`, and each `/design` card to `test-results/screenshots/design/` (frozen clock, the sample day, reduced motion; narrow it with `--grep`). Run it before and after a UI change, read the images at phone size, fix what looks wrong, and attach the before and after of each changed screen to the PR. Check more contrast and reduced motion too when the change touches them.
 - **Keep the docs true.** `src/guards/design-doc.test.ts` fails when `DESIGN.md` names a token or a file that is gone, or its frontmatter differs from `tokens.css`. Change the doc in the same PR as the code.
 
+### Design skills
+
+The [craft](https://github.com/diego3g/craft) skills live in `.agents/skills/` (Cursor reads them there; `.claude/skills/` links them for Claude Code; `skills-lock.json` pins the version, and `npx skills update` moves it). Before you answer anything that designs, reviews or changes a UI, check this table and use the skill.
+
+`DESIGN.md` already exists. It was written with Impeccable in #185, and it is the brief every craft skill reads first. It does not use craft's eight-section template, and that is fine: do not run craft-setup, and do not replace or reshape `DESIGN.md`, `tokens.css` or `/design`. Where a craft default disagrees with them (a rule in craft-critique, a states matrix in craft-system), the project wins. Craft's "draw" and "render" steps mean this repo's `/design` board and `pnpm run screenshots`, not a new HTML board.
+
+- Design / create / redesign a page, screen, flow or element → craft
+- "Options", "alternatives", "I don't like it" → craft-explore
+- "Review", "refine", "make it better", or before showing your own design → craft-critique
+- Tokens, style guide, a component, "audit" → craft-system (within `tokens.css` and `/design`)
+- "Apply the guide changes to the code" → craft-sync (`tokens.css` is the code side)
+- "What states are missing?" → craft-states
+- Never craft-setup: `DESIGN.md` is the base. Extend it in place.
+
+Small edits the person described exactly (one value, label or size): just make them. A stop means ending your turn with the question. Never make a stop's decision for the person. The last review is in `docs/craft-review.md`.
+
 ## Taste
 
 - **Pure core, dumb screens.** A decision a screen makes (what a tap does, whether a time is allowed, what a row says) belongs in a pure function under `domain/` or next to its screen, with a test. Components wire state to that function and render.
