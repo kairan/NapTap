@@ -8,7 +8,7 @@ A one-off copy review made with the [unslop-ui](https://github.com/felipebasurto
 - **Paths:** a source path below that starts with neither `src/` nor `docs/` is under `src/naptap/`. Every string lives in `i18n.ts` unless the finding says otherwise; a key is given as `i18n.ts` `key`.
 - **Relation to the craft review:** [`docs/craft-review.md`](craft-review.md) (#200, fixed in #201 to #204) covered states and layout on the same screens. This review does not repeat its findings. Where a finding here touches one of them, it says so in [Overlaps with the craft review](#overlaps-with-the-craft-review).
 
-**Verdict: light.** The counter finds 9 candidates in scope and all are legitimate. Reading finds no eyebrows, slogans, decorative badges, leaked design notes, chart clutter or em dashes. What is left is a few places where Hoje says one fact twice, two logger subtitles that use two labels and a colon for the same slot, and one sentence that narrates a dock the parent can see.
+**Verdict: light.** The counter finds 8 candidates in scope and all are legitimate. Reading finds no eyebrows, slogans, decorative badges, leaked design notes, chart clutter or em dashes. What is left is a few places where Hoje says one fact twice, two logger subtitles that use two labels and a colon for the same slot, and one sentence that narrates a dock the parent can see.
 
 ## Counts
 
