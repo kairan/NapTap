@@ -50,6 +50,13 @@
       "skillPath": "skills/craft-system/SKILL.md",
       "computedHash": "38dfbac66c5c0720e1a531eefdd1a74f5be47f819b96c64d6714951c25603dbf"
     },
+    "unslop-ui": {
+      "source": "felipebasurto/unslop-ui",
+      "commit": "cd891160453f26aaacc569bad96a8d10d595076d",
+      "sourceType": "github",
+      "skillPath": "skills/unslop-ui/SKILL.md",
+      "computedHash": "0e4461518555842f2580be7b86aca8d463dadc059da1a9d361cce7cb6f7e5410"
+    },
     "using-craft": {
       "source": "diego3g/craft",
       "commit": "2b1f0eed509173edebbfe03f7442d72c16377e45",
