@@ -53,8 +53,9 @@ The [craft](https://github.com/diego3g/craft) skills live in `.agents/skills/` (
 - "Apply the guide changes to the code" → craft-sync (`tokens.css` is the code side)
 - "What states are missing?" → craft-states
 - Never craft-setup: `DESIGN.md` is the base. Read it first and extend it in place.
+- Cut AI tells from interface copy (eyebrows, subtitles, captions, repeated facts) → unslop-ui (`.agents/skills/unslop-ui/`, pinned in `skills-lock.json` too). Copy lives in `i18n.ts`, so fix it there, and leave `--surface` off: tokens and `/design` are the project's.
 
-Small edits the person described exactly (one value, label or size): just make them. A stop means ending your turn with the question. Never make a stop's decision for the person. The last review is in `docs/craft-review.md`.
+Small edits the person described exactly (one value, label or size): just make them. A stop means ending your turn with the question. Never make a stop's decision for the person. The last reviews are in `docs/craft-review.md` and `docs/unslop-ui-review.md`.
 
 ## Taste
 
