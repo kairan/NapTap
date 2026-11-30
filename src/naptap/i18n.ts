@@ -344,6 +344,7 @@ export type MessageKey =
   | "today.bedtimeStarted"
   | "today.bedtimeNoNap"
   | "today.bedtimeNoAge"
+  | "sleep.kindByStart"
   | "sleep.tag.nap"
   | "sleep.tag.night"
   | "sleep.tag.active"
@@ -731,6 +732,7 @@ const PT: Record<MessageKey, string> = {
   "today.bedtimeStarted": "Já começou",
   "today.bedtimeNoNap": "Sem soneca",
   "today.bedtimeNoAge": "—",
+  "sleep.kindByStart": "Por escolher: conta como {kind} pela hora de início.",
   "sleep.tag.nap": "Dia",
   "sleep.tag.night": "Noite",
   "sleep.tag.active": "Ativo",
@@ -1117,6 +1119,7 @@ const EN: Record<MessageKey, string> = {
   "today.bedtimeStarted": "Started",
   "today.bedtimeNoNap": "No nap yet",
   "today.bedtimeNoAge": "—",
+  "sleep.kindByStart": "Not picked: counts as {kind} by its start time.",
   "sleep.tag.nap": "Day",
   "sleep.tag.night": "Night",
   "sleep.tag.active": "Active",

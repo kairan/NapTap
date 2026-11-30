@@ -563,8 +563,30 @@ test("the pause on a finished sleep can be edited and saved", async () => {
   });
 });
 
-test("a sleep's kind follows its start until the parent picks one, which is then saved", async () => {
+test("a sleep with no pick presses neither kind, says what its start hour counts it as, and saves a tap", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(12))]);
+  const pressed = () => container.querySelector('button[data-sleep-kind][aria-pressed="true"]')?.textContent;
+  // Nothing is stored, so nothing is pressed: a pressed Sesta read as a pick that was never made.
+  assert.equal(pressed(), undefined);
+  assert.equal(
+    container.querySelector('[data-testid="sleep-kind-by-start"]')?.textContent,
+    "Por escolher: conta como Sesta pela hora de início.",
+  );
+  // Tapping the kind the hour already gives is a change now, and Guardar stores it.
+  await click(container.querySelector('button[data-sleep-kind="nap"]'));
+  assert.equal(pressed(), "Sesta");
+  assert.ok(container.querySelector('[data-testid="sleep-kind-by-start"]') === null);
+  await click(button(container, "Guardar"));
+  assert.equal((getStore().entries[0] as { sleepKind?: string }).sleepKind, "nap");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a stored kind is pressed, and the other one can be picked and saved", async () => {
+  const { container, root, getStore } = await openEntry([
+    { id: "s1", kind: "sleep", startedAt: at(10), endedAt: at(12), sleepKind: "nap", note: "" },
+  ]);
   const pressed = () => container.querySelector('button[data-sleep-kind][aria-pressed="true"]')?.textContent;
   assert.equal(pressed(), "Sesta");
   await click(container.querySelector('button[data-sleep-kind="night"]'));

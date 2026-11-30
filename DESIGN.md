@@ -419,7 +419,9 @@ pill or move it above the tab bar. States: default, focus-visible.
 - **Choice** (`aria-pressed="true"` inside `.naptap-edit-choices`): a white fill and ink text
   (at night, lavender-a24 with the inset `--naptap-edge-selected-night`, since a tint alone read
   like the chips beside it). Use for picking one of a few options, such as a diaper's
-  Molhada/Suja/Ambas or nap/night.
+  Molhada/Suja/Ambas or nap/night. A chip is pressed only for what is stored or just tapped: a
+  sleep with no pick presses neither, with a muted line under the row saying what its start hour
+  counts it as (`sleep-kind-row.tsx`).
 - **Side** (`.is-on` inside `.naptap-edit-sides`): the breast side currently running; at night it
   takes the same tint and edge as a choice.
 - **Running** (`data-running` on a `LogButton`): carries a 28px stop disc with the square cut
@@ -473,7 +475,7 @@ text grows upward, and around midday the sun rides just above the state word. St
 Hoje's arc, just under the 0h and 24h labels and outside the frame the state is placed in.
 Each has a row glyph and a 12px label, then its figure in 17px semibold. **Soneca total** adds up
 today's naps, read as their rows are titled (the parent's pick, or the start hour until they
-pick, which the sleep's page shows pressed), with their count ("2h 22min · 3 sonecas"), and under it what is left of the nap time for the age in Rotina
+pick), with their count ("2h 22min · 3 sonecas"), and under it what is left of the nap time for the age in Rotina
 ("Sobra 1h 8min"). **Entrada sono noturno** is a window: the end of the last nap plus the
 wake window, moving while a nap runs ("19:10 – 19:55"). **Use** them only on Hoje, to decide
 whether to wake the baby from a late nap. **Don't** show one predicted minute, make a card a

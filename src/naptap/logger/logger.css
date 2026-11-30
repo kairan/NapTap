@@ -84,6 +84,14 @@
 
 .naptap-edit-icon.naptap-kind-sleep.is-running { --c: var(--naptap-sleep-active); }
 
+/* Under a sleep's Tipo row while nothing is picked: what the start hour counts it as. */
+.naptap-edit-kind-hint {
+  margin: 0;
+  padding: 0 0 var(--naptap-space-10);
+  font-size: var(--naptap-fs-meta);
+  line-height: var(--naptap-leading-135);
+}
+
 /* The title and its tag on one line, centred like the title alone. */
 .naptap-edit-title {
   display: flex;

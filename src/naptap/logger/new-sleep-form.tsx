@@ -29,7 +29,8 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
   const [startLocal, setStartLocal] = useState(initial.start);
   const [endLocal, setEndLocal] = useState(initial.end);
   const [note, setNote] = useState("");
-  // Null until the parent taps a chip: the start hour picks the kind, and nothing is stored.
+  // Null until the parent taps a chip: the start hour picks the kind shown. Whatever is shown
+  // pressed is what Guardar or Iniciar stores, so a pressed chip is always a stored pick.
   const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
   const problem = useFormProblem();
   // Iniciar hands over to the edit page, whose Parar sits where it was.
@@ -50,7 +51,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
     const span = typedSpan({ start: startLocal, end: endLocal }, initial, new Date(readNow()), true);
     if ("problem" in span) return problem.refuse(t(locale, span.problem));
     const saved = commit((state, at) =>
-      createCompletedSleep(state, span.startedAt, span.endedAt, at, parseNote(note), chosenKind ?? undefined),
+      createCompletedSleep(state, span.startedAt, span.endedAt, at, parseNote(note), shownKind),
     );
     return problem.stored(saved, locale);
   }
@@ -73,7 +74,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
           label={t(locale, "timer.start")}
           action="start-sleep"
           onClick={() =>
-            allowTap("timer", "start") && commit((state, at) => startSleep(state, at, chosenKind ?? undefined))
+            allowTap("timer", "start") && commit((state, at) => startSleep(state, at, shownKind))
           }
         />
       }
@@ -81,6 +82,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
       <Card>
         <SleepKindRow
           value={shownKind}
+          byStart={sleepKindFromStart(startLocal)}
           locale={locale}
           onChange={(value) => problem.edit(setChosenKind, value)}
         />

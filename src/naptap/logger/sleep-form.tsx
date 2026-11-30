@@ -6,7 +6,7 @@ import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
-import { openSleep, resumeSleep, saveSleep, sleepKindOf, stopSleep } from "@/naptap/domain/log/sleep.ts";
+import { openSleep, resumeSleep, saveSleep, sleepKindFromStart, sleepKindOf, stopSleep } from "@/naptap/domain/log/sleep.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import type { Locale, SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
@@ -38,8 +38,10 @@ export function SleepForm({
   const running = entry.endedAt === null;
   const otherRunning = !running && openSleep(store) !== null;
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
-  // Null until the parent taps a chip: the kind stays as stored, or follows the start hour.
+  // Null until the parent taps a chip. The chips press only what is stored or tapped; the title's
+  // glyph and tag read the sleep as every screen does, the pick or the start hour.
   const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
+  const storedKind = entry.sleepKind ?? null;
   const shownKind = chosenKind ?? sleepKindOf({ ...entry, startedAt: form.startedAt });
   const problem = useFormProblem();
   // Parar and Retomar take turns in one place.
@@ -83,7 +85,7 @@ export function SleepForm({
       subtitle={runningSubtitle(locale, entry.endedAt, now)}
       hero={durationLabel(Math.max(0, spanMs - pauseMs), running, locale)}
       running={running}
-      dirty={form.dirty || pauseMs !== storedPauseMs || (chosenKind !== null && chosenKind !== sleepKindOf(entry))}
+      dirty={form.dirty || pauseMs !== storedPauseMs || (chosenKind !== null && chosenKind !== storedKind)}
       problem={pauseRefused ? null : problem.text}
       locale={locale}
       save={save}
@@ -112,7 +114,8 @@ export function SleepForm({
     >
       <Card>
         <SleepKindRow
-          value={shownKind}
+          value={chosenKind ?? storedKind}
+          byStart={sleepKindFromStart(form.startedAt)}
           locale={locale}
           onChange={(value) => problem.edit(setChosenKind, value)}
         />

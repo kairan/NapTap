@@ -18,8 +18,8 @@ export type Bedtime =
   | { kind: "no-nap" }
   | { kind: "needs-birth-date" };
 
-// A nap or the night is what the sleep's page shows pressed and its row is titled (`sleepKindOf`):
-// the parent's pick, or the start hour until they pick, as in Soneca total.
+// A nap or the night is what the sleep's row is titled (`sleepKindOf`): the parent's pick, or the
+// start hour until they pick, as in Soneca total.
 export function bedtime(
   entries: readonly LogEntry[],
   birthDate: string | null,

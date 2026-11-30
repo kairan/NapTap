@@ -4,10 +4,9 @@ import { routineFor, type RoutineAdjustment } from "./routine.ts";
 import type { LogEntry } from "./types.ts";
 
 /**
- * Soneca total: the naps on `day` and how long they lasted. A nap is what the sleep's page shows
- * pressed and its row is titled (`sleepKindOf`): the parent's pick, or, until they pick, the start
- * hour, which the page shows as the pick. Only an explicit `sleepKind` would leave out most naps:
- * Dormir agora stores none, and a parent who sees Sesta pressed has no reason to tap it. Each nap
+ * Soneca total: the naps on `day` and how long they lasted. A nap is what the sleep's row is titled
+ * (`sleepKindOf`): the parent's pick, or the start hour until they pick. Only an explicit
+ * `sleepKind` would leave out most naps: Dormir agora and the assistant store none. Each nap
  * counts the part of it on the day, less its share of pause, and a running one counts up to now,
  * as Dia draws it.
  */
