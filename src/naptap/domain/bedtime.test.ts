@@ -127,3 +127,17 @@ test("a night saved overlapping the last nap has not started until the nap's end
   ];
   assert.equal(bedtime(entries, BIRTH, [], d(8, 28, 17)).kind, "window");
 });
+
+test("a running nap wins over a finished one whose stored end is still ahead of the clock", () => {
+  const entries = [
+    sleep("a", d(8, 28, 10, 0), d(8, 28, 12, 0), "nap"),
+    sleep("b", d(8, 28, 11, 0), null, "nap"),
+  ];
+  assert.deepEqual(bedtime(entries, BIRTH, [], d(8, 28, 11, 30)), {
+    kind: "window",
+    startMs: d(8, 28, 13, 30).getTime(),
+    endMs: d(8, 28, 14, 15).getTime(),
+    napRunning: true,
+    past: false,
+  });
+});

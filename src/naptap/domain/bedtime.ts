@@ -32,17 +32,22 @@ export function bedtime(
   const nowMs = now.getTime();
   // The latest wake from a nap, not the latest nap to start: two saved naps may overlap, and the
   // one that started later can end first. A nap that began before midnight counts once it ends
-  // today, as its part of the day counts in Soneca total.
+  // today, as its part of the day counts in Soneca total. A running nap means the baby is asleep
+  // now, so it wins over a finished one whose stored end is still ahead of this clock.
   let anchorMs: number | null = null;
   let napRunning = false;
   for (const entry of entries) {
     if (entry.kind !== "sleep" || entry.sleepKind !== "nap") continue;
     if (Date.parse(entry.startedAt) > nowMs) continue;
-    const endMs = entry.endedAt === null ? nowMs : Date.parse(entry.endedAt);
+    if (entry.endedAt === null) {
+      napRunning = true;
+      continue;
+    }
+    const endMs = Date.parse(entry.endedAt);
     if (endMs < dayStartMs || (anchorMs !== null && endMs <= anchorMs)) continue;
     anchorMs = endMs;
-    napRunning = entry.endedAt === null;
   }
+  if (napRunning) anchorMs = nowMs;
   if (anchorMs === null) return { kind: "no-nap" };
 
   for (const entry of entries) {
