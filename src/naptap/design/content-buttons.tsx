@@ -93,17 +93,12 @@ export function ChoiceCard() {
     <ComponentCard id="choice">
       <State label="One picked" note="Live: tap the other">
         <div className="naptap-glass naptap-edit-card naptap-design-fill">
-          <SleepKindRow value={kind} byStart="nap" locale={locale} onChange={setKind} />
+          <SleepKindRow value={kind} locale={locale} onChange={setKind} />
         </div>
       </State>
       <State label="Other picked">
         <div className="naptap-glass naptap-edit-card naptap-design-fill">
-          <SleepKindRow value="night" byStart="nap" locale={locale} onChange={noop} />
-        </div>
-      </State>
-      <State label="A sleep with no pick" note="Neither pressed; the line says what its start hour counts it as">
-        <div className="naptap-glass naptap-edit-card naptap-design-fill">
-          <SleepKindRow value={null} byStart="nap" locale={locale} onChange={noop} />
+          <SleepKindRow value="night" locale={locale} onChange={noop} />
         </div>
       </State>
     </ComponentCard>

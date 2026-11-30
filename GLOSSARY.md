@@ -89,7 +89,7 @@ Optional, inside the cloud copy group. An outside assistant proposes entries; th
 | Term | Definition |
 | --- | --- |
 | **Sleep** | Timer entry for one sleep period. Two sleeps may overlap after an edit or **Retomar**; the page that sets the times says so and saves them as typed. |
-| **Nap / night sleep** (Sesta / Sono noturno) | What a sleep is, picked on its page. Until the parent picks, the start hour decides: from 07:00 to 18:59 a nap, otherwise the night. Rows title it **Soneca** or **Noite**, and tag it **Dia** or **Noite** (**Ativo** while it runs). Entries from the assistant carry no pick, nor do sleeps started with **Dormir agora**; every screen reads them as the start hour's kind (`sleepKindOf`). Their page presses neither **Tipo** chip, since a pressed chip must be a stored pick, and says what the start hour counts the sleep as; the new-sleep page stores the kind it shows. |
+| **Nap / night sleep** (Sesta / Sono noturno) | What a sleep is, picked on its page. Until the parent picks, the start hour decides: from 07:00 to 18:59 a nap, otherwise the night. Rows title it **Soneca** or **Noite**, and tag it **Dia** or **Noite** (**Ativo** while it runs). Entries from the assistant carry no pick, nor do sleeps started with **Dormir agora**; every screen, the page's **Tipo** and Hoje's cards included, reads them as the start hour's kind (`sleepKindOf`), and saving the page stores the kind it shows. |
 | **Breastfeeding session** | One breast timer entry from first side start through completion (one or more side runs). |
 | **Side run** | One continuous left or right stint inside a session. |
 | **Pause** | Gap between side runs; not in session duration; editable on breast logger when no side runs. |

@@ -563,21 +563,28 @@ test("the pause on a finished sleep can be edited and saved", async () => {
   });
 });
 
-test("a sleep with no pick presses neither kind, says what its start hour counts it as, and saves a tap", async () => {
+test("a sleep with no pick shows its start hour's kind, and a tap on that kind is saved", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(12))]);
   const pressed = () => container.querySelector('button[data-sleep-kind][aria-pressed="true"]')?.textContent;
-  // Nothing is stored, so nothing is pressed: a pressed Sesta read as a pick that was never made.
-  assert.equal(pressed(), undefined);
-  assert.equal(
-    container.querySelector('[data-testid="sleep-kind-by-start"]')?.textContent,
-    "Por escolher: conta como Sesta pela hora de início.",
-  );
-  // Tapping the kind the hour already gives is a change now, and Guardar stores it.
-  await click(container.querySelector('button[data-sleep-kind="nap"]'));
+  // From 10:00 with no pick: read as a nap here, as its row and Hoje's cards read it.
   assert.equal(pressed(), "Sesta");
-  assert.ok(container.querySelector('[data-testid="sleep-kind-by-start"]') === null);
+  await click(container.querySelector('button[data-sleep-kind="nap"]'));
   await click(button(container, "Guardar"));
   assert.equal((getStore().entries[0] as { sleepKind?: string }).sleepKind, "nap");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+// #206: a parent sees Sesta pressed and never taps it, so a save that stored only a tapped kind
+// left the sleep with no pick while every screen showed one.
+test("saving any change stores the kind the page shows", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(12))]);
+  await type(container.querySelector("textarea"), "no carro");
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0] as { sleepKind?: string; note: string };
+  assert.equal(stored.note, "no carro");
+  assert.equal(stored.sleepKind, "nap");
   await act(async () => {
     root.unmount();
   });

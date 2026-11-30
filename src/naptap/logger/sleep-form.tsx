@@ -6,7 +6,7 @@ import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
-import { openSleep, resumeSleep, saveSleep, sleepKindFromStart, sleepKindOf, stopSleep } from "@/naptap/domain/log/sleep.ts";
+import { openSleep, resumeSleep, saveSleep, sleepKindOf, stopSleep } from "@/naptap/domain/log/sleep.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import type { Locale, SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
@@ -38,8 +38,9 @@ export function SleepForm({
   const running = entry.endedAt === null;
   const otherRunning = !running && openSleep(store) !== null;
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
-  // Null until the parent taps a chip. The chips press only what is stored or tapped; the title's
-  // glyph and tag read the sleep as every screen does, the pick or the start hour.
+  // Null until the parent taps a chip. The kind shown is the one every screen reads (the pick, or
+  // the start hour without one), and Guardar stores it: a parent who sees Sesta pressed has no
+  // reason to tap it, so a save must not leave that pick unstored (#206).
   const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
   const storedKind = entry.sleepKind ?? null;
   const shownKind = chosenKind ?? sleepKindOf({ ...entry, startedAt: form.startedAt });
@@ -68,7 +69,7 @@ export function SleepForm({
           startedAt: form.startedAt,
           endedAt: form.endedAt,
           pauseMs,
-          ...(chosenKind ? { sleepKind: chosenKind } : {}),
+          sleepKind: shownKind,
         },
         at,
       ),
@@ -114,8 +115,7 @@ export function SleepForm({
     >
       <Card>
         <SleepKindRow
-          value={chosenKind ?? storedKind}
-          byStart={sleepKindFromStart(form.startedAt)}
+          value={shownKind}
           locale={locale}
           onChange={(value) => problem.edit(setChosenKind, value)}
         />

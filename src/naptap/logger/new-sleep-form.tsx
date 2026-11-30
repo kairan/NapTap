@@ -82,7 +82,6 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
       <Card>
         <SleepKindRow
           value={shownKind}
-          byStart={sleepKindFromStart(startLocal)}
           locale={locale}
           onChange={(value) => problem.edit(setChosenKind, value)}
         />

@@ -167,8 +167,8 @@ export const CATALOG = [
     section: "content",
     name: "Choice chips",
     label: "Sesta / Sono noturno",
-    when: "Two or three chips where one is picked: the picked one is `aria-pressed=\"true\"` and turns white (lavender at night). Use them inside a form row. A sleep's Tipo presses only a stored or tapped kind; with no pick it presses neither and a muted line says what the start hour counts it as.",
-    dont: "Use them for an action, or press a default that is not stored: it reads as a pick the parent made.",
+    when: "Two or three chips where one is picked: the picked one is `aria-pressed=\"true\"` and turns white (lavender at night). Use them inside a form row. A sleep's Tipo presses the kind every screen reads (the pick, or the start hour without one), and its save stores it.",
+    dont: "Use them for an action; a chip only picks.",
     source: ["src/naptap/logger/sleep-kind-row.tsx", "src/naptap/logger/logger.css"],
   },
   {

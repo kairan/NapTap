@@ -419,9 +419,9 @@ pill or move it above the tab bar. States: default, focus-visible.
 - **Choice** (`aria-pressed="true"` inside `.naptap-edit-choices`): a white fill and ink text
   (at night, lavender-a24 with the inset `--naptap-edge-selected-night`, since a tint alone read
   like the chips beside it). Use for picking one of a few options, such as a diaper's
-  Molhada/Suja/Ambas or nap/night. A chip is pressed only for what is stored or just tapped: a
-  sleep with no pick presses neither, with a muted line under the row saying what its start hour
-  counts it as (`sleep-kind-row.tsx`).
+  Molhada/Suja/Ambas or nap/night. A sleep's Tipo presses the kind every screen reads (the pick,
+  or the start hour without one), and the page's save stores it, so what is pressed is what is
+  kept.
 - **Side** (`.is-on` inside `.naptap-edit-sides`): the breast side currently running; at night it
   takes the same tint and edge as a choice.
 - **Running** (`data-running` on a `LogButton`): carries a 28px stop disc with the square cut
