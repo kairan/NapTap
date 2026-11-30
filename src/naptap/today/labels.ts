@@ -146,6 +146,9 @@ export function napAllowanceText(allowance: NapAllowance, locale: Locale): strin
 export function bedtimeText(bedtime: Bedtime, locale: Locale): string {
   switch (bedtime.kind) {
     case "window": {
+      // Gone by with the baby still awake: when it ended, not a time already behind the parent,
+      // as Próximo sono says it.
+      if (bedtime.past) return fill(t(locale, "today.bedtimePast"), { time: formatClock(new Date(bedtime.endMs)) });
       const from = formatClock(new Date(bedtime.startMs));
       if (bedtime.endMs - bedtime.startMs < 60_000) {
         return fill(t(locale, "today.bedtimeAround"), { time: from });

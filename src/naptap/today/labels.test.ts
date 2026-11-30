@@ -181,10 +181,14 @@ test("Soneca total reads the length as Dia's summary does, and the count in word
 
 test("Entrada sono noturno is a window, never one predicted minute", () => {
   const window = (startMs: number, endMs: number) =>
-    bedtimeText({ kind: "window", startMs, endMs, napRunning: false }, "pt");
+    bedtimeText({ kind: "window", startMs, endMs, napRunning: false, past: false }, "pt");
   assert.equal(window(at(19, 10).getTime(), at(19, 55).getTime()), "19:10 – 19:55");
   // Min equal to max in Rotina: one minute, said as "por volta das".
   assert.equal(window(at(19, 10).getTime(), at(19, 10).getTime()), "por volta das 19:10");
+  assert.equal(
+    bedtimeText({ kind: "window", startMs: at(16).getTime(), endMs: at(16, 45).getTime(), napRunning: false, past: true }, "pt"),
+    "Terminou às 16:45",
+  );
   assert.equal(bedtimeText({ kind: "started" }, "pt"), "Já começou");
   assert.equal(bedtimeText({ kind: "no-nap" }, "pt"), "Sem soneca");
   assert.equal(bedtimeText({ kind: "needs-birth-date" }, "pt"), "—");

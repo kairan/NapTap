@@ -4,14 +4,15 @@ import type { LogEntry } from "./types.ts";
 
 /**
  * Entrada sono noturno: when tonight's night sleep is due to start, as a window.
- * - `window`: from the end of today's last nap, plus the wake window for the baby's age. While a
- *   nap runs it is counted as ending now (`napRunning`), so the window moves as the nap goes on.
- * - `started`: a sleep marked as the night has started today after the last nap.
+ * - `window`: from when the baby last woke from a nap today, plus the wake window for the baby's
+ *   age. While a nap runs it is counted as ending now (`napRunning`), so the window moves as the
+ *   nap goes on. `past` once the window has gone by and no night has started.
+ * - `started`: a sleep marked as the night has started since the baby woke from the last nap.
  * - `no-nap`: no nap marked today, so there is nothing to count from.
  * - `needs-birth-date`: no routine without the baby's age.
  */
 export type Bedtime =
-  | { kind: "window"; startMs: number; endMs: number; napRunning: boolean }
+  | { kind: "window"; startMs: number; endMs: number; napRunning: boolean; past: boolean }
   | { kind: "started" }
   | { kind: "no-nap" }
   | { kind: "needs-birth-date" };
@@ -29,30 +30,34 @@ export function bedtime(
 
   const dayStartMs = startOfDay(now).getTime();
   const nowMs = now.getTime();
+  // The latest wake from a nap, not the latest nap to start: two saved naps may overlap, and the
+  // one that started later can end first. A nap that began before midnight counts once it ends
+  // today, as its part of the day counts in Soneca total.
   let anchorMs: number | null = null;
-  let anchorStartMs = -Infinity;
   let napRunning = false;
   for (const entry of entries) {
     if (entry.kind !== "sleep" || entry.sleepKind !== "nap") continue;
-    const startMs = Date.parse(entry.startedAt);
-    if (startMs < dayStartMs || startMs > nowMs || startMs < anchorStartMs) continue;
-    anchorStartMs = startMs;
+    if (Date.parse(entry.startedAt) > nowMs) continue;
+    const endMs = entry.endedAt === null ? nowMs : Date.parse(entry.endedAt);
+    if (endMs < dayStartMs || (anchorMs !== null && endMs <= anchorMs)) continue;
+    anchorMs = endMs;
     napRunning = entry.endedAt === null;
-    anchorMs = entry.endedAt === null ? nowMs : Date.parse(entry.endedAt);
   }
   if (anchorMs === null) return { kind: "no-nap" };
 
   for (const entry of entries) {
     if (entry.kind !== "sleep" || entry.sleepKind !== "night") continue;
     const startMs = Date.parse(entry.startedAt);
-    if (startMs > anchorStartMs && startMs <= nowMs) return { kind: "started" };
+    if (startMs >= anchorMs && startMs <= nowMs) return { kind: "started" };
   }
 
   const wake = routine.values.wakeWindow;
+  const endMs = anchorMs + wake.max * 60_000;
   return {
     kind: "window",
     startMs: anchorMs + wake.min * 60_000,
-    endMs: anchorMs + wake.max * 60_000,
+    endMs,
     napRunning,
+    past: nowMs > endMs,
   };
 }

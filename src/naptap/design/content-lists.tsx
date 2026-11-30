@@ -94,11 +94,12 @@ export function StateCard() {
 const MIN = 60_000;
 
 // Each state's figures are written here rather than taken from the sample day, so every state shows.
-const BEDTIME_WINDOW: Bedtime = {
+const BEDTIME_WINDOW: Extract<Bedtime, { kind: "window" }> = {
   kind: "window",
   startMs: new Date(2026, 8, 28, 18, 0).getTime(),
   endMs: new Date(2026, 8, 28, 18, 45).getTime(),
   napRunning: false,
+  past: false,
 };
 
 export function SleepCardsCard() {
@@ -123,6 +124,9 @@ export function SleepCardsCard() {
       </State>
       <State label="Over the maximum">
         {cards({ count: 4, ms: 225 * MIN }, { ...range, place: "over", leftMs: 0 }, BEDTIME_WINDOW)}
+      </State>
+      <State label="Window gone by" note="Still awake: when it ended, as Próximo sono says it">
+        {cards({ count: 2, ms: 165 * MIN }, { ...range, place: "inside", leftMs: 45 * MIN }, { ...BEDTIME_WINDOW, past: true })}
       </State>
       <State label="Night started" note="A sleep marked Noite began after the last nap">
         {cards({ count: 3, ms: 180 * MIN }, { ...range, place: "inside", leftMs: 30 * MIN }, { kind: "started" })}

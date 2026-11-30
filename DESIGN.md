@@ -481,7 +481,8 @@ button, or lift the state to make room for them: the sun rides just above the st
 noon. States: inside the nap time; under its minimum (the figure and the line turn
 `--naptap-coral-90`, and the line names the minimum, so colour is not the only sign); over its
 maximum; no range (no birth date, or 13 months and up); the night started (a sleep marked Noite
-began after the last nap: "Já começou"); no marked nap yet ("Sem soneca"); no birth date ("—").
+began after the last nap: "Já começou"); the window gone by with the baby awake ("Terminou às
+18:45"); no marked nap yet ("Sem soneca"); no birth date ("—").
 
 ### Live card
 `day/live-cards.tsx`. A running sleep or feed at the top of Diário, tinted with its activity
