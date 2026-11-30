@@ -1368,7 +1368,7 @@ test("a name with replacement patterns is repeated as typed on the Registar de n
   });
 });
 
-test("Hoje's cards add up the marked naps and give the night's window; rows say Dia, Noite or Ativo", async () => {
+test("Hoje's cards add up the naps and give the night's window; rows say Dia, Noite or Ativo", async () => {
   const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute);
   const marked = (id: string, start: Date, end: Date | null, sleepKind: "nap" | "night"): LogEntry => ({
     id,
@@ -1381,7 +1381,7 @@ test("Hoje's cards add up the marked naps and give the night's window; rows say 
   const entries: LogEntry[] = [
     marked("night", new Date(2026, 8, 27, 21, 0), at(6, 15), "night"),
     marked("nap-1", at(8, 43), at(9, 52), "nap"),
-    // Unmarked: titled Soneca by its hour, but left out of the total and the window.
+    // Unpicked: titled Soneca by its hour, the page shows Sesta, and it counts.
     sleepEntry("nap-2", at(10, 30), at(11, 0)),
     marked("nap-3", at(11, 15), null, "nap"),
   ];
@@ -1391,12 +1391,12 @@ test("Hoje's cards add up the marked naps and give the night's window; rows say 
     entries,
   });
   await openInicio(container);
-  // 69 minutes and the running 45: 1h 54min over two marked naps.
+  // 69 minutes, the unpicked 30 and the running 45: 2h 24min over three naps.
   const naps = container.querySelector('[data-testid="nap-total"]')?.textContent ?? "";
   assert.match(naps, /Soneca total/);
-  assert.match(naps, /1h 54min · 2 sonecas/);
+  assert.match(naps, /2h 24min · 3 sonecas/);
   // Five months: 2h30 – 3h30 of naps. Under the minimum, the card says so and what is left.
-  assert.match(naps, /Mín\. 2h 30min · sobra 1h 36min/);
+  assert.match(naps, /Mín\. 2h 30min · sobra 1h 6min/);
   assert.equal(container.querySelector('[data-testid="nap-total"]')?.getAttribute("data-place"), "under");
   // The running nap counts as ending now (12:00), plus 2h – 2h45 for five months.
   const night = container.querySelector('[data-testid="bedtime"]')?.textContent ?? "";

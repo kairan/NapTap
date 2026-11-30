@@ -226,8 +226,8 @@ export const CATALOG = [
     section: "content",
     name: "Sleep cards",
     label: "Soneca total, Entrada sono noturno",
-    when: "Two glass cards at the foot of Hoje's arc, for deciding whether to wake the baby from a late nap. Soneca total adds up the naps the parent marked (never by the clock) with their count, and, against the nap time for the age in Rotina, says what is left (sobra); under the minimum the figure turns coral and the line names the minimum. Entrada sono noturno is a window: the end of the last marked nap plus the wake window, moving while a nap runs.",
-    dont: "Show one predicted minute, count an unmarked sleep, or make a card a button. Don't lift the state above the arc's horizon to make room: the sun rides just above the state word at noon.",
+    when: "Two glass cards at the foot of Hoje's arc, for deciding whether to wake the baby from a late nap. Soneca total adds up today's naps (as their rows are titled: the parent's pick, or the start hour until they pick) with their count, and, against the nap time for the age in Rotina, says what is left (sobra); under the minimum the figure turns coral and the line names the minimum. Entrada sono noturno is a window: the end of the last nap plus the wake window, moving while a nap runs.",
+    dont: "Show one predicted minute, read a sleep's kind any other way than its row does, or make a card a button. Don't lift the state above the arc's horizon to make room: the sun rides just above the state word at noon.",
     source: ["src/naptap/today/sleep-cards.tsx", "src/naptap/domain/nap-total.ts", "src/naptap/domain/bedtime.ts"],
   },
   {

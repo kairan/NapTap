@@ -128,10 +128,10 @@ export function SleepCardsCard() {
       <State label="Window gone by" note="Still awake: when it ended, as Próximo sono says it">
         {cards({ count: 2, ms: 165 * MIN }, { ...range, place: "inside", leftMs: 45 * MIN }, { ...BEDTIME_WINDOW, past: true })}
       </State>
-      <State label="Night started" note="A sleep marked Noite began after the last nap">
+      <State label="Night started" note="A night sleep began after the last nap">
         {cards({ count: 3, ms: 180 * MIN }, { ...range, place: "inside", leftMs: 30 * MIN }, { kind: "started" })}
       </State>
-      <State label="No marked nap yet" note="Only marked naps count">
+      <State label="No nap yet">
         {cards({ count: 0, ms: 0 }, { ...range, place: "under", leftMs: 210 * MIN }, { kind: "no-nap" })}
       </State>
       <State label="No birth date" note="No range and no window">

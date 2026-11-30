@@ -472,17 +472,17 @@ text grows upward, and around midday the sun rides just above the state word. St
 `today/sleep-cards.tsx`, `domain/nap-total.ts`, `domain/bedtime.ts`. Two glass cards at the foot of
 Hoje's arc, just under the 0h and 24h labels and outside the frame the state is placed in.
 Each has a row glyph and a 12px label, then its figure in 17px semibold. **Soneca total** adds up
-today's naps the parent marked (an unmarked sleep never counts, whatever its hour) with their
-count ("2h 22min · 3 sonecas"), and under it what is left of the nap time for the age in Rotina
-("Sobra 1h 8min"). **Entrada sono noturno** is a window: the end of the last marked nap plus the
+today's naps, read as their rows are titled (the parent's pick, or the start hour until they
+pick, which the sleep's page shows pressed), with their count ("2h 22min · 3 sonecas"), and under it what is left of the nap time for the age in Rotina
+("Sobra 1h 8min"). **Entrada sono noturno** is a window: the end of the last nap plus the
 wake window, moving while a nap runs ("19:10 – 19:55"). **Use** them only on Hoje, to decide
 whether to wake the baby from a late nap. **Don't** show one predicted minute, make a card a
 button, or lift the state to make room for them: the sun rides just above the state word at
 noon. States: inside the nap time; under its minimum (the figure and the line turn
 `--naptap-coral-90`, and the line names the minimum, so colour is not the only sign); over its
-maximum; no range (no birth date, or 13 months and up); the night started (a sleep marked Noite
+maximum; no range (no birth date, or 13 months and up); the night started (a night sleep
 began after the last nap: "Já começou"); the window gone by with the baby awake ("Terminou às
-18:45"); no marked nap yet ("Sem soneca"); no birth date ("—").
+18:45"); no nap yet ("Sem soneca"); no birth date ("—").
 
 ### Live card
 `day/live-cards.tsx`. A running sleep or feed at the top of Diário, tinted with its activity

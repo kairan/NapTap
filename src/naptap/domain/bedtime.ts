@@ -1,3 +1,4 @@
+import { sleepKindOf } from "./log/sleep.ts";
 import { routineFor, type RoutineAdjustment } from "./routine.ts";
 import { startOfDay } from "./time.ts";
 import type { LogEntry } from "./types.ts";
@@ -7,8 +8,8 @@ import type { LogEntry } from "./types.ts";
  * - `window`: from when the baby last woke from a nap today, plus the wake window for the baby's
  *   age. While a nap runs it is counted as ending now (`napRunning`), so the window moves as the
  *   nap goes on. `past` once the window has gone by and no night has started.
- * - `started`: a sleep marked as the night has started since the baby woke from the last nap.
- * - `no-nap`: no nap marked today, so there is nothing to count from.
+ * - `started`: a night sleep has started since the baby woke from the last nap.
+ * - `no-nap`: no nap today, so there is nothing to count from.
  * - `needs-birth-date`: no routine without the baby's age.
  */
 export type Bedtime =
@@ -17,8 +18,8 @@ export type Bedtime =
   | { kind: "no-nap" }
   | { kind: "needs-birth-date" };
 
-// Naps and the night are what the parent marked (`sleepKind`), never the start hour: the window is
-// what decides whether to wake a baby from a late nap, and an hour's guess must not move it.
+// A nap or the night is what the sleep's page shows pressed and its row is titled (`sleepKindOf`):
+// the parent's pick, or the start hour until they pick, as in Soneca total.
 export function bedtime(
   entries: readonly LogEntry[],
   birthDate: string | null,
@@ -37,7 +38,7 @@ export function bedtime(
   let anchorMs: number | null = null;
   let napRunning = false;
   for (const entry of entries) {
-    if (entry.kind !== "sleep" || entry.sleepKind !== "nap") continue;
+    if (entry.kind !== "sleep" || sleepKindOf(entry) !== "nap") continue;
     if (Date.parse(entry.startedAt) > nowMs) continue;
     if (entry.endedAt === null) {
       napRunning = true;
@@ -51,7 +52,7 @@ export function bedtime(
   if (anchorMs === null) return { kind: "no-nap" };
 
   for (const entry of entries) {
-    if (entry.kind !== "sleep" || entry.sleepKind !== "night") continue;
+    if (entry.kind !== "sleep" || sleepKindOf(entry) !== "night") continue;
     const startMs = Date.parse(entry.startedAt);
     if (startMs >= anchorMs && startMs <= nowMs) return { kind: "started" };
   }

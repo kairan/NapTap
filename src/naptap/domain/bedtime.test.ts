@@ -59,13 +59,15 @@ test("the parent's own wake window for the age moves it", () => {
   });
 });
 
-test("only marked naps count: an unmarked sleep at noon is not one", () => {
+test("an unmarked sleep is a nap or the night as its page shows it: by its start hour", () => {
   const unmarked = [sleep("u", d(8, 28, 13, 0), d(8, 28, 14, 0))];
-  assert.deepEqual(bedtime(unmarked, BIRTH, [], d(8, 28, 15)), { kind: "no-nap" });
-  // With a marked nap earlier, the unmarked sleep after it does not move the window.
-  const both = [sleep("a", d(8, 28, 9, 0), d(8, 28, 10, 0), "nap"), ...unmarked];
-  const result = bedtime(both, BIRTH, [], d(8, 28, 15));
-  assert.equal(result.kind === "window" && result.startMs, d(8, 28, 12, 0).getTime());
+  const result = bedtime(unmarked, BIRTH, [], d(8, 28, 15));
+  assert.equal(result.kind === "window" && result.startMs, d(8, 28, 16, 0).getTime());
+  // Picked as the night on its page, the same sleep is the night that has started.
+  const picked = [sleep("p", d(8, 28, 13, 0), null, "night")];
+  assert.deepEqual(bedtime([sleep("a", d(8, 28, 9, 0), d(8, 28, 10, 0)), ...picked], BIRTH, [], d(8, 28, 15)), {
+    kind: "started",
+  });
 });
 
 test("yesterday's naps do not count", () => {

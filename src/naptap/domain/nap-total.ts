@@ -1,13 +1,15 @@
 import { clipSleepBlock } from "./journal-layout.ts";
+import { sleepKindOf } from "./log/sleep.ts";
 import { routineFor, type RoutineAdjustment } from "./routine.ts";
 import type { LogEntry } from "./types.ts";
 
 /**
- * Soneca total: the naps on `day` and how long they lasted. A nap is a sleep the parent marked as
- * one. An unmarked sleep is left out even when its start hour would title it Soneca, because the
- * hour is a guess and this figure is what a parent weighs before waking the baby. Each nap counts
- * the part of it on the day, less its share of pause, and a running one counts up to now, as Dia
- * draws it.
+ * Soneca total: the naps on `day` and how long they lasted. A nap is what the sleep's page shows
+ * pressed and its row is titled (`sleepKindOf`): the parent's pick, or, until they pick, the start
+ * hour, which the page shows as the pick. Only an explicit `sleepKind` would leave out most naps:
+ * Dormir agora stores none, and a parent who sees Sesta pressed has no reason to tap it. Each nap
+ * counts the part of it on the day, less its share of pause, and a running one counts up to now,
+ * as Dia draws it.
  */
 export function napTotal(
   entries: readonly LogEntry[],
@@ -17,7 +19,7 @@ export function napTotal(
   let count = 0;
   let ms = 0;
   for (const entry of entries) {
-    if (entry.kind !== "sleep" || entry.sleepKind !== "nap") continue;
+    if (entry.kind !== "sleep" || sleepKindOf(entry) !== "nap") continue;
     const clipped = clipSleepBlock(entry, day, now);
     if (!clipped) continue;
     count += 1;

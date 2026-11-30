@@ -53,7 +53,7 @@ export function designState(scenario: DesignScenario = "idle", locale: Locale = 
   const base = sampleState();
   const entries = [...base.entries, ...EXTRA_ENTRIES];
   if (scenario === "sleeping") {
-    entries.push({ id: "design-sleep-open", kind: "sleep", startedAt: at(17, 58), endedAt: null, sleepKind: "nap", note: "" });
+    entries.push({ id: "design-sleep-open", kind: "sleep", startedAt: at(17, 58), endedAt: null, note: "" });
   }
   if (scenario === "feeding") {
     entries.push({
