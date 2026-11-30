@@ -1,9 +1,10 @@
 import { t } from "@/naptap/i18n.ts";
-import { sleepActiveMs } from "@/naptap/domain/log/sleep.ts";
+import { sleepActiveMs, sleepKindOf } from "@/naptap/domain/log/sleep.ts";
+import { openEntry } from "@/naptap/domain/log/open-entry.ts";
 import type { NowState } from "@/naptap/domain/now-state.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import { formatClock, formatDuration } from "@/naptap/domain/time.ts";
-import type { LogEntry, Locale, SleepEntry } from "@/naptap/domain/types.ts";
+import type { LogEntry, Locale, SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
 
 export type LiveSession = {
   kind: "sleeping" | "feeding";
@@ -12,6 +13,8 @@ export type LiveSession = {
   label: string;
   action: QuickAction;
   title: string;
+  /** A running sleep's kind, for its glyph; null on a feed. */
+  sleepKind: SleepKind | null;
 };
 
 // The cards for what runs now: a feed, a sleep, or a sleep under a feed. The live sessions
@@ -33,6 +36,7 @@ export function liveSessions(
       label: t(locale, "action.end"),
       action: { type: "end-feed" },
       title: t(locale, "state.feeding"),
+      sleepKind: null,
     });
     // The open sleep under the feed, by its id. Same length as the sleep-only card, so a pause
     // stays out of it too.
@@ -45,9 +49,11 @@ export function liveSessions(
         label: t(locale, "action.woke"),
         action: { type: "stop-sleep" },
         title: t(locale, "state.sleeping"),
+        sleepKind: sleepKindOf(sleep),
       });
     }
   } else if (isToday && state.kind === "sleeping") {
+    const sleep = openEntry(entries, "sleep");
     lives.push({
       kind: "sleeping",
       elapsed: formatDuration(state.elapsedMs, locale),
@@ -55,6 +61,7 @@ export function liveSessions(
       label: t(locale, "action.woke"),
       action: { type: "stop-sleep" },
       title: t(locale, "state.sleeping"),
+      sleepKind: sleep ? sleepKindOf(sleep) : null,
     });
   }
   return lives;

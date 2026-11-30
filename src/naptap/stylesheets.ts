@@ -11,6 +11,7 @@ export const STYLESHEETS = [
   "src/naptap/tokens.css",
   "src/naptap/shell.css",
   "src/naptap/ui/ui.css",
+  "src/naptap/ui/sleep-kind.css",
   "src/naptap/today/today.css",
   "src/naptap/day/day.css",
   "src/naptap/logger/logger.css",

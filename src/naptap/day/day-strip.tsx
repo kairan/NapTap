@@ -90,8 +90,8 @@ function sleepClass(bar: StripBar): string {
         ? " to-edge"
         : "";
   return `naptap-strip-bar-sleep absolute bottom-1.5 flex items-center justify-center${
-    bar.open ? " is-open" : ""
-  }${edge}`;
+    bar.sleepKind === "night" ? " is-night" : ""
+  }${bar.open ? " is-open" : ""}${edge}`;
 }
 
 export function DayStrip({

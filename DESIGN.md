@@ -28,6 +28,9 @@ colors:
   medicine: "oklch(0.64 0.2 25)"
   diaper: "oklch(0.7 0.11 195)"
   health: "oklch(0.72 0.12 40)"
+  sleep-nap: "oklch(0.8 0.1 295)"
+  sleep-night: "oklch(0.78 0.1 245)"
+  sleep-active: "oklch(0.9 0.11 295)"
 typography:
   hero:
     fontFamily: "Geist, system-ui, sans-serif"
@@ -226,6 +229,12 @@ the live card:
 - **Remédio** `--naptap-medicine` (red 25°)
 - **Fralda** `--naptap-diaper` (cyan 195°)
 - **Saúde** `--naptap-health` (orange 40°)
+
+A **sleep entry** takes its kind's colour instead, wherever an entry is shown (Hoje's rows,
+Diário, Semana's bars, the sleep logger): `--naptap-sleep-nap` (lavender 295°) for a nap,
+`--naptap-sleep-night` (lunar blue 245°) for the night, and `--naptap-sleep-active` (a brighter
+lavender) for a sleep running now. The Sono circle keeps `--naptap-sleep`: it is the activity, not
+an entry.
 
 A **custom event type** takes one of 60 swatches (white and five neutrals, then 18 hues in three
 shades: `--naptap-event-<hue>[-light|-deep]` at OKLCH L 88/78/69) through the `naptap-color-*`
@@ -445,22 +454,39 @@ logger page, through **Mais detalhes**. States: closed, open, running (Dormir ag
 `today/recent-list.tsx`. A 44px row: glyph, title, the time or span (`10:18 – 10:52`,
 `10:18 – Em curso`), value at the right. The whole row opens the entry's edit page. **Use** for
 the day's entries, newest first, all of today. **Don't** add swipe actions or inline editing.
-States: instant (time only), timed (span), running (seconds tick, and a 40px round stop button
-tinted with the activity's colour), custom (`naptap-color-*`).
+A sleep row carries the **sleep glyph and tag** after its title. States: instant (time only),
+timed (span), running (seconds tick, and a 40px round stop button tinted with the activity's
+colour; a sleep is tagged Ativo), custom (`naptap-color-*`).
 
 ### State card and sky arc
 `today/today-header.tsx`, `sky-arc.tsx`, `sun-path.tsx`. The arc over Hoje: the day from 0h to
 24h, the sun at now, sleep drawn on the track, the typical time awake as a pale band ahead of the
 sun. The card under it only informs: the state word (ACORDADO, A DORMIR), the big duration in
-whole minutes and "desde as 09:14" inside the arc, and the next sleep's window under the horizon.
+whole minutes and "desde as 09:14" inside the arc, the **sleep cards** at its foot, and the next
+sleep's window under them.
 **Use** it as the top of Hoje only. **Don't** add buttons to it (the one exception is **Definir
 nascimento** while the birth date is missing) or a countdown, or another line inside the arc: the
 text grows upward, and around midday the sun rides just above the state word. States: awake, asleep, feeding, no birth date, past the window.
 
+### Sleep cards (Soneca total, Entrada sono noturno)
+`today/sleep-cards.tsx`, `domain/nap-total.ts`, `domain/bedtime.ts`. Two glass cards at the foot of
+Hoje's arc, just under the 0h and 24h labels and outside the frame the state is placed in.
+Each has a row glyph and a 12px label, then its figure in 17px semibold. **Soneca total** adds up
+today's naps the parent marked (an unmarked sleep never counts, whatever its hour) with their
+count ("2h 22min · 3 sonecas"), and under it what is left of the nap time for the age in Rotina
+("Sobra 1h 8min"). **Entrada sono noturno** is a window: the end of the last marked nap plus the
+wake window, moving while a nap runs ("19:10 – 19:55"). **Use** them only on Hoje, to decide
+whether to wake the baby from a late nap. **Don't** show one predicted minute, make a card a
+button, or lift the state to make room for them: the sun rides just above the state word at
+noon. States: inside the nap time; under its minimum (the figure and the line turn
+`--naptap-coral-90`, and the line names the minimum, so colour is not the only sign); over its
+maximum; no range (no birth date, or 13 months and up); the night started (a sleep marked Noite
+began after the last nap: "Já começou"); no marked nap yet ("Sem soneca"); no birth date ("—").
+
 ### Live card
 `day/live-cards.tsx`. A running sleep or feed at the top of Diário, tinted with its activity
-(`indigo-45` for sleep, `rose-55` for breast). Seconds tick here. **Use** only for something
-running now.
+(`indigo-45` for sleep, `rose-55` for breast). Seconds tick here. A sleep's card takes the running
+sleep glyph and the Ativo tag. **Use** only for something running now.
 
 ### Day summary
 `day/day-summary.tsx`. Figures over Diário: the whole day's sleep, naps, Sono noturno, feeds,
@@ -469,9 +495,12 @@ a day's totals. **Don't** add charts; Estatísticas was removed on purpose.
 
 ### Day journal track and week
 `day/journal-track.tsx`, `track-marks.tsx`, `journal-week.tsx`, `timeline-screen.tsx`,
-`day-strip.tsx`. Diário draws the day on a vertical hour track: sleeps as blocks, feeds as pins,
+`day-strip.tsx`. Diário draws the day on a vertical hour track: sleeps as blocks (lavender for a nap, lunar blue
+for the night, the brighter lavender while one runs, with the Dia, Noite or Ativo tag when the
+block has room for two lines), feeds as pins,
 instants as marks, the now line in **now** peach, the next sleep's window as a dashed band. Semana
-draws one 24-hour strip per day, newest first. **Use** these for time-of-day views. **Don't**
+draws one 24-hour strip per day, newest first; its sleep bars take the nap and night colours,
+with no tag. **Use** these for time-of-day views. **Don't**
 derive a track minute from elapsed milliseconds; see AGENTS.md, "A day is midnight to midnight".
 
 ### Day picker (`.naptap-journal-day`)
@@ -548,6 +577,15 @@ activity's colour. Fralda is drawn as a diaper, with pee and poop icons for its 
 types use one of 36 icons, each with its own tone. **Use** the glyph wherever an entry or an
 activity is named in a list, a header or a mark. **Don't** use an icon without its tile in a
 list, or recolour a built-in.
+
+### Sleep glyph and tag (Dia, Noite, Ativo)
+`ui/activity-glyph.tsx` (`sleep` prop), `ui/sleep-tag.tsx`, `ui/sleep-kind.css`. A sleep entry's glyph and a 12px pill
+beside its name. A nap is a lavender moon tagged **Dia**; the night a lunar-blue moon with a star
+tagged **Noite**; a running sleep keeps its kind's icon in the brighter lavender, with a 7px dot at
+the tile's corner that breathes (still under reduced motion), and is tagged **Ativo** alone. The
+kind is the one the row's title reads: the parent's mark, or the start hour without one.
+**Use** on Hoje's rows, Diário's blocks and live card, and the sleep logger's title. **Don't**
+tag the Sono circle, or a block too short for two lines; Semana takes the colours only.
 
 ### Avatar
 `today/today-header.tsx`, `.naptap-avatar`. A round glass button with the baby's initial in

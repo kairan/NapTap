@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { fill, t } from "@/naptap/i18n.ts";
 import type { DayJournal } from "@/naptap/domain/journal-layout.ts";
 import type { NowState } from "@/naptap/domain/now-state.ts";
@@ -25,6 +26,7 @@ export function SkyArc({
   wakeBand,
   nextSleep,
   state,
+  cards,
 }: {
   locale: Locale;
   journal: DayJournal;
@@ -32,6 +34,8 @@ export function SkyArc({
   wakeBand: { startMinute: number; endMinute: number } | null;
   nextSleep: NextSleep | null;
   state: NowState;
+  /** The nap total and the night's window, at the foot of the arc. */
+  cards?: ReactNode;
 }) {
   // The meta line is left out when it would be empty, so it does not keep its top margin.
   const showSince = state.kind !== "neutral";
@@ -73,6 +77,7 @@ export function SkyArc({
           ) : null}
         </div>
       </div>
+      {cards}
       {/* Under the horizon, not inside the arc: one more line there pushed the state word up into
           the sun's path around midday. */}
       {nextSleep ? (

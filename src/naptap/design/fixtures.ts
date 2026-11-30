@@ -7,6 +7,8 @@ import type { EventType, LogEntry, LogState, Locale, SkyTheme } from "@/naptap/d
 import { homeRows } from "@/naptap/domain/view.ts";
 import { wakeBandMinutes, wakeWindowHint, nextSleepWindow, type WakeWindowHint } from "@/naptap/domain/wake-window.ts";
 import { recentItems, type RecentItem } from "@/naptap/today/recent-items.ts";
+import { bedtime, type Bedtime } from "@/naptap/domain/bedtime.ts";
+import { napAllowance, napTotal, type NapAllowance } from "@/naptap/domain/nap-total.ts";
 
 // The board's one clock: Monday 28 September 2026 at 18:04, local time, the Isaac sample day
 // (src/naptap/domain/sample.ts). Every fixture reads it, so the board is the same at every load.
@@ -51,7 +53,7 @@ export function designState(scenario: DesignScenario = "idle", locale: Locale = 
   const base = sampleState();
   const entries = [...base.entries, ...EXTRA_ENTRIES];
   if (scenario === "sleeping") {
-    entries.push({ id: "design-sleep-open", kind: "sleep", startedAt: at(17, 58), endedAt: null, note: "" });
+    entries.push({ id: "design-sleep-open", kind: "sleep", startedAt: at(17, 58), endedAt: null, sleepKind: "nap", note: "" });
   }
   if (scenario === "feeding") {
     entries.push({
@@ -85,6 +87,9 @@ export type TodayView = {
   wakeBand: { startMinute: number; endMinute: number } | null;
   nextSleep: { startMs: number; endMs: number; past: boolean } | null;
   recent: RecentItem[];
+  naps: { count: number; ms: number };
+  allowance: NapAllowance | null;
+  bedtime: Bedtime;
 };
 
 export function todayView(store: LogState, now: Date = DESIGN_NOW): TodayView {
@@ -102,5 +107,16 @@ export function todayView(store: LogState, now: Date = DESIGN_NOW): TodayView {
     homeRows(store.entries, today, now, store.locale, store.eventTypes).map((row) => [row.id, row.valueLabel]),
   );
   const recent = recentItems(store, journal, today, now, store.locale, rowValues);
-  return { journal, state, hint, wakeBand, nextSleep, recent };
+  const naps = napTotal(store.entries, today, now);
+  return {
+    journal,
+    state,
+    hint,
+    wakeBand,
+    nextSleep,
+    recent,
+    naps,
+    allowance: napAllowance(naps.ms, store.baby.birthDate, store.routine, now),
+    bedtime: bedtime(store.entries, store.baby.birthDate, store.routine, now),
+  };
 }

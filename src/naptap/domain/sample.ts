@@ -1,4 +1,4 @@
-import type { BreastEntry, LogEntry, LogState, Side, SleepEntry } from "./types.ts";
+import type { BreastEntry, LogEntry, LogState, Side, SleepEntry, SleepKind } from "./types.ts";
 import { isTimed } from "./entry-span.ts";
 import { startOfDay } from "./time.ts";
 
@@ -35,8 +35,10 @@ function isoAt(anchor: Date, dayOffset: number, hour: number, minute: number, se
   );
 }
 
-function sleep(id: string, start: string, end: string): SleepEntry {
-  return { id, kind: "sleep", startedAt: start, endedAt: end, note: "" };
+// Every sample sleep carries the parent's mark, as one logged from the edit page would: Hoje's
+// Soneca total and Entrada sono noturno count only marked naps and nights.
+function sleep(id: string, start: string, end: string, sleepKind: SleepKind): SleepEntry {
+  return { id, kind: "sleep", startedAt: start, endedAt: end, sleepKind, note: "" };
 }
 
 function breast(
@@ -62,23 +64,24 @@ function todayEntries(anchor: Date): LogEntry[] {
       "sample-sleep-night",
       isoAt(anchor, -1, 19, 48, 40),
       isoAt(anchor, 0, 2, 44, 10),
+      "night",
     ),
     breast("sample-breast-0246", "left", isoAt(anchor, 0, 2, 46), isoAt(anchor, 0, 2, 56)),
-    sleep("sample-sleep-0304", isoAt(anchor, 0, 3, 4), isoAt(anchor, 0, 5, 8)),
+    sleep("sample-sleep-0304", isoAt(anchor, 0, 3, 4), isoAt(anchor, 0, 5, 8), "night"),
     breast(
       "sample-breast-0510",
       "right",
       isoAt(anchor, 0, 5, 10, 9),
       isoAt(anchor, 0, 5, 20),
     ),
-    sleep("sample-sleep-0523", isoAt(anchor, 0, 5, 23, 40), isoAt(anchor, 0, 6, 58, 10)),
+    sleep("sample-sleep-0523", isoAt(anchor, 0, 5, 23, 40), isoAt(anchor, 0, 6, 58, 10), "night"),
     breast(
       "sample-breast-0716",
       "left",
       isoAt(anchor, 0, 7, 16),
       isoAt(anchor, 0, 7, 24, 33),
     ),
-    sleep("sample-sleep-0847", isoAt(anchor, 0, 8, 47, 31), isoAt(anchor, 0, 9, 14)),
+    sleep("sample-sleep-0847", isoAt(anchor, 0, 8, 47, 31), isoAt(anchor, 0, 9, 14), "nap"),
     breast(
       "sample-breast-0926",
       "right",
@@ -106,7 +109,7 @@ function todayEntries(anchor: Date): LogEntry[] {
       unit: "drops",
       note: "",
     },
-    sleep("sample-sleep-1448", isoAt(anchor, 0, 14, 48), isoAt(anchor, 0, 16, 0)),
+    sleep("sample-sleep-1448", isoAt(anchor, 0, 14, 48), isoAt(anchor, 0, 16, 0), "nap"),
     breast(
       "sample-breast-1603",
       "left",
@@ -125,7 +128,7 @@ function todayEntries(anchor: Date): LogEntry[] {
 
 function yesterdayDaytimeEntries(anchor: Date): LogEntry[] {
   return [
-    sleep("sample-y-sleep-am", isoAt(anchor, -1, 9, 10), isoAt(anchor, -1, 10, 35)),
+    sleep("sample-y-sleep-am", isoAt(anchor, -1, 9, 10), isoAt(anchor, -1, 10, 35), "nap"),
     breast(
       "sample-y-breast-am",
       "right",
@@ -139,7 +142,7 @@ function yesterdayDaytimeEntries(anchor: Date): LogEntry[] {
       condition: "wet",
       note: "",
     },
-    sleep("sample-y-sleep-nap", isoAt(anchor, -1, 12, 20), isoAt(anchor, -1, 13, 45)),
+    sleep("sample-y-sleep-nap", isoAt(anchor, -1, 12, 20), isoAt(anchor, -1, 13, 45), "nap"),
     breast(
       "sample-y-breast-pm",
       "left",

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
+import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import { t } from "@/naptap/i18n.ts";
 import { createCompletedSleep, openSleep, sleepKindFromStart, startSleep } from "@/naptap/domain/log/sleep.ts";
 import type { SleepKind } from "@/naptap/domain/types.ts";
@@ -35,6 +36,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
   const allowTap = useFlipTap();
   // A tap on the chip already pressed is no change, so it does not wake Guardar on its own.
   const kindChanged = chosenKind !== null && chosenKind !== sleepKindFromStart(startLocal);
+  const shownKind = chosenKind ?? sleepKindFromStart(startLocal);
   const dirty = startLocal !== initial.start || endLocal !== initial.end || note !== "" || kindChanged;
 
   if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
@@ -55,9 +57,10 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
 
   return (
     <EditFrame
-      tone="naptap-kind-sleep"
-      glyph={<ActivityGlyph kind="sleep" size="row" />}
+      tone={`naptap-kind-sleep is-${shownKind}`}
+      glyph={<ActivityGlyph kind="sleep" sleep={{ kind: shownKind, running: false }} size="row" />}
       title={t(locale, "orb.sleep")}
+      titleTag={<SleepTag look={{ kind: shownKind, running: false }} locale={locale} />}
       dirty={dirty}
       problem={problem.text}
       locale={locale}
@@ -77,7 +80,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
     >
       <Card>
         <SleepKindRow
-          value={chosenKind ?? sleepKindFromStart(startLocal)}
+          value={shownKind}
           locale={locale}
           onChange={(value) => problem.edit(setChosenKind, value)}
         />

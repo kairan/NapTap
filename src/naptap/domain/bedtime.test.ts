@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { bedtime } from "./bedtime.ts";
+import type { LogEntry, SleepKind } from "./types.ts";
+
+const d = (month: number, day: number, hour = 0, minute = 0) => new Date(2026, month, day, hour, minute);
+
+function sleep(id: string, start: Date, end: Date | null, sleepKind?: SleepKind): LogEntry {
+  return {
+    id,
+    kind: "sleep",
+    startedAt: start.toISOString(),
+    endedAt: end ? end.toISOString() : null,
+    ...(sleepKind ? { sleepKind } : {}),
+    note: "",
+  };
+}
+
+// Five months on 2026-09-28: the reference wake window is 2h – 2h45.
+const BIRTH = "2026-04-28";
+
+test("the window runs from the end of today's last nap plus the wake window", () => {
+  const entries = [
+    sleep("a", d(8, 28, 9, 0), d(8, 28, 10, 0), "nap"),
+    sleep("b", d(8, 28, 14, 0), d(8, 28, 15, 30), "nap"),
+  ];
+  assert.deepEqual(bedtime(entries, BIRTH, [], d(8, 28, 16)), {
+    kind: "window",
+    startMs: d(8, 28, 17, 30).getTime(),
+    endMs: d(8, 28, 18, 15).getTime(),
+    napRunning: false,
+  });
+});
+
+test("a nap that runs late pushes the window later: while it runs it counts as ending now", () => {
+  const entries = [sleep("r", d(8, 28, 16, 42), null, "nap")];
+  const at = (hour: number, minute: number) => bedtime(entries, BIRTH, [], d(8, 28, hour, minute));
+  assert.deepEqual(at(17, 0), {
+    kind: "window",
+    startMs: d(8, 28, 19, 0).getTime(),
+    endMs: d(8, 28, 19, 45).getTime(),
+    napRunning: true,
+  });
+  const later = at(17, 30);
+  assert.equal(later.kind === "window" && later.startMs, d(8, 28, 19, 30).getTime());
+});
+
+test("the parent's own wake window for the age moves it", () => {
+  const entries = [sleep("a", d(8, 28, 14, 0), d(8, 28, 15, 0), "nap")];
+  const result = bedtime(entries, BIRTH, [{ fromMonth: 5, wakeWindow: { min: 180, max: 200 } }], d(8, 28, 16));
+  assert.deepEqual(result, {
+    kind: "window",
+    startMs: d(8, 28, 18, 0).getTime(),
+    endMs: d(8, 28, 18, 20).getTime(),
+    napRunning: false,
+  });
+});
+
+test("only marked naps count: an unmarked sleep at noon is not one", () => {
+  const unmarked = [sleep("u", d(8, 28, 13, 0), d(8, 28, 14, 0))];
+  assert.deepEqual(bedtime(unmarked, BIRTH, [], d(8, 28, 15)), { kind: "no-nap" });
+  // With a marked nap earlier, the unmarked sleep after it does not move the window.
+  const both = [sleep("a", d(8, 28, 9, 0), d(8, 28, 10, 0), "nap"), ...unmarked];
+  const result = bedtime(both, BIRTH, [], d(8, 28, 15));
+  assert.equal(result.kind === "window" && result.startMs, d(8, 28, 12, 0).getTime());
+});
+
+test("yesterday's naps do not count", () => {
+  const entries = [sleep("y", d(8, 27, 15, 0), d(8, 27, 16, 0), "nap")];
+  assert.deepEqual(bedtime(entries, BIRTH, [], d(8, 28, 9)), { kind: "no-nap" });
+});
+
+test("a sleep marked as the night after the last nap means the night has started", () => {
+  const entries = [
+    sleep("a", d(8, 28, 14, 0), d(8, 28, 15, 0), "nap"),
+    sleep("n", d(8, 28, 19, 10), null, "night"),
+  ];
+  assert.deepEqual(bedtime(entries, BIRTH, [], d(8, 28, 20)), { kind: "started" });
+  // Last night, which began before today's naps, is not tonight's.
+  const lastNight = [sleep("l", d(8, 27, 20, 0), d(8, 28, 6, 0), "night"), entries[0]];
+  assert.equal(bedtime(lastNight, BIRTH, [], d(8, 28, 16)).kind, "window");
+});
+
+test("without a birth date there is no routine to count from", () => {
+  const entries = [sleep("a", d(8, 28, 14, 0), d(8, 28, 15, 0), "nap")];
+  assert.deepEqual(bedtime(entries, null, [], d(8, 28, 16)), { kind: "needs-birth-date" });
+});
+
+test("the window is real time from the nap's end on the day the clocks go back (Europe/Lisbon)", () => {
+  // The nap ends at 00:30 on 2026-10-25; 2h later the clocks read 01:30 the second time.
+  const end = d(9, 25, 0, 30);
+  const entries = [sleep("a", d(9, 25, 0, 5), end, "nap")];
+  const result = bedtime(entries, "2026-05-25", [], d(9, 25, 0, 40));
+  assert.equal(result.kind === "window" && result.startMs - end.getTime(), 2 * 3_600_000);
+});

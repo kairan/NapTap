@@ -5,6 +5,7 @@ import "./globals.css";
 import "@/naptap/tokens.css";
 import "@/naptap/shell.css";
 import "@/naptap/ui/ui.css";
+import "@/naptap/ui/sleep-kind.css";
 import "@/naptap/today/today.css";
 import "@/naptap/day/day.css";
 import "@/naptap/logger/logger.css";

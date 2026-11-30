@@ -222,6 +222,15 @@ export const CATALOG = [
     source: ["src/naptap/today/sky-arc.tsx", "src/naptap/today/sun-path.tsx", "src/naptap/today/labels.ts"],
   },
   {
+    id: "sleep-cards",
+    section: "content",
+    name: "Sleep cards",
+    label: "Soneca total, Entrada sono noturno",
+    when: "Two glass cards at the foot of Hoje's arc, for deciding whether to wake the baby from a late nap. Soneca total adds up the naps the parent marked (never by the clock) with their count, and, against the nap time for the age in Rotina, says what is left (sobra); under the minimum the figure turns coral and the line names the minimum. Entrada sono noturno is a window: the end of the last marked nap plus the wake window, moving while a nap runs.",
+    dont: "Show one predicted minute, count an unmarked sleep, or make a card a button. Don't lift the state above the arc's horizon to make room: the sun rides just above the state word at noon.",
+    source: ["src/naptap/today/sleep-cards.tsx", "src/naptap/domain/nap-total.ts", "src/naptap/domain/bedtime.ts"],
+  },
+  {
     id: "live",
     section: "content",
     name: "Live card",
@@ -252,6 +261,15 @@ export const CATALOG = [
     when: "The icon of a built-in activity or a custom type, on its tone: in circles, rows, cards and the logger hero. Fralda is drawn by hand; the rest are Lucide.",
     dont: "Use another icon for a built-in, or a Lucide icon outside the event-type list for a custom type.",
     source: ["src/naptap/ui/activity-glyph.tsx", "src/naptap/ui/diaper-icons.tsx"],
+  },
+  {
+    id: "sleep-kind",
+    section: "content",
+    name: "Sleep glyph and tag",
+    label: "Dia, Noite, Ativo",
+    when: "Wherever a sleep entry is shown (Hoje's rows, Diário's blocks and live card, the sleep logger's title): a nap is a lavender moon tagged Dia, the night a lunar-blue moon with a star tagged Noite, and a running sleep a brighter lavender with a breathing dot, tagged Ativo. The kind is the row's title kind: the parent's mark, or the start hour without one. Semana's bars take the colours without the tag.",
+    dont: "Tag the Sono circle (it is the activity, not an entry), or put a tag on a block too short for two lines.",
+    source: ["src/naptap/ui/sleep-tag.tsx", "src/naptap/ui/activity-glyph.tsx", "src/naptap/ui/sleep-kind.css"],
   },
   {
     id: "event-colour",

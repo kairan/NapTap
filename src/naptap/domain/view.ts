@@ -14,7 +14,7 @@ import {
 } from "./time.ts";
 import { dayEndMs, minuteOfDay } from "./journal-layout.ts";
 import { sideTotals } from "./log/breast.ts";
-import { sleepActiveMs } from "./log/sleep.ts";
+import { sleepActiveMs, sleepKindOf } from "./log/sleep.ts";
 import type {
   ActivityKind,
   BabyProfile,
@@ -25,6 +25,7 @@ import type {
   EventType,
   Locale,
   Measure,
+  SleepKind,
 } from "./types.ts";
 
 export type HomeRow = {
@@ -47,6 +48,8 @@ export type SummaryLine = {
 
 export type StripBar = {
   kind: "sleep";
+  /** As the sleep is titled: the parent's mark, or its start hour while it has none. */
+  sleepKind: SleepKind;
   startMinute: number;
   endMinute: number;
   open: boolean;
@@ -227,7 +230,7 @@ function sleepBarsForDay(
   const open = entry.endedAt === null && now.getTime() >= dayStart && now.getTime() < dayEnd;
   const icon =
     open || (startMs === rawStart && endMinute - startMinute >= STRIP_ICON_MINUTES);
-  return [{ kind: "sleep", startMinute, endMinute, open, icon }];
+  return [{ kind: "sleep", sleepKind: sleepKindOf(entry), startMinute, endMinute, open, icon }];
 }
 
 function buildStripDay(

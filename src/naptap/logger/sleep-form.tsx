@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
+import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
@@ -75,9 +76,10 @@ export function SleepForm({
 
   return (
     <EditFrame
-      tone="naptap-kind-sleep"
-      glyph={<ActivityGlyph kind="sleep" size="row" />}
+      tone={`naptap-kind-sleep is-${shownKind}`}
+      glyph={<ActivityGlyph kind="sleep" sleep={{ kind: shownKind, running }} size="row" />}
       title={t(locale, "orb.sleep")}
+      titleTag={<SleepTag look={{ kind: shownKind, running }} locale={locale} />}
       subtitle={runningSubtitle(locale, entry.endedAt, now)}
       hero={durationLabel(Math.max(0, spanMs - pauseMs), running, locale)}
       running={running}

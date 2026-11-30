@@ -3,7 +3,7 @@ import { eventRowTitle, sleepEntryTitle } from "@/naptap/domain/event-title.ts";
 import type { DayJournal, JournalEventKind } from "@/naptap/domain/journal-layout.ts";
 import { t } from "@/naptap/i18n.ts";
 import { openBreast } from "@/naptap/domain/log/breast.ts";
-import { openSleep, sleepActiveMs } from "@/naptap/domain/log/sleep.ts";
+import { openSleep, sleepActiveMs, sleepKindOf } from "@/naptap/domain/log/sleep.ts";
 import type { QuickAction } from "@/naptap/domain/quick-log.ts";
 import { formatDuration, formatSummaryDuration } from "@/naptap/domain/time.ts";
 import type {
@@ -13,6 +13,7 @@ import type {
   EventIcon,
   Locale,
 } from "@/naptap/domain/types.ts";
+import type { SleepLook } from "@/naptap/ui/activity-glyph.tsx";
 import { recentValueLabel, timeSpan } from "./labels.ts";
 
 export type RecentItem = {
@@ -24,7 +25,13 @@ export type RecentItem = {
   kind: JournalEventKind | "sleep";
   // " naptap-color-…" for a custom type with a colour, else "".
   color: string;
-  glyph: { kind: ActivityKind } | { kind: "custom"; icon: EventIcon };
+  glyph:
+    | { kind: Exclude<ActivityKind, "sleep"> }
+    | { kind: "sleep"; sleep: SleepLook }
+    | { kind: "custom"; icon: EventIcon };
+  // A sleep's kind and whether it runs, for its glyph and its Dia, Noite or Ativo tag; null for
+  // every other row.
+  sleep: SleepLook | null;
   value: string;
   // What a diaper held, drawn beside its value; null for every other row.
   condition: DiaperCondition | null;
@@ -53,6 +60,11 @@ export function recentItems(
       entry?.kind === "sleep" && Date.parse(entry.startedAt) < today.getTime();
     // Less the pause, and a running one counts seconds.
     const wholeMs = carriedOver && entry?.kind === "sleep" ? sleepActiveMs(entry, nowDate) : 0;
+    // As the row is titled: the parent's mark, or the start hour while it has none.
+    const sleep: SleepLook = {
+      kind: entry?.kind === "sleep" ? sleepKindOf(entry) : block.kind,
+      running: block.open,
+    };
     items.push({
       id: block.id,
       minute: block.startMinute,
@@ -71,7 +83,8 @@ export function recentItems(
             : t(locale, "journal.night"),
       kind: "sleep",
       color: "",
-      glyph: { kind: "sleep" },
+      glyph: { kind: "sleep", sleep },
+      sleep,
       condition: null,
       value: carriedOver
         ? block.open
@@ -97,6 +110,7 @@ export function recentItems(
       kind,
       color: kind === "custom" ? colorClass(type) : "",
       glyph: kind === "custom" ? { kind: "custom", icon: type?.icon ?? "star" } : { kind },
+      sleep: null,
       value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
       condition: entry?.kind === "diaper" ? entry.condition : null,
       stop:

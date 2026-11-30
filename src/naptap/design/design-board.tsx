@@ -9,8 +9,8 @@ import { Section } from "./board-parts.tsx";
 import { SECTION_TITLES } from "./catalog.ts";
 import { ButtonCard, ChoiceCard, IconButtonCard, OrbCard, SideCard } from "./content-buttons.tsx";
 import { NoticesCard, RowsCard, WheelsCard } from "./content-forms.tsx";
-import { EventColourCard, GlyphCard, SwitchCard } from "./content-glyphs.tsx";
-import { FilterChipCard, LiveCard, RecentCard, StateCard, SummaryCard } from "./content-lists.tsx";
+import { EventColourCard, GlyphCard, SleepKindCard, SwitchCard } from "./content-glyphs.tsx";
+import { FilterChipCard, LiveCard, RecentCard, SleepCardsCard, StateCard, SummaryCard } from "./content-lists.tsx";
 import { PanelCard } from "./content-panels.tsx";
 import { AvatarCard, EmptyCard, SkyPickerCard } from "./content-screens.tsx";
 import { ConfirmCard, DiscardCard, NoticeCard, PickerCard } from "./content-sheets.tsx";
@@ -123,10 +123,12 @@ export function DesignBoard({ initialSky }: { initialSky?: SkyAppearance }) {
               <PanelCard />
               <RecentCard />
               <StateCard />
+              <SleepCardsCard />
               <LiveCard />
               <SummaryCard />
               <FilterChipCard />
               <GlyphCard />
+              <SleepKindCard />
               <EventColourCard />
               <RowsCard />
               <WheelsCard />

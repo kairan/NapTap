@@ -1,6 +1,7 @@
 import { LogButton } from "@/motion/log-button.tsx";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { DiaperConditionIcons } from "@/naptap/ui/diaper-icons.tsx";
+import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import { t } from "@/naptap/i18n.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import type { RecentItem } from "./recent-items.ts";
@@ -27,7 +28,14 @@ export function RecentList({
               <ActivityGlyph {...item.glyph} size="row" />
             </span>
             <span className="naptap-item-grow">
-              <span className="naptap-item-title">{item.title}</span>
+              {item.sleep ? (
+                <span className="naptap-item-head">
+                  <span className="naptap-item-title">{item.title}</span>
+                  <SleepTag look={item.sleep} locale={locale} />
+                </span>
+              ) : (
+                <span className="naptap-item-title">{item.title}</span>
+              )}
               <small className="naptap-tabular">{item.when}</small>
             </span>
             {item.value ? (

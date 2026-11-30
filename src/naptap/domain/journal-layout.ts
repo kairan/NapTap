@@ -126,9 +126,8 @@ export function minuteOfDay(ms: number, day: Date): number {
   return (after - dayStartMs) / 60_000;
 }
 
-
-
-function clipSleepBlock(
+/** The part of a sleep that falls on `day`, as Dia draws it, with its length less its share of pause. */
+export function clipSleepBlock(
   entry: Extract<LogEntry, { kind: "sleep" }>,
   day: Date,
   now: Date,

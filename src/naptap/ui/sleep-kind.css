@@ -1,0 +1,81 @@
+/* A sleep entry's look (DESIGN.md, "Sleep glyph and tag"): the glyph's nap, night and running
+   variants, and the Dia, Noite or Ativo pill. After ui.css, whose .naptap-glyph-sleep they refine. */
+
+.naptap .naptap-glyph-sleep.is-nap {
+  background: color-mix(in oklch, var(--naptap-sleep-nap) 26%, transparent);
+  color: var(--naptap-sleep-nap);
+}
+
+.naptap .naptap-glyph-sleep.is-night {
+  background: color-mix(in oklch, var(--naptap-sleep-night) 26%, transparent);
+  color: var(--naptap-sleep-night);
+}
+
+/* A sleep running now: a brighter lavender, and a dot at the corner that breathes like a running
+   ring. The moon or the moon with a star still says which kind it is. */
+.naptap .naptap-glyph-sleep.is-active {
+  position: relative;
+  background: color-mix(in oklch, var(--naptap-sleep-active) 34%, transparent);
+  color: var(--naptap-sleep-active);
+}
+
+.naptap .naptap-glyph-sleep.is-active::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--naptap-radius-round);
+  background: var(--naptap-sleep-active);
+  animation: naptap-sleep-active var(--naptap-duration-2000) ease-in-out infinite;
+}
+
+@keyframes naptap-sleep-active {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Dia, Noite or Ativo beside a sleep's name: a 12px pill in the kind's colour. */
+.naptap-sleep-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--naptap-space-4);
+  flex: none;
+  padding: var(--naptap-space-2) var(--naptap-space-6);
+  border-radius: var(--naptap-radius-pill);
+  font-size: var(--naptap-fs-chip);
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-120);
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+  color: var(--tag);
+  background: color-mix(in oklch, var(--tag) 20%, transparent);
+}
+
+.naptap-sleep-tag[data-tag="nap"] { --tag: var(--naptap-sleep-nap); }
+
+.naptap-sleep-tag[data-tag="night"] { --tag: var(--naptap-sleep-night); }
+
+.naptap-sleep-tag[data-tag="active"] { --tag: var(--naptap-sleep-active); }
+
+.naptap-sleep-tag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--naptap-radius-round);
+  background: currentColor;
+  animation: naptap-sleep-active var(--naptap-duration-2000) ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .naptap .naptap-glyph-sleep.is-active::after,
+  .naptap-sleep-tag-dot {
+    animation: none !important;
+  }
+}

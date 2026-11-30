@@ -18,6 +18,7 @@ import {
   House,
   Milk,
   Moon,
+  MoonStar,
   Music,
   Palette,
   Pill,
@@ -43,7 +44,7 @@ import {
   Waves,
 } from "lucide-react";
 import { cn } from "cn";
-import type { ActivityKind, EventIcon } from "@/naptap/domain/types.ts";
+import type { ActivityKind, EventIcon, SleepKind } from "@/naptap/domain/types.ts";
 import { DiaperIcon } from "./diaper-icons.tsx";
 
 const GLYPH_ICON: Record<ActivityKind, ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -93,21 +94,35 @@ export const EVENT_ICON: Record<EventIcon, LucideIcon> = {
   toothbrush: Toothbrush,
 };
 
+/** A sleep entry's look: a nap or the night, and whether it runs now. */
+export type SleepLook = { kind: SleepKind; running: boolean };
+
 type ActivityGlyphProps = {
   size: "circle" | "row";
 } & (
-  | { kind: ActivityKind }
+  | { kind: Exclude<ActivityKind, "sleep"> }
+  // A sleep entry passes its look: a nap is a lavender moon, the night a blue moon with a star,
+  // a running one a brighter lavender with a dot. Without one (the Sono circle) it is the activity.
+  | { kind: "sleep"; sleep?: SleepLook }
   | { kind: "custom"; icon: EventIcon }
 );
 
+function sleepLookClass(look: SleepLook | undefined): string | null {
+  if (!look) return null;
+  return cn(look.kind === "night" ? "is-night" : "is-nap", look.running && "is-active");
+}
+
 export function ActivityGlyph(props: ActivityGlyphProps) {
-  const Icon = props.kind === "custom" ? EVENT_ICON[props.icon] : GLYPH_ICON[props.kind];
+  const look = props.kind === "sleep" ? props.sleep : undefined;
+  const Icon =
+    props.kind === "custom" ? EVENT_ICON[props.icon] : look?.kind === "night" ? MoonStar : GLYPH_ICON[props.kind];
   const tone = props.kind === "custom" ? `naptap-glyph-icon-${props.icon}` : `naptap-glyph-${props.kind}`;
   return (
     <span
       className={cn(
         "naptap-glyph",
         tone,
+        sleepLookClass(look),
         props.size === "circle" ? "naptap-glyph-circle" : "naptap-glyph-row",
       )}
     >
