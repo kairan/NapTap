@@ -4,6 +4,17 @@ import { DAY_MS } from "../inbox/limits.ts";
 /** Past this many devices a new one is refused; an existing one can still update its list. */
 export const MAX_DEVICES = 2_000;
 /**
+ * How many new devices one network may start in a day (DEVICE_STARTS_KEPT_MS). Without an account,
+ * this is what keeps one caller from taking the places under MAX_DEVICES; a family turning
+ * reminders on and off on a few phones stays well under it.
+ */
+export const NEW_DEVICES_PER_NETWORK = 10;
+/**
+ * A device start is counted, and kept, for a day. The sender's run removes it, so it lives at most
+ * a day and 30 minutes (two runs can be 30 minutes apart).
+ */
+export const DEVICE_STARTS_KEPT_MS = DAY_MS;
+/**
  * A notification more than this late is not sent: a reminder an hour late is worse than none. The
  * phone keeps this much of the past in each list it sends, so a list sent after a missed run does
  * not drop what the next run would still send.

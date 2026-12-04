@@ -5,7 +5,7 @@ import { test } from "vitest";
 import { DAY_MS, HOUR_MS } from "@/inbox/limits";
 import { LINK_REQUEST_KEPT_MS, UNCONFIRMED_ACCOUNT_KEPT_MS } from "@/server/store";
 import { privacyNoteText } from "@/backup/privacy-note";
-import { DEVICE_KEPT_MS, NOTIFICATION_KEPT_MS } from "@/reminders/limits";
+import { DEVICE_KEPT_MS, DEVICE_STARTS_KEPT_MS, NOTIFICATION_KEPT_MS } from "@/reminders/limits";
 
 // A retention figure is the longest the data can live: the kept time plus the interval of the job
 // that removes it (AGENTS.md). Review caught "up to two days" on an account kept one hour by a
@@ -39,7 +39,7 @@ test("the sign-in cooldown's hash of the address lives at most a day and an hour
   assert.equal(LINK_REQUEST_KEPT_MS, HOUR_MS);
 });
 
-test("a reminder device lives at most 30 days and 30 minutes, a notification a day and 30 minutes, and the prose says so", () => {
+test("a reminder device lives at most 30 days and 30 minutes, a notification and a device start a day and 30 minutes, and the prose says so", () => {
   const { schedules } = JSON.parse(read("vercel.json")) as { schedules: Record<string, { path: string; schedule: string }> };
   const sender = Object.values(schedules).filter((schedule) => schedule.path === "/api/cron/reminders");
   assert.equal(sender.length, 1);
@@ -48,8 +48,12 @@ test("a reminder device lives at most 30 days and 30 minutes, a notification a d
   const gap = 30 * 60_000;
   assert.equal(DEVICE_KEPT_MS + gap, 30 * DAY_MS + gap);
   assert.equal(NOTIFICATION_KEPT_MS + gap, DAY_MS + gap);
+  assert.equal(DEVICE_STARTS_KEPT_MS + gap, DAY_MS + gap);
   const adr = read("docs/adr/0012-reminders-by-web-push.md");
   assert.match(adr, /a notification lives at most a day and 30 minutes after its time, and a device at most 30 days and 30 minutes/);
+  assert.match(adr, /the hash of a network that started a device at most a day and 30 minutes/);
   assert.match(read("docs/operations/reminders.md"), /a device at most 30 days and 30 minutes/);
+  assert.match(read("docs/operations/reminders.md"), /a device start a day and 30 minutes/);
   assert.match(read("src/reminders/limits.ts"), /a device lives\n \* at most this plus 30 minutes/);
+  assert.match(read("src/reminders/limits.ts"), /it lives at most\n \* a day and 30 minutes/);
 });

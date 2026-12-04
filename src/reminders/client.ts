@@ -1,6 +1,7 @@
 import type { UpcomingNotification } from "@/naptap/domain/reminders.ts";
 
-export type ListAnswer = "ok" | "unavailable" | "full" | "failed";
+/** "busy": this network turned reminders on on too many phones today; tomorrow it can again. */
+export type ListAnswer = "ok" | "unavailable" | "full" | "busy" | "failed";
 
 /** PUT /api/reminders: this device's subscription and its whole list. */
 export async function putReminderList(
@@ -15,6 +16,7 @@ export async function putReminderList(
       body: JSON.stringify({ push, notifications }),
     });
     if (response.ok) return "ok";
+    if (response.status === 429) return "busy";
     if (response.status === 503) {
       const body: unknown = await response.json().catch(() => null);
       return typeof body === "object" && body !== null && (body as { reason?: unknown }).reason === "full"

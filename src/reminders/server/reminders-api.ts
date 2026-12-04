@@ -1,14 +1,17 @@
 import "server-only";
 import { Data, Effect, type Layer } from "effect";
+import { OUTCOME_DAYS_KEPT, dayOf } from "@/alerts/outcomes";
 import { recordOutcome } from "@/alerts/record";
+import { DAY_MS } from "@/inbox/limits";
+import { clientIpBucket } from "../../server/client-ip.ts";
 import { cronAuthorization } from "../../server/cron-auth.ts";
 import { json, sameOrigin } from "../../server/http.ts";
 import { respond, type Answers } from "../../server/respond.ts";
 import { Store } from "../../server/services.ts";
-import type { ServerStore } from "../../server/store.ts";
+import { signInIpKey, type ServerStore } from "../../server/store.ts";
 import { hashToken } from "../../server/tokens.ts";
 import { remindersEnabled } from "../flag.ts";
-import { LATE_MS, MAX_BODY_BYTES, MAX_DEVICES, SEND_BATCH, SEND_BUDGET_MS } from "../limits.ts";
+import { LATE_MS, MAX_BODY_BYTES, MAX_DEVICES, NEW_DEVICES_PER_NETWORK, SEND_BATCH, SEND_BUDGET_MS } from "../limits.ts";
 import { DEVICE_SECRET, parsePutBody } from "./parse.ts";
 import { pushPayload, type SendPush, type Vapid } from "./push.ts";
 
@@ -21,10 +24,11 @@ class TooLarge extends Data.TaggedError("TooLarge") {}
 class BadRequest extends Data.TaggedError("BadRequest") {}
 class Unavailable extends Data.TaggedError("Unavailable") {}
 class Full extends Data.TaggedError("Full") {}
+class Busy extends Data.TaggedError("Busy") {}
 class NoSecret extends Data.TaggedError("NoSecret") {}
 class WrongBearer extends Data.TaggedError("WrongBearer") {}
 
-type RemindersFailure = NoDevice | CrossOrigin | UnsupportedMedia | TooLarge | BadRequest | Unavailable | Full;
+type RemindersFailure = NoDevice | CrossOrigin | UnsupportedMedia | TooLarge | BadRequest | Unavailable | Full | Busy;
 type SenderFailure = NoSecret | WrongBearer | Unavailable;
 
 const answers: Answers<RemindersFailure> = {
@@ -35,6 +39,7 @@ const answers: Answers<RemindersFailure> = {
   BadRequest: () => json({}, 400),
   Unavailable: () => json({ reason: "unavailable" }, 503),
   Full: () => json({ reason: "full" }, 503),
+  Busy: () => json({ reason: "busy" }, 429),
 };
 
 const senderAnswers: Answers<SenderFailure> = {
@@ -73,10 +78,13 @@ const put = (request: Request, vapid: () => Vapid | null) =>
     const body = parsePutBody(yield* boundedText(request), now);
     if (!body) return yield* Effect.fail(new BadRequest());
     const store = yield* Store;
+    // The same key as the sign-in limit's: the hash of the network, never its address.
+    const network = { key: signInIpKey(clientIpBucket((name) => request.headers.get(name))), max: NEW_DEVICES_PER_NETWORK };
     const result = yield* Effect.promise(() =>
-      store.putReminders(device, body.push, body.notifications, now, MAX_DEVICES),
+      store.putReminders(device, body.push, body.notifications, now, MAX_DEVICES, network),
     );
     if (result === "full") return yield* Effect.fail(new Full());
+    if (result === "busy") return yield* Effect.fail(new Busy());
     return json({ ok: true });
   });
 
@@ -97,12 +105,13 @@ const remove = (request: Request) =>
  */
 export async function pushDue(store: ServerStore, keys: Vapid, sendPush: SendPush, now: number, deadline: () => boolean) {
   const counts = { sent: 0, gone: 0, failed: 0 };
+  // By endpoint, not device: a phone that sent a new subscription since is a device to push to.
   const gone = new Set<string>();
   while (!deadline()) {
     const batch = await store.claimDueReminders(now, LATE_MS, SEND_BATCH);
     const results = await Promise.all(
       batch.map(async (reminder) =>
-        gone.has(reminder.device) ? null : { reminder, result: await sendPush(reminder.push, pushPayload(reminder), keys) },
+        gone.has(reminder.push.endpoint) ? null : { reminder, result: await sendPush(reminder.push, pushPayload(reminder), keys) },
       ),
     );
     for (const sent of results) {
@@ -110,8 +119,8 @@ export async function pushDue(store: ServerStore, keys: Vapid, sendPush: SendPus
       counts[sent.result] += 1;
       // The browser dropped this subscription: nothing reaches the device until the phone sends a
       // new one, which the endpoint check keeps if it arrived in between.
-      if (sent.result === "gone" && !gone.has(sent.reminder.device)) {
-        gone.add(sent.reminder.device);
+      if (sent.result === "gone" && !gone.has(sent.reminder.push.endpoint)) {
+        gone.add(sent.reminder.push.endpoint);
         await store.deleteReminderDevice(sent.reminder.device, sent.reminder.push.endpoint);
       }
       if (sent.result === "failed") await recordOutcome("cron.reminders", "push-failed", now, store);
@@ -130,6 +139,9 @@ const send = (request: Request, vapid: () => Vapid | null, sendPush: SendPush) =
     const store = yield* Store;
     // First, and whatever else fails: the retention the ADR states rests on it.
     const pruned = yield* Effect.promise(() => store.pruneReminders(started));
+    // The daily cleanup drops these too, but it is the cloud copy's and a 404 while that is off,
+    // and the counts this route and PUT keep would then never go.
+    yield* Effect.promise(() => store.dropOutcomeCounts(dayOf(started - OUTCOME_DAYS_KEPT * DAY_MS)));
     const keys = vapid();
     if (!keys) return yield* Effect.fail(new Unavailable());
     const counts = yield* Effect.promise(() =>

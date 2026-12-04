@@ -18,6 +18,7 @@ const NOT_ACCOUNT_OWNED: Record<string, string> = {
   outcome_counts: "per-day counts of route outcomes for the operator's report; they name no one",
   reminder_devices: "reminders need no account (ADR 0012); a device is keyed by the hash of its own secret",
   reminder_notifications: "a device's list; it goes with its device (device_id cascades)",
+  reminder_device_starts: "the per-network limit on new reminder devices, counted before any device exists; keyed by a hash",
 };
 
 interface Table {

@@ -1,7 +1,7 @@
 -- Reminders (ADR 0012): a device is a phone that turned reminders on, with no account. It is keyed
 -- by the SHA-256 of a secret only the phone holds, and keeps its Web Push subscription and the
 -- list of notifications the phone last sent. The sender's run removes a notification a day past
--- its time and a device that has not sent a list for 30 days.
+-- its time, a device that has not sent a list for 30 days, and a device start a day old.
 CREATE TABLE reminder_devices (
   id TEXT PRIMARY KEY,
   endpoint TEXT NOT NULL,
@@ -23,3 +23,14 @@ CREATE TABLE reminder_notifications (
 -- The sender's claim reads the unsent notifications by time across every device.
 CREATE INDEX reminder_notifications_due ON reminder_notifications (sent, at);
 CREATE INDEX reminder_devices_updated ON reminder_devices (updated_at);
+-- A subscription is one phone's: a device that sends one another device had takes it over.
+CREATE UNIQUE INDEX reminder_devices_endpoint ON reminder_devices (endpoint);
+
+-- Each new device, by the SHA-256 of the network that started it (client-ip.ts), so one network
+-- can start only so many a day. It never holds an address, and it is removed after a day.
+CREATE TABLE reminder_device_starts (
+  network TEXT NOT NULL,
+  at BIGINT NOT NULL
+);
+
+CREATE INDEX reminder_device_starts_network ON reminder_device_starts (network, at);

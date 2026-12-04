@@ -1,5 +1,5 @@
 import type { UpcomingNotification } from "@/naptap/domain/reminders.ts";
-import { DEVICE_KEPT_MS, NOTIFICATION_KEPT_MS } from "../limits.ts";
+import { DEVICE_KEPT_MS, DEVICE_STARTS_KEPT_MS, NOTIFICATION_KEPT_MS } from "../limits.ts";
 
 // The reminders' part of the store (ADR 0012): one row per device, keyed by the SHA-256 of its
 // secret, holding its push subscription and the list the phone last sent. No account, no log.
@@ -13,10 +13,12 @@ export type ReminderDeviceRow = { push: PushTarget; updatedAt: number; notificat
 export type ReminderData = {
   /** Keyed by `deviceKey(hash)`: the hash comes from a secret the client chose. */
   reminderDevices: Record<string, ReminderDeviceRow>;
+  /** Each new device, by the hash of the network that started it, for the per-network limit. */
+  reminderStarts: { network: string; at: number }[];
 };
 
 export function emptyReminderData(): ReminderData {
-  return { reminderDevices: {} };
+  return { reminderDevices: {}, reminderStarts: [] };
 }
 
 export const deviceKey = (hash: string) => `d:${hash}`;
@@ -25,7 +27,14 @@ const deviceOf = (key: string) => key.slice(2);
 /** A notification that has come due, claimed for sending: no other run sends it. */
 export type DueReminder = { device: string; push: PushTarget; at: number; title: string; body: string; tag: string };
 
-export type PutRemindersResult = "ok" | "full";
+/**
+ * "full": the server holds its most devices. "busy": the caller's network started its most
+ * devices today. Either way nothing is stored, and a device already known never hears them.
+ */
+export type PutRemindersResult = "ok" | "full" | "busy";
+
+/** The per-network limit on new devices: `key` is the hash of the caller's network. */
+export type NetworkLimit = { key: string; max: number };
 
 export type PruneCounts = { devices: number; notifications: number };
 
@@ -34,9 +43,13 @@ export const notificationKey = (n: Pick<UpcomingNotification, "tag" | "at">) => 
 
 export interface ReminderStore {
   /**
-   * Replaces the device's push subscription and its whole list. A notification already sent that
-   * comes again (same tag, same time) stays sent. "full" when the device is new and there are
-   * `maxDevices` already: nothing is stored.
+   * Replaces the device's push subscription and its whole list, and takes the subscription from
+   * any other device that had it: a subscription is one phone's, so one endpoint is one device.
+   * A notification in the last list keeps its sent mark (same tag, same time). One that is new
+   * and already past is stored as sent: it was not on the server when it came due, so the parent
+   * never had it, and sending it now (a time added after it passed, an entry edited) is late news.
+   * When the device is new: "full" when there are `maxDevices` already, "busy" when `network` has
+   * started its `max` in the last day; otherwise the start is counted against `network`.
    */
   putReminders(
     device: string,
@@ -44,6 +57,7 @@ export interface ReminderStore {
     notifications: UpcomingNotification[],
     now: number,
     maxDevices: number,
+    network?: NetworkLimit,
   ): Promise<PutRemindersResult>;
   /**
    * Removes the device and its list. With `endpoint`, only while the device still pushes there: a
@@ -57,7 +71,10 @@ export interface ReminderStore {
    * notification goes to one. What is left waits for the next call.
    */
   claimDueReminders(now: number, lateMs: number, limit: number): Promise<DueReminder[]>;
-  /** Drops notifications a day past their time and devices that have not sent a list in 30 days. */
+  /**
+   * Drops notifications a day past their time, devices that have not sent a list in 30 days, and
+   * device starts a day old.
+   */
   pruneReminders(now: number): Promise<PruneCounts>;
 }
 
@@ -68,15 +85,27 @@ export function putRemindersOn(
   notifications: UpcomingNotification[],
   now: number,
   maxDevices: number,
+  network?: NetworkLimit,
 ): PutRemindersResult {
   const key = deviceKey(device);
   const current = data.reminderDevices[key];
-  if (!current && Object.keys(data.reminderDevices).length >= maxDevices) return "full";
-  const sent = new Set((current?.notifications ?? []).filter((n) => n.sent).map(notificationKey));
+  if (!current) {
+    if (Object.keys(data.reminderDevices).length >= maxDevices) return "full";
+    if (network) {
+      const since = now - DEVICE_STARTS_KEPT_MS;
+      const started = data.reminderStarts.filter((start) => start.network === network.key && start.at > since);
+      if (started.length >= network.max) return "busy";
+      data.reminderStarts.push({ network: network.key, at: now });
+    }
+  }
+  for (const [other, row] of Object.entries(data.reminderDevices)) {
+    if (other !== key && row.push.endpoint === push.endpoint) delete data.reminderDevices[other];
+  }
+  const before = new Map((current?.notifications ?? []).map((n) => [notificationKey(n), n.sent]));
   data.reminderDevices[key] = {
     push,
     updatedAt: now,
-    notifications: notifications.map((n) => ({ ...n, sent: sent.has(notificationKey(n)) })),
+    notifications: notifications.map((n) => ({ ...n, sent: before.get(notificationKey(n)) ?? n.at <= now })),
   };
   return "ok";
 }
@@ -98,6 +127,7 @@ export function claimDueOn(data: ReminderData, now: number, lateMs: number, limi
 export function pruneOn(data: ReminderData, now: number): PruneCounts {
   let devices = 0;
   let notifications = 0;
+  data.reminderStarts = data.reminderStarts.filter((start) => start.at > now - DEVICE_STARTS_KEPT_MS);
   for (const [key, row] of Object.entries(data.reminderDevices)) {
     if (row.updatedAt <= now - DEVICE_KEPT_MS) {
       delete data.reminderDevices[key];
@@ -113,8 +143,8 @@ export function pruneOn(data: ReminderData, now: number): PruneCounts {
 
 export function createReminderStore(exec: <T>(operation: (data: ReminderData) => T) => Promise<T>): ReminderStore {
   return {
-    putReminders: (device, push, notifications, now, maxDevices) =>
-      exec((data) => putRemindersOn(data, device, push, notifications, now, maxDevices)),
+    putReminders: (device, push, notifications, now, maxDevices, network) =>
+      exec((data) => putRemindersOn(data, device, push, notifications, now, maxDevices, network)),
     deleteReminderDevice: (device, endpoint) =>
       exec((data) => {
         const key = deviceKey(device);

@@ -164,8 +164,8 @@ export function targetName(target: ReminderTarget, eventTypes: readonly EventTyp
 
 /**
  * The instants a daily time falls on from the day of `from` to the day of `to`, read off the wall
- * clock of each day. A time the clock skips (the hour lost in spring) comes out as the instant
- * after the gap, which is when the clock next shows a later time.
+ * clock of each day. A time the clock skips (the hour lost in spring) comes out as `Date` makes it:
+ * as long after the gap as it was into it (01:30 in Lisbon on 2026-03-29 is 02:30).
  */
 export function dailyInstants(time: string, from: Date, to: Date): number[] {
   const match = CLOCK.exec(time);

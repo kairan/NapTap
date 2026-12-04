@@ -12,7 +12,7 @@ The server half of [ADR 0012](../adr/0012-reminders-by-web-push.md): `PUT`/`DELE
 
 ## Production (Vercel)
 
-1. **Migrate, then deploy.** `005_reminders.sql` adds `reminder_devices` and `reminder_notifications`. Run `pnpm run migrate` against the unpooled URL as in [cloud-backup.md](cloud-backup.md), step 4, before a deploy with the flag on. Production with the flag on needs `DATABASE_URL`, like the cloud copy.
+1. **Migrate, then deploy.** `005_reminders.sql` adds `reminder_devices`, `reminder_notifications` and `reminder_device_starts`. Run `pnpm run migrate` against the unpooled URL as in [cloud-backup.md](cloud-backup.md), step 4, before a deploy with the flag on. Production with the flag on needs `DATABASE_URL`, like the cloud copy.
 2. **Keys.** Set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (build time, it ships in the page), `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on Production. Keep the pair: a new pair makes every phone's subscription stop working until the parent turns reminders off and on.
 3. **`CRON_SECRET`.** The same secret as the cleanup. Vercel sends it to the schedule's path. Without it, production answers 503 to every run, and nothing is sent; the daily report counts the 503 (when the cloud copy, whose cron sends the report, is on).
 4. **The schedule.** `vercel.json` declares `schedules.send-reminders`: `GET /api/cron/reminders` every 15 minutes. On Hobby it runs within a 15 minute window of its time, so a reminder can be up to 15 minutes late (30 when two runs fall at opposite ends of their windows). New schedules start active in Production and inactive in Preview: to try a Preview, enable it with `vercel schedules enable send-reminders --git-branch <branch> --for 2h`. Check runs with `vercel schedules executions list send-reminders`.
@@ -20,4 +20,4 @@ The server half of [ADR 0012](../adr/0012-reminders-by-web-push.md): `PUT`/`DELE
 
 ## Retention
 
-The sender's run removes a notification a day after its time and a device that has not sent a list for 30 days, first, before it checks the keys. A notification lives at most a day and 30 minutes after its time, and a device at most 30 days and 30 minutes after its phone last opened NapTap (`src/guards/retention.test.ts`). With the flag off the sender is a 404, and nothing is removed until it is on again.
+The sender's run removes a notification a day after its time, a device that has not sent a list for 30 days, and a device start (the hash of the network that started a device, for the limit of 10 a day) a day old, first, before it checks the keys. A notification lives at most a day and 30 minutes after its time, a device at most 30 days and 30 minutes after its phone last opened NapTap, and a device start a day and 30 minutes (`src/guards/retention.test.ts`). The run also drops outcome counts past 35 days, so they go with the cloud copy off too. With the flag off the sender is a 404, and nothing is removed until it is on again.

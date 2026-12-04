@@ -10,10 +10,15 @@ self.addEventListener("push", (event) => {
     data = {};
   }
   const title = typeof data.title === "string" && data.title ? data.title : "NapTap";
+  const tag = typeof data.tag === "string" && data.tag ? data.tag : undefined;
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === "string" ? data.body : "",
-      tag: typeof data.tag === "string" ? data.tag : undefined,
+      tag,
+      // A tag is one reminder (today's 20:00 medicine replaces yesterday's card), but without this
+      // Chrome swaps the card in silence when yesterday's is still there, and the parent misses it.
+      // It needs a tag, or showNotification throws.
+      renotify: tag !== undefined,
       timestamp: typeof data.at === "number" ? data.at : Date.now(),
       icon: "/icon-192.png",
     }),

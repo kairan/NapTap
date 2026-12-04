@@ -179,10 +179,10 @@ describe("on the days the clocks change in Europe/Lisbon", () => {
     assert.ok(autumn.every((at) => new Date(at).getHours() === 1 && new Date(at).getMinutes() === 30));
   });
 
-  test("a time the clock skips comes out after the gap", () => {
+  test("a time the clock skips comes out as far past the gap as it was into it", () => {
     const [at] = dailyInstants("01:30", new Date(2026, 2, 29, 0), new Date(2026, 2, 29, 0));
     assert.equal(new Date(at).toISOString(), "2026-03-29T01:30:00.000Z");
-    assert.equal(new Date(at).getHours(), 2);
+    assert.deepEqual([new Date(at).getHours(), new Date(at).getMinutes()], [2, 30]);
   });
 
   test("after the last one is elapsed time across the change", () => {

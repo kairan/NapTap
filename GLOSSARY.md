@@ -72,6 +72,16 @@ Optional, inside the cloud copy group. An outside assistant proposes entries; th
 | **Recent assistant entries** | The last 20 outcomes (added, not added, undone, expired) for 7 days, listed on Conta with the phrase the assistant heard. Kept on this phone. |
 | **Waiting for the phone** | Entries queued that the phone has not added yet: while it is signed in but not linked (Conta says how many), a batch over ten (Conta asks), or an entry more than five minutes ahead of the phone's clock (nothing is shown; it is added once the clock catches up). An entry nobody adds in 7 days expires. |
 
+## Reminders
+
+Optional, on this phone only, with no account (ADR 0012). The settings are in the log; the server only holds the list of what to send.
+
+| Term | Definition |
+| --- | --- |
+| **Reminder** (Lembrete) | A notification NapTap sends for a type, built-in or custom: **after the last one** (a duration from the end of the type's newest entry) or at **daily times** (up to four, on this phone's clock). Can arrive up to 15 minutes late. |
+| **Upcoming notification** | One reminder the phone has worked out for the next seven days: an instant, a title (the type's name) and a body. The phone sends the whole list; the server sends each at its time and never reads the log. |
+| **Device** | A phone with reminders on, known to the server by the hash of a secret it keeps beside the log. Not an account: another phone has its own reminders. |
+
 ## What parents log
 
 | Term | Definition |

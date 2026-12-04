@@ -24,7 +24,7 @@ export type ReminderStatus =
   | "off"
   | "on";
 
-export type SyncProblem = "unavailable" | "full" | "failed";
+export type SyncProblem = "unavailable" | "full" | "busy" | "failed";
 
 export type Reminders = {
   status: ReminderStatus;
