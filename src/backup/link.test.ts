@@ -100,3 +100,18 @@ test("Start empty keeps the phone's language, sky and baby and links with the em
   assert.equal(record.uploadedHash, hashState(emptyState()));
   assert.equal(record.version, 0);
 });
+
+test("Start empty keeps the reminders of the built-in kinds, whose types do not go", () => {
+  const cleared = clearLog({
+    ...withLog,
+    eventTypes: [{ id: "t1", name: "Banho", icon: "bath", timed: false }],
+    reminders: [
+      { target: { kind: "medicine" }, afterMs: 3 * 60 * 60_000, times: [] },
+      { target: { kind: "custom", typeId: "t1" }, times: ["19:00"] },
+    ],
+  });
+  assert.deepEqual(cleared.reminders, [{ target: { kind: "medicine" }, afterMs: 3 * 60 * 60_000, times: [] }]);
+  const record = newRecord("acc", cleared);
+  assert.equal(record.uploadedHash, hashState(emptyState()));
+  assert.equal(record.version, 0);
+});

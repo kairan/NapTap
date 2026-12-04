@@ -1,3 +1,4 @@
+import { remindersForTypes } from "@/naptap/domain/reminders.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
 import type { BackupRecord } from "./record.ts";
@@ -63,8 +64,14 @@ export function recordForSession(record: BackupRecord | null, accountId: string)
 
 /**
  * Start empty: what the cloud copy holds goes (types, entries, routine figures); this phone keeps
- * its language, sky and baby, which the copy never holds.
+ * its language, sky, baby and the reminders of the built-in kinds, which the copy never holds.
  */
 export function clearLog(state: LogState): LogState {
-  return { ...emptyState(), locale: state.locale, skyTheme: state.skyTheme, baby: state.baby };
+  return {
+    ...emptyState(),
+    locale: state.locale,
+    skyTheme: state.skyTheme,
+    baby: state.baby,
+    reminders: remindersForTypes(state.reminders, []),
+  };
 }

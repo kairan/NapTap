@@ -31,27 +31,45 @@ for (const { name, make, reset } of implementations) {
     test("a due notification is claimed once, with its device's subscription", async () => {
       const store = make();
       assert.equal(await store.putReminders("dev-a", push, [note(T0), note(T0 + 60 * MIN)], T0 - MIN, 10), "ok");
-      assert.deepEqual(await store.claimDueReminders(T0 - 1, LATE_MS), []);
-      assert.deepEqual(await store.claimDueReminders(T0 + 5 * MIN, LATE_MS), [
+      assert.deepEqual(await store.claimDueReminders(T0 - 1, LATE_MS, 1_000), []);
+      assert.deepEqual(await store.claimDueReminders(T0 + 5 * MIN, LATE_MS, 1_000), [
         { device: "dev-a", push, ...note(T0) },
       ]);
-      assert.deepEqual(await store.claimDueReminders(T0 + 10 * MIN, LATE_MS), []);
+      assert.deepEqual(await store.claimDueReminders(T0 + 10 * MIN, LATE_MS, 1_000), []);
+    });
+
+    test("a claim takes the earliest up to its limit, and the next claim the rest", async () => {
+      const store = make();
+      await store.putReminders("dev-a", push, [note(T0 - 2 * MIN, "a"), note(T0 - MIN, "b")], T0 - 5 * MIN, 10);
+      await store.putReminders("dev-b", push, [note(T0 - 3 * MIN, "c")], T0 - 5 * MIN, 10);
+      assert.deepEqual((await store.claimDueReminders(T0, LATE_MS, 2)).map((d) => d.tag), ["c", "a"]);
+      assert.deepEqual((await store.claimDueReminders(T0, LATE_MS, 2)).map((d) => d.tag), ["b"]);
+      assert.deepEqual(await store.claimDueReminders(T0, LATE_MS, 2), []);
+    });
+
+    test("a device is removed for a gone endpoint only while it still pushes there", async () => {
+      const store = make();
+      await store.putReminders("dev-a", other, [note(T0)], T0 - MIN, 10);
+      await store.deleteReminderDevice("dev-a", push.endpoint);
+      assert.equal((await store.claimDueReminders(T0 + MIN, LATE_MS, 1_000)).length, 1);
+      await store.deleteReminderDevice("dev-a", other.endpoint);
+      assert.equal(await store.putReminders("dev-b", push, [], T0, 1), "ok");
     });
 
     test("a notification more than an hour late is never sent", async () => {
       const store = make();
       await store.putReminders("dev-a", push, [note(T0)], T0 - MIN, 10);
-      assert.deepEqual(await store.claimDueReminders(T0 + LATE_MS, LATE_MS), []);
+      assert.deepEqual(await store.claimDueReminders(T0 + LATE_MS, LATE_MS, 1_000), []);
     });
 
     test("a new list replaces the old one, and one already sent that comes again stays sent", async () => {
       const store = make();
       await store.putReminders("dev-a", push, [note(T0), note(T0, "after:breast")], T0 - MIN, 10);
-      assert.equal((await store.claimDueReminders(T0 + MIN, LATE_MS)).length, 2);
+      assert.equal((await store.claimDueReminders(T0 + MIN, LATE_MS, 1_000)).length, 2);
       // The phone sends its list again a minute later, without the feed reminder (it was logged).
       await store.putReminders("dev-a", other, [note(T0), note(T0 + 30 * MIN, "after:breast")], T0 + 2 * MIN, 10);
-      assert.deepEqual(await store.claimDueReminders(T0 + 3 * MIN, LATE_MS), []);
-      assert.deepEqual(await store.claimDueReminders(T0 + 30 * MIN, LATE_MS), [
+      assert.deepEqual(await store.claimDueReminders(T0 + 3 * MIN, LATE_MS, 1_000), []);
+      assert.deepEqual(await store.claimDueReminders(T0 + 30 * MIN, LATE_MS, 1_000), [
         { device: "dev-a", push: other, ...note(T0 + 30 * MIN, "after:breast") },
       ]);
     });
@@ -60,9 +78,9 @@ for (const { name, make, reset } of implementations) {
       const store = make();
       assert.equal(await store.putReminders("dev-a", push, [], T0, 1), "ok");
       assert.equal(await store.putReminders("dev-b", push, [note(T0)], T0, 1), "full");
-      assert.deepEqual(await store.claimDueReminders(T0 + MIN, LATE_MS), []);
+      assert.deepEqual(await store.claimDueReminders(T0 + MIN, LATE_MS, 1_000), []);
       assert.equal(await store.putReminders("dev-a", push, [note(T0)], T0, 1), "ok");
-      assert.equal((await store.claimDueReminders(T0 + MIN, LATE_MS)).length, 1);
+      assert.equal((await store.claimDueReminders(T0 + MIN, LATE_MS, 1_000)).length, 1);
     });
 
     test("deleting a device takes its list, and deleting it again is nothing", async () => {
@@ -70,7 +88,7 @@ for (const { name, make, reset } of implementations) {
       await store.putReminders("dev-a", push, [note(T0)], T0 - MIN, 10);
       await store.deleteReminderDevice("dev-a");
       await store.deleteReminderDevice("dev-a");
-      assert.deepEqual(await store.claimDueReminders(T0 + MIN, LATE_MS), []);
+      assert.deepEqual(await store.claimDueReminders(T0 + MIN, LATE_MS, 1_000), []);
       assert.equal(await store.putReminders("dev-a", push, [], T0, 1), "ok");
     });
 
@@ -81,7 +99,7 @@ for (const { name, make, reset } of implementations) {
       assert.deepEqual(await store.pruneReminders(T0 + NOTIFICATION_KEPT_MS - 1), { devices: 0, notifications: 0 });
       assert.deepEqual(await store.pruneReminders(T0 + NOTIFICATION_KEPT_MS), { devices: 0, notifications: 2 });
       assert.deepEqual(await store.pruneReminders(T0 + DEVICE_KEPT_MS), { devices: 1, notifications: 0 });
-      assert.deepEqual(await store.claimDueReminders(T0 + DEVICE_KEPT_MS, LATE_MS), [
+      assert.deepEqual(await store.claimDueReminders(T0 + DEVICE_KEPT_MS, LATE_MS, 1_000), [
         { device: "busy", push, ...note(T0 + DEVICE_KEPT_MS) },
       ]);
       assert.equal(await store.putReminders("new", push, [], T0 + DEVICE_KEPT_MS, 2), "ok");

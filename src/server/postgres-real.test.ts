@@ -518,11 +518,39 @@ CREATE FUNCTION mig_probe_count() RETURNS bigint LANGUAGE sql AS $$ SELECT count
       const list = Array.from({ length: 20 }, (_, i) => reminder(T0 - i * 1_000, `t${i}`));
       await stores[0].putReminders(`dev-${device}`, reminderPush, list, T0 - HOUR_MS, 100);
     }
-    const runs = await Promise.all(Array.from({ length: 9 }, (_, i) => stores[i % 3].claimDueReminders(T0, HOUR_MS)));
+    const runs = await Promise.all(Array.from({ length: 9 }, (_, i) => stores[i % 3].claimDueReminders(T0, HOUR_MS, 1_000)));
     const claimed = runs.flat().map((due) => `${due.device}|${due.tag}`);
     assert.equal(claimed.length, 200);
     assert.equal(new Set(claimed).size, 200);
     assert.deepEqual(runs.flat()[0].push, reminderPush);
+  });
+
+  test("parallel claims in small batches from separate stores still send each notification once", async () => {
+    const stores = [db.store(), db.store(), db.store()];
+    const list = Array.from({ length: 60 }, (_, i) => reminder(T0 - i * 1_000, `t${i}`));
+    await stores[0].putReminders("dev", reminderPush, list, T0 - HOUR_MS, 100);
+    const claimed: string[] = [];
+    await Promise.all(
+      stores.map(async (store) => {
+        for (;;) {
+          const batch = await store.claimDueReminders(T0, HOUR_MS, 7);
+          if (batch.length === 0) return;
+          claimed.push(...batch.map((due) => due.tag));
+        }
+      }),
+    );
+    assert.equal(claimed.length, 60);
+    assert.equal(new Set(claimed).size, 60);
+  });
+
+  test("a gone endpoint removes the device only while it still pushes there", async () => {
+    const store = db.store();
+    const rotated = { ...reminderPush, endpoint: "https://fcm.googleapis.com/fcm/send/new" };
+    await store.putReminders("dev", rotated, [reminder(T0, "t")], T0 - 1, 100);
+    await store.deleteReminderDevice("dev", reminderPush.endpoint);
+    assert.equal((await store.claimDueReminders(T0, HOUR_MS, 10)).length, 1);
+    await store.deleteReminderDevice("dev", rotated.endpoint);
+    assert.equal((await db.sql.query("SELECT 1 FROM reminder_devices")).rows.length, 0);
   });
 
   test("a list sent while a run claims keeps what the run claimed as sent", async () => {
@@ -533,11 +561,11 @@ CREATE FUNCTION mig_probe_count() RETURNS bigint LANGUAGE sql AS $$ SELECT count
       const at = T0 + round * HOUR_MS;
       const list = Array.from({ length: 50 }, (_, i) => reminder(at - i, `t${i}`));
       await phone.putReminders(device, reminderPush, list, at - HOUR_MS, 100);
-      const claim = sender.claimDueReminders(at, HOUR_MS);
+      const claim = sender.claimDueReminders(at, HOUR_MS, 1_000);
       await new Promise((resolve) => setTimeout(resolve, (round % 4) * 2));
       await phone.putReminders(device, reminderPush, list, at, 100);
       const first = (await claim).filter((due) => due.device === device).length;
-      const again = (await sender.claimDueReminders(at, HOUR_MS)).filter((due) => due.device === device).length;
+      const again = (await sender.claimDueReminders(at, HOUR_MS, 1_000)).filter((due) => due.device === device).length;
       assert.equal(first + again, 50, `round ${round}: ${first} then ${again}`);
     }
   });

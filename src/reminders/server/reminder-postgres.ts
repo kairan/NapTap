@@ -42,18 +42,28 @@ export function postgresReminderStore(sql: SqlExecutor): ReminderStore {
         );
         return "ok";
       }),
-    async deleteReminderDevice(device) {
-      await sql.query("DELETE FROM reminder_devices WHERE id = $1", [device]);
+    async deleteReminderDevice(device, endpoint) {
+      if (endpoint === undefined) await sql.query("DELETE FROM reminder_devices WHERE id = $1", [device]);
+      else await sql.query("DELETE FROM reminder_devices WHERE id = $1 AND endpoint = $2", [device, endpoint]);
     },
-    claimDueReminders: (now, lateMs) =>
+    claimDueReminders: (now, lateMs, limit) =>
       sql.transaction(async (client) => {
-        // One statement: of two runs at once, the second waits on the rows the first marks, then
-        // finds them sent.
+        // Pick the earliest, then mark them by key. A run at the same time may pick the same rows:
+        // the UPDATE waits on the rows the other marked and checks `sent = FALSE` again on what it
+        // left, so it skips them. A run may claim fewer than `limit`, never one twice.
+        const picked = await client.query<{ device_id: string; at: unknown; tag: string }>(
+          `SELECT device_id, at, tag FROM reminder_notifications
+           WHERE sent = FALSE AND at <= $1 AND at > $2
+           ORDER BY at, device_id, tag LIMIT $3`,
+          [now, now - lateMs, limit],
+        );
+        if (picked.rows.length === 0) return [];
+        const keys = picked.rows.map((_, i) => `(device_id = $${i * 3 + 1} AND at = $${i * 3 + 2} AND tag = $${i * 3 + 3})`);
         const claimed = await client.query<{ device_id: string; at: unknown; tag: string; title: string; body: string }>(
           `UPDATE reminder_notifications SET sent = TRUE
-           WHERE sent = FALSE AND at <= $1 AND at > $2
+           WHERE sent = FALSE AND (${keys.join(" OR ")})
            RETURNING device_id, at, tag, title, body`,
-          [now, now - lateMs],
+          picked.rows.flatMap((row) => [row.device_id, asInt(row.at), row.tag]),
         );
         if (claimed.rows.length === 0) return [];
         const ids = [...new Set(claimed.rows.map((row) => row.device_id))];

@@ -76,14 +76,18 @@ export function useReminders(): Reminders {
   const sent = useRef<string | null>(null);
 
   // Reads the stored log under the lock, at send time: the log a moment ago may be stale.
+  // Never subscribes: only turnOn does, so an upload that waited out a turnOff (in this tab or
+  // another) finds no secret or no subscription and stands down instead of bringing them back.
   const upload = useCallback(async (): Promise<void> => {
-    const key = publicKey();
-    const secret = readDeviceSecret();
-    if (!key || !secret) return;
     await withLock(LOCK, async () => {
+      const secret = readDeviceSecret();
+      if (!secret) {
+        setStatus((current) => (current === "on" ? "off" : current));
+        return;
+      }
       let subscription: PushSubscription | null;
       try {
-        subscription = (await currentSubscription()) ?? (permission() === "granted" ? await subscribe(key) : null);
+        subscription = await currentSubscription();
       } catch {
         subscription = null;
       }

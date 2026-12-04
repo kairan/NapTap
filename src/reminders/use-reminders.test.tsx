@@ -39,6 +39,7 @@ const server = vi.hoisted(() => ({
   puts: [] as { secret: string; notifications: UpcomingNotification[] }[],
   deletes: [] as string[],
   answer: "ok" as "ok" | "unavailable" | "full" | "failed",
+  deleteGate: null as Promise<void> | null,
 }));
 vi.mock("./client.ts", () => ({
   putReminderList: async (secret: string, _push: unknown, notifications: UpcomingNotification[]) => {
@@ -47,6 +48,7 @@ vi.mock("./client.ts", () => ({
   },
   deleteReminderDevice: async (secret: string) => {
     server.deletes.push(secret);
+    await server.deleteGate;
     return true;
   },
 }));
@@ -103,7 +105,7 @@ beforeEach(() => {
   localStorage.clear();
   resetLogMemoryForTests();
   Object.assign(browser, { support: "supported", permission: "default", subscribed: false });
-  Object.assign(server, { puts: [], deletes: [], answer: "ok" });
+  Object.assign(server, { puts: [], deletes: [], answer: "ok", deleteGate: null });
   vi.stubGlobal("Notification", {
     requestPermission: async () => {
       browser.permission = browser.permission === "denied" ? "denied" : "granted";
@@ -212,4 +214,31 @@ test("an iPhone in a Safari tab is told to add NapTap to the home screen, and a 
   vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "");
   await mount();
   assert.equal(current.status, "unavailable");
+});
+
+test("an upload that waited out a turn-off stands down: no new subscription, no list sent", async () => {
+  await mount();
+  await act(() => current.turnOn());
+  await settle();
+  assert.equal(server.puts.length, 1);
+  let release = () => {};
+  server.deleteGate = new Promise((resolve) => {
+    release = resolve;
+  });
+  // A change queues an upload; the parent turns reminders off before it runs.
+  act(() => {
+    commit((state) => setReminder(state, { kind: "medicine" }, { times: ["09:00"] }));
+  });
+  let off: Promise<void> = Promise.resolve();
+  act(() => {
+    off = current.turnOff();
+  });
+  await settle();
+  release();
+  await act(() => off);
+  await settle();
+  assert.equal(current.status, "off");
+  assert.equal(server.puts.length, 1);
+  assert.equal(browser.subscribed, false);
+  assert.ok(localStorage.getItem(DEVICE_KEY) === null);
 });

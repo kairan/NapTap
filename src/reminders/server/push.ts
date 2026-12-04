@@ -34,7 +34,7 @@ export const sendPush: SendPush = async (push, payload, vapid) => {
       vapidDetails: vapid,
       TTL: PUSH_TTL_SECONDS,
       urgency: "high",
-      timeout: 10_000,
+      timeout: 5_000,
     });
     return "sent";
   } catch (error) {

@@ -45,13 +45,18 @@ export interface ReminderStore {
     now: number,
     maxDevices: number,
   ): Promise<PutRemindersResult>;
-  /** Removes the device and its list. A device that is gone is nothing to do. */
-  deleteReminderDevice(device: string): Promise<void>;
   /**
-   * Marks sent, and returns, every notification not yet sent whose time is at or before `now` and
-   * after `now - lateMs`. Of any number of overlapping calls, each notification goes to one.
+   * Removes the device and its list. With `endpoint`, only while the device still pushes there: a
+   * push service's "gone" for an old subscription must not remove the one the phone sent since.
+   * A device that is gone is nothing to do.
    */
-  claimDueReminders(now: number, lateMs: number): Promise<DueReminder[]>;
+  deleteReminderDevice(device: string, endpoint?: string): Promise<void>;
+  /**
+   * Marks sent, and returns, at most `limit` notifications not yet sent whose time is at or before
+   * `now` and after `now - lateMs`, earliest first. Of any number of overlapping calls, each
+   * notification goes to one. What is left waits for the next call.
+   */
+  claimDueReminders(now: number, lateMs: number, limit: number): Promise<DueReminder[]>;
   /** Drops notifications a day past their time and devices that have not sent a list in 30 days. */
   pruneReminders(now: number): Promise<PruneCounts>;
 }
@@ -76,16 +81,18 @@ export function putRemindersOn(
   return "ok";
 }
 
-export function claimDueOn(data: ReminderData, now: number, lateMs: number): DueReminder[] {
-  const due: DueReminder[] = [];
+export function claimDueOn(data: ReminderData, now: number, lateMs: number, limit: number): DueReminder[] {
+  const candidates: { key: string; row: ReminderDeviceRow; n: StoredNotification }[] = [];
   for (const [key, row] of Object.entries(data.reminderDevices)) {
     for (const n of row.notifications) {
-      if (n.sent || n.at > now || n.at <= now - lateMs) continue;
-      n.sent = true;
-      due.push({ device: deviceOf(key), push: row.push, at: n.at, title: n.title, body: n.body, tag: n.tag });
+      if (!n.sent && n.at <= now && n.at > now - lateMs) candidates.push({ key, row, n });
     }
   }
-  return due.sort((a, b) => a.at - b.at);
+  candidates.sort((a, b) => a.n.at - b.n.at || a.key.localeCompare(b.key) || a.n.tag.localeCompare(b.n.tag));
+  return candidates.slice(0, limit).map(({ key, row, n }) => {
+    n.sent = true;
+    return { device: deviceOf(key), push: row.push, at: n.at, title: n.title, body: n.body, tag: n.tag };
+  });
 }
 
 export function pruneOn(data: ReminderData, now: number): PruneCounts {
@@ -108,11 +115,12 @@ export function createReminderStore(exec: <T>(operation: (data: ReminderData) =>
   return {
     putReminders: (device, push, notifications, now, maxDevices) =>
       exec((data) => putRemindersOn(data, device, push, notifications, now, maxDevices)),
-    deleteReminderDevice: (device) =>
+    deleteReminderDevice: (device, endpoint) =>
       exec((data) => {
-        delete data.reminderDevices[deviceKey(device)];
+        const key = deviceKey(device);
+        if (endpoint === undefined || data.reminderDevices[key]?.push.endpoint === endpoint) delete data.reminderDevices[key];
       }),
-    claimDueReminders: (now, lateMs) => exec((data) => claimDueOn(data, now, lateMs)),
+    claimDueReminders: (now, lateMs, limit) => exec((data) => claimDueOn(data, now, lateMs, limit)),
     pruneReminders: (now) => exec((data) => pruneOn(data, now)),
   };
 }

@@ -5,9 +5,10 @@ import { cronAuthorization } from "../../server/cron-auth.ts";
 import { json, sameOrigin } from "../../server/http.ts";
 import { respond, type Answers } from "../../server/respond.ts";
 import { Store } from "../../server/services.ts";
+import type { ServerStore } from "../../server/store.ts";
 import { hashToken } from "../../server/tokens.ts";
 import { remindersEnabled } from "../flag.ts";
-import { LATE_MS, MAX_BODY_BYTES, MAX_DEVICES } from "../limits.ts";
+import { LATE_MS, MAX_BODY_BYTES, MAX_DEVICES, SEND_BATCH, SEND_BUDGET_MS } from "../limits.ts";
 import { DEVICE_SECRET, parsePutBody } from "./parse.ts";
 import { pushPayload, type SendPush, type Vapid } from "./push.ts";
 
@@ -37,7 +38,8 @@ const answers: Answers<RemindersFailure> = {
 };
 
 const senderAnswers: Answers<SenderFailure> = {
-  NoSecret: () => new Response(null, { status: 401 }),
+  // A 5xx, so the daily report counts it: with no secret no reminder is ever sent.
+  NoSecret: () => json({ reason: "no-secret" }, 503),
   WrongBearer: () => new Response(null, { status: 401 }),
   Unavailable: () => json({ reason: "unavailable" }, 503),
 };
@@ -88,26 +90,51 @@ const remove = (request: Request) =>
     return json({ ok: true });
   });
 
+/**
+ * Claims a batch at a time and pushes it in parallel, until nothing is due or the budget is spent.
+ * A claim marks its rows sent, so claiming only what this run can push keeps a function killed at
+ * its time limit from taking reminders with it: what is not claimed waits for the next run.
+ */
+export async function pushDue(store: ServerStore, keys: Vapid, sendPush: SendPush, now: number, deadline: () => boolean) {
+  const counts = { sent: 0, gone: 0, failed: 0 };
+  const gone = new Set<string>();
+  while (!deadline()) {
+    const batch = await store.claimDueReminders(now, LATE_MS, SEND_BATCH);
+    const results = await Promise.all(
+      batch.map(async (reminder) =>
+        gone.has(reminder.device) ? null : { reminder, result: await sendPush(reminder.push, pushPayload(reminder), keys) },
+      ),
+    );
+    for (const sent of results) {
+      if (!sent) continue;
+      counts[sent.result] += 1;
+      // The browser dropped this subscription: nothing reaches the device until the phone sends a
+      // new one, which the endpoint check keeps if it arrived in between.
+      if (sent.result === "gone" && !gone.has(sent.reminder.device)) {
+        gone.add(sent.reminder.device);
+        await store.deleteReminderDevice(sent.reminder.device, sent.reminder.push.endpoint);
+      }
+      if (sent.result === "failed") await recordOutcome("cron.reminders", "push-failed", now, store);
+    }
+    if (batch.length < SEND_BATCH) break;
+  }
+  return counts;
+}
+
 const send = (request: Request, vapid: () => Vapid | null, sendPush: SendPush) =>
   Effect.gen(function* () {
+    const started = Date.now();
     const authorization = cronAuthorization(request);
     if (authorization === "no-secret") return yield* Effect.fail(new NoSecret());
     if (authorization === "wrong-bearer") return yield* Effect.fail(new WrongBearer());
+    const store = yield* Store;
+    // First, and whatever else fails: the retention the ADR states rests on it.
+    const pruned = yield* Effect.promise(() => store.pruneReminders(started));
     const keys = vapid();
     if (!keys) return yield* Effect.fail(new Unavailable());
-    const store = yield* Store;
-    const now = Date.now();
-    const due = yield* Effect.promise(() => store.claimDueReminders(now, LATE_MS));
-    const counts = { sent: 0, gone: 0, failed: 0 };
-    for (const reminder of due) {
-      const result = yield* Effect.promise(() => sendPush(reminder.push, pushPayload(reminder), keys));
-      counts[result] += 1;
-      // The phone took notifications away, or the browser dropped the subscription: nothing will
-      // reach this device again until it sends a new one.
-      if (result === "gone") yield* Effect.promise(() => store.deleteReminderDevice(reminder.device));
-      if (result === "failed") yield* Effect.promise(() => recordOutcome("cron.reminders", "push-failed", now, store));
-    }
-    const pruned = yield* Effect.promise(() => store.pruneReminders(now));
+    const counts = yield* Effect.promise(() =>
+      pushDue(store, keys, sendPush, started, () => Date.now() - started > SEND_BUDGET_MS),
+    );
     return json({ ...counts, pruned });
   });
 

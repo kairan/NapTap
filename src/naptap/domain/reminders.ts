@@ -34,8 +34,11 @@ export const AFTER_MAX_MS = 48 * 60 * MINUTE_MS;
 export const MAX_DAILY_TIMES = 4;
 /** How far ahead the list reaches: a phone that is not opened for longer stops getting daily ones. */
 export const HORIZON_MS = 7 * 24 * 60 * MINUTE_MS;
-/** How far back: the sender runs up to 15 minutes late, and a run can be missed (ADR 0012). */
-export const GRACE_MS = 30 * MINUTE_MS;
+/**
+ * How far back the list reaches: the sender runs up to 15 minutes late, a run can be missed, and
+ * the sender still sends a notification this late (LATE_MS in src/reminders/limits.ts is this).
+ */
+export const GRACE_MS = 60 * MINUTE_MS;
 /** The server refuses a longer list (src/reminders/server). */
 export const MAX_NOTIFICATIONS = 250;
 export const MAX_TITLE = 80;
@@ -107,6 +110,15 @@ export function parseReminders(value: unknown, eventTypes: readonly EventType[])
     reminders.push(reminder);
   }
   return reminders;
+}
+
+/**
+ * The reminders that still have a type when the types change wholesale (a restore, Start empty):
+ * reminders are this phone's, like the language, so they stay, except for a custom type that is
+ * gone.
+ */
+export function remindersForTypes(reminders: readonly Reminder[], eventTypes: readonly EventType[]): Reminder[] {
+  return reminders.filter(({ target }) => target.kind !== "custom" || eventTypes.some((type) => type.id === target.typeId));
 }
 
 export function reminderFor(reminders: readonly Reminder[], target: ReminderTarget): Reminder | undefined {
