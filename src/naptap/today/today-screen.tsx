@@ -20,6 +20,8 @@ import { useLog } from "@/naptap/storage/store.tsx";
 import type { EventType } from "@/naptap/domain/types.ts";
 import { ageLineLong, homeRows, lastCustomAgo, lastRunLabel } from "@/naptap/domain/view.ts";
 import { nextSleepWindow, wakeBandMinutes, wakeWindowHint } from "@/naptap/domain/wake-window.ts";
+import { bedtime } from "@/naptap/domain/bedtime.ts";
+import { napAllowance, napTotal } from "@/naptap/domain/nap-total.ts";
 import { BreastPanel } from "./breast-panel.tsx";
 import { CustomPanel } from "./custom-panel.tsx";
 import { DiaperPanel, HealthPanel, MedicinePanel } from "./instant-panels.tsx";
@@ -27,6 +29,7 @@ import { QuickOrbs } from "./quick-orbs.tsx";
 import { RecentList } from "./recent-list.tsx";
 import { recentItems, type RecentItem } from "./recent-items.ts";
 import { SkyArc } from "./sky-arc.tsx";
+import { SleepCards } from "./sleep-cards.tsx";
 import { SleepPanel } from "./sleep-panel.tsx";
 import { StarField } from "./star-field.tsx";
 import { TodayHeader } from "./today-header.tsx";
@@ -69,6 +72,7 @@ export function TodayScreen({
     hint.kind === "hint" && state.kind === "awake"
       ? { ...nextSleepWindow(Date.parse(state.since), hint), past: hint.place === "after" }
       : null;
+  const naps = napTotal(store.entries, today, nowDate);
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
   const priorHealth = latestHealthAtOrBefore(store, nowDate);
   const opensForm = (type: EventType) =>
@@ -118,6 +122,14 @@ export function TodayScreen({
           wakeBand={wakeBand}
           nextSleep={nextSleep}
           state={state}
+          cards={
+            <SleepCards
+              locale={locale}
+              napTotal={naps}
+              allowance={napAllowance(naps.ms, store.baby.birthDate, store.routine, nowDate)}
+              bedtime={bedtime(store.entries, store.baby.birthDate, store.routine, nowDate)}
+            />
+          }
         />
 
         <section>

@@ -661,6 +661,8 @@ test("a past sleep is typed into the new page and saved with Guardar", async () 
   assert.equal(entry.startedAt, new Date(2026, 8, 28, 12, 10).toISOString());
   assert.equal(entry.endedAt, new Date(2026, 8, 28, 13, 40).toISOString());
   assert.equal(entry.note, "no carro");
+  // The kind shown pressed (Sesta, by the 12:10 start) is the kind stored.
+  assert.equal(entry.sleepKind, "nap");
   await unmount();
 });
 

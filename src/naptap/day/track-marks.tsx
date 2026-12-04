@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
+import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import { t } from "@/naptap/i18n.ts";
 import type {
   JournalAwakeGap,
@@ -100,6 +101,7 @@ export function SleepBlock({
       className={[
         "naptap-sleep",
         "naptap-kind-sleep",
+        `is-${block.kind}`,
         block.open ? "is-open" : "",
         block.startMinute === 0 ? "is-edge" : "",
         short ? "is-short" : "",
@@ -116,8 +118,16 @@ export function SleepBlock({
       aria-label={sleepAriaName(entries, block, locale)}
       onClick={() => onEdit(block.id)}
     >
+      {/* A block with room for two lines carries the tag; a short one keeps its colour alone. */}
       <b>
-        <span className="naptap-sleep-name">{sleepBlockLabel(entries, block, locale)}</span>
+        {short ? (
+          <span className="naptap-sleep-name">{sleepBlockLabel(entries, block, locale)}</span>
+        ) : (
+          <span className="naptap-sleep-head">
+            <span className="naptap-sleep-name">{sleepBlockLabel(entries, block, locale)}</span>
+            <SleepTag look={{ kind: block.kind, running: block.open }} locale={locale} />
+          </span>
+        )}
         {short && length > 0 ? <span aria-hidden="true">·</span> : null}
         {length > 0 ? <span className="naptap-sleep-duration">{formatSummaryDuration(length)}</span> : null}
       </b>

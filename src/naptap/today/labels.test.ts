@@ -5,7 +5,10 @@ import type { NowState } from "@/naptap/domain/now-state.ts";
 import { formatClock, formatDuration, formatSummaryDuration } from "@/naptap/domain/time.ts";
 import type { BreastEntry, CustomEntry, LogEntry, SleepEntry } from "@/naptap/domain/types.ts";
 import {
+  bedtimeText,
   gaugeDescription,
+  napAllowanceText,
+  napTotalText,
   nextSleepText,
   recentValueLabel,
   stateHeading,
@@ -168,4 +171,36 @@ test("the next sleep is a window, 'around' one time, or the end of a window gone
   const gone = { startMs: at(10).getTime(), endMs: at(10, 45).getTime(), past: true };
   assert.equal(nextSleepText(gone, "pt"), "A janela de sono terminou às 10:45");
   assert.equal(nextSleepText(gone, "en"), "The sleep window ended at 10:45");
+});
+
+test("Soneca total reads the length as Dia's summary does, and the count in words", () => {
+  assert.deepEqual(napTotalText({ count: 3, ms: 2 * 3_600_000 }, "pt"), { value: "2h", detail: "3 sonecas" });
+  assert.deepEqual(napTotalText({ count: 1, ms: 45 * 60_000 }, "pt"), { value: "45min", detail: "1 soneca" });
+  assert.deepEqual(napTotalText({ count: 0, ms: 0 }, "en"), { value: "0min", detail: "0 naps" });
+});
+
+test("Entrada sono noturno is a window, never one predicted minute", () => {
+  const window = (startMs: number, endMs: number) =>
+    bedtimeText({ kind: "window", startMs, endMs, napRunning: false, past: false }, "pt");
+  assert.equal(window(at(19, 10).getTime(), at(19, 55).getTime()), "19:10 – 19:55");
+  // Min equal to max in Rotina: one minute, said as "por volta das".
+  assert.equal(window(at(19, 10).getTime(), at(19, 10).getTime()), "por volta das 19:10");
+  assert.equal(
+    bedtimeText({ kind: "window", startMs: at(16).getTime(), endMs: at(16, 45).getTime(), napRunning: false, past: true }, "pt"),
+    "Terminou às 16:45",
+  );
+  assert.equal(bedtimeText({ kind: "started" }, "pt"), "Já começou");
+  assert.equal(bedtimeText({ kind: "no-nap" }, "pt"), "Sem soneca");
+  assert.equal(bedtimeText({ kind: "needs-birth-date" }, "pt"), "—");
+});
+
+test("the line under Soneca total says what is left, and the minimum when the naps are under it", () => {
+  const MIN = 60_000;
+  const range = { minMs: 150 * MIN, maxMs: 210 * MIN };
+  assert.equal(
+    napAllowanceText({ ...range, place: "under", leftMs: 68 * MIN }, "pt"),
+    "Mín. 2h 30min · sobra 1h 8min",
+  );
+  assert.equal(napAllowanceText({ ...range, place: "inside", leftMs: 30 * MIN }, "pt"), "Sobra 30min");
+  assert.equal(napAllowanceText({ ...range, place: "over", leftMs: 0 }, "pt"), "Acima do máximo de 3h 30min");
 });

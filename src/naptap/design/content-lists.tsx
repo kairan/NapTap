@@ -9,8 +9,11 @@ import { DayViewSwitch } from "@/naptap/day/view-switch";
 import { t } from "@/naptap/i18n.ts";
 import { RecentList } from "@/naptap/today/recent-list.tsx";
 import { SkyArc } from "@/naptap/today/sky-arc.tsx";
+import { SleepCards } from "@/naptap/today/sleep-cards.tsx";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import type { ActivityKind, LogState } from "@/naptap/domain/types.ts";
+import type { Bedtime } from "@/naptap/domain/bedtime.ts";
+import type { NapAllowance } from "@/naptap/domain/nap-total.ts";
 import { ComponentCard, Phone, State } from "./board-parts.tsx";
 import { DesignLog, useDesign } from "./design-log.tsx";
 import { DESIGN_NOW, designState, todayView, type DesignScenario } from "./fixtures.ts";
@@ -63,6 +66,7 @@ function Arc({ scenario }: { scenario: DesignScenario }) {
         wakeBand={view.wakeBand}
         nextSleep={view.nextSleep}
         state={view.state}
+        cards={<SleepCards locale={store.locale} napTotal={view.naps} allowance={view.allowance} bedtime={view.bedtime} />}
       />
     </div>
   );
@@ -82,6 +86,56 @@ export function StateCard() {
       </State>
       <State label="Empty log" note="Nothing to say: only the arc and the sun">
         <Arc scenario="empty" />
+      </State>
+    </ComponentCard>
+  );
+}
+
+const MIN = 60_000;
+
+// Each state's figures are written here rather than taken from the sample day, so every state shows.
+const BEDTIME_WINDOW: Extract<Bedtime, { kind: "window" }> = {
+  kind: "window",
+  startMs: new Date(2026, 8, 28, 18, 0).getTime(),
+  endMs: new Date(2026, 8, 28, 18, 45).getTime(),
+  napRunning: false,
+  past: false,
+};
+
+export function SleepCardsCard() {
+  const { locale } = useDesign();
+  const range = { minMs: 150 * MIN, maxMs: 210 * MIN };
+  const cards = (
+    naps: { count: number; ms: number },
+    allowance: NapAllowance | null,
+    bedtime: Bedtime,
+  ) => (
+    <div className="naptap-home naptap-design-fill">
+      <SleepCards locale={locale} napTotal={naps} allowance={allowance} bedtime={bedtime} />
+    </div>
+  );
+  return (
+    <ComponentCard id="sleep-cards">
+      <State label="Inside the nap time" note="Sobra: what is left before its top">
+        {cards({ count: 2, ms: 165 * MIN }, { ...range, place: "inside", leftMs: 45 * MIN }, BEDTIME_WINDOW)}
+      </State>
+      <State label="Under the minimum" note="Coral, and the line names the minimum">
+        {cards({ count: 3, ms: 142 * MIN }, { ...range, place: "under", leftMs: 68 * MIN }, BEDTIME_WINDOW)}
+      </State>
+      <State label="Over the maximum">
+        {cards({ count: 4, ms: 225 * MIN }, { ...range, place: "over", leftMs: 0 }, BEDTIME_WINDOW)}
+      </State>
+      <State label="Window gone by" note="Still awake: when it ended, as Próximo sono says it">
+        {cards({ count: 2, ms: 165 * MIN }, { ...range, place: "inside", leftMs: 45 * MIN }, { ...BEDTIME_WINDOW, past: true })}
+      </State>
+      <State label="Night started" note="A night sleep began after the last nap">
+        {cards({ count: 3, ms: 180 * MIN }, { ...range, place: "inside", leftMs: 30 * MIN }, { kind: "started" })}
+      </State>
+      <State label="No nap yet">
+        {cards({ count: 0, ms: 0 }, { ...range, place: "under", leftMs: 210 * MIN }, { kind: "no-nap" })}
+      </State>
+      <State label="No birth date" note="No range and no window">
+        {cards({ count: 1, ms: 40 * MIN }, null, { kind: "needs-birth-date" })}
       </State>
     </ComponentCard>
   );

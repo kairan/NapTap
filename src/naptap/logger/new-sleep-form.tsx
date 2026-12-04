@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
+import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import { t } from "@/naptap/i18n.ts";
 import { createCompletedSleep, openSleep, sleepKindFromStart, startSleep } from "@/naptap/domain/log/sleep.ts";
 import type { SleepKind } from "@/naptap/domain/types.ts";
@@ -28,13 +29,15 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
   const [startLocal, setStartLocal] = useState(initial.start);
   const [endLocal, setEndLocal] = useState(initial.end);
   const [note, setNote] = useState("");
-  // Null until the parent taps a chip: the start hour picks the kind, and nothing is stored.
+  // Null until the parent taps a chip: the start hour picks the kind shown. Whatever is shown
+  // pressed is what Guardar or Iniciar stores, so a pressed chip is always a stored pick.
   const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
   const problem = useFormProblem();
   // Iniciar hands over to the edit page, whose Parar sits where it was.
   const allowTap = useFlipTap();
   // A tap on the chip already pressed is no change, so it does not wake Guardar on its own.
   const kindChanged = chosenKind !== null && chosenKind !== sleepKindFromStart(startLocal);
+  const shownKind = chosenKind ?? sleepKindFromStart(startLocal);
   const dirty = startLocal !== initial.start || endLocal !== initial.end || note !== "" || kindChanged;
 
   if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
@@ -48,16 +51,17 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
     const span = typedSpan({ start: startLocal, end: endLocal }, initial, new Date(readNow()), true);
     if ("problem" in span) return problem.refuse(t(locale, span.problem));
     const saved = commit((state, at) =>
-      createCompletedSleep(state, span.startedAt, span.endedAt, at, parseNote(note), chosenKind ?? undefined),
+      createCompletedSleep(state, span.startedAt, span.endedAt, at, parseNote(note), shownKind),
     );
     return problem.stored(saved, locale);
   }
 
   return (
     <EditFrame
-      tone="naptap-kind-sleep"
-      glyph={<ActivityGlyph kind="sleep" size="row" />}
+      tone={`naptap-kind-sleep is-${shownKind}`}
+      glyph={<ActivityGlyph kind="sleep" sleep={{ kind: shownKind, running: false }} size="row" />}
       title={t(locale, "orb.sleep")}
+      titleTag={<SleepTag look={{ kind: shownKind, running: false }} locale={locale} />}
       dirty={dirty}
       problem={problem.text}
       locale={locale}
@@ -70,14 +74,14 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
           label={t(locale, "timer.start")}
           action="start-sleep"
           onClick={() =>
-            allowTap("timer", "start") && commit((state, at) => startSleep(state, at, chosenKind ?? undefined))
+            allowTap("timer", "start") && commit((state, at) => startSleep(state, at, shownKind))
           }
         />
       }
     >
       <Card>
         <SleepKindRow
-          value={chosenKind ?? sleepKindFromStart(startLocal)}
+          value={shownKind}
           locale={locale}
           onChange={(value) => problem.edit(setChosenKind, value)}
         />

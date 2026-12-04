@@ -18,7 +18,9 @@ test("a running sleep is listed with the action that wakes it", () => {
   const state = startSleep(emptyState(), new Date(2026, 8, 28, 14, 0, 0));
   const [sleep] = items(state);
   assert.equal(sleep?.kind, "sleep");
-  assert.deepEqual(sleep?.glyph, { kind: "sleep" });
+  // Unmarked and started at 14:00, it is titled a nap by its hour, and it runs.
+  assert.deepEqual(sleep?.glyph, { kind: "sleep", sleep: { kind: "nap", running: true } });
+  assert.deepEqual(sleep?.sleep, { kind: "nap", running: true });
   assert.deepEqual(sleep?.stop, {
     action: { type: "stop-sleep" },
     label: t("pt", "action.woke"),

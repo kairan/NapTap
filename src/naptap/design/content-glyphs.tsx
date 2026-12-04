@@ -6,6 +6,8 @@ import { t } from "@/naptap/i18n.ts";
 import { EVENT_COLORS, EVENT_ICONS, type ActivityKind, type EventColor, type EventIcon } from "@/naptap/domain/types.ts";
 import { ActivityGlyph, EVENT_ICON } from "@/naptap/ui/activity-glyph";
 import { DiaperConditionIcons } from "@/naptap/ui/diaper-icons.tsx";
+import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
+import type { SleepLook } from "@/naptap/ui/activity-glyph";
 import { colorClass, colorLabel } from "@/naptap/ui/event-color.ts";
 import { Card } from "@/naptap/logger/rows.tsx";
 import { ComponentCard, Group, State } from "./board-parts.tsx";
@@ -48,6 +50,30 @@ export function GlyphCard() {
           ))}
         </div>
       </Group>
+    </ComponentCard>
+  );
+}
+
+const SLEEP_LOOKS: { look: SleepLook; label: string; note: string }[] = [
+  { look: { kind: "nap", running: false }, label: "Nap", note: "Lavender moon, Dia" },
+  { look: { kind: "night", running: false }, label: "Night", note: "Lunar blue moon with a star, Noite" },
+  { look: { kind: "nap", running: true }, label: "Nap running", note: "Brighter lavender, a breathing dot, Ativo" },
+  { look: { kind: "night", running: true }, label: "Night running", note: "The moon with a star stays" },
+];
+
+export function SleepKindCard() {
+  const { locale } = useDesign();
+  return (
+    <ComponentCard id="sleep-kind">
+      {SLEEP_LOOKS.map(({ look, label, note }) => (
+        <State key={label} label={label} note={note}>
+          <span className="naptap-design-inline">
+            <ActivityGlyph kind="sleep" sleep={look} size="circle" />
+            <ActivityGlyph kind="sleep" sleep={look} size="row" />
+            <SleepTag look={look} locale={locale} />
+          </span>
+        </State>
+      ))}
     </ComponentCard>
   );
 }

@@ -332,6 +332,21 @@ export type MessageKey =
   | "eventType.icon.toothbrush"
   | "journal.nap"
   | "journal.night"
+  | "today.napTotal"
+  | "today.napOne"
+  | "today.napMany"
+  | "today.napLeft"
+  | "today.napUnder"
+  | "today.napOver"
+  | "today.bedtime"
+  | "today.bedtimeAround"
+  | "today.bedtimePast"
+  | "today.bedtimeStarted"
+  | "today.bedtimeNoNap"
+  | "today.bedtimeNoAge"
+  | "sleep.tag.nap"
+  | "sleep.tag.night"
+  | "sleep.tag.active"
   | "summary.diapers"
   | "journal.awakeFor"
   | "journal.nextSleep"
@@ -704,6 +719,21 @@ const PT: Record<MessageKey, string> = {
   "eventType.icon.toothbrush": "Dentes",
   "journal.nap": "Soneca",
   "journal.night": "Noite",
+  "today.napTotal": "Soneca total",
+  "today.napOne": "1 soneca",
+  "today.napMany": "{n} sonecas",
+  "today.napLeft": "Sobra {time}",
+  "today.napUnder": "Mín. {min} · sobra {time}",
+  "today.napOver": "Acima do máximo de {max}",
+  "today.bedtime": "Entrada sono noturno",
+  "today.bedtimeAround": "por volta das {time}",
+  "today.bedtimePast": "Terminou às {time}",
+  "today.bedtimeStarted": "Já começou",
+  "today.bedtimeNoNap": "Sem soneca",
+  "today.bedtimeNoAge": "—",
+  "sleep.tag.nap": "Dia",
+  "sleep.tag.night": "Noite",
+  "sleep.tag.active": "Ativo",
   "summary.diapers": "fraldas",
   "journal.awakeFor": "acordado há",
   "journal.nextSleep": "Próximo sono",
@@ -1075,6 +1105,21 @@ const EN: Record<MessageKey, string> = {
   "eventType.icon.toothbrush": "Teeth",
   "journal.nap": "Nap",
   "journal.night": "Night",
+  "today.napTotal": "Nap total",
+  "today.napOne": "1 nap",
+  "today.napMany": "{n} naps",
+  "today.napLeft": "{time} left",
+  "today.napUnder": "Min. {min} · {time} left",
+  "today.napOver": "Over the {max} maximum",
+  "today.bedtime": "Night sleep from",
+  "today.bedtimeAround": "around {time}",
+  "today.bedtimePast": "Ended at {time}",
+  "today.bedtimeStarted": "Started",
+  "today.bedtimeNoNap": "No nap yet",
+  "today.bedtimeNoAge": "—",
+  "sleep.tag.nap": "Day",
+  "sleep.tag.night": "Night",
+  "sleep.tag.active": "Active",
   "summary.diapers": "diapers",
   "journal.awakeFor": "awake for",
   "journal.nextSleep": "Next sleep",

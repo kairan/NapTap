@@ -441,7 +441,7 @@ test("filterStripDay with medicine keeps only medicine marks", () => {
   const day: StripDay = {
     key: "2026-09-28",
     weekday: "segunda",
-    bars: [{ kind: "sleep", startMinute: 0, endMinute: 120, open: false, icon: false }],
+    bars: [{ kind: "sleep", sleepKind: "night", startMinute: 0, endMinute: 120, open: false, icon: false }],
     marks: [
       { kind: "breast", minute: 300, endMinute: 310 },
       { kind: "medicine", minute: 834, endMinute: null },

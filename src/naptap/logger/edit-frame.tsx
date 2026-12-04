@@ -19,6 +19,7 @@ export function EditFrame({
   tone,
   glyph,
   title,
+  titleTag,
   subtitle,
   hero,
   running = false,
@@ -39,6 +40,8 @@ export function EditFrame({
   tone: string;
   glyph: ReactNode;
   title: string;
+  /** A small pill beside the title, such as a sleep's Dia, Noite or Ativo. */
+  titleTag?: ReactNode;
   subtitle?: string;
   hero?: string;
   running?: boolean;
@@ -152,7 +155,14 @@ export function EditFrame({
         <div className={`naptap-edit-body${children || after ? "" : " is-bare"}`}>
           <div className="naptap-edit-hero">
             <span className={`naptap-edit-icon ${tone}${running ? " is-running" : ""}`}>{glyph}</span>
-            <h1 className="naptap-serif">{title}</h1>
+            {titleTag ? (
+              <div className="naptap-edit-title">
+                <h1 className="naptap-serif">{title}</h1>
+                {titleTag}
+              </div>
+            ) : (
+              <h1 className="naptap-serif">{title}</h1>
+            )}
             {subtitle ? <p className="naptap-muted">{subtitle}</p> : null}
             {hero ? <span className="naptap-edit-big naptap-serif">{hero}</span> : null}
           </div>

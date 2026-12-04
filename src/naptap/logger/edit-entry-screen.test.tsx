@@ -563,8 +563,37 @@ test("the pause on a finished sleep can be edited and saved", async () => {
   });
 });
 
-test("a sleep's kind follows its start until the parent picks one, which is then saved", async () => {
+test("a sleep with no pick shows its start hour's kind, and a tap on that kind is saved", async () => {
   const { container, root, getStore } = await openEntry([sleep("s1", at(12))]);
+  const pressed = () => container.querySelector('button[data-sleep-kind][aria-pressed="true"]')?.textContent;
+  // From 10:00 with no pick: read as a nap here, as its row and Hoje's cards read it.
+  assert.equal(pressed(), "Sesta");
+  await click(container.querySelector('button[data-sleep-kind="nap"]'));
+  await click(button(container, "Guardar"));
+  assert.equal((getStore().entries[0] as { sleepKind?: string }).sleepKind, "nap");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+// #206: a parent sees Sesta pressed and never taps it, so a save that stored only a tapped kind
+// left the sleep with no pick while every screen showed one.
+test("saving any change stores the kind the page shows", async () => {
+  const { container, root, getStore } = await openEntry([sleep("s1", at(12))]);
+  await type(container.querySelector("textarea"), "no carro");
+  await click(button(container, "Guardar"));
+  const stored = getStore().entries[0] as { sleepKind?: string; note: string };
+  assert.equal(stored.note, "no carro");
+  assert.equal(stored.sleepKind, "nap");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a stored kind is pressed, and the other one can be picked and saved", async () => {
+  const { container, root, getStore } = await openEntry([
+    { id: "s1", kind: "sleep", startedAt: at(10), endedAt: at(12), sleepKind: "nap", note: "" },
+  ]);
   const pressed = () => container.querySelector('button[data-sleep-kind][aria-pressed="true"]')?.textContent;
   assert.equal(pressed(), "Sesta");
   await click(container.querySelector('button[data-sleep-kind="night"]'));

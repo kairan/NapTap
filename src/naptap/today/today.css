@@ -340,6 +340,97 @@ button.naptap-avatar {
   display: block;
 }
 
+/* Soneca total and Entrada sono noturno at the foot of the arc, just under the 0h and 24h labels.
+   They sit outside the frame the state is placed in, so the state never moves up toward the sun
+   (#201). */
+.naptap-sleep-cards {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--naptap-space-8);
+  margin: var(--naptap-space-4) 0 0;
+}
+
+.naptap-sleep-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--naptap-space-4);
+  min-width: 0;
+  padding: var(--naptap-space-8) var(--naptap-space-10) var(--naptap-space-10);
+  border-radius: var(--naptap-radius-16);
+  overflow: hidden;
+}
+
+/* A thin bar in the card's colour along its foot, as in the activity's glyph. */
+.naptap-sleep-card::after {
+  content: "";
+  position: absolute;
+  left: var(--naptap-space-12);
+  right: var(--naptap-space-12);
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--naptap-radius-pill);
+  background: var(--bar);
+  opacity: 0.7;
+}
+
+.naptap-sleep-card[data-card="nap"] { --bar: var(--naptap-sleep-nap); }
+
+.naptap-sleep-card[data-card="night"] { --bar: var(--naptap-sleep-night); }
+
+.naptap-sleep-card-label {
+  display: flex;
+  align-items: center;
+  gap: var(--naptap-space-6);
+  min-width: 0;
+  font-size: var(--naptap-fs-chip);
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-120);
+  color: var(--naptap-white-a86);
+}
+
+.sky.sky-night .naptap-sleep-card-label {
+  color: var(--naptap-moon-a82);
+}
+
+.naptap-sleep-card-value {
+  line-height: var(--naptap-leading-120);
+}
+
+.naptap-sleep-card-value b {
+  font-size: var(--naptap-fs-lead);
+  font-weight: var(--naptap-weight-semibold);
+  letter-spacing: var(--naptap-tracking-minus-1);
+}
+
+.naptap-sleep-card-value small {
+  font-size: var(--naptap-fs-meta);
+  white-space: nowrap;
+  color: var(--naptap-white-a86);
+}
+
+.sky.sky-night .naptap-sleep-card-value small {
+  color: var(--naptap-moon-a82);
+}
+
+/* What is left of the nap time for the age; under its minimum the figure and this line turn to
+   the problem notice's coral, and the line names the minimum, so colour is not the only sign. */
+.naptap-sleep-card-note {
+  font-size: var(--naptap-fs-meta);
+  line-height: var(--naptap-leading-125);
+  color: var(--naptap-white-a86);
+  text-wrap: balance;
+}
+
+.sky.sky-night .naptap-sleep-card-note {
+  color: var(--naptap-moon-a82);
+}
+
+.sky .naptap-sleep-card[data-place="under"] :is(.naptap-sleep-card-value b, .naptap-sleep-card-note) {
+  color: var(--naptap-coral-90);
+}
+
 /* The next sleep is the one line a parent plans by, so it is semibold. It sits under the horizon,
    outside the arc, where it can never meet the sun. */
 .naptap-center-next {
@@ -658,6 +749,14 @@ button.naptap-item-stop {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A sleep's name and its Dia, Noite or Ativo tag: the name gives way first. */
+.naptap-item-head {
+  display: flex;
+  align-items: center;
+  gap: var(--naptap-space-6);
+  min-width: 0;
 }
 
 .naptap-item-grow small {

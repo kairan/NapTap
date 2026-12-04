@@ -77,6 +77,21 @@
   box-shadow: 0 0 0 var(--naptap-ring-width) color-mix(in srgb, var(--c) 28%, transparent);
 }
 
+/* A sleep's tile takes its kind's colour, and a running one the brighter lavender. */
+.naptap-edit-icon.naptap-kind-sleep.is-nap { --c: var(--naptap-sleep-nap); }
+
+.naptap-edit-icon.naptap-kind-sleep.is-night { --c: var(--naptap-sleep-night); }
+
+.naptap-edit-icon.naptap-kind-sleep.is-running { --c: var(--naptap-sleep-active); }
+
+/* The title and its tag on one line, centred like the title alone. */
+.naptap-edit-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--naptap-space-8);
+}
+
 .naptap-edit-hero h1 {
   margin: 0;
   font-size: var(--naptap-fs-display-sm);

@@ -118,6 +118,12 @@
   --naptap-medicine: oklch(0.64 0.2 25);
   --naptap-diaper: oklch(0.7 0.11 195);
   --naptap-health: oklch(0.72 0.12 40);
+  /* A sleep by its kind, where an entry is shown (rows, Dia, the logger): a nap is lavender, the
+     night lunar blue, a sleep running now a brighter lavender. The palette's violets are near
+     white and read as grey in a 26% tile, so these carry the chroma the activities have. */
+  --naptap-sleep-nap: oklch(0.8 0.1 295);
+  --naptap-sleep-night: oklch(0.78 0.1 245);
+  --naptap-sleep-active: oklch(0.9 0.11 295);
 
   /* ---- Event type colours ---------------------------------------------------------------------- */
   /* The swatches a parent picks for a custom event type (.naptap-color-* sets --cc from these). */
@@ -255,9 +261,6 @@
   --naptap-amber-91-a36: rgba(255, 224, 143, 0.36);
   --naptap-amber-91: #ffe08f;
   --naptap-amber-98: #fff7e2;
-  --naptap-green-73: #6fbf55;
-  --naptap-green-84: #93e36e;
-  --naptap-green-89: #b6f08a;
   --naptap-teal-87-a16: rgba(143, 232, 220, 0.16);
   --naptap-teal-87-a36: rgba(143, 232, 220, 0.36);
   --naptap-teal-87: #8fe8dc;

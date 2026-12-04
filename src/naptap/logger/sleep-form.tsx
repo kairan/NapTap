@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
+import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import { removeEntryQuestion } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
 import { deleteEntry } from "@/naptap/domain/log/entries.ts";
@@ -37,8 +38,11 @@ export function SleepForm({
   const running = entry.endedAt === null;
   const otherRunning = !running && openSleep(store) !== null;
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
-  // Null until the parent taps a chip: the kind stays as stored, or follows the start hour.
+  // Null until the parent taps a chip. The kind shown is the one every screen reads (the pick, or
+  // the start hour without one), and Guardar stores it: a parent who sees Sesta pressed has no
+  // reason to tap it, so a save must not leave that pick unstored (#206).
   const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
+  const storedKind = entry.sleepKind ?? null;
   const shownKind = chosenKind ?? sleepKindOf({ ...entry, startedAt: form.startedAt });
   const problem = useFormProblem();
   // Parar and Retomar take turns in one place.
@@ -65,7 +69,7 @@ export function SleepForm({
           startedAt: form.startedAt,
           endedAt: form.endedAt,
           pauseMs,
-          ...(chosenKind ? { sleepKind: chosenKind } : {}),
+          sleepKind: shownKind,
         },
         at,
       ),
@@ -75,13 +79,14 @@ export function SleepForm({
 
   return (
     <EditFrame
-      tone="naptap-kind-sleep"
-      glyph={<ActivityGlyph kind="sleep" size="row" />}
+      tone={`naptap-kind-sleep is-${shownKind}`}
+      glyph={<ActivityGlyph kind="sleep" sleep={{ kind: shownKind, running }} size="row" />}
       title={t(locale, "orb.sleep")}
+      titleTag={<SleepTag look={{ kind: shownKind, running }} locale={locale} />}
       subtitle={runningSubtitle(locale, entry.endedAt, now)}
       hero={durationLabel(Math.max(0, spanMs - pauseMs), running, locale)}
       running={running}
-      dirty={form.dirty || pauseMs !== storedPauseMs || (chosenKind !== null && chosenKind !== sleepKindOf(entry))}
+      dirty={form.dirty || pauseMs !== storedPauseMs || (chosenKind !== null && chosenKind !== storedKind)}
       problem={pauseRefused ? null : problem.text}
       locale={locale}
       save={save}

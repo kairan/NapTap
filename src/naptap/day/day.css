@@ -159,10 +159,10 @@
   z-index: 1;
   height: 1.85rem;
   min-width: 0.85rem;
-  border: 1.5px solid var(--naptap-green-84);
+  border: 1.5px solid var(--naptap-sleep-nap);
   border-radius: var(--naptap-radius-7_2);
-  background: color-mix(in srgb, var(--naptap-green-73) 48%, var(--naptap-gray-27));
-  color: var(--naptap-green-89);
+  background: color-mix(in oklch, var(--naptap-sleep-nap) 42%, var(--naptap-gray-27));
+  color: var(--naptap-sleep-nap);
 }
 
 .naptap .naptap-strip-bar-sleep.is-open {
@@ -307,10 +307,10 @@
 @keyframes naptap-open-sleep {
   0%,
   100% {
-    border-color: var(--naptap-green-84);
+    border-color: var(--naptap-sleep-active);
   }
   50% {
-    border-color: color-mix(in srgb, var(--naptap-green-84) 40%, transparent);
+    border-color: color-mix(in oklch, var(--naptap-sleep-active) 40%, transparent);
   }
 }
 
@@ -633,6 +633,13 @@ button.naptap-journal-day {
   font-variant-numeric: tabular-nums;
 }
 
+.naptap-live-head {
+  display: flex;
+  align-items: center;
+  gap: var(--naptap-space-6);
+  min-width: 0;
+}
+
 .naptap-live-copy small {
   display: block;
   margin-top: var(--naptap-space-1);
@@ -802,6 +809,18 @@ button.naptap-sleep {
   white-space: nowrap;
 }
 
+/* The name and its Dia, Noite or Ativo tag; the name gives way to the tag. */
+.naptap-sleep-head {
+  display: flex;
+  align-items: center;
+  gap: var(--naptap-space-4);
+  min-width: 0;
+}
+
+.naptap-sleep-head .naptap-sleep-tag {
+  padding: var(--naptap-space-1) var(--naptap-space-5);
+}
+
 .naptap-sleep-duration {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -828,9 +847,14 @@ button.naptap-sleep {
 }
 
 .naptap-sleep.is-open {
-  background: var(--naptap-violet-89);
-  border-color: var(--naptap-violet-89);
+  background: var(--naptap-sleep-active);
+  border-color: var(--naptap-sleep-active);
   color: var(--naptap-ink);
+}
+
+/* On the running block's bright fill the tag reads in ink. */
+.naptap-sleep.is-open .naptap-sleep-tag {
+  --tag: var(--naptap-ink);
 }
 
 .naptap-sleep.is-short {
@@ -1501,8 +1525,20 @@ button.naptap-week-chip {
   color: var(--naptap-indigo-87);
 }
 
-.sky .naptap-week .naptap-strip-bar-sleep.is-open {
+/* Semana tells the kinds apart by colour alone: its bars are too small for a tag. A bar is a nap
+   (above) unless it is the night, and a running one takes the brighter lavender. */
+.sky .naptap-week .naptap-strip-bar-sleep.is-night,
+.sky.sky-night .naptap-week .naptap-strip-bar-sleep.is-night {
+  border-color: var(--naptap-sleep-night);
+  background: color-mix(in oklch, var(--naptap-sleep-night) 30%, transparent);
+  color: var(--naptap-sleep-night);
+}
+
+.sky .naptap-week .naptap-strip-bar-sleep.is-open,
+.sky.sky-night .naptap-week .naptap-strip-bar-sleep.is-open {
+  border-color: var(--naptap-sleep-active);
   background: transparent;
+  color: var(--naptap-sleep-active);
 }
 
 .sky .naptap-week .naptap-strip-breast {
