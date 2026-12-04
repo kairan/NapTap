@@ -132,7 +132,7 @@ const COMPONENT_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|
 
 test("components write no colour or type size of their own", () => {
   const found = components
-    .filter(({ file }) => file !== "src/app/layout.tsx" && !file.startsWith("src/guards/"))
+    .filter(({ file }) => file !== "src/app/theme-color.ts" && !file.startsWith("src/guards/"))
     .flatMap(({ file, source }) =>
       [...stripCodeComments(source, file).matchAll(COMPONENT_LITERAL)].map((m) => `${file}: ${m[0]}`),
     );
@@ -231,11 +231,11 @@ test("the Tailwind check sees a scale class and lets layout through", () => {
   assert.deepEqual(hits("relative flex w-full max-w-[560px] text-center leading-none-x naptap-text-sm"), []);
 });
 
-test("the browser theme colour in layout.tsx is --naptap-theme-color", () => {
-  const layout = read("src/app/layout.tsx").match(/themeColor:\s*"([^"]+)"/)?.[1];
+test("the browser theme colour in theme-color.ts is --naptap-theme-color", async () => {
+  const { THEME_COLOR } = await import("@/app/theme-color.ts");
   const token = read(TOKENS).match(/--naptap-theme-color:\s*([^;]+);/)?.[1];
-  assert.ok(layout && token);
-  assert.equal(layout.toLowerCase(), token.toLowerCase());
+  assert.ok(token);
+  assert.equal(THEME_COLOR.toLowerCase(), token.toLowerCase());
 });
 
 test("a closing page unmounts when its slide-out ends", async () => {
@@ -260,7 +260,7 @@ test("every var(--naptap-*) a sheet or a component reads is defined", () => {
   assert.deepEqual([...readNames].filter((name) => !defined.has(name)).sort(), []);
 });
 
-// --naptap-theme-color is read by layout.tsx's metadata, which the test above checks.
+// --naptap-theme-color is read by the layout's metadata and the manifest (theme-color.ts), which the test above checks.
 const READ_OUTSIDE_CSS = new Set(["--naptap-theme-color"]);
 
 test("every token in tokens.css is read somewhere", () => {
