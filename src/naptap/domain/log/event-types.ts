@@ -106,6 +106,7 @@ export function removeEventType(state: LogState, id: string): Change {
   return changed({
     ...state,
     eventTypes: state.eventTypes.filter((type) => type.id !== id),
+    reminders: state.reminders.filter((reminder) => reminder.target.kind !== "custom" || reminder.target.typeId !== id),
     entries: state.entries.filter((entry) => entry.kind !== "custom" || entry.typeId !== id),
   });
 }

@@ -16,6 +16,8 @@ const NOT_ACCOUNT_OWNED: Record<string, string> = {
   signin_attempts: "send limits are counted per network (a hash of it), before any account is known",
   signin_gate: "the lock row for signin_attempts; it holds no data",
   outcome_counts: "per-day counts of route outcomes for the operator's report; they name no one",
+  reminder_devices: "reminders need no account (ADR 0012); a device is keyed by the hash of its own secret",
+  reminder_notifications: "a device's list; it goes with its device (device_id cascades)",
 };
 
 interface Table {

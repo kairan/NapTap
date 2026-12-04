@@ -10,6 +10,12 @@ import {
   type InboxData,
   type InboxStore,
 } from "../inbox/server/inbox-store.ts";
+import {
+  createReminderStore,
+  emptyReminderData,
+  type ReminderData,
+  type ReminderStore,
+} from "../reminders/server/reminder-store.ts";
 
 export type Account = { id: string; email: string };
 
@@ -67,7 +73,7 @@ export type PutResult =
 
 // Everything the server remembers. Tokens and sessions are stored as hashes only.
 // A real database vendor (ADR 0001, open questions) implements this same interface.
-export interface ServerStore extends InboxStore {
+export interface ServerStore extends InboxStore, ReminderStore {
   accountForEmail(email: string): Promise<Account>;
   /**
    * True, and recorded, when the email has not asked for a link in the last `windowMs`. One
@@ -157,7 +163,7 @@ export type CleanupCounts = {
 type Expiring = { accountId: string; expiresAt: number };
 type LoginToken = Expiring & { consentVersion?: string };
 
-export type StoreData = InboxData & {
+export type StoreData = InboxData & ReminderData & {
   accounts: Record<
     string,
     { id: string; email: string; createdAt: string; consentVersion?: string; consentedAt?: string }
@@ -185,6 +191,7 @@ export function emptyStoreData(): StoreData {
     signInAttempts: [],
     outcomeCounts: [],
     ...emptyInboxData(),
+    ...emptyReminderData(),
   };
 }
 
@@ -246,6 +253,7 @@ export function createStore(
 
   return {
     ...createInboxStore(run, () => newId()),
+    ...createReminderStore(run),
     accountForEmail: (email) =>
       run((data) => {
         const found = Object.values(data.accounts).find((account) => account.email === email);

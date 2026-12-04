@@ -124,3 +124,12 @@ export function connectPostgres(databaseUrl: string, { timeouts = true }: { time
 export function placeholders(from: number, count: number): string {
   return Array.from({ length: count }, (_, i) => `$${from + i}`).join(", ");
 }
+
+/** One INSERT of every row, numbered in order. Nothing is sent for no rows. */
+export async function insertRows(client: SqlClient, table: string, columns: string[], rows: unknown[][], tail = "") {
+  if (rows.length === 0) return;
+  const values = rows
+    .map((row, r) => `(${row.map((_, c) => `$${r * columns.length + c + 1}`).join(", ")})`)
+    .join(", ");
+  await client.query(`INSERT INTO ${table} (${columns.join(", ")}) VALUES ${values} ${tail}`, rows.flat());
+}

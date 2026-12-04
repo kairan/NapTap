@@ -14,6 +14,7 @@ const ALLOWED = [
   "src/server/session-api.ts",
   "src/server/verify-api.ts",
   "src/inbox/server/inbox-api.ts",
+  "src/reminders/server/reminders-api.ts",
 ];
 const SRC = join(process.cwd(), "src");
 const EFFECT_IMPORT = /(?:from\s+|import\s*\(\s*|import\s+|require\(\s*)["']effect(?:\/[^"']*)?["']/;

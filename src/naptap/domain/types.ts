@@ -1,3 +1,4 @@
+import type { Reminder } from "./reminders.ts";
 import type { RoutineAdjustment } from "./routine.ts";
 export type Locale = "pt" | "en";
 
@@ -264,6 +265,8 @@ export type LogState = {
   baby: BabyProfile;
   /** The parent's changes to the sleep routine reference. In the cloud copy (ADR 0010). */
   routine: RoutineAdjustment[];
+  /** Reminders per type (ADR 0012). On this phone only: the cloud copy does not carry them. */
+  reminders: Reminder[];
   eventTypes: EventType[];
   entries: LogEntry[];
 };

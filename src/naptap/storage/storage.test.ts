@@ -41,6 +41,7 @@ test("emptyState returns Portuguese defaults", () => {
     skyTheme: "auto",
     baby: { name: "", birthDate: null },
     routine: [],
+    reminders: [],
     eventTypes: [],
     entries: [],
   });
@@ -260,6 +261,7 @@ test("saveLog stores the log payload", () => {
     skyTheme: "auto",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
     routine: [],
+    reminders: [],
     eventTypes: [],
     entries: [],
   };
@@ -289,6 +291,7 @@ test("saveLog writes only the log key on success", () => {
     skyTheme: "auto",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
     routine: [],
+    reminders: [],
     eventTypes: [],
     entries: [],
   };
@@ -304,6 +307,7 @@ test("loadLog round-trips a saved English locale", () => {
     skyTheme: "auto",
     baby: { name: "", birthDate: null },
     routine: [],
+    reminders: [],
     eventTypes: [],
     entries: [],
   };
@@ -326,6 +330,7 @@ test("parseLog keeps a custom event type and drops an entry whose type is missin
     locale: "pt",
     baby: { name: "", birthDate: null },
     routine: [],
+    reminders: [],
     eventTypes: [
       { id: "type-bath", name: "  Banho  ", icon: "bath" },
       { id: "type-bad", name: "Nope", icon: "rocket" },
@@ -362,6 +367,7 @@ test("parseLog keeps a known event type colour and drops white or an unknown one
     locale: "pt",
     baby: { name: "", birthDate: null },
     routine: [],
+    reminders: [],
     eventTypes: [
       { id: "type-a", name: "A", icon: "bath", color: "blue" },
       { id: "type-b", name: "B", icon: "bath", color: "white" },
@@ -386,6 +392,7 @@ test("parseLog keeps an amount only on a type that takes one, and only one the s
     locale: "pt",
     baby: { name: "", birthDate: null },
     routine: [],
+    reminders: [],
     eventTypes: [
       { id: "type-bottle", name: "Biberão", icon: "bottle", amount: true },
       { id: "type-bath", name: "Banho", icon: "bath", amount: "yes" },
@@ -410,6 +417,7 @@ test("parseLog keeps a custom entry of either shape, whatever the type's timer f
     locale: "pt",
     baby: { name: "", birthDate: null },
     routine: [],
+    reminders: [],
     eventTypes: [
       { id: "type-bath", name: "Banho", icon: "bath", timed: false },
       { id: "type-walk", name: "Passeio", icon: "baby", timed: true },
@@ -444,6 +452,7 @@ test("saveLog round-trips a custom event type", () => {
     skyTheme: "auto",
     baby: { name: "", birthDate: null },
     routine: [],
+    reminders: [],
     eventTypes: [{ id: "type-bath", name: "Banho", icon: "bath", timed: false }],
     entries: [
       {

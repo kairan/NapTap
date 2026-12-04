@@ -10,6 +10,7 @@ import { test } from "vitest";
 const INTERFACES = [
   { file: "src/server/store.ts", name: "ServerStore" },
   { file: "src/inbox/server/inbox-store.ts", name: "InboxStore" },
+  { file: "src/reminders/server/reminder-store.ts", name: "ReminderStore" },
 ];
 const REAL_SUITE = "src/server/postgres-real.test.ts";
 const NO_REAL_CASE_ON_PURPOSE = new Map<string, string>();

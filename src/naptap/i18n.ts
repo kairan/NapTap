@@ -7,6 +7,10 @@ export type MessageKey =
   | "nav.label"
   | "nav.routine"
   | "routine.title"
+  | "reminder.body.after"
+  | "reminder.body.daily"
+  | "reminder.problem.after"
+  | "reminder.problem.times"
   | "routine.intro"
   | "routine.needsBirthDate"
   | "routine.disclaimer"
@@ -390,6 +394,10 @@ const PT: Record<MessageKey, string> = {
   "nav.label": "Navegação principal",
   "nav.routine": "Rotina",
   "routine.title": "Rotina de sono",
+  "reminder.body.after": "Passaram {duration} desde o último registo.",
+  "reminder.body.daily": "Lembrete das {time}.",
+  "reminder.problem.after": "Escolha entre 15 minutos e 48 horas.",
+  "reminder.problem.times": "Até quatro horas diferentes por dia.",
   "routine.intro": "A referência para cada idade. Ajuste-a ao seu bebé: o Hoje usa estes valores para indicar o próximo sono.",
   "routine.needsBirthDate": "Defina a data de nascimento para ver a rotina da idade do bebé.",
   "routine.disclaimer": "Estes valores são uma orientação, não uma regra. Cada bebé é diferente: é normal dormir um pouco mais ou menos, ou ficar acordado mais ou menos tempo. Na dúvida, fale com o pediatra.",
@@ -778,6 +786,10 @@ const EN: Record<MessageKey, string> = {
   "nav.label": "Main navigation",
   "nav.routine": "Routine",
   "routine.title": "Sleep routine",
+  "reminder.body.after": "{duration} since the last one.",
+  "reminder.body.daily": "Your {time} reminder.",
+  "reminder.problem.after": "Choose between 15 minutes and 48 hours.",
+  "reminder.problem.times": "Up to four different times a day.",
   "routine.intro": "The reference for each age. Adjust it to your baby: Today uses these figures to show the next sleep.",
   "routine.needsBirthDate": "Set the birth date to see the routine for your baby's age.",
   "routine.disclaimer": "These figures are a guide, not a rule. Every baby is different: sleeping a little more or less, or staying awake a little longer or shorter, is normal. If in doubt, talk to your paediatrician.",

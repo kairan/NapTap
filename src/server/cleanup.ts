@@ -1,10 +1,9 @@
 import "server-only";
-import { timingSafeEqual } from "node:crypto";
 import { Data, Effect, type Layer } from "effect";
 import { recordOutcome } from "@/alerts/record";
 import { runDailyReport } from "@/alerts/report";
 import { cloudBackupEnabled } from "../backup/flag.ts";
-import { isProduction } from "./environment.ts";
+import { cronAuthorization } from "./cron-auth.ts";
 import { json } from "./http.ts";
 import { respond, type Answers } from "./respond.ts";
 import { Store } from "./services.ts";
@@ -20,19 +19,11 @@ const answers: Answers<CleanupFailure> = {
   WrongBearer: () => new Response(null, { status: 401 }),
 };
 
-function sameSecret(given: string | null, secret: string): boolean {
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const actual = Buffer.from(given ?? "");
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
-
 const clean = (request: Request) =>
   Effect.gen(function* () {
-    const secret = process.env.CRON_SECRET;
-    if (isProduction() && !secret) return yield* Effect.fail(new NoSecret());
-    if (secret && !sameSecret(request.headers.get("authorization"), secret)) {
-      return yield* Effect.fail(new WrongBearer());
-    }
+    const authorization = cronAuthorization(request);
+    if (authorization === "no-secret") return yield* Effect.fail(new NoSecret());
+    if (authorization === "wrong-bearer") return yield* Effect.fail(new WrongBearer());
     const store = yield* Store;
     const now = Date.now();
     // First, and it never throws: yesterday's report must not wait on, or die with, today's sweep.
