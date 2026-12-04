@@ -43,11 +43,3 @@ export function ensureDeviceSecret(storage = defaultStorage()): string | null {
   }
   return readDeviceSecret(storage);
 }
-
-export function forgetDeviceSecret(storage = defaultStorage()): void {
-  try {
-    storage?.removeItem(DEVICE_KEY);
-  } catch {
-    // Nothing kept, nothing to forget.
-  }
-}

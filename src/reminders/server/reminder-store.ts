@@ -14,7 +14,7 @@ export type ReminderData = {
   /** Keyed by `deviceKey(hash)`: the hash comes from a secret the client chose. */
   reminderDevices: Record<string, ReminderDeviceRow>;
   /** Each new device, by the hash of the network that started it, for the per-network limit. */
-  reminderStarts: { network: string; at: number }[];
+  reminderStarts: { network: string; device: string; at: number }[];
 };
 
 export function emptyReminderData(): ReminderData {
@@ -44,12 +44,15 @@ export const notificationKey = (n: Pick<UpcomingNotification, "tag" | "at">) => 
 export interface ReminderStore {
   /**
    * Replaces the device's push subscription and its whole list, and takes the subscription from
-   * any other device that had it: a subscription is one phone's, so one endpoint is one device.
+   * any other device that had it: a subscription is one phone's, so one endpoint is one device,
+   * and that phone's last list is this one's last list.
    * A notification in the last list keeps its sent mark (same tag, same time). One that is new
    * and already past is stored as sent: it was not on the server when it came due, so the parent
    * never had it, and sending it now (a time added after it passed, an entry edited) is late news.
-   * When the device is new: "full" when there are `maxDevices` already, "busy" when `network` has
-   * started its `max` in the last day; otherwise the start is counted against `network`.
+   * When the device is new and its subscription is too: "full" when there are `maxDevices`
+   * already, "busy" when `network` has started `max` other devices in the last day; otherwise the
+   * start is counted against `network`. A device that started before (turned off and on again)
+   * is not counted twice.
    */
   putReminders(
     device: string,
@@ -89,19 +92,24 @@ export function putRemindersOn(
 ): PutRemindersResult {
   const key = deviceKey(device);
   const current = data.reminderDevices[key];
-  if (!current) {
+  const taken = Object.entries(data.reminderDevices).filter(([other, row]) => other !== key && row.push.endpoint === push.endpoint);
+  if (!current && taken.length === 0) {
     if (Object.keys(data.reminderDevices).length >= maxDevices) return "full";
     if (network) {
       const since = now - DEVICE_STARTS_KEPT_MS;
       const started = data.reminderStarts.filter((start) => start.network === network.key && start.at > since);
-      if (started.length >= network.max) return "busy";
-      data.reminderStarts.push({ network: network.key, at: now });
+      if (!started.some((start) => start.device === device)) {
+        if (started.length >= network.max) return "busy";
+        data.reminderStarts.push({ network: network.key, device, at: now });
+      }
     }
   }
-  for (const [other, row] of Object.entries(data.reminderDevices)) {
-    if (other !== key && row.push.endpoint === push.endpoint) delete data.reminderDevices[other];
+  const before = new Map<string, boolean>();
+  for (const [other, row] of taken) {
+    for (const n of row.notifications) before.set(notificationKey(n), n.sent);
+    delete data.reminderDevices[other];
   }
-  const before = new Map((current?.notifications ?? []).map((n) => [notificationKey(n), n.sent]));
+  for (const n of current?.notifications ?? []) before.set(notificationKey(n), n.sent);
   data.reminderDevices[key] = {
     push,
     updatedAt: now,

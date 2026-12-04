@@ -588,15 +588,19 @@ CREATE FUNCTION mig_probe_count() RETURNS bigint LANGUAGE sql AS $$ SELECT count
     const home = { key: "net-home", max: 2 };
     assert.equal(await store.putReminders("a", reminderPush, [reminder(T0, "a")], T0 - 1, 10, home), "ok");
     assert.equal(await store.putReminders("b", reminderPush, [reminder(T0, "b"), reminder(T0 - 5, "late")], T0 - 1, 10, home), "ok");
-    assert.equal(await store.putReminders("c", pushFor("c"), [], T0, 10, home), "busy");
+    // "b" took "a"'s subscription: the same phone, so no second start.
+    assert.equal(await store.putReminders("c", pushFor("c"), [], T0, 10, home), "ok");
+    assert.equal(await store.putReminders("d", pushFor("d"), [], T0, 10, home), "busy");
+    await store.deleteReminderDevice("c");
+    assert.equal(await store.putReminders("c", pushFor("c"), [], T0, 10, home), "ok");
     assert.deepEqual(
-      (await db.sql.query<{ id: string }>("SELECT id FROM reminder_devices")).rows.map((row) => row.id),
-      ["b"],
+      (await db.sql.query<{ id: string }>("SELECT id FROM reminder_devices ORDER BY id")).rows.map((row) => row.id),
+      ["b", "c"],
     );
     assert.deepEqual((await store.claimDueReminders(T0, HOUR_MS, 10)).map((due) => `${due.device} ${due.tag}`), ["b b"]);
     await store.pruneReminders(T0 + 24 * HOUR_MS);
     assert.equal((await db.sql.query("SELECT 1 FROM reminder_device_starts")).rows.length, 0);
-    assert.equal(await store.putReminders("c", pushFor("c"), [], T0 + 24 * HOUR_MS, 10, home), "ok");
+    assert.equal(await store.putReminders("d", pushFor("d"), [], T0 + 24 * HOUR_MS, 10, home), "ok");
   });
 
   test("a list sent while the prune runs keeps its device", async () => {

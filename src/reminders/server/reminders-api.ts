@@ -130,6 +130,20 @@ export async function pushDue(store: ServerStore, keys: Vapid, sendPush: SendPus
   return counts;
 }
 
+async function prune(store: ServerStore, now: number) {
+  try {
+    const pruned = await store.pruneReminders(now);
+    // The daily cleanup drops these too, but it is the cloud copy's and a 404 while that is off,
+    // and the counts this route and PUT keep would then never go.
+    await store.dropOutcomeCounts(dayOf(now - OUTCOME_DAYS_KEPT * DAY_MS));
+    return pruned;
+  } catch (error) {
+    console.error("[naptap] reminders: the prune failed", error);
+    await recordOutcome("cron.reminders", "prune-failed", now, store);
+    return null;
+  }
+}
+
 const send = (request: Request, vapid: () => Vapid | null, sendPush: SendPush) =>
   Effect.gen(function* () {
     const started = Date.now();
@@ -137,11 +151,10 @@ const send = (request: Request, vapid: () => Vapid | null, sendPush: SendPush) =
     if (authorization === "no-secret") return yield* Effect.fail(new NoSecret());
     if (authorization === "wrong-bearer") return yield* Effect.fail(new WrongBearer());
     const store = yield* Store;
-    // First, and whatever else fails: the retention the ADR states rests on it.
-    const pruned = yield* Effect.promise(() => store.pruneReminders(started));
-    // The daily cleanup drops these too, but it is the cloud copy's and a 404 while that is off,
-    // and the counts this route and PUT keep would then never go.
-    yield* Effect.promise(() => store.dropOutcomeCounts(dayOf(started - OUTCOME_DAYS_KEPT * DAY_MS)));
+    // First, and whatever else fails: the retention the ADR states rests on it. A prune that
+    // fails is counted and the run still sends, because reminders are due now and the next run
+    // prunes again.
+    const pruned = yield* Effect.promise(() => prune(store, started));
     const keys = vapid();
     if (!keys) return yield* Effect.fail(new Unavailable());
     const counts = yield* Effect.promise(() =>

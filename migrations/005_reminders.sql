@@ -27,9 +27,12 @@ CREATE INDEX reminder_devices_updated ON reminder_devices (updated_at);
 CREATE UNIQUE INDEX reminder_devices_endpoint ON reminder_devices (endpoint);
 
 -- Each new device, by the SHA-256 of the network that started it (client-ip.ts), so one network
--- can start only so many a day. It never holds an address, and it is removed after a day.
+-- can start only so many a day. It holds the address's hash, not the address: unsalted, an IPv4
+-- hash can be reversed by trying every address, so it is removed after a day. `device` is the
+-- device's id, so a phone that turns reminders off and on again is one start.
 CREATE TABLE reminder_device_starts (
   network TEXT NOT NULL,
+  device TEXT NOT NULL,
   at BIGINT NOT NULL
 );
 

@@ -78,7 +78,7 @@ Optional, on this phone only, with no account (ADR 0012). The settings are in th
 
 | Term | Definition |
 | --- | --- |
-| **Reminder** (Lembrete) | A notification NapTap sends for a type, built-in or custom: **after the last one** (a duration from the end of the type's newest entry) or at **daily times** (up to four, on this phone's clock). Can arrive up to 15 minutes late. |
+| **Reminder** (Lembrete) | A notification NapTap sends for a type, built-in or custom: **after the last one** (a duration from the end of the type's newest entry) or at **daily times** (up to four, on this phone's clock). Can arrive a few minutes late, up to half an hour. |
 | **Upcoming notification** | One reminder the phone has worked out for the next seven days: an instant, a title (the type's name) and a body. The phone sends the whole list; the server sends each at its time and never reads the log. |
 | **Device** | A phone with reminders on, known to the server by the hash of a secret it keeps beside the log. Not an account: another phone has its own reminders. |
 

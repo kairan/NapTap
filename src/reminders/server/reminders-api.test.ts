@@ -190,6 +190,25 @@ test("the prune runs even when the keys are missing, and drops the old outcome c
   assert.deepEqual(await store.outcomeCounts(old, old), []);
 });
 
+test("a prune that fails is counted, and the run still sends what is due", async () => {
+  await putBefore([dueSoon()]);
+  const real = store;
+  store = { ...real, pruneReminders: () => Promise.reject(new Error("deadlock")) };
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const sent = await routes.SEND(cron({ authorization: "Bearer s3cret" }));
+    assert.equal(sent.status, 200);
+    assert.deepEqual(await sent.json(), { sent: 1, gone: 0, failed: 0, pruned: null });
+  } finally {
+    errors.mockRestore();
+  }
+  const today = dayOf(Date.now());
+  assert.deepEqual(
+    (await real.outcomeCounts(today, today)).filter((row) => row.outcome === "prune-failed").map((row) => row.count),
+    [1],
+  );
+});
+
 test("in production with no cron secret the sender is a 503, which the daily report counts", async () => {
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("CRON_SECRET", "");

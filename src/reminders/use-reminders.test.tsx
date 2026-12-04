@@ -192,7 +192,7 @@ test("a server that cannot take the list says so, and the retry sends it", async
   assert.equal(server.puts.length, 2);
 });
 
-test("turning off ends the subscription, tells the server and forgets the secret", async () => {
+test("turning off ends the subscription and tells the server; on again is the same device", async () => {
   await mount();
   await act(() => current.turnOn());
   await settle();
@@ -201,7 +201,40 @@ test("turning off ends the subscription, tells the server and forgets the secret
   assert.equal(current.status, "off");
   assert.deepEqual(server.deletes, [secret]);
   assert.equal(browser.subscribed, false);
-  assert.ok(localStorage.getItem(DEVICE_KEY) === null);
+  await act(() => current.turnOn());
+  await settle();
+  assert.equal(current.status, "on");
+  assert.equal(server.puts.at(-1)?.secret, secret);
+});
+
+test("a tab that says off reads its status again when shown, after another tab turned reminders on", async () => {
+  await mount();
+  assert.equal(current.status, "off");
+  // The installed app turned them on; this tab was in the background.
+  localStorage.setItem(DEVICE_KEY, "b".repeat(43));
+  Object.assign(browser, { permission: "granted", subscribed: true });
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await settle();
+  await settle();
+  assert.equal(current.status, "on");
+  assert.equal(server.puts.length, 1);
+});
+
+test("a list that failed is sent again when the phone is back online", async () => {
+  server.answer = "failed";
+  await mount();
+  await act(() => current.turnOn());
+  await settle();
+  assert.equal(current.sync.kind, "error");
+  server.answer = "ok";
+  act(() => {
+    window.dispatchEvent(new Event("online"));
+  });
+  await settle();
+  assert.equal(current.sync.kind, "ok");
+  assert.equal(server.puts.length, 2);
 });
 
 test("an iPhone in a Safari tab is told to add NapTap to the home screen, and a build without the key is unavailable", async () => {
@@ -240,5 +273,4 @@ test("an upload that waited out a turn-off stands down: no new subscription, no 
   assert.equal(current.status, "off");
   assert.equal(server.puts.length, 1);
   assert.equal(browser.subscribed, false);
-  assert.ok(localStorage.getItem(DEVICE_KEY) === null);
 });

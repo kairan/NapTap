@@ -8,7 +8,7 @@ import { useLog } from "@/naptap/storage/store.tsx";
 import { withLock } from "../backup/lock.ts";
 import { currentSubscription, permission, pushSupport, subscribe, unsubscribe } from "./browser.ts";
 import { deleteReminderDevice, putReminderList } from "./client.ts";
-import { ensureDeviceSecret, forgetDeviceSecret, readDeviceSecret } from "./device.ts";
+import { ensureDeviceSecret, readDeviceSecret } from "./device.ts";
 import { remindersEnabled } from "./flag.ts";
 
 export type ReminderStatus =
@@ -38,6 +38,8 @@ export type Reminders = {
 };
 
 const LOCK = "naptap.reminders";
+/** Where a tab says it turned reminders on or off, so the others read their status again. */
+const CHANNEL = "naptap.reminders";
 /** Commits come in bursts (a stop, then a save): one upload after the burst. */
 const SETTLE_MS = 800;
 /** While the app stays open, the list's window moves with the clock. */
@@ -50,13 +52,24 @@ function publicKey(): string | null {
 async function startingStatus(): Promise<ReminderStatus> {
   const support = pushSupport();
   if (support !== "supported") return support;
-  if (!publicKey()) return "unavailable";
+  const key = publicKey();
+  if (!key) return "unavailable";
   if (permission() === "denied") return "denied";
   if (permission() !== "granted" || !readDeviceSecret()) return "off";
   try {
-    return (await currentSubscription()) ? "on" : "off";
+    return (await currentSubscription(key)) ? "on" : "off";
   } catch {
     return "off";
+  }
+}
+
+function tellOtherTabs(): void {
+  try {
+    const channel = new BroadcastChannel(CHANNEL);
+    channel.postMessage("changed");
+    channel.close();
+  } catch {
+    // No channel: the other tabs read their status again when they are next shown.
   }
 }
 
@@ -70,6 +83,8 @@ export function useReminders(): Reminders {
   const [status, setStatus] = useState<ReminderStatus>("checking");
   const [sync, setSync] = useState<Remote<null, SyncProblem>>(idle);
   const [busy, setBusy] = useState(false);
+  // For the status check, which must not overwrite what a turn on or off in this tab is setting.
+  const working = useRef(false);
   const [failed, setFailed] = useState(false);
   const [tick, setTick] = useState(0);
   // What the server last stored, so an unchanged list is not sent again.
@@ -77,17 +92,18 @@ export function useReminders(): Reminders {
 
   // Reads the stored log under the lock, at send time: the log a moment ago may be stale.
   // Never subscribes: only turnOn does, so an upload that waited out a turnOff (in this tab or
-  // another) finds no secret or no subscription and stands down instead of bringing them back.
+  // another) finds no subscription and stands down instead of bringing it back.
   const upload = useCallback(async (): Promise<void> => {
     await withLock(LOCK, async () => {
       const secret = readDeviceSecret();
-      if (!secret) {
+      const key = publicKey();
+      if (!secret || !key) {
         setStatus((current) => (current === "on" ? "off" : current));
         return;
       }
       let subscription: PushSubscription | null;
       try {
-        subscription = await currentSubscription();
+        subscription = await currentSubscription(key);
       } catch {
         subscription = null;
       }
@@ -110,14 +126,34 @@ export function useReminders(): Reminders {
     });
   }, []);
 
+  // Read at start, and again when another tab turns reminders on or off, or when this tab is shown
+  // (a tab frozen in the background hears no message): a tab that still says "off" would not send
+  // the list after the parent logs in it.
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    void startingStatus().then((next) => {
-      if (live) setStatus(next);
-    });
+    const check = () => {
+      if (working.current) return;
+      void startingStatus().then((next) => {
+        if (live && !working.current) setStatus(next);
+      });
+    };
+    check();
+    const shown = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    document.addEventListener("visibilitychange", shown);
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel(CHANNEL);
+      channel.onmessage = check;
+    } catch {
+      channel = null;
+    }
     return () => {
       live = false;
+      document.removeEventListener("visibilitychange", shown);
+      channel?.close();
     };
   }, [enabled]);
 
@@ -132,11 +168,15 @@ export function useReminders(): Reminders {
     const again = () => {
       if (document.visibilityState === "visible") setTick((n) => n + 1);
     };
+    // Back online, a list that failed is sent again: what comes due before it arrives is not sent.
+    const online = () => setTick((n) => n + 1);
     const interval = window.setInterval(again, REFRESH_MS);
     document.addEventListener("visibilitychange", again);
+    window.addEventListener("online", online);
     return () => {
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", again);
+      window.removeEventListener("online", online);
     };
   }, [status]);
 
@@ -145,6 +185,7 @@ export function useReminders(): Reminders {
     if (!key || busy) return;
     setFailed(false);
     setBusy(true);
+    working.current = true;
     try {
       const answer = await Notification.requestPermission();
       if (answer !== "granted") {
@@ -159,9 +200,11 @@ export function useReminders(): Reminders {
       sent.current = null;
       // "on" starts the upload, as it does for a phone that opens with reminders on.
       setStatus("on");
+      tellOtherTabs();
     } catch {
       setFailed(true);
     } finally {
+      working.current = false;
       setBusy(false);
     }
   }, [busy]);
@@ -170,21 +213,24 @@ export function useReminders(): Reminders {
     if (busy) return;
     setFailed(false);
     setBusy(true);
+    working.current = true;
     try {
       await withLock(LOCK, async () => {
         await unsubscribe();
         // A device the server could not forget now goes at its next push, which the push
-        // service answers "gone" for an ended subscription, or after 30 quiet days.
+        // service answers "gone" for an ended subscription, or after 30 quiet days. The secret
+        // stays: turning on again is the same device, not one more against the network's limit.
         const secret = readDeviceSecret();
         if (secret) await deleteReminderDevice(secret);
-        forgetDeviceSecret();
       });
       sent.current = null;
       setSync(idle);
       setStatus("off");
+      tellOtherTabs();
     } catch {
       setFailed(true);
     } finally {
+      working.current = false;
       setBusy(false);
     }
   }, [busy]);

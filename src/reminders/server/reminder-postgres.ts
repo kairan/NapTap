@@ -8,27 +8,72 @@ function asInt(value: unknown): number {
 
 type DeviceRow = { id: string; endpoint: string; p256dh: string; auth: string };
 
+/**
+ * Runs a transaction again, once, when Postgres ended it as a deadlock (40P01). A PUT, a claim and
+ * the prune lock a device's notification rows, and their scans need not take them in one order;
+ * each is safe to run again, because the transaction that lost was rolled back whole.
+ */
+async function retryDeadlock<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== "40P01") throw error;
+    return run();
+  }
+}
+
 /** The reminders' tables of migration 005, with the rules of reminder-store.ts. */
 export function postgresReminderStore(sql: SqlExecutor): ReminderStore {
   return {
     putReminders: (device, push, notifications, now, maxDevices, network) =>
-      sql.transaction(async (client) => {
+      retryDeadlock(() => sql.transaction(async (client) => {
         const existing = await client.query("SELECT id FROM reminder_devices WHERE id = $1 FOR UPDATE", [device]);
-        if (existing.rows.length === 0) {
+        const taken = await client.query<{ id: string }>(
+          "SELECT id FROM reminder_devices WHERE endpoint = $1 AND id <> $2 FOR UPDATE",
+          [push.endpoint, device],
+        );
+        if (existing.rows.length === 0 && taken.rows.length === 0) {
           // Two new devices at once can both pass these counts: the limits stop a flood, and one or
           // two past them are harmless.
           const counted = await client.query<{ n: unknown }>("SELECT COUNT(*) AS n FROM reminder_devices");
           if (asInt(counted.rows[0]?.n ?? 0) >= maxDevices) return "full";
           if (network) {
-            const started = await client.query<{ n: unknown }>(
-              "SELECT COUNT(*) AS n FROM reminder_device_starts WHERE network = $1 AND at > $2",
-              [network.key, now - DEVICE_STARTS_KEPT_MS],
+            const since = now - DEVICE_STARTS_KEPT_MS;
+            const again = await client.query(
+              "SELECT 1 FROM reminder_device_starts WHERE network = $1 AND device = $2 AND at > $3 LIMIT 1",
+              [network.key, device, since],
             );
-            if (asInt(started.rows[0]?.n ?? 0) >= network.max) return "busy";
-            await client.query("INSERT INTO reminder_device_starts (network, at) VALUES ($1, $2)", [network.key, now]);
+            if (again.rows.length === 0) {
+              const started = await client.query<{ n: unknown }>(
+                "SELECT COUNT(*) AS n FROM reminder_device_starts WHERE network = $1 AND at > $2",
+                [network.key, since],
+              );
+              if (asInt(started.rows[0]?.n ?? 0) >= network.max) return "busy";
+              await client.query("INSERT INTO reminder_device_starts (network, device, at) VALUES ($1, $2, $3)", [
+                network.key,
+                device,
+                now,
+              ]);
+            }
           }
         }
-        await client.query("DELETE FROM reminder_devices WHERE endpoint = $1 AND id <> $2", [push.endpoint, device]);
+        const before = new Map<string, boolean>();
+        const remember = (rows: { at: unknown; tag: string; sent: boolean }[]) => {
+          for (const row of rows) before.set(notificationKey({ at: asInt(row.at), tag: row.tag }), row.sent);
+        };
+        if (taken.rows.length > 0) {
+          const ids = taken.rows.map((row) => row.id);
+          const list = placeholders(1, ids.length);
+          remember(
+            (
+              await client.query<{ at: unknown; tag: string; sent: boolean }>(
+                `DELETE FROM reminder_notifications WHERE device_id IN (${list}) RETURNING at, tag, sent`,
+                ids,
+              )
+            ).rows,
+          );
+          await client.query(`DELETE FROM reminder_devices WHERE id IN (${list})`, ids);
+        }
         await client.query(
           `INSERT INTO reminder_devices (id, endpoint, p256dh, auth, updated_at) VALUES ($1, $2, $3, $4, $5)
            ON CONFLICT (id) DO UPDATE SET endpoint = EXCLUDED.endpoint, p256dh = EXCLUDED.p256dh,
@@ -42,7 +87,7 @@ export function postgresReminderStore(sql: SqlExecutor): ReminderStore {
           "DELETE FROM reminder_notifications WHERE device_id = $1 RETURNING at, tag, sent",
           [device],
         );
-        const before = new Map(gone.rows.map((row) => [notificationKey({ at: asInt(row.at), tag: row.tag }), row.sent]));
+        remember(gone.rows);
         await insertRows(
           client,
           "reminder_notifications",
@@ -50,13 +95,13 @@ export function postgresReminderStore(sql: SqlExecutor): ReminderStore {
           notifications.map((n) => [device, n.at, n.tag, n.title, n.body, before.get(notificationKey(n)) ?? n.at <= now]),
         );
         return "ok";
-      }),
+      })),
     async deleteReminderDevice(device, endpoint) {
       if (endpoint === undefined) await sql.query("DELETE FROM reminder_devices WHERE id = $1", [device]);
       else await sql.query("DELETE FROM reminder_devices WHERE id = $1 AND endpoint = $2", [device, endpoint]);
     },
     claimDueReminders: (now, lateMs, limit) =>
-      sql.transaction(async (client) => {
+      retryDeadlock(() => sql.transaction(async (client) => {
         // Pick the earliest, then mark them by key. A run at the same time may pick the same rows:
         // the UPDATE waits on the rows the other marked and checks `sent = FALSE` again on what it
         // left, so it skips them. A run may claim fewer than `limit`, never one twice.
@@ -89,9 +134,9 @@ export function postgresReminderStore(sql: SqlExecutor): ReminderStore {
           due.push({ device: row.device_id, push, at: asInt(row.at), title: row.title, body: row.body, tag: row.tag });
         }
         return due.sort((a, b) => a.at - b.at);
-      }),
+      })),
     pruneReminders: (now) =>
-      sql.transaction(async (client) => {
+      retryDeadlock(() => sql.transaction(async (client) => {
         // One statement, so a device whose phone sends a list while this runs is checked again on
         // the row that PUT wrote, and kept. Its notifications go with it (ON DELETE CASCADE).
         const stale = await client.query("DELETE FROM reminder_devices WHERE updated_at <= $1 RETURNING id", [
@@ -100,6 +145,6 @@ export function postgresReminderStore(sql: SqlExecutor): ReminderStore {
         const old = await client.query("DELETE FROM reminder_notifications WHERE at <= $1", [now - NOTIFICATION_KEPT_MS]);
         await client.query("DELETE FROM reminder_device_starts WHERE at <= $1", [now - DEVICE_STARTS_KEPT_MS]);
         return { devices: stale.rows.length, notifications: old.rowCount };
-      }),
+      })),
   };
 }

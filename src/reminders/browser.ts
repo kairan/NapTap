@@ -37,22 +37,45 @@ async function registration(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.ready;
 }
 
-/** The subscription this browser holds for NapTap, or null. Never asks the parent anything. */
-export async function currentSubscription(): Promise<PushSubscription | null> {
+async function heldSubscription(): Promise<PushSubscription | null> {
   if (pushSupport() !== "supported") return null;
   return (await registration()).pushManager.getSubscription();
 }
 
-/** Subscribes with the server's key; the permission must already be granted. */
+/**
+ * Whether a subscription was made with this key. One made with a key the server no longer holds
+ * (the operator made a new pair) can never be pushed to: the push service refuses every send.
+ */
+function madeWith(subscription: PushSubscription, publicKey: string): boolean {
+  const held = subscription.options.applicationServerKey;
+  if (!held) return false;
+  const a = new Uint8Array(held);
+  const b = keyBytes(publicKey);
+  return a.length === b.length && a.every((byte, i) => byte === b[i]);
+}
+
+/**
+ * The subscription this browser holds for NapTap with the server's key, or null. Never asks the
+ * parent anything.
+ */
+export async function currentSubscription(publicKey: string): Promise<PushSubscription | null> {
+  const subscription = await heldSubscription();
+  return subscription && madeWith(subscription, publicKey) ? subscription : null;
+}
+
+/**
+ * Subscribes with the server's key, ending one made with another key first. The permission must
+ * already be granted.
+ */
 export async function subscribe(publicKey: string): Promise<PushSubscription> {
   const reg = await registration();
-  return (
-    (await reg.pushManager.getSubscription()) ??
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }))
-  );
+  const held = await reg.pushManager.getSubscription();
+  if (held && madeWith(held, publicKey)) return held;
+  await held?.unsubscribe();
+  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
 }
 
 export async function unsubscribe(): Promise<void> {
-  const subscription = await currentSubscription();
+  const subscription = await heldSubscription();
   await subscription?.unsubscribe();
 }

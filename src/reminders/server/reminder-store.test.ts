@@ -105,15 +105,22 @@ for (const { name, make, reset } of implementations) {
       assert.deepEqual(await store.claimDueReminders(T0 + 31 * MIN, LATE_MS, 1_000), []);
     });
 
-    test("a device that sends a subscription another device had takes it over", async () => {
+    test("a device that sends a subscription another device had takes it over, with its list's marks, and no new place", async () => {
       const store = make();
-      await store.putReminders("dev-a", push, [note(T0, "a")], T0 - MIN, 10);
+      await store.putReminders("dev-a", push, [note(T0, "a"), note(T0, "both")], T0 - MIN, 10);
       await store.putReminders("dev-b", push, [note(T0, "b")], T0 - MIN, 10);
       assert.deepEqual(
         (await store.claimDueReminders(T0 + MIN, LATE_MS, 1_000)).map((d) => `${d.device} ${d.tag}`),
         ["dev-b b"],
       );
-      assert.equal(await store.putReminders("dev-c", other, [], T0, 2), "ok");
+      // dev-a's "both" was on the server before its time: dev-c, which takes the subscription
+      // after that time, still sends it.
+      await store.putReminders("dev-a", other, [note(T0, "both")], T0 - MIN, 10);
+      assert.equal(await store.putReminders("dev-c", other, [note(T0, "both")], T0 + 2 * MIN, 1), "ok");
+      assert.deepEqual(
+        (await store.claimDueReminders(T0 + 3 * MIN, LATE_MS, 1_000)).map((d) => `${d.device} ${d.tag}`),
+        ["dev-c both"],
+      );
     });
 
     test("a network starts only so many devices a day; a known device and another network still can", async () => {
@@ -124,12 +131,16 @@ for (const { name, make, reset } of implementations) {
       assert.equal(await store.putReminders("dev-c", third, [], T0 + 2 * MIN, 10, home), "busy");
       assert.equal(await store.putReminders("dev-a", push, [note(T0 + HOUR)], T0 + 3 * MIN, 10, home), "ok");
       assert.equal(await store.putReminders("dev-c", third, [], T0 + 3 * MIN, 10, { key: "net-cafe", max: 2 }), "ok");
-      // A deleted device frees no start: the limit counts starts, not devices.
+      // Turned off and on again, a device is the same start; its place goes to no other device.
       await store.deleteReminderDevice("dev-b");
-      assert.equal(await store.putReminders("dev-b", other, [], T0 + 4 * MIN, 10, home), "busy");
+      assert.equal(await store.putReminders("dev-b", other, [], T0 + 4 * MIN, 10, home), "ok");
+      await store.deleteReminderDevice("dev-b");
+      assert.equal(await store.putReminders("dev-d", other, [], T0 + 5 * MIN, 10, home), "busy");
+      // A phone that lost its secret but kept its subscription is that phone: no new start.
+      assert.equal(await store.putReminders("dev-e", push, [], T0 + 5 * MIN, 10, home), "ok");
       // A day after the first start, the prune drops it and one more can start.
       await store.pruneReminders(T0 + DEVICE_STARTS_KEPT_MS);
-      assert.equal(await store.putReminders("dev-b", other, [], T0 + DEVICE_STARTS_KEPT_MS, 10, home), "ok");
+      assert.equal(await store.putReminders("dev-d", other, [], T0 + DEVICE_STARTS_KEPT_MS, 10, home), "ok");
     });
 
     test("the prune drops notifications a day past their time and devices quiet for 30 days", async () => {
