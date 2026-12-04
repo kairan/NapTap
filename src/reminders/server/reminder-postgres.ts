@@ -9,15 +9,20 @@ function asInt(value: unknown): number {
 type DeviceRow = { id: string; endpoint: string; p256dh: string; auth: string };
 
 /**
- * Runs a transaction again, once, when Postgres ended it as a deadlock (40P01). A PUT, a claim and
- * the prune lock a device's notification rows, and their scans need not take them in one order;
- * each is safe to run again, because the transaction that lost was rolled back whole.
+ * Runs a write again, once, when Postgres ended it for meeting another (ADR 0012):
+ * - a deadlock (40P01): a PUT, a claim, the prune and a delete lock a device's notification rows,
+ *   and their scans need not take them in one order;
+ * - the endpoint's unique index (23505): two new devices sending one subscription at once both
+ *   find no device to take it from. Run again, the loser sees the winner's row and takes it over.
+ * Each is safe to run again, because the transaction that lost was rolled back whole.
  */
-async function retryDeadlock<T>(run: () => Promise<T>): Promise<T> {
+export async function retryConflict<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {
-    if ((error as { code?: unknown }).code !== "40P01") throw error;
+    const { code, constraint } = error as { code?: unknown; constraint?: unknown };
+    const conflict = code === "40P01" || (code === "23505" && constraint === "reminder_devices_endpoint");
+    if (!conflict) throw error;
     return run();
   }
 }
@@ -26,7 +31,7 @@ async function retryDeadlock<T>(run: () => Promise<T>): Promise<T> {
 export function postgresReminderStore(sql: SqlExecutor): ReminderStore {
   return {
     putReminders: (device, push, notifications, now, maxDevices, network) =>
-      retryDeadlock(() => sql.transaction(async (client) => {
+      retryConflict(() => sql.transaction(async (client) => {
         const existing = await client.query("SELECT id FROM reminder_devices WHERE id = $1 FOR UPDATE", [device]);
         const taken = await client.query<{ id: string }>(
           "SELECT id FROM reminder_devices WHERE endpoint = $1 AND id <> $2 FOR UPDATE",
@@ -97,11 +102,14 @@ export function postgresReminderStore(sql: SqlExecutor): ReminderStore {
         return "ok";
       })),
     async deleteReminderDevice(device, endpoint) {
-      if (endpoint === undefined) await sql.query("DELETE FROM reminder_devices WHERE id = $1", [device]);
-      else await sql.query("DELETE FROM reminder_devices WHERE id = $1 AND endpoint = $2", [device, endpoint]);
+      await retryConflict(() =>
+        endpoint === undefined
+          ? sql.query("DELETE FROM reminder_devices WHERE id = $1", [device])
+          : sql.query("DELETE FROM reminder_devices WHERE id = $1 AND endpoint = $2", [device, endpoint]),
+      );
     },
     claimDueReminders: (now, lateMs, limit) =>
-      retryDeadlock(() => sql.transaction(async (client) => {
+      retryConflict(() => sql.transaction(async (client) => {
         // Pick the earliest, then mark them by key. A run at the same time may pick the same rows:
         // the UPDATE waits on the rows the other marked and checks `sent = FALSE` again on what it
         // left, so it skips them. A run may claim fewer than `limit`, never one twice.
@@ -136,7 +144,7 @@ export function postgresReminderStore(sql: SqlExecutor): ReminderStore {
         return due.sort((a, b) => a.at - b.at);
       })),
     pruneReminders: (now) =>
-      retryDeadlock(() => sql.transaction(async (client) => {
+      retryConflict(() => sql.transaction(async (client) => {
         // One statement, so a device whose phone sends a list while this runs is checked again on
         // the row that PUT wrote, and kept. Its notifications go with it (ON DELETE CASCADE).
         const stale = await client.query("DELETE FROM reminder_devices WHERE updated_at <= $1 RETURNING id", [

@@ -222,6 +222,23 @@ test("a tab that says off reads its status again when shown, after another tab t
   assert.equal(server.puts.length, 1);
 });
 
+test("a tab follows another tab that turns reminders on, through the channel", async () => {
+  await mount();
+  assert.equal(current.status, "off");
+  localStorage.setItem(DEVICE_KEY, "c".repeat(43));
+  Object.assign(browser, { permission: "granted", subscribed: true });
+  const other = new BroadcastChannel("naptap.reminders");
+  try {
+    other.postMessage("changed");
+    await settle();
+    await settle();
+  } finally {
+    other.close();
+  }
+  assert.equal(current.status, "on");
+  assert.equal(server.puts.length, 1);
+});
+
 test("a list that failed is sent again when the phone is back online", async () => {
   server.answer = "failed";
   await mount();

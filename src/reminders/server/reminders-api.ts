@@ -131,17 +131,22 @@ export async function pushDue(store: ServerStore, keys: Vapid, sendPush: SendPus
 }
 
 async function prune(store: ServerStore, now: number) {
+  let pruned: Awaited<ReturnType<ServerStore["pruneReminders"]>> | null = null;
   try {
-    const pruned = await store.pruneReminders(now);
-    // The daily cleanup drops these too, but it is the cloud copy's and a 404 while that is off,
-    // and the counts this route and PUT keep would then never go.
-    await store.dropOutcomeCounts(dayOf(now - OUTCOME_DAYS_KEPT * DAY_MS));
-    return pruned;
+    pruned = await store.pruneReminders(now);
   } catch (error) {
     console.error("[naptap] reminders: the prune failed", error);
     await recordOutcome("cron.reminders", "prune-failed", now, store);
-    return null;
   }
+  try {
+    // The daily cleanup drops these too, but it is the cloud copy's and a 404 while that is off,
+    // and the counts this route and PUT keep would then never go.
+    await store.dropOutcomeCounts(dayOf(now - OUTCOME_DAYS_KEPT * DAY_MS));
+  } catch (error) {
+    console.error("[naptap] reminders: dropping old outcome counts failed", error);
+    await recordOutcome("cron.reminders", "counts-prune-failed", now, store);
+  }
+  return pruned;
 }
 
 const send = (request: Request, vapid: () => Vapid | null, sendPush: SendPush) =>

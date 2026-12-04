@@ -603,6 +603,18 @@ CREATE FUNCTION mig_probe_count() RETURNS bigint LANGUAGE sql AS $$ SELECT count
     assert.equal(await store.putReminders("d", pushFor("d"), [], T0 + 24 * HOUR_MS, 10, home), "ok");
   });
 
+  test("two new devices sending one subscription at once: both are answered, one device is left", async () => {
+    for (let round = 0; round < 8; round += 1) {
+      const shared = pushFor(`shared-${round}`);
+      const answers = await Promise.all(
+        [db.store(), db.store()].map((store, i) => store.putReminders(`twin-${round}-${i}`, shared, [], T0, 100)),
+      );
+      assert.deepEqual(answers, ["ok", "ok"], `round ${round}`);
+      const left = await db.sql.query("SELECT id FROM reminder_devices WHERE endpoint = $1", [shared.endpoint]);
+      assert.equal(left.rows.length, 1, `round ${round}`);
+    }
+  });
+
   test("a list sent while the prune runs keeps its device", async () => {
     const phone = db.store();
     const sender = db.store();

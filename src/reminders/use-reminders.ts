@@ -83,8 +83,11 @@ export function useReminders(): Reminders {
   const [status, setStatus] = useState<ReminderStatus>("checking");
   const [sync, setSync] = useState<Remote<null, SyncProblem>>(idle);
   const [busy, setBusy] = useState(false);
-  // For the status check, which must not overwrite what a turn on or off in this tab is setting.
+  // For the status check, which must not overwrite what a turn on or off in this tab is setting:
+  // `working` while one runs, and `turns` counts them, so a check that started before one and
+  // ends after it is dropped.
   const working = useRef(false);
+  const turns = useRef(0);
   const [failed, setFailed] = useState(false);
   const [tick, setTick] = useState(0);
   // What the server last stored, so an unchanged list is not sent again.
@@ -134,8 +137,9 @@ export function useReminders(): Reminders {
     let live = true;
     const check = () => {
       if (working.current) return;
+      const started = turns.current;
       void startingStatus().then((next) => {
-        if (live && !working.current) setStatus(next);
+        if (live && !working.current && turns.current === started) setStatus(next);
       });
     };
     check();
@@ -186,6 +190,7 @@ export function useReminders(): Reminders {
     setFailed(false);
     setBusy(true);
     working.current = true;
+    turns.current += 1;
     try {
       const answer = await Notification.requestPermission();
       if (answer !== "granted") {
@@ -214,6 +219,7 @@ export function useReminders(): Reminders {
     setFailed(false);
     setBusy(true);
     working.current = true;
+    turns.current += 1;
     try {
       await withLock(LOCK, async () => {
         await unsubscribe();

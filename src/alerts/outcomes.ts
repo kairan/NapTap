@@ -47,7 +47,7 @@ export function dayOf(ms: number): string {
 const FAILURES: Partial<Record<CountedName, ReadonlySet<string>>> = {
   "signin.request": new Set(["no-public-url", "send-failed", "cap-reached"]),
   "signin.verify": new Set(["db-error", "session-error"]),
-  "cron.reminders": new Set(["push-failed", "prune-failed"]),
+  "cron.reminders": new Set(["push-failed", "prune-failed", "counts-prune-failed"]),
 };
 
 export function isFailure(name: string, outcome: string): boolean {

@@ -46,7 +46,7 @@ async function heldSubscription(): Promise<PushSubscription | null> {
  * Whether a subscription was made with this key. One made with a key the server no longer holds
  * (the operator made a new pair) can never be pushed to: the push service refuses every send.
  */
-function madeWith(subscription: PushSubscription, publicKey: string): boolean {
+export function madeWith(subscription: Pick<PushSubscription, "options">, publicKey: string): boolean {
   const held = subscription.options.applicationServerKey;
   if (!held) return false;
   const a = new Uint8Array(held);
@@ -75,7 +75,14 @@ export async function subscribe(publicKey: string): Promise<PushSubscription> {
   return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
 }
 
+/**
+ * Ends the subscription, or throws. Off rests on it being gone (the device secret stays), so one
+ * the browser kept would bring reminders back at the next open.
+ */
 export async function unsubscribe(): Promise<void> {
   const subscription = await heldSubscription();
-  await subscription?.unsubscribe();
+  if (!subscription) return;
+  if (!(await subscription.unsubscribe()) && (await heldSubscription())) {
+    throw new Error("The browser kept the push subscription");
+  }
 }
