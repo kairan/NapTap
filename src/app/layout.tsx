@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { THEME_COLOR } from "./theme-color";
 // In cascade order; src/naptap/stylesheets.ts lists the same files.
 import "@/naptap/tokens.css";
 import "@/naptap/shell.css";
@@ -38,12 +39,13 @@ export const metadata: Metadata = {
   description:
     "Track sleep, feeds, medicine, and more for one baby. Saved on this phone; signing in is optional.",
   applicationName: "NapTap",
+  // Opened from the iPhone home screen, the app fills the screen without Safari's bars. The
+  // status bar keeps its own strip ("default"): the page pads only the bottom safe area.
+  appleWebApp: { capable: true, title: "NapTap", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  // The browser chrome cannot read a CSS variable: this is --naptap-theme-color in tokens.css,
-  // and src/guards/tokens.test.ts keeps the two the same.
-  themeColor: "#161226",
+  themeColor: THEME_COLOR,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
