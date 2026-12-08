@@ -79,7 +79,7 @@ What no lint, type or guard can see, from past review findings. Check your diff 
 - **Answer the question that was asked.** A tap that answers a question (Copy, Restore, Keep) re-reads under the lock what it was about, and stands down when another tab changed it.
 - **A clear waits for the writers that can undo it**: take the lock of every tab that writes the record back, one at a time, backup before inbox.
 - **Refuse, do not repair.** Input the store cannot hold is a 400; a change to the log returns `refused(problem)`. No rounding, clamping, trimming or cutting behind the caller's back (form draft parsers may trim).
-- **Saved means stored as typed.** A form saves through a change that refuses, and shows the refusal instead of closing. A value the parent left alone is saved exactly as stored, even one the form would refuse if typed. A rule for what a parent may type belongs to the form and its change, not to `parseLog` or `entryProblem`, or stored entries stop loading.
+- **Saved means stored as typed.** A form saves through a change that refuses, and shows the refusal instead of closing. A value the parent left alone is saved exactly as stored, even one the form would refuse if typed.
 - **A day is midnight to midnight.** Local days run 23 to 25 hours. Track minutes come from the wall clock (`minuteOfDay`), lengths and labels from the real instants. Test 2026-03-29 and 2026-10-25 in Europe/Lisbon.
 - **A control that flips in place** (Dormir agora → Acordou, Iniciar → Parar) asks `useFlipTap()` first, under a `FlipTapScope`; test a double tap with a fake clock.
 - **Clear the last attempt's notices first**, at the top of the handler, before any early return.

@@ -97,8 +97,10 @@ test("DESIGN.md keeps the Product section the craft skills look for", () => {
 });
 
 test("craft-setup is not installed, and every linked skill exists", () => {
-  const lock = JSON.parse(readFileSync(join(ROOT, "skills-lock.json"), "utf8")) as { skills: Record<string, unknown> };
-  assert.ok(!("craft-setup" in lock.skills), "skills-lock.json lists craft-setup: `npx skills update` would bring it back");
+  if (existsSync(join(ROOT, "skills-lock.json"))) {
+    const lock = JSON.parse(readFileSync(join(ROOT, "skills-lock.json"), "utf8")) as { skills: Record<string, unknown> };
+    assert.ok(!("craft-setup" in lock.skills), "skills-lock.json lists craft-setup: `npx skills update` would bring it back");
+  }
   for (const dir of [".agents/skills", ".claude/skills"]) {
     if (!existsSync(join(ROOT, dir))) continue;
     const names = readdirSync(join(ROOT, dir));
