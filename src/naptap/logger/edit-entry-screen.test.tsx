@@ -1949,7 +1949,7 @@ test("a finished custom timer waits while another of its type runs, and says why
   });
 });
 
-// DESIGN.md: one primary per screen. The state's own action (Parar, Terminar) leads while a timer
+// One primary per screen. The state's own action (Parar, Terminar) leads while a timer
 // runs or a feed is paused; on a finished entry Guardar leads and Retomar steps back.
 test("a logger dock holds one primary button in every timer state", async () => {
   const walk = { id: "walk", name: "Passeio", icon: "walk" as const, timed: true };

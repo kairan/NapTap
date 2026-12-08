@@ -8,57 +8,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## How it works
-
-Everything a parent logs lives in the browser. `LogProvider` (`src/naptap/storage/store.tsx`) holds the **log**, loaded from `localStorage` (`naptap.log.v1`) by `storage/storage.ts`, whose `parseLog` repairs or drops what it cannot read. A screen never edits the log itself: a tap calls `commit(recipe)`, and the recipe builds the next log with the pure functions in `domain/` (`log/`, one file per kind of entry; `quick-log.ts`: what a circle does). Each change answers a `Change` (`domain/change.ts`): the next log, nothing to do, or refused with the message to show. `commit` re-reads storage, runs the recipe, saves, and answers how it went; other tabs follow through `storage` events. Screens show views derived from the log (`domain/view.ts`, `domain/journal-layout.ts`, `domain/now-state.ts`).
-
-Three optional layers hang off the log, each off unless its build flag is on: the **cloud copy** (`src/backup`, ADR 0001: one snapshot per account, never merged), the **assistant inbox** (`src/inbox`, ADR 0002: entries an outside assistant proposed, added through the same `commit`) and **reminders** (`src/reminders`, ADR 0012: settings in the log, sent as Web Push by a server schedule). Route Handlers in `src/app/api` stay thin over the route modules in each layer's `server/` and one store (`src/server/store.ts`): Postgres when `DATABASE_URL` is set, a JSON file otherwise outside production.
-
-## Where code lives
-
-- `src/naptap/domain` — pure logic: the types, the changes to the log (`log/`, `quick-log.ts`) and the views screens read; `time.ts` holds every date and duration helper. Most bugs are fixed here, with a test beside the file.
-- `src/naptap/storage` — load, save, `commit`, `useLog()`.
-- `src/naptap/today`, `day`, `routine`, `account`, `logger`, `event-type` — one folder per screen: **Hoje**, **Dia** (Diário and Semana), **Rotina**, **Conta**, the logger pages, the event type page. `app.tsx` and `shell.tsx` wire them to the bottom navigation.
-- `src/naptap/ui` — widgets more than one screen uses; `src/naptap/design` — the `/design` board (`catalog.ts`: every component in every state, with when to use it).
-- `src/naptap/i18n.ts` — every string, Portuguese and English.
-- `src/naptap/tokens.css` — every design value; then one stylesheet per screen folder, in the order `src/naptap/stylesheets.ts` lists (ADR 0011).
-- `src/backup`, `src/inbox`, `src/reminders` — phone side at the top, routes in `server/`. `src/server` — accounts, sign-in, sessions, mailer, cleanup, the store and migrations. `src/alerts` — outcome counts and the daily report (ADR 0006). `src/guards` — tests that check the codebase itself.
-- `docs/adr` — decisions and their reasons. `docs/operations` — production setup. `docs/statecharts` — TLA+ models.
-
 ## Design
 
-Read `DESIGN.md` before you build or change anything a parent sees: principles, when to use each component, motion and flows. `PRODUCT.md` and `GLOSSARY.md` hold what the product does and the words for it.
-
-- **Reuse the components** on `/design` (`pnpm run dev`, then `/design`) with their own classes and states (`aria-pressed`, `data-running`, …). A new component, or a new state of one, goes on `/design` and into `DESIGN.md` in the same PR.
+- **Reuse the components** on `/design` (`pnpm run dev`, then `/design`) with their own classes and states (`aria-pressed`, `data-running`, …). A new component, or a new state of one, goes on `/design` in the same PR.
 - **Take a token role first** (white alphas, ink, moon, lavender, glass, an activity colour); add a token to `tokens.css` only when none fits, and say why in the PR.
 - **Look at it.** `pnpm run check` does not see UI. Run `pnpm run screenshots` before and after a UI change (every screen in all four skies, and each `/design` card, under `test-results/screenshots/`), read the images at phone size, fix what looks wrong, and attach the changed screens to the PR.
-
-### Design skills
-
-The [craft](https://github.com/diego3g/craft) skills live in `.agents/skills/` (`.claude/skills/` links them; `skills-lock.json` pins them). Before you design, review or change a UI, pick the skill:
-
-- Design / create / redesign a page, screen, flow or element → craft
-- "Options", "alternatives", "I don't like it" → craft-explore
-- "Review", "refine", "make it better", or before showing your own design → craft-critique
-- Tokens, a component, "audit" → craft-system (within `tokens.css` and `/design`)
-- "Apply the guide changes to the code" → craft-sync (`tokens.css` is the code side)
-- "What states are missing?" → craft-states
-- Cut AI tells from interface copy → unslop-ui (fix copy in `i18n.ts`; leave `--surface` off)
-
-`DESIGN.md` is their brief (its `## Product` section keeps craft from asking for setup). Where a craft default disagrees with `DESIGN.md`, `tokens.css` or `/design`, the project wins; craft's "draw" and "render" mean the `/design` board and `pnpm run screenshots`. Small edits the person described exactly: just make them. A stop means ending your turn with the question; never make a stop's decision for the person.
 
 ## Taste
 
 - **Pure core, dumb screens.** A decision a screen makes (what a tap does, whether a time is allowed, what a row says) is a pure function under `domain/` or beside its screen, with a test.
-- **Say it in the glossary's words.** Files, components and functions name what `GLOSSARY.md` names (`today/` for Hoje, `day/` for Dia); no new prefix or old screen name.
+- **Say it in the product's words.** Files, components and functions name what the product names (`today/` for Hoje, `day/` for Dia); no new prefix or old screen name.
 - **One file, one thing.** A second form or panel that grows past a screenful moves to its own file.
 - **Comments say why**: a constraint, a quirk or an invariant the code cannot show. Not the name, the steps or the history.
 - **Docs record decisions, not features.** A decision that crosses files goes in an ADR.
-
-## Agent skills
-
-- Issue tracker: GitHub issues on kairan/NapTap via `gh` (`docs/agents/issue-tracker.md`).
-- Domain docs: single context, `GLOSSARY.md` and `docs/adr/` (`docs/agents/domain.md`).
 
 ## Gates
 

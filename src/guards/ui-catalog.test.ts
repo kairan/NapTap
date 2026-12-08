@@ -5,7 +5,7 @@ import { test } from "vitest";
 import { CATALOG } from "@/naptap/design/catalog.ts";
 
 // A new component goes on /design (AGENTS.md, Design): every file in src/naptap/ui that exports a
-// component is the source of a card in design/catalog.ts, so DESIGN.md and the board show it.
+// component is the source of a card in design/catalog.ts, so the board shows it.
 // A file that draws nothing is listed here with the reason.
 const DRAWS_NOTHING = new Map<string, string>([
   ["src/naptap/ui/flip-tap.tsx", "the double-tap guard: behaviour, no markup of its own"],

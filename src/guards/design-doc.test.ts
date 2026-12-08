@@ -3,10 +3,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "vitest";
 
-// DESIGN.md is what an agent reads before building a screen, so a stale name in it sends the
-// agent to a token or a file that is gone. tokens.css is the source of truth: the frontmatter's
-// colours, radii and spaces must hold the same values, and every token or source path the prose
-// names must exist.
+// DESIGN.md's frontmatter is the design values in the DESIGN.md format other tools read; tokens.css
+// is the source of truth. The colours, radii and spaces must hold the same values, and every token
+// or source path the file names must exist.
 
 const ROOT = process.cwd();
 const doc = readFileSync(join(ROOT, "DESIGN.md"), "utf8");
@@ -87,24 +86,4 @@ test("every naptap-* class DESIGN.md and the /design cards name is used in the c
     name.endsWith("-") ? !code.includes(name) : !new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(code),
   );
   assert.deepEqual(missing, []);
-});
-
-// The craft skills (.agents/skills/craft) treat a DESIGN.md with no Product section as a missing
-// brief and send the agent to craft-setup, which would rewrite this file in its own template. So
-// the section stays, and craft-setup is not installed at all: the rule is the missing skill.
-test("DESIGN.md keeps the Product section the craft skills look for", () => {
-  assert.match(doc, /^## Product$/m);
-});
-
-test("craft-setup is not installed, and every linked skill exists", () => {
-  if (existsSync(join(ROOT, "skills-lock.json"))) {
-    const lock = JSON.parse(readFileSync(join(ROOT, "skills-lock.json"), "utf8")) as { skills: Record<string, unknown> };
-    assert.ok(!("craft-setup" in lock.skills), "skills-lock.json lists craft-setup: `npx skills update` would bring it back");
-  }
-  for (const dir of [".agents/skills", ".claude/skills"]) {
-    if (!existsSync(join(ROOT, dir))) continue;
-    const names = readdirSync(join(ROOT, dir));
-    assert.ok(!names.includes("craft-setup"), `${dir}/craft-setup would rewrite DESIGN.md in craft's template`);
-    for (const name of names) assert.ok(existsSync(join(ROOT, dir, name, "SKILL.md")), `${dir}/${name} has no SKILL.md`);
-  }
 });

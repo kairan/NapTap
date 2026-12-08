@@ -140,7 +140,7 @@ function sameSleep(a: SleepEntry, b: SleepEntry): boolean {
 /**
  * The other sleeps a sleep from `startedAt` to `endedAt` (null while open) would overlap, by start.
  * An open sleep runs to `now`. Touching spans (one ends where the next starts) do not overlap.
- * Overlap is allowed (PRODUCT.md, 5 November 2026); this is what the edit page warns about.
+ * Overlap is allowed (the owner's decision of 5 November 2026); this is what the edit page warns about.
  */
 export function overlappingSleeps(
   state: LogState,
