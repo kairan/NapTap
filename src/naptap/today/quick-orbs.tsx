@@ -85,10 +85,10 @@ export function QuickOrbs({
     <div className="naptap-quick" ref={row}>
       {hasReminded ? (
         <>
-          <span id={armedId} className="sr-only">
+          <span id={armedId} hidden>
             {t(locale, "reminder.orbActive")}
           </span>
-          <span id={dueId} className="sr-only">
+          <span id={dueId} hidden>
             {t(locale, "reminder.orbDue")}
           </span>
         </>

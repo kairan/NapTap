@@ -106,7 +106,7 @@ export function dueReminderItems(
     const dueAtMs = dueReminderAt(reminder, entries, now);
     if (dueAtMs === null) continue;
     const key = targetKey(reminder.target);
-    if (isDismissed(dismissed, key, dueAtMs, nowMs)) continue;
+    if (isDismissed(dismissed, key, dueAtMs)) continue;
     const { target } = reminder;
     const custom =
       target.kind === "custom" ? (eventTypes.find((type) => type.id === target.typeId) ?? null) : null;

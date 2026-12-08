@@ -19,13 +19,12 @@ import { DISMISSED_KEY, parseDismissed, serializeDismissed, type DismissedMap } 
 import { useDismissedReminders } from "./dismissed.ts";
 
 afterEach(() => {
-  vi.useRealTimers();
   vi.restoreAllMocks();
   window.localStorage.clear();
   document.body.innerHTML = "";
 });
 
-async function mountHook(nowMs: number) {
+async function mountHook() {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root: Root = createRoot(container);
@@ -33,7 +32,7 @@ async function mountHook(nowMs: number) {
   let dismissFn: (key: string, dueAtMs: number) => void = () => {};
 
   function Probe() {
-    const [dismissed, dismiss] = useDismissedReminders(nowMs);
+    const [dismissed, dismiss] = useDismissedReminders();
     latest = dismissed;
     dismissFn = dismiss;
     return null;
@@ -58,83 +57,73 @@ async function mountHook(nowMs: number) {
 
 describe("useDismissedReminders", () => {
   test("follows cross-tab storage events, pageshow (bfcache), and visibilitychange", async () => {
-    const now = 10_000_000_000;
-    vi.useFakeTimers();
-    vi.setSystemTime(now);
-
-    const view = await mountHook(now);
+    const view = await mountHook();
     assert.equal(view.get().size, 0);
 
     // Another tab writes a dismissal and fires a storage event.
-    const tabB = new Map([["sleep", { dueAtMs: now - 300_000, dismissedAtMs: now }]]);
+    const tabB = new Map([["sleep", 1_000_000]]);
     window.localStorage.setItem(DISMISSED_KEY, serializeDismissed(tabB));
     await act(async () => {
       window.dispatchEvent(new StorageEvent("storage", { key: DISMISSED_KEY }));
     });
-    assert.equal(view.get().get("sleep")?.dueAtMs, now - 300_000);
+    assert.equal(view.get().get("sleep"), 1_000_000);
 
     // Another tab adds a second dismissal while this tab was frozen (missed storage event), then visibility returns.
-    tabB.set("breast", { dueAtMs: now - 600_000, dismissedAtMs: now });
+    tabB.set("breast", 2_000_000);
     window.localStorage.setItem(DISMISSED_KEY, serializeDismissed(tabB));
     Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    assert.equal(view.get().get("breast")?.dueAtMs, now - 600_000);
+    assert.equal(view.get().get("breast"), 2_000_000);
 
     // Restoring from bfcache re-reads storage via pageshow (persisted: true).
-    tabB.set("medicine", { dueAtMs: now - 900_000, dismissedAtMs: now });
+    tabB.set("medicine", 3_000_000);
     window.localStorage.setItem(DISMISSED_KEY, serializeDismissed(tabB));
     await act(async () => {
       const ev = new Event("pageshow") as Event & { persisted: boolean };
       Object.defineProperty(ev, "persisted", { value: true });
       window.dispatchEvent(ev);
     });
-    assert.equal(view.get().get("medicine")?.dueAtMs, now - 900_000);
+    assert.equal(view.get().get("medicine"), 3_000_000);
 
     await view.unmount();
   });
 
   test("re-reads storage at write time so dismissing in one tab keeps another tab's dismissal", async () => {
-    const now = 10_000_000_000;
-    vi.useFakeTimers();
-    vi.setSystemTime(now);
-
-    const view = await mountHook(now);
+    const view = await mountHook();
     // Tab B dismissed "sleep" without this tab receiving a storage event.
-    window.localStorage.setItem(
-      DISMISSED_KEY,
-      serializeDismissed(new Map([["sleep", { dueAtMs: now - 300_000, dismissedAtMs: now }]])),
-    );
+    window.localStorage.setItem(DISMISSED_KEY, serializeDismissed(new Map([["sleep", 1_000_000]])));
 
     // This tab dismisses "medicine": both "sleep" and "medicine" survive.
-    await view.dismiss("medicine", now - 600_000);
-    const stored = parseDismissed(window.localStorage.getItem(DISMISSED_KEY), now);
-    assert.equal(stored.get("sleep")?.dueAtMs, now - 300_000);
-    assert.equal(stored.get("medicine")?.dueAtMs, now - 600_000);
+    await view.dismiss("medicine", 2_000_000);
+    const stored = parseDismissed(window.localStorage.getItem(DISMISSED_KEY));
+    assert.equal(stored.get("sleep"), 1_000_000);
+    assert.equal(stored.get("medicine"), 2_000_000);
     assert.equal(view.get().size, 2);
 
     await view.unmount();
   });
 
-  test("keeps in-memory dismissals for the session when localStorage throws", async () => {
-    const now = 10_000_000_000;
-    vi.useFakeTimers();
-    vi.setSystemTime(now);
-
-    vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
-      throw new Error("quota");
-    });
+  test("keeps session dismissals across visibilitychange when getItem works but setItem throws (full quota)", async () => {
+    window.localStorage.setItem(DISMISSED_KEY, serializeDismissed(new Map([["sleep", 1_000_000]])));
     vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
       throw new Error("quota");
     });
 
-    const view = await mountHook(now);
-    await view.dismiss("sleep", now - 300_000);
-    await view.dismiss("breast", now - 600_000);
-    assert.equal(view.get().size, 2);
-    assert.equal(view.get().get("sleep")?.dueAtMs, now - 300_000);
-    assert.equal(view.get().get("breast")?.dueAtMs, now - 600_000);
+    const view = await mountHook();
+    assert.equal(view.get().get("sleep"), 1_000_000);
+
+    await view.dismiss("breast", 2_000_000);
+    assert.equal(view.get().get("breast"), 2_000_000);
+
+    // A later visibility sync re-reads storage (which lacks "breast"), yet keeps the unsaved dismissal.
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    assert.equal(view.get().get("sleep"), 1_000_000);
+    assert.equal(view.get().get("breast"), 2_000_000);
 
     await view.unmount();
   });

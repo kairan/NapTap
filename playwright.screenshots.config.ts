@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_REMINDERS_ENV } from "./e2e/reminders-stub.ts";
 
 // `pnpm run screenshots`: e2e/screenshots.spec.ts against a development server, which serves the
 // sample day (`/?sample`) and the /design board. Not part of `pnpm run e2e` or the merge gate:
@@ -25,7 +26,8 @@ export default defineConfig({
   webServer: {
     command: `pnpm exec next dev --port ${PORT}`,
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     timeout: 180_000,
+    env: { ...E2E_REMINDERS_ENV },
   },
 });

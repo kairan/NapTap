@@ -65,9 +65,14 @@ function DueCardPreview() {
     <div className="naptap-design-fill">
       <DueRemindersCard
         locale={locale}
-        items={visible.length > 0 ? visible : initial}
+        items={visible}
         onOpen={noop}
-        onDismiss={(key) => setDismissed((current) => [...current, key])}
+        onDismiss={(key) =>
+          setDismissed((current) => {
+            const next = [...current, key];
+            return initial.every((item) => next.includes(item.key)) ? [] : next;
+          })
+        }
       />
     </div>
   );

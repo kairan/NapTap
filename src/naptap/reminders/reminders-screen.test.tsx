@@ -257,7 +257,10 @@ describe("ReminderTypeForm", () => {
       target: { kind: "medicine" },
       afterMs: 48 * 60 * MINUTE_MS,
       times: ["08:00", "20:00"],
-      since: new Date(nowMs).toISOString(),
+      since: {
+        "08:00": new Date(nowMs).toISOString(),
+        "20:00": new Date(nowMs).toISOString(),
+      },
     });
     assert.match(
       view.container.querySelector('[data-reminder-target="medicine"]')?.textContent ?? "",

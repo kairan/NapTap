@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { reminderFor, targetKey, type ReminderTarget } from "@/naptap/domain/reminders.ts";
 import type { EventType } from "@/naptap/domain/types.ts";
 import { t } from "@/naptap/i18n.ts";
@@ -37,6 +37,7 @@ export function RemindersScreen({
 }) {
   const { store } = useLog();
   const locale = store.locale;
+  const typesTitleId = useId();
   const reminders = useRemindersState() ?? FALLBACK_REMINDERS;
   const [editing, setEditing] = useState<ReminderTarget | null>(initialTarget);
   const currentCustom =
@@ -120,8 +121,8 @@ export function RemindersScreen({
         ) : null}
       </div>
 
-      <section className="naptap-reminders-list" aria-labelledby="naptap-reminders-types-title">
-        <h2 id="naptap-reminders-types-title" className="naptap-reminders-list-title">
+      <section className="naptap-reminders-list" aria-labelledby={typesTitleId}>
+        <h2 id={typesTitleId} className="naptap-reminders-list-title">
           {t(locale, "reminder.types")}
         </h2>
         <ul className="naptap-glass naptap-edit-card">

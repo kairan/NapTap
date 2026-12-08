@@ -1,4 +1,4 @@
-import { MINUTE_MS, type Reminder, type ReminderTarget } from "@/naptap/domain/reminders.ts";
+import { MINUTE_MS, parseClockTime, type Reminder, type ReminderTarget } from "@/naptap/domain/reminders.ts";
 import type { EventType } from "@/naptap/domain/types.ts";
 
 /** Starting duration when a parent switches "After the last one" on for a type that had none. */
@@ -52,9 +52,7 @@ export function nextDailyTime(existing: readonly string[]): string {
 }
 
 export function parseClockParts(time: string): { hour: number; minute: number } {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
-  if (!match) return { hour: 8, minute: 0 };
-  return { hour: Number(match[1]), minute: Number(match[2]) };
+  return parseClockTime(time) ?? { hour: 8, minute: 0 };
 }
 
 export function formatClockParts(hour: number, minute: number): string {

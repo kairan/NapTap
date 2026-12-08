@@ -111,7 +111,7 @@ describe("dueReminderItems", () => {
         ["sleep", "há 30min"],
       ],
     );
-    const dismissed = new Map([["medicine", { dueAtMs: items[0]!.dueAtMs, dismissedAtMs: now.getTime() }]]);
+    const dismissed = new Map([["medicine", items[0]!.dueAtMs]]);
     const afterDismiss = dueReminderItems(reminders, entries, [bath], now, "pt", true, dismissed);
     assert.deepEqual(afterDismiss.map((item) => item.key), ["sleep"]);
   });

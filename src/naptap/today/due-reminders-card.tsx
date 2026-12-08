@@ -1,13 +1,14 @@
 "use client";
 
 import { BellRing, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { ReminderTarget } from "@/naptap/domain/reminders.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { fill, t } from "@/naptap/i18n.ts";
 import type { DueReminderItem } from "@/naptap/reminders/reminder-view.ts";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { colorClass } from "@/naptap/ui/event-color.ts";
+import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 
 type PendingFocus = {
   neighborKey: string | null;
@@ -30,6 +31,8 @@ export function DueRemindersCard({
   onOpen: (target: ReminderTarget) => void;
   onDismiss: (key: string, dueAtMs: number) => void;
 }) {
+  const titleId = useId();
+  const flipTap = useFlipTap();
   const sectionRef = useRef<HTMLElement | null>(null);
   const pendingFocus = useRef<PendingFocus | null>(null);
 
@@ -51,9 +54,6 @@ export function DueRemindersCard({
       }
     }
     if (pending.fallback && pending.fallback.isConnected) {
-      if (pending.fallback.tabIndex < 0 && !pending.fallback.matches("button, a, input, select, textarea")) {
-        pending.fallback.tabIndex = -1;
-      }
       pending.fallback.focus();
     }
   }, [items]);
@@ -61,11 +61,14 @@ export function DueRemindersCard({
   if (items.length === 0) return null;
 
   function dismissRow(item: DueReminderItem, index: number) {
+    // The row below shifts straight up into this slot (and receives focus), so guard against a
+    // bounced double tap or repeated key press accidentally dismissing two due reminders.
+    if (!flipTap("due-dismiss", item.key)) return;
     const neighborKey = items[index + 1]?.key ?? items[index - 1]?.key ?? null;
     const section = sectionRef.current;
     const fallback =
       section?.nextElementSibling?.querySelector<HTMLElement>("button, [href], [tabindex]") ??
-      section?.closest<HTMLElement>(".naptap-scroll") ??
+      section?.closest<HTMLElement>(".naptap-home")?.querySelector<HTMLElement>('[data-testid="naptap-reminders-open"]') ??
       null;
     pendingFocus.current = { neighborKey, fallback };
     onDismiss(item.key, item.dueAtMs);
@@ -75,10 +78,10 @@ export function DueRemindersCard({
     <section
       ref={sectionRef}
       className="naptap-glass naptap-list naptap-due-list"
-      aria-labelledby="naptap-due-title"
+      aria-labelledby={titleId}
       data-testid="naptap-due-reminders"
     >
-      <h2 id="naptap-due-title" className="naptap-due-title">
+      <h2 id={titleId} className="naptap-due-title">
         {t(locale, "reminder.title")}
       </h2>
       {items.map((item, index) => {

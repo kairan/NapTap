@@ -17,8 +17,11 @@ export type Reminder = {
   afterMs?: number;
   /** "HH:MM" on this phone's clock, in order, no repeats. */
   times: string[];
-  /** When the daily times were saved (ISO instant), so past times wait for tomorrow and missed ones stay due past midnight. */
-  since?: string;
+  /**
+   * When each daily time was added (ISO instant keyed by "HH:MM"), so newly added past times wait
+   * for tomorrow without silencing already-due times when another time is edited.
+   */
+  since?: Record<string, string>;
 };
 
 export type UpcomingNotification = {
@@ -50,6 +53,12 @@ const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 export function isClockTime(value: unknown): value is string {
   return typeof value === "string" && CLOCK.test(value);
+}
+
+export function parseClockTime(value: string): { hour: number; minute: number } | null {
+  const match = CLOCK.exec(value);
+  if (!match) return null;
+  return { hour: Number(match[1]), minute: Number(match[2]) };
 }
 
 export function targetKey(target: ReminderTarget): string {
@@ -104,19 +113,37 @@ export function parseReminders(value: unknown, eventTypes: readonly EventType[])
     const target = parseTarget(item.target, eventTypes);
     if (!target || seen.has(targetKey(target))) continue;
     const afterMs = typeof item.afterMs === "number" ? item.afterMs : undefined;
-    const times = Array.isArray(item.times) ? item.times : [];
-    if (!times.every(isClockTime)) continue;
-    let since: string | undefined;
+    const rawTimes = Array.isArray(item.times) ? item.times : [];
+    if (!rawTimes.every(isClockTime)) continue;
+    const times = [...rawTimes].sort();
+    let since: Record<string, string> | undefined;
     if (item.since !== undefined) {
-      if (typeof item.since !== "string") continue;
-      const ms = Date.parse(item.since);
-      if (!Number.isFinite(ms) || ms < 0) continue;
-      if (times.length > 0) since = item.since;
+      if (!isRecord(item.since)) continue;
+      let badSince = false;
+      for (const [key, val] of Object.entries(item.since)) {
+        if (!isClockTime(key) || typeof val !== "string") {
+          badSince = true;
+          break;
+        }
+        const ms = Date.parse(val);
+        if (!Number.isFinite(ms) || ms < 0) {
+          badSince = true;
+          break;
+        }
+      }
+      if (badSince) continue;
+      const kept: Record<string, string> = {};
+      for (const time of times) {
+        if (Object.hasOwn(item.since, time)) {
+          kept[time] = item.since[time] as string;
+        }
+      }
+      if (Object.keys(kept).length > 0) since = kept;
     }
     const reminder: Reminder = {
       target,
       ...(afterMs === undefined ? {} : { afterMs }),
-      times: [...times].sort(),
+      times,
       ...(since === undefined ? {} : { since }),
     };
     if (reminderProblem(reminder) !== null || isEmptyReminder(reminder)) continue;
@@ -183,13 +210,15 @@ export function dueReminderAt(reminder: Reminder, entries: readonly LogEntry[], 
     if (at <= nowMs) latest = at;
   }
   if (reminder.times.length > 0) {
-    const parsedSince = reminder.since !== undefined ? Date.parse(reminder.since) : Number.NaN;
-    const sinceMs = Number.isFinite(parsedSince) ? parsedSince : null;
     const today = startOfDay(now);
     const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-    const from = sinceMs !== null || last !== null ? yesterday : today;
-    const floor = Math.max(last ?? -Infinity, sinceMs ?? -Infinity);
     for (const time of reminder.times) {
+      const rawSince =
+        reminder.since && Object.hasOwn(reminder.since, time) ? Date.parse(reminder.since[time]) : Number.NaN;
+      // Ignore a future stamp (e.g. a phone clock that jumped back) so it cannot silence reminders ahead.
+      const sinceMs = Number.isFinite(rawSince) && rawSince <= nowMs ? rawSince : null;
+      const from = sinceMs !== null || last !== null ? yesterday : today;
+      const floor = Math.max(last ?? -Infinity, sinceMs ?? -Infinity);
       for (const at of dailyInstants(time, from, now)) {
         if (at <= nowMs && at > floor && (latest === null || at > latest)) {
           latest = at;
@@ -223,12 +252,11 @@ export function targetName(target: ReminderTarget, eventTypes: readonly EventTyp
  * as long after the gap as it was into it (01:30 in Lisbon on 2026-03-29 is 02:30).
  */
 export function dailyInstants(time: string, from: Date, to: Date): number[] {
-  const match = CLOCK.exec(time);
-  if (!match) return [];
-  const [hours, minutes] = [Number(match[1]), Number(match[2])];
+  const parts = parseClockTime(time);
+  if (!parts) return [];
   const out: number[] = [];
   for (let day = startOfDay(from); day.getTime() <= to.getTime(); ) {
-    out.push(new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes).getTime());
+    out.push(new Date(day.getFullYear(), day.getMonth(), day.getDate(), parts.hour, parts.minute).getTime());
     day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
   }
   return out;

@@ -25,7 +25,16 @@ export function setReminder(
   const times = [...input.times].sort();
   const current = state.reminders.find((reminder) => sameTarget(reminder.target, target));
   const sameTimes = current !== undefined && current.times.join() === times.join();
-  const since = times.length === 0 ? undefined : sameTimes ? current.since : at?.toISOString();
+  const prevTimes = new Set(current?.times ?? []);
+  const keptSince: Record<string, string> = {};
+  for (const time of times) {
+    if (current?.since && Object.hasOwn(current.since, time)) {
+      keptSince[time] = current.since[time];
+    } else if (!prevTimes.has(time) && at) {
+      keptSince[time] = at.toISOString();
+    }
+  }
+  const since = Object.keys(keptSince).length > 0 ? keptSince : undefined;
   const next: Reminder = {
     target,
     ...(input.afterMs === undefined ? {} : { afterMs: input.afterMs }),

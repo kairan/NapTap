@@ -162,7 +162,11 @@ describe("Hoje reminders integration", () => {
     vi.stubEnv("NEXT_PUBLIC_REMINDERS", "1");
     const remindersList = [
       { target: { kind: "sleep" as const }, afterMs: 30 * MINUTE_MS, times: [] },
-      { target: { kind: "custom" as const, typeId: "t-bath" }, times: ["19:00"], since: new Date(2026, 8, 28, 12, 0).toISOString() },
+      {
+        target: { kind: "custom" as const, typeId: "t-bath" },
+        times: ["19:00"],
+        since: { "19:00": new Date(2026, 8, 28, 12, 0).toISOString() },
+      },
     ];
     const entries = [
       {
@@ -229,7 +233,13 @@ describe("Hoje reminders integration", () => {
     vi.stubEnv("NEXT_PUBLIC_REMINDERS", "1");
     const view = await renderShell({
       state: {
-        reminders: [{ target: { kind: "medicine" }, times: ["14:00"], since: new Date(2026, 8, 28, 10, 0).toISOString() }],
+        reminders: [
+          {
+            target: { kind: "medicine" },
+            times: ["14:00"],
+            since: { "14:00": new Date(2026, 8, 28, 10, 0).toISOString() },
+          },
+        ],
       },
       reminders: { status: "on" },
     });
@@ -246,13 +256,23 @@ describe("Hoje reminders integration", () => {
     await view.unmount();
   });
 
-  test("moves keyboard focus to the next dismiss button, and to the history list when the last due row is dismissed", async () => {
+  test("ignores a bounced double tap on dismiss within 600ms, moves focus cleanly, and allows a deliberate second tap", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(nowMs);
     vi.stubEnv("NEXT_PUBLIC_REMINDERS", "1");
     const view = await renderShell({
       state: {
         reminders: [
-          { target: { kind: "medicine" }, times: ["14:00"], since: new Date(2026, 8, 28, 10, 0).toISOString() },
-          { target: { kind: "diaper" }, times: ["14:30"], since: new Date(2026, 8, 28, 10, 0).toISOString() },
+          {
+            target: { kind: "medicine" },
+            times: ["14:00"],
+            since: { "14:00": new Date(2026, 8, 28, 10, 0).toISOString() },
+          },
+          {
+            target: { kind: "diaper" },
+            times: ["14:30"],
+            since: { "14:30": new Date(2026, 8, 28, 10, 0).toISOString() },
+          },
         ],
       },
       reminders: { status: "on" },
@@ -267,6 +287,13 @@ describe("Hoje reminders integration", () => {
     assert.ok(remainingDismiss);
     assert.equal(document.activeElement, remainingDismiss, "focus moved to remaining row's dismiss button");
 
+    // A quick bounce (pointer or repeated keyboard activation) on the shifted row within 600ms is ignored.
+    vi.advanceTimersByTime(150);
+    await click(remainingDismiss);
+    assert.ok(view.container.querySelector('[data-dismiss-target="diaper"]'), "bounced tap did not hide the next row");
+
+    // A deliberate tap after 600ms dismisses it and moves focus to RecentList instead of body.
+    vi.advanceTimersByTime(500);
     await click(remainingDismiss);
     assert.ok(view.container.querySelector('[data-testid="naptap-due-reminders"]') === null);
     const historyButton = view.container.querySelector<HTMLButtonElement>(".naptap-more");

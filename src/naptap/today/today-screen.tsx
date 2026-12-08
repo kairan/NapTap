@@ -60,7 +60,7 @@ export function TodayScreen({
   const locale = store.locale;
   const remindersFeature = remindersEnabled();
   const remindersOn = remindersFeature && reminders?.status === "on";
-  const [dismissed, dismissReminder] = useDismissedReminders(now);
+  const [dismissed, dismissReminder] = useDismissedReminders();
   // `now` is up to a second old. A sleep or timer stamped after that tick would start in the
   // screen's future and be left out of the list, the hero and the orbs until the next tick (the
   // list, until the next minute), so the whole screen reads the clock itself.
