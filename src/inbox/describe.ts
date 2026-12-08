@@ -5,7 +5,7 @@ import type { Landed, Passed } from "./pull.ts";
 import type { Outcome, OutcomeLabel } from "./record.ts";
 import type { SkipReason } from "./apply.ts";
 
-// Words for the toast and for Conta. Entries are named with the glossary's kinds (Sono,
+// Words for the toast and for Conta. Entries are named with the app's kinds (Sono,
 // Amamentação, Fralda, Remédio, Saúde), a custom entry by its event type.
 
 const KIND_KEYS = {

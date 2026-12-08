@@ -140,8 +140,8 @@ export function napAllowanceText(allowance: NapAllowance, locale: Locale): strin
 }
 
 /**
- * Entrada sono noturno's figure: a window, never one predicted minute (DESIGN.md, "Ranges, not
- * predictions"). A window under a minute (min equal to max in Rotina) says "por volta das".
+ * Entrada sono noturno's figure: a window, never one predicted minute: a
+ * range is honest, a minute is a guess. A window under a minute (min equal to max in Rotina) says "por volta das".
  */
 export function bedtimeText(bedtime: Bedtime, locale: Locale): string {
   switch (bedtime.kind) {

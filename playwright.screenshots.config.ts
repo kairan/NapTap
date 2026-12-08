@@ -1,10 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
+import { portFromEnv } from "./e2e/port.ts";
 import { E2E_REMINDERS_ENV } from "./e2e/reminders-stub.ts";
 
 // `pnpm run screenshots`: e2e/screenshots.spec.ts against a development server, which serves the
 // sample day (`/?sample`) and the /design board. Not part of `pnpm run e2e` or the merge gate:
 // it takes pictures for a person (or an agent) to look at, and asserts nothing about them.
-const PORT = 43126;
+// NAPTAP_SCREENSHOTS_PORT lets two checkouts take screenshots at once.
+const PORT = portFromEnv("NAPTAP_SCREENSHOTS_PORT", 43126);
 
 export default defineConfig({
   testDir: "./e2e",

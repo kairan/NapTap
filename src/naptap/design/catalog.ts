@@ -1,7 +1,6 @@
 // The /design board's cards: what each reusable piece is called, when to reach for it, when not
 // to, and where it lives. Developer documentation in English, not app copy (the app's words are
 // in src/naptap/i18n.ts); `label` is the pt-PT name a parent sees, when the piece has one.
-// DESIGN.md mirrors this list, so a card added here is a line added there.
 
 export type DesignSection = "foundations" | "navigation" | "content" | "flows";
 

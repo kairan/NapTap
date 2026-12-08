@@ -1,7 +1,6 @@
 /* NapTap's design tokens: the one place a colour, a size, a radius, a space, a shadow or a
    motion value is written. Every stylesheet reads these through var(); src/guards/tokens.test.ts
-   refuses a literal anywhere else. DESIGN.md says what each family is for, and /design shows
-   them (dev builds, or NEXT_PUBLIC_DESIGN_PAGE=1).
+   refuses a literal anywhere else. /design shows them (dev builds, or NEXT_PUBLIC_DESIGN_PAGE=1).
 
    Names say what a value is, not where it is used, so one value has one name. A colour is
    --naptap-<hue>-<lightness> with -a<alpha> when it is translucent (lightness is OKLCH L x 100;

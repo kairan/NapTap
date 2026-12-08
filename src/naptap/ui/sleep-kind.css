@@ -1,4 +1,4 @@
-/* A sleep entry's look (DESIGN.md, "Sleep glyph and tag"): the glyph's nap, night and running
+/* A sleep entry's look: the glyph's nap, night and running
    variants, and the Dia, Noite or Ativo pill. After ui.css, whose .naptap-glyph-sleep they refine. */
 
 .naptap .naptap-glyph-sleep.is-nap {

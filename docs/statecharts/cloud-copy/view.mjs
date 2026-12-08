@@ -1,4 +1,4 @@
-// What Conta shows on each phone, in the words of the glossary.
+// What Conta shows on each phone, in the words the app uses.
 // TLA+ sequences arrive as objects keyed from "1": turn them into arrays before comparing.
 function norm(x) {
   if (Array.isArray(x)) return x.map(norm);

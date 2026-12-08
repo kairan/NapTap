@@ -6,7 +6,7 @@ import { test } from "vitest";
 import { STYLESHEETS } from "@/naptap/stylesheets.ts";
 
 // tokens.css is the one place a colour, a type size, a radius, a space, a shadow or a motion value
-// is written (DESIGN.md, "Tokens"). Every other stylesheet reads them through var(), so a value
+// is written. Every other stylesheet reads them through var(), so a value
 // changes in one place and an agent building a screen picks from a named set instead of inventing
 // a near miss. This test refuses a literal of those kinds anywhere else, and keeps the token file
 // honest: every var(--naptap-*) a sheet or a component reads is defined, and every token is read.

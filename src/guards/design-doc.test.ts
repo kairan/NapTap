@@ -3,10 +3,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "vitest";
 
-// DESIGN.md is what an agent reads before building a screen, so a stale name in it sends the
-// agent to a token or a file that is gone. tokens.css is the source of truth: the frontmatter's
-// colours, radii and spaces must hold the same values, and every token or source path the prose
-// names must exist.
+// DESIGN.md's frontmatter is the design values in the DESIGN.md format other tools read; tokens.css
+// is the source of truth. The colours, radii and spaces must hold the same values, and every token
+// or source path the file names must exist.
 
 const ROOT = process.cwd();
 const doc = readFileSync(join(ROOT, "DESIGN.md"), "utf8");
@@ -32,12 +31,15 @@ for (const group of ["colors", "rounded", "spacing"]) {
   });
 }
 
-test("every token DESIGN.md names is in tokens.css", () => {
+test("every token DESIGN.md and the /design cards name is in tokens.css", async () => {
+  const { CATALOG } = await import("@/naptap/design/catalog.ts");
+  const prose = [doc, ...CATALOG.map((entry) => `${entry.when} ${entry.dont}`)].join("\n");
   // `--naptap-white-a04` … `-a95` names a range by its ends; a bare suffix (`-day`) is a
   // shorthand for the family just named, so only full names are checked.
-  const named = [...doc.matchAll(/--naptap-[a-z0-9_-]+/g)]
+  const named = [...prose.matchAll(/--naptap-[a-z0-9_-]+/g)]
     .map((m) => m[0].replace(/-$/, ""))
     .filter((name) => !/(…|-)$/.test(name) && !name.endsWith("-sky-") && !/<|>/.test(name));
+  assert.ok(named.length > 0, "no token named at all: the pattern no longer matches the prose");
   // A family's stem (`--naptap-ring-*`, `--naptap-sky-<sky>-1…4`) passes when tokens of it exist.
   const missing = [...new Set(named)].filter(
     (name) => tokenValue(name) === undefined && !new RegExp(`^\\s*${name}-[\\w-]+:`, "m").test(tokens),
@@ -89,9 +91,9 @@ test("every naptap-* class DESIGN.md and the /design cards name is used in the c
   assert.deepEqual(missing, []);
 });
 
-// The craft skills (.agents/skills/craft) treat a DESIGN.md with no Product section as a missing
-// brief and call craft-setup, which would rewrite this file in its own template (AGENTS.md, Design
-// skills).
+// The craft design skills (a user-level plugin, not this repo) treat a DESIGN.md with no Product
+// section as a missing brief and send the agent to craft-setup, which rewrites this file in its
+// own template and drops the frontmatter above. The stub section keeps them off it.
 test("DESIGN.md keeps the Product section the craft skills look for", () => {
   assert.match(doc, /^## Product$/m);
 });
