@@ -1,13 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
+import { portFromEnv } from "./e2e/port.ts";
 import { E2E_REMINDERS_ENV } from "./e2e/reminders-stub.ts";
 
 // Not 43123: that is the dev server's port and may already be in use.
 // NAPTAP_E2E_PORT and NAPTAP_E2E_CLOUD_PORT let two checkouts run the e2e tests at once: outside CI
 // Playwright reuses whatever answers on its port, which would be the other checkout's build.
-const PORT = Number(process.env.NAPTAP_E2E_PORT ?? 43124);
+const PORT = portFromEnv("NAPTAP_E2E_PORT", 43124);
 // The cloud copy and the assistant inbox are off in that build, so they share a server with
 // both flags on (cloud.spec.ts and inbox.spec.ts).
-const CLOUD_PORT = Number(process.env.NAPTAP_E2E_CLOUD_PORT ?? 43125);
+const CLOUD_PORT = portFromEnv("NAPTAP_E2E_CLOUD_PORT", 43125);
 
 export default defineConfig({
   testDir: "./e2e",

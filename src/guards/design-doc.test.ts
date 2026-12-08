@@ -31,12 +31,15 @@ for (const group of ["colors", "rounded", "spacing"]) {
   });
 }
 
-test("every token DESIGN.md names is in tokens.css", () => {
+test("every token DESIGN.md and the /design cards name is in tokens.css", async () => {
+  const { CATALOG } = await import("@/naptap/design/catalog.ts");
+  const prose = [doc, ...CATALOG.map((entry) => `${entry.when} ${entry.dont}`)].join("\n");
   // `--naptap-white-a04` … `-a95` names a range by its ends; a bare suffix (`-day`) is a
   // shorthand for the family just named, so only full names are checked.
-  const named = [...doc.matchAll(/--naptap-[a-z0-9_-]+/g)]
+  const named = [...prose.matchAll(/--naptap-[a-z0-9_-]+/g)]
     .map((m) => m[0].replace(/-$/, ""))
     .filter((name) => !/(…|-)$/.test(name) && !name.endsWith("-sky-") && !/<|>/.test(name));
+  assert.ok(named.length > 0, "no token named at all: the pattern no longer matches the prose");
   // A family's stem (`--naptap-ring-*`, `--naptap-sky-<sky>-1…4`) passes when tokens of it exist.
   const missing = [...new Set(named)].filter(
     (name) => tokenValue(name) === undefined && !new RegExp(`^\\s*${name}-[\\w-]+:`, "m").test(tokens),

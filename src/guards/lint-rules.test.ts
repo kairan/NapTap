@@ -341,6 +341,9 @@ test("text a parent reads goes through t(): bare words between tags are refused 
   for (const file of ["src/naptap/today/example.tsx", "src/backup/example.tsx", "src/reminders/example.tsx"]) {
     assert.equal((await messages(file, bare)).filter((m) => m.startsWith("react/jsx-no-literals")).length, 1, file);
   }
+  // Wrapping the word in braces is not a way round it: the rule's own hint would otherwise lead there.
+  const braced = 'export const A = () => <p>{"Guardar"}</p>;';
+  assert.equal((await messages("src/naptap/today/example.tsx", braced)).filter((m) => m.startsWith("react/jsx-no-literals")).length, 1);
   assert.deepEqual((await messages("src/naptap/today/example.tsx", translated)).filter((m) => m.startsWith("react/jsx-no-literals")), []);
   assert.deepEqual((await messages("src/naptap/design/example.tsx", bare)).filter((m) => m.startsWith("react/jsx-no-literals")), []);
 });

@@ -39,9 +39,51 @@ test("vitest runs inside the cap where the cap works, and anywhere where it does
     assert.match(bash(command) ?? "", /test:safe/, command);
     assert.ok(bash(command, false) === null, command);
   }
-  for (const command of ["pnpm run test:safe -- src/a.test.ts", "pnpm run check", "pnpm run test:postgres", "grep -rn vitest src", "cat vitest.config.mts", "timeout 600 pnpm run test:safe -- x", "time pnpm run check"]) {
+  for (const command of ["pnpm run test:safe src/a.test.ts", "pnpm run check", "pnpm run test:postgres", "grep -rn vitest src", "cat vitest.config.mts", "timeout 600 pnpm run test:safe -- x", "time pnpm run check"]) {
     assert.ok(bash(command) === null, command);
   }
+});
+
+test("a wrapper, a global option, a path or an export in front does not hide the command", () => {
+  for (const command of [
+    "git -C /repo push --no-verify",
+    "git -c core.hooksPath=/dev/null push",
+    "git --config-env=core.hooksPath=X commit -m x",
+    "export HUSKY=0 && git push",
+    'HUSKY="0" git push',
+    "timeout -s KILL 60 git push --no-verify",
+    "env -u FOO git push --no-verify",
+    'git commit -m "a\nb" --no-verify',
+    "echo $(git push --no-verify)",
+  ]) {
+    assert.match(bash(command) ?? "", /pre-push hook/, command);
+  }
+  assert.match(bash("/usr/bin/gh pr merge 12") ?? "", /merge-pr\.sh/);
+  assert.match(bash("gh -R kairan/NapTap pr merge 12") ?? "", /merge-pr\.sh/);
+  for (const command of ['NODE_OPTIONS="--a --b" vitest run', "./node_modules/.bin/vitest run", "pnpm --dir . test", "npm run-script test", "yarn exec vitest"]) {
+    assert.match(bash(command) ?? "", /test:safe/, command);
+  }
+});
+
+test("quoted text and heredoc bodies are data, not commands", () => {
+  for (const command of [
+    'git commit -m "ban --no-verify in hook"',
+    'git commit -m "handle nice -n 10"',
+    'git commit -m "Update\n\ngh pr merge is blocked"',
+    'gh pr create --body "Run:\npnpm test\n"',
+    "git commit -F - <<'EOF'\nfix: refuse vitest run and git push --no-verify\nEOF\ngit log -1",
+    "python3 - <<EOF\nprint('pnpm test; vitest run')\nEOF",
+    "echo 'gh pr merge 3' # and vitest run",
+    "git commit -am 'pnpm test'",
+  ]) {
+    assert.ok(bash(command) === null, command);
+  }
+  // A command after the heredoc still counts.
+  assert.match(bash("cat > x <<'EOF'\nhello\nEOF\ngit push --no-verify") ?? "", /pre-push hook/);
+});
+
+test("the advice names a test:safe call that keeps the file filter", () => {
+  assert.doesNotMatch(bash("vitest") ?? "", /test:safe -- /);
 });
 
 test("other tools pass", () => {

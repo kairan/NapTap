@@ -20,25 +20,47 @@ function files(dir: string, out: string[] = []): string[] {
 
 const isTest = (file: string) => /\.test\.tsx?$/.test(file);
 
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Whether a test file queries `id`: a `data-testid=` selector, a `*ByTestId(…)` call, or, in a
+ * file with its own selector helper (`q = (id) => …[data-testid="${id}"]`), the id as a string. */
+function queries(source: string, id: string): boolean {
+  const quoted = `["'\`]${escape(id)}["'\`]`;
+  if (new RegExp(`data-testid=\\\\?["']?${escape(id)}["'\\]\\\\]`).test(source)) return true;
+  if (new RegExp(`TestId\\(\\s*${quoted}`).test(source)) return true;
+  return /data-testid=\\?["']?\$\{/.test(source) && new RegExp(quoted).test(source);
+}
+
+const appFiles = () => files(join(ROOT, "src")).filter((file) => file.endsWith(".tsx") && !isTest(file));
+
 test("every data-testid in app code is queried by a test", () => {
-  const app = files(join(ROOT, "src")).filter((file) => file.endsWith(".tsx") && !isTest(file));
+  // The screenshot run looks at every screen and asserts nothing, so it does not count.
   const tests = [...files(join(ROOT, "src")).filter(isTest), ...files(join(ROOT, "e2e"))]
-    .map((file) => readFileSync(join(ROOT, file), "utf8"))
-    .join("\n");
-  const ids = app.flatMap((file) =>
-    [...readFileSync(join(ROOT, file), "utf8").matchAll(/data-testid=(?:"([^"]+)"|\{"([^"]+)"\})/g)].map(
-      (m) => ({ file, id: m[1] ?? m[2] }),
+    .filter((file) => file !== "e2e/screenshots.spec.ts")
+    .map((file) => readFileSync(join(ROOT, file), "utf8"));
+  const ids = appFiles().flatMap((file) =>
+    [...readFileSync(join(ROOT, file), "utf8").matchAll(/data-testid=(?:"([^"]+)"|'([^']+)'|\{["'`]([^"'`$]+)["'`]\})/g)].map(
+      (m) => ({ file, id: m[1] ?? m[2] ?? m[3] }),
     ),
   );
   assert.ok(ids.length > 0, "found no data-testid at all: the pattern above no longer matches the code");
   assert.deepEqual(
-    ids.filter(({ id }) => !tests.includes(`"${id}"`) && !tests.includes(`'${id}'`) && !tests.includes(`=${id}]`)),
+    ids.filter(({ id }) => !tests.some((source) => queries(source, id))),
     [],
   );
 });
 
 test("a computed data-testid is not used, so the rule above sees every id", () => {
-  const app = files(join(ROOT, "src")).filter((file) => file.endsWith(".tsx") && !isTest(file));
-  const computed = app.filter((file) => /data-testid=\{(?!")/.test(readFileSync(join(ROOT, file), "utf8")));
+  const computed = appFiles().filter((file) =>
+    /data-testid=\{(?!["'`][^"'`$]+["'`]\})/.test(readFileSync(join(ROOT, file), "utf8")),
+  );
   assert.deepEqual(computed, []);
+});
+
+test("the query check tells a selector from a mention", () => {
+  assert.ok(queries(`document.querySelector('[data-testid="nap-total"]')`, "nap-total"));
+  assert.ok(queries(`screen.getByTestId("nap-total")`, "nap-total"));
+  assert.ok(queries('const q = (id) => c.querySelector(`[data-testid="${id}"]`);\nq("nap-total");', "nap-total"));
+  assert.ok(!queries(`expect(label).toBe("nap-total")`, "nap-total"));
+  assert.ok(!queries(`querySelector('[data-testid="nap-total-2"]')`, "nap-total"));
 });
