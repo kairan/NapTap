@@ -1,12 +1,18 @@
 "use client";
 
 import { BellRing, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import type { ReminderTarget } from "@/naptap/domain/reminders.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { fill, t } from "@/naptap/i18n.ts";
 import type { DueReminderItem } from "@/naptap/reminders/reminder-view.ts";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { colorClass } from "@/naptap/ui/event-color.ts";
+
+type PendingFocus = {
+  neighborKey: string | null;
+  fallback: HTMLElement | null;
+};
 
 /**
  * The Lembretes card on Hoje, directly above the day's history list: shows reminders whose time
@@ -24,9 +30,50 @@ export function DueRemindersCard({
   onOpen: (target: ReminderTarget) => void;
   onDismiss: (key: string, dueAtMs: number) => void;
 }) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const pendingFocus = useRef<PendingFocus | null>(null);
+
+  useEffect(() => {
+    const pending = pendingFocus.current;
+    if (!pending) return;
+    pendingFocus.current = null;
+    const section = sectionRef.current;
+    if (section) {
+      const target =
+        (pending.neighborKey
+          ? [...section.querySelectorAll<HTMLElement>('[data-action="dismiss-reminder"]')].find(
+              (el) => el.dataset.dismissTarget === pending.neighborKey,
+            )
+          : null) ?? section.querySelector<HTMLElement>('[data-action="dismiss-reminder"]');
+      if (target) {
+        target.focus();
+        return;
+      }
+    }
+    if (pending.fallback && pending.fallback.isConnected) {
+      if (pending.fallback.tabIndex < 0 && !pending.fallback.matches("button, a, input, select, textarea")) {
+        pending.fallback.tabIndex = -1;
+      }
+      pending.fallback.focus();
+    }
+  }, [items]);
+
   if (items.length === 0) return null;
+
+  function dismissRow(item: DueReminderItem, index: number) {
+    const neighborKey = items[index + 1]?.key ?? items[index - 1]?.key ?? null;
+    const section = sectionRef.current;
+    const fallback =
+      section?.nextElementSibling?.querySelector<HTMLElement>("button, [href], [tabindex]") ??
+      section?.closest<HTMLElement>(".naptap-scroll") ??
+      null;
+    pendingFocus.current = { neighborKey, fallback };
+    onDismiss(item.key, item.dueAtMs);
+  }
+
   return (
     <section
+      ref={sectionRef}
       className="naptap-glass naptap-list naptap-due-list"
       aria-labelledby="naptap-due-title"
       data-testid="naptap-due-reminders"
@@ -34,7 +81,7 @@ export function DueRemindersCard({
       <h2 id="naptap-due-title" className="naptap-due-title">
         {t(locale, "reminder.title")}
       </h2>
-      {items.map((item) => {
+      {items.map((item, index) => {
         const tone = item.custom
           ? `naptap-kind-custom${colorClass(item.custom)}`
           : `naptap-kind-${item.target.kind}`;
@@ -65,8 +112,9 @@ export function DueRemindersCard({
               type="button"
               className="naptap-due-dismiss"
               data-action="dismiss-reminder"
+              data-dismiss-target={item.key}
               aria-label={fill(t(locale, "reminder.dismiss"), { name: item.name })}
-              onClick={() => onDismiss(item.key, item.dueAtMs)}
+              onClick={() => dismissRow(item, index)}
             >
               <X aria-hidden="true" size={18} />
             </button>

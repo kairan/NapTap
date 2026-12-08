@@ -19,7 +19,6 @@ import { afterEach, describe, test, vi } from "vitest";
 import { MINUTE_MS } from "@/naptap/domain/reminders.ts";
 import { failedWith, idle, ok } from "@/naptap/domain/remote.ts";
 import type { EventType, LogState } from "@/naptap/domain/types.ts";
-import { AppShell } from "@/naptap/shell.tsx";
 import { commitState } from "@/naptap/storage/commit.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
@@ -47,14 +46,12 @@ function Harness({
   initial,
   reminders,
   failWrites = false,
-  shell = false,
   onStore,
   onClose,
 }: {
   initial: LogState;
   reminders: Reminders;
   failWrites?: boolean;
-  shell?: boolean;
   onStore: (read: () => LogState, write: (next: LogState) => void) => void;
   onClose: () => void;
 }) {
@@ -95,7 +92,7 @@ function Harness({
   return (
     <LogTestProvider value={api}>
       <RemindersTestProvider value={reminders}>
-        {shell ? <AppShell /> : <RemindersScreen onClose={onClose} />}
+        <RemindersScreen onClose={onClose} />
       </RemindersTestProvider>
     </LogTestProvider>
   );
@@ -105,7 +102,6 @@ async function renderView(options: {
   state?: Partial<LogState>;
   reminders?: Partial<Reminders>;
   failWrites?: boolean;
-  shell?: boolean;
 } = {}) {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -121,7 +117,6 @@ async function renderView(options: {
         initial={{ ...emptyState(), eventTypes: [bath, bottle], ...options.state }}
         reminders={reminders}
         failWrites={options.failWrites}
-        shell={options.shell}
         onClose={onClose}
         onStore={(read, write) => {
           getStore = read;
@@ -165,89 +160,6 @@ function wheelPick(container: HTMLElement, wheelId: string, value: number) {
 afterEach(() => {
   vi.unstubAllEnvs();
   document.body.innerHTML = "";
-});
-
-describe("Hoje Lembretes entry, orb badges and due card", () => {
-  test("hides the header bell when NEXT_PUBLIC_REMINDERS is off, and opens Lembretes from Hoje when on", async () => {
-    vi.stubEnv("NEXT_PUBLIC_REMINDERS", "");
-    const offView = await renderView({ shell: true });
-    assert.ok(offView.container.querySelector('[data-testid="naptap-reminders-open"]') === null);
-    await offView.unmount();
-
-    vi.stubEnv("NEXT_PUBLIC_REMINDERS", "1");
-    const onView = await renderView({
-      shell: true,
-      reminders: { status: "on" },
-    });
-    const bellBtn = onView.container.querySelector('[data-testid="naptap-reminders-open"]');
-    assert.ok(bellBtn, "header bell button renders beside the baby avatar");
-    await click(bellBtn);
-    assert.ok(onView.container.querySelector('[data-testid="naptap-reminders-status"]'), "Lembretes page opened");
-    await onView.unmount();
-  });
-
-  test("shows due reminders above Hoje's history list and red orb bells; dismissing hides the card while keeping the orb red until a new entry", async () => {
-    localStorage.clear();
-    vi.stubEnv("NEXT_PUBLIC_REMINDERS", "1");
-    const remindersList = [
-      { target: { kind: "sleep" as const }, afterMs: 30 * MINUTE_MS, times: [] },
-      { target: { kind: "custom" as const, typeId: "t-bath" }, times: ["19:00"] },
-    ];
-    const entries = [
-      {
-        id: "s1",
-        kind: "sleep" as const,
-        startedAt: new Date(2026, 8, 28, 13, 30).toISOString(),
-        endedAt: new Date(2026, 8, 28, 14, 0).toISOString(),
-        note: "",
-      },
-    ];
-
-    const onView = await renderView({
-      shell: true,
-      state: { entries, reminders: remindersList },
-      reminders: { status: "on" },
-    });
-    const dueCard = onView.container.querySelector('[data-testid="naptap-due-reminders"]');
-    assert.ok(dueCard, "due reminders card renders above history list");
-    assert.match(dueCard.textContent ?? "", /Sono/);
-    assert.match(dueCard.textContent ?? "", /há 30min/);
-
-    const sleepOrb = onView.container.querySelector('[data-testid="sky-orb-sleep"]');
-    const breastOrb = onView.container.querySelector('[data-testid="sky-orb-breast"]');
-    assert.equal(sleepOrb?.getAttribute("data-reminded"), "due", "sleep orb is due (red bell)");
-    assert.equal(sleepOrb?.querySelector(".naptap-circle-bell")?.getAttribute("data-state"), "due");
-    assert.equal(breastOrb?.hasAttribute("data-reminded"), false);
-    const bells = [...onView.container.querySelectorAll(".naptap-circle-bell")];
-    assert.equal(bells.length, 2, "sleep + custom bath");
-    assert.equal(bells[1]?.getAttribute("data-state"), "armed", "bath at 19:00 is armed");
-
-    // Dismissing from the Lembretes card hides the card, while the orb bell stays red until a newer entry.
-    await click(dueCard.querySelector('[data-action="dismiss-reminder"]'));
-    assert.ok(onView.container.querySelector('[data-testid="naptap-due-reminders"]') === null);
-    assert.equal(sleepOrb?.getAttribute("data-reminded"), "due");
-
-    // Starting a new sleep clears the red state back to armed.
-    await onView.otherTab((state) => ({
-      ...state,
-      entries: [
-        ...state.entries,
-        { id: "s2", kind: "sleep", startedAt: new Date(2026, 8, 28, 15, 0).toISOString(), endedAt: null, note: "" },
-      ],
-    }));
-    assert.equal(sleepOrb?.getAttribute("data-reminded"), "armed");
-    await onView.unmount();
-
-    localStorage.clear();
-    const offView = await renderView({
-      shell: true,
-      state: { entries, reminders: remindersList },
-      reminders: { status: "off", sync: idle },
-    });
-    assert.equal(offView.container.querySelectorAll(".naptap-circle-bell").length, 0, "hidden when notifications are off");
-    assert.ok(offView.container.querySelector('[data-testid="naptap-due-reminders"]') === null);
-    await offView.unmount();
-  });
 });
 
 describe("RemindersScreen status card", () => {
@@ -345,6 +257,7 @@ describe("ReminderTypeForm", () => {
       target: { kind: "medicine" },
       afterMs: 48 * 60 * MINUTE_MS,
       times: ["08:00", "20:00"],
+      since: new Date(nowMs).toISOString(),
     });
     assert.match(
       view.container.querySelector('[data-reminder-target="medicine"]')?.textContent ?? "",

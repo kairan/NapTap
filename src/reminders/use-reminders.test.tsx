@@ -135,7 +135,7 @@ test("turning on asks for permission, keeps a device secret and sends the list f
   assert.ok(secret && /^[A-Za-z0-9_-]{43}$/.test(secret));
   assert.equal(server.puts.length, 1);
   assert.equal(server.puts[0].secret, secret);
-  assert.equal(server.puts[0].notifications[0].body, "Lembrete das 20:00.");
+  assert.equal(server.puts[0].notifications[0].body, "Lembrete: 20:00.");
 });
 
 test("a change to the log sends the new list once, and an unchanged one is not sent again", async () => {

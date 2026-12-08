@@ -26,7 +26,7 @@ const FALLBACK_REMINDERS: Reminders = {
 
 /**
  * The Lembretes page: notification status on this phone, and one row per activity or custom type.
- * Tapping a row opens that type's reminder form; Back returns here, or to Conta.
+ * Tapping a row opens that type's reminder form; Back returns here, or to Hoje.
  */
 export function RemindersScreen({
   onClose,
@@ -45,6 +45,8 @@ export function RemindersScreen({
   const [lastCustom, setLastCustom] = useState<EventType | null>(currentCustom);
   if (currentCustom && currentCustom !== lastCustom) setLastCustom(currentCustom);
 
+  const closeForm = initialTarget ? onClose : () => setEditing(null);
+
   if (editing) {
     if (editing.kind === "custom" && !currentCustom) {
       return (
@@ -54,7 +56,7 @@ export function RemindersScreen({
           type={lastCustom}
           eventTypes={store.eventTypes}
           locale={locale}
-          onClose={() => setEditing(null)}
+          onClose={closeForm}
         />
       );
     }
@@ -65,7 +67,7 @@ export function RemindersScreen({
           target={editing}
           custom={currentCustom}
           saved={reminderFor(store.reminders, editing)}
-          onClose={() => setEditing(null)}
+          onClose={closeForm}
         />
       </div>
     );

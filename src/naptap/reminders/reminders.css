@@ -49,12 +49,14 @@
   text-wrap: pretty;
 }
 
-/* Secondary buttons sit inside the dark edit card, so they take white light instead of the card's own ground. */
-.sky:not(.sky-night) .naptap-edit-card button.naptap-button:not(.naptap-button-primary) {
+/* Secondary buttons sit inside the dark Lembretes cards, so they take white light instead of the card's own ground. */
+.sky:not(.sky-night) .naptap-reminders-status button.naptap-button:not(.naptap-button-primary),
+.sky:not(.sky-night) .naptap-reminders-cards button.naptap-button:not(.naptap-button-primary) {
   background: var(--naptap-white-a16);
 }
 
-.sky:not(.sky-night) .naptap-edit-card button.naptap-button:not(.naptap-button-primary):disabled {
+.sky:not(.sky-night) .naptap-reminders-status button.naptap-button:not(.naptap-button-primary):disabled,
+.sky:not(.sky-night) .naptap-reminders-cards button.naptap-button:not(.naptap-button-primary):disabled {
   background: var(--naptap-white-a08);
 }
 

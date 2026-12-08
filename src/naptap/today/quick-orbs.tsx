@@ -1,4 +1,5 @@
 import { Bell, BellRing, Plus } from "lucide-react";
+import { useId } from "react";
 import { ConfirmPop } from "@/motion/confirm-pop.tsx";
 import { LogButton } from "@/motion/log-button.tsx";
 import type { OrbReminderState } from "@/naptap/reminders/reminder-view.ts";
@@ -71,13 +72,27 @@ export function QuickOrbs({
   onNewType: () => void;
 }) {
   const row = useSideScroll(eventTypes.length);
+  const descId = useId();
+  const armedId = `${descId}-armed`;
+  const dueId = `${descId}-due`;
   const stateOf = (key: string) => reminded?.get(key);
-  const note = (key: string) => {
+  const describedBy = (key: string) => {
     const state = stateOf(key);
-    return state ? t(locale, state === "due" ? "reminder.orbDue" : "reminder.orbActive") : undefined;
+    return state === "due" ? dueId : state === "armed" ? armedId : undefined;
   };
+  const hasReminded = (reminded?.size ?? 0) > 0;
   return (
     <div className="naptap-quick" ref={row}>
+      {hasReminded ? (
+        <>
+          <span id={armedId} className="sr-only">
+            {t(locale, "reminder.orbActive")}
+          </span>
+          <span id={dueId} className="sr-only">
+            {t(locale, "reminder.orbDue")}
+          </span>
+        </>
+      ) : null}
       <LogButton
         className="naptap-circle naptap-kind-sleep"
         data-testid="sky-orb-sleep"
@@ -86,7 +101,7 @@ export function QuickOrbs({
         alive={false}
         aria-expanded={openPanel === "sleep"}
         aria-controls={panelIds.sleep}
-        aria-description={note("sleep")}
+        aria-describedby={describedBy("sleep")}
         onClick={() => onTogglePanel("sleep")}
       >
         <span className="naptap-circle-orb">
@@ -105,7 +120,7 @@ export function QuickOrbs({
         alive={false}
         aria-expanded={openPanel === "breast"}
         aria-controls={panelIds.breast}
-        aria-description={note("breast")}
+        aria-describedby={describedBy("breast")}
         onClick={() => onTogglePanel("breast")}
       >
         <span className="naptap-circle-orb">
@@ -122,7 +137,7 @@ export function QuickOrbs({
         aria-expanded={openPanel === "diaper"}
         aria-controls={panelIds.diaper}
         aria-label={t(locale, "diaper.title")}
-        aria-description={note("diaper")}
+        aria-describedby={describedBy("diaper")}
         onClick={() => onTogglePanel("diaper")}
       >
         <span className="naptap-circle-orb">
@@ -139,7 +154,7 @@ export function QuickOrbs({
         aria-expanded={hasPriorMedicine ? openPanel === "medicine" : undefined}
         aria-controls={hasPriorMedicine ? panelIds.medicine : undefined}
         aria-label={t(locale, "orb.medicine")}
-        aria-description={note("medicine")}
+        aria-describedby={describedBy("medicine")}
         onClick={onMedicine}
       >
         <span className="naptap-circle-orb">
@@ -157,7 +172,7 @@ export function QuickOrbs({
         aria-controls={hasPriorHealth ? panelIds.health : undefined}
         aria-haspopup={hasPriorHealth ? undefined : "dialog"}
         aria-label={t(locale, "orb.health")}
-        aria-description={note("health")}
+        aria-describedby={describedBy("health")}
         onClick={onHealth}
       >
         <span className="naptap-circle-orb">
@@ -181,7 +196,7 @@ export function QuickOrbs({
             aria-controls={
               !opensForm(type) && customTypeId === type.id ? panelIds.custom : undefined
             }
-            aria-description={note(key)}
+            aria-describedby={describedBy(key)}
             onClick={() => onCustom(type)}
           >
             <span className="naptap-circle-orb">

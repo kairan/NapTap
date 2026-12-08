@@ -14,14 +14,6 @@ export type MessageKey =
   | "reminder.title"
   | "reminder.thisPhone"
   | "reminder.checking"
-  | "reminder.statusOn"
-  | "reminder.statusOnCount.one"
-  | "reminder.statusOnCount.other"
-  | "reminder.statusOff"
-  | "reminder.statusBlocked"
-  | "reminder.statusNeedsInstall"
-  | "reminder.statusUnavailable"
-  | "reminder.statusUnsupported"
   | "reminder.turnOn"
   | "reminder.turnOff"
   | "reminder.retry"
@@ -435,22 +427,14 @@ const PT: Record<MessageKey, string> = {
   "nav.routine": "Rotina",
   "routine.title": "Rotina de sono",
   "reminder.body.after": "Passaram {duration} desde o último registo.",
-  "reminder.body.daily": "Lembrete das {time}.",
+  "reminder.body.daily": "Lembrete: {time}.",
   "reminder.problem.after": "Escolha entre 15 minutos e 48 horas.",
   "reminder.problem.times": "Até quatro horas diferentes por dia.",
   "reminder.title": "Lembretes",
   "reminder.thisPhone": "Só neste telemóvel",
   "reminder.checking": "A verificar…",
-  "reminder.statusOn": "Ligados",
-  "reminder.statusOnCount.one": "Ligados · 1 tipo",
-  "reminder.statusOnCount.other": "Ligados · {n} tipos",
-  "reminder.statusOff": "Desligados",
-  "reminder.statusBlocked": "Bloqueados",
-  "reminder.statusNeedsInstall": "Adicionar ao ecrã principal",
-  "reminder.statusUnavailable": "Indisponíveis",
-  "reminder.statusUnsupported": "Não suportados",
   "reminder.turnOn": "Ligar notificações",
-  "reminder.turnOff": "Desligar",
+  "reminder.turnOff": "Desligar notificações",
   "reminder.retry": "Tentar de novo",
   "reminder.stateOff": "Receba lembretes neste telemóvel. Podem chegar alguns minutos depois da hora.",
   "reminder.stateOffWithRules": "Os lembretes estão desligados. Nada chega enquanto não ligar as notificações.",
@@ -873,16 +857,8 @@ const EN: Record<MessageKey, string> = {
   "reminder.title": "Reminders",
   "reminder.thisPhone": "This phone only",
   "reminder.checking": "Checking…",
-  "reminder.statusOn": "On",
-  "reminder.statusOnCount.one": "On · 1 type",
-  "reminder.statusOnCount.other": "On · {n} types",
-  "reminder.statusOff": "Off",
-  "reminder.statusBlocked": "Blocked",
-  "reminder.statusNeedsInstall": "Add to Home Screen",
-  "reminder.statusUnavailable": "Unavailable",
-  "reminder.statusUnsupported": "Not supported",
   "reminder.turnOn": "Turn on notifications",
-  "reminder.turnOff": "Turn off",
+  "reminder.turnOff": "Turn off notifications",
   "reminder.retry": "Try again",
   "reminder.stateOff": "Get reminders on this phone. They can arrive a few minutes late.",
   "reminder.stateOffWithRules": "Reminders are off. Nothing arrives until you turn on notifications.",

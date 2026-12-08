@@ -9,7 +9,7 @@ import {
   HORIZON_MS,
   MAX_NOTIFICATIONS,
   dailyInstants,
-  isReminderDue,
+  dueReminderAt,
   lastEndMs,
   parseReminders,
   reminderProblem,
@@ -48,20 +48,21 @@ test("a reminder holds whole minutes from 15 minutes to 48 hours, and up to four
 test("the saved reminders keep one per type, for a type that exists, and drop what the sheet could not save", () => {
   const parsed = parseReminders(
     [
-      { target: { kind: "medicine" }, afterMs: 3 * H, times: ["20:00", "08:00"] },
+      { target: { kind: "medicine" }, afterMs: 3 * H, times: ["20:00", "08:00"], since: "2026-12-04T10:00:00.000Z" },
       { target: { kind: "medicine" }, times: ["09:00"] },
       { target: { kind: "custom", typeId: "bath" }, times: ["19:00"] },
       { target: { kind: "custom", typeId: "gone" }, times: ["19:00"] },
       { target: { kind: "diaper" }, afterMs: 60_000, times: [] },
       { target: { kind: "health" }, times: [] },
       { target: { kind: "sleep" }, times: ["7:00"] },
+      { target: { kind: "sleep" }, times: ["07:00"], since: "not-a-date" },
       { target: { kind: "nap" }, times: ["07:00"] },
       "junk",
     ],
     [bath],
   );
   assert.deepEqual(parsed, [
-    { target: { kind: "medicine" }, afterMs: 3 * H, times: ["08:00", "20:00"] },
+    { target: { kind: "medicine" }, afterMs: 3 * H, times: ["08:00", "20:00"], since: "2026-12-04T10:00:00.000Z" },
     { target: { kind: "custom", typeId: "bath" }, times: ["19:00"] },
   ]);
   assert.deepEqual(parseReminders(undefined, []), []);
@@ -135,7 +136,7 @@ test("the list reaches back GRACE_MS and ahead HORIZON_MS, and no further", () =
   assert.equal(daily[0].at, new Date(2026, 11, 4, 11, 45).getTime());
   assert.ok(daily.every((n) => n.at >= now.getTime() - GRACE_MS && n.at <= now.getTime() + HORIZON_MS));
   assert.equal(daily.length, 15);
-  assert.deepEqual(daily[0], { at: daily[0].at, title: "Banho", body: "Lembrete das 11:45.", tag: "daily:type:bath:11:45" });
+  assert.deepEqual(daily[0], { at: daily[0].at, title: "Banho", body: "Lembrete: 11:45.", tag: "daily:type:bath:11:45" });
 });
 
 test("the list is in time order, in the log's language, and capped", () => {
@@ -194,36 +195,113 @@ describe("on the days the clocks change in Europe/Lisbon", () => {
     const [due] = upcomingNotifications(state, new Date("2026-10-25T01:00:00Z"));
     assert.equal(due.at, end.getTime() + 2 * H);
   });
+
+  test("dueReminderAt crosses midnight and handles skipped (23h) and repeated (25h) hours", () => {
+    // 23-hour day (2026-03-29): 21:00 missed on 2026-03-28 stays due at 00:01 on 2026-03-29.
+    const nightRule: Reminder = {
+      target: { kind: "medicine" },
+      times: ["21:00"],
+      since: new Date(2026, 2, 28, 12, 0).toISOString(),
+    };
+    const expectedPrev = new Date(2026, 2, 28, 21, 0).getTime();
+    assert.equal(dueReminderAt(nightRule, [], new Date(2026, 2, 28, 23, 59)), expectedPrev);
+    assert.equal(dueReminderAt(nightRule, [], new Date(2026, 2, 29, 0, 1)), expectedPrev);
+    assert.ok(
+      dueReminderAt(nightRule, [medicine("m1", new Date(2026, 2, 29, 0, 5))], new Date(2026, 2, 29, 0, 6)) === null,
+    );
+
+    // Skipped hour on 2026-03-29: 01:30 maps to 02:30 WEST (01:30Z).
+    const skipRule: Reminder = {
+      target: { kind: "medicine" },
+      times: ["01:30"],
+      since: new Date("2026-03-28T12:00:00Z").toISOString(),
+    };
+    assert.ok(dueReminderAt(skipRule, [], new Date("2026-03-29T01:29:00Z")) === null);
+    assert.equal(
+      dueReminderAt(skipRule, [], new Date("2026-03-29T01:30:00Z")),
+      Date.parse("2026-03-29T01:30:00Z"),
+    );
+
+    // 25-hour day (2026-10-25): 01:30 repeats (00:30Z WEST and 01:30Z WET).
+    // Fires on the first pass (00:30Z); logging between passes clears it so the second pass does not re-trigger.
+    const repeatRule: Reminder = {
+      target: { kind: "medicine" },
+      times: ["01:30"],
+      since: new Date("2026-10-24T12:00:00Z").toISOString(),
+    };
+    const firstPass = Date.parse("2026-10-25T00:30:00Z");
+    assert.ok(dueReminderAt(repeatRule, [], new Date("2026-10-25T00:29:00Z")) === null);
+    assert.equal(dueReminderAt(repeatRule, [], new Date("2026-10-25T00:30:00Z")), firstPass);
+    assert.equal(dueReminderAt(repeatRule, [], new Date("2026-10-25T01:30:00Z")), firstPass);
+    const loggedBetween = [medicine("m2", new Date("2026-10-25T00:45:00Z"))];
+    assert.ok(dueReminderAt(repeatRule, loggedBetween, new Date("2026-10-25T01:30:00Z")) === null);
+
+    // Crossing midnight into the 25-hour day keeps yesterday's missed 21:00 due.
+    const autumnEvening: Reminder = {
+      target: { kind: "medicine" },
+      times: ["21:00"],
+      since: new Date("2026-10-24T12:00:00Z").toISOString(),
+    };
+    assert.equal(
+      dueReminderAt(autumnEvening, [], new Date("2026-10-24T23:05:00Z")),
+      new Date(2026, 9, 24, 21, 0).getTime(),
+    );
+  });
 });
 
-describe("isReminderDue", () => {
+describe("dueReminderAt", () => {
   test("after-last is due once the interval has elapsed, and clears while running or after a newer log", () => {
     const rule: Reminder = { target: { kind: "sleep" }, afterMs: 30 * 60_000, times: [] };
     const start = new Date(2026, 8, 28, 13, 30);
     const end = new Date(2026, 8, 28, 14, 0);
     const ended = [sleep("s1", start, end)];
 
-    assert.equal(isReminderDue(rule, [], new Date(2026, 8, 28, 14, 40)), false);
-    assert.equal(isReminderDue(rule, ended, new Date(2026, 8, 28, 14, 29)), false);
-    assert.equal(isReminderDue(rule, ended, new Date(2026, 8, 28, 14, 30)), true);
-    assert.equal(isReminderDue(rule, [...ended, sleep("s2", new Date(2026, 8, 28, 14, 35), null)], new Date(2026, 8, 28, 14, 40)), false);
+    assert.ok(dueReminderAt(rule, [], new Date(2026, 8, 28, 14, 40)) === null);
+    assert.ok(dueReminderAt(rule, ended, new Date(2026, 8, 28, 14, 29)) === null);
+    assert.equal(dueReminderAt(rule, ended, new Date(2026, 8, 28, 14, 30)), new Date(2026, 8, 28, 14, 30).getTime());
+    assert.ok(
+      dueReminderAt(rule, [...ended, sleep("s2", new Date(2026, 8, 28, 14, 35), null)], new Date(2026, 8, 28, 14, 40)) === null,
+    );
   });
 
-  test("daily time is due once passed today without a log since, and clears after logging", () => {
-    const rule: Reminder = { target: { kind: "medicine" }, times: ["08:00", "20:00"] };
-    assert.equal(isReminderDue(rule, [], new Date(2026, 8, 28, 7, 59)), false);
-    assert.equal(isReminderDue(rule, [], new Date(2026, 8, 28, 8, 0)), true);
+  test("daily time stays due past midnight until a newer log, and a newly added past time waits for tomorrow", () => {
+    const savedAt = new Date(2026, 8, 28, 7, 0);
+    const rule: Reminder = { target: { kind: "medicine" }, times: ["08:00", "20:00"], since: savedAt.toISOString() };
+    assert.ok(dueReminderAt(rule, [], new Date(2026, 8, 28, 7, 59)) === null);
+    assert.equal(dueReminderAt(rule, [], new Date(2026, 8, 28, 8, 0)), new Date(2026, 8, 28, 8, 0).getTime());
 
-    const morningDose: LogEntry = {
-      id: "m1",
-      kind: "medicine",
-      at: new Date(2026, 8, 28, 8, 15).toISOString(),
-      name: "Vitamina D",
-      amount: 2,
-      unit: "drops",
-      note: "",
+    const morningDose = medicine("m1", new Date(2026, 8, 28, 8, 15));
+    assert.ok(dueReminderAt(rule, [morningDose], new Date(2026, 8, 28, 14, 0)) === null);
+    assert.equal(dueReminderAt(rule, [morningDose], new Date(2026, 8, 28, 20, 0)), new Date(2026, 8, 28, 20, 0).getTime());
+
+    // Crossing midnight without logging keeps 20:00 due; logging at 00:05 clears it.
+    assert.equal(dueReminderAt(rule, [morningDose], new Date(2026, 8, 29, 0, 1)), new Date(2026, 8, 28, 20, 0).getTime());
+    const nightDose = medicine("m2", new Date(2026, 8, 29, 0, 5));
+    assert.ok(dueReminderAt(rule, [morningDose, nightDose], new Date(2026, 8, 29, 0, 6)) === null);
+
+    // Adding an 08:00 reminder at 14:00 does not fire immediately; it fires tomorrow at 08:00.
+    const addedLate = setReminder(withReminders([]), { kind: "medicine" }, { times: ["08:00"] }, new Date(2026, 8, 28, 14, 0));
+    const lateRule = stateAfter(withReminders([]), addedLate).reminders[0]!;
+    assert.ok(dueReminderAt(lateRule, [], new Date(2026, 8, 28, 14, 0)) === null);
+    assert.ok(dueReminderAt(lateRule, [], new Date(2026, 8, 29, 7, 59)) === null);
+    assert.equal(dueReminderAt(lateRule, [], new Date(2026, 8, 29, 8, 0)), new Date(2026, 8, 29, 8, 0).getTime());
+
+    // Editing afterMs without changing times preserves `since`.
+    const withAfter = setReminder(stateAfter(withReminders([]), addedLate), { kind: "medicine" }, { afterMs: 3 * H, times: ["08:00"] }, new Date(2026, 8, 29, 9, 0));
+    assert.equal(stateAfter(stateAfter(withReminders([]), addedLate), withAfter).reminders[0]?.since, lateRule.since);
+  });
+
+  test("a reminder with both after-last and daily times returns the latest passed due instant", () => {
+    const rule: Reminder = {
+      target: { kind: "medicine" },
+      afterMs: 2 * H,
+      times: ["14:00"],
+      since: new Date(2026, 8, 28, 10, 0).toISOString(),
     };
-    assert.equal(isReminderDue(rule, [morningDose], new Date(2026, 8, 28, 14, 0)), false);
-    assert.equal(isReminderDue(rule, [morningDose], new Date(2026, 8, 28, 20, 0)), true);
+    const entries = [medicine("m1", new Date(2026, 8, 28, 12, 30))];
+    // At 14:15, only the 14:00 daily time has passed (after-last is 14:30).
+    assert.equal(dueReminderAt(rule, entries, new Date(2026, 8, 28, 14, 15)), new Date(2026, 8, 28, 14, 0).getTime());
+    // At 14:40, after-last (14:30) is newer than 14:00.
+    assert.equal(dueReminderAt(rule, entries, new Date(2026, 8, 28, 14, 40)), new Date(2026, 8, 28, 14, 30).getTime());
   });
 });

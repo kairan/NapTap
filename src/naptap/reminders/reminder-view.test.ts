@@ -4,7 +4,6 @@ import { MINUTE_MS, type Reminder } from "@/naptap/domain/reminders.ts";
 import { failedWith, idle, loading, ok } from "@/naptap/domain/remote.ts";
 import type { EventType, LogEntry } from "@/naptap/domain/types.ts";
 import {
-  accountReminderSummary,
   dueReminderItems,
   orbReminderStates,
   reminderCardView,
@@ -112,25 +111,9 @@ describe("dueReminderItems", () => {
         ["sleep", "há 30min"],
       ],
     );
-    const dismissed = new Map([["medicine", items[0]!.dueAtMs]]);
+    const dismissed = new Map([["medicine", { dueAtMs: items[0]!.dueAtMs, dismissedAtMs: now.getTime() }]]);
     const afterDismiss = dueReminderItems(reminders, entries, [bath], now, "pt", true, dismissed);
     assert.deepEqual(afterDismiss.map((item) => item.key), ["sleep"]);
-  });
-});
-
-describe("accountReminderSummary", () => {
-  test("covers every status and singular/plural counts", () => {
-    assert.equal(accountReminderSummary("checking", 0, "pt"), "A verificar…");
-    assert.equal(accountReminderSummary("on", 0, "pt"), "Ligados");
-    assert.equal(accountReminderSummary("on", 1, "pt"), "Ligados · 1 tipo");
-    assert.equal(accountReminderSummary("on", 3, "pt"), "Ligados · 3 tipos");
-    assert.equal(accountReminderSummary("on", 1, "en"), "On · 1 type");
-    assert.equal(accountReminderSummary("on", 2, "en"), "On · 2 types");
-    assert.equal(accountReminderSummary("off", 2, "pt"), "Desligados");
-    assert.equal(accountReminderSummary("denied", 0, "pt"), "Bloqueados");
-    assert.equal(accountReminderSummary("needs-install", 0, "pt"), "Adicionar ao ecrã principal");
-    assert.equal(accountReminderSummary("unavailable", 0, "pt"), "Indisponíveis");
-    assert.equal(accountReminderSummary("unsupported", 0, "pt"), "Não suportados");
   });
 });
 

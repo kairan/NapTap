@@ -17,6 +17,8 @@ export type Reminder = {
   afterMs?: number;
   /** "HH:MM" on this phone's clock, in order, no repeats. */
   times: string[];
+  /** When the daily times were saved (ISO instant), so past times wait for tomorrow and missed ones stay due past midnight. */
+  since?: string;
 };
 
 export type UpcomingNotification = {
@@ -104,7 +106,19 @@ export function parseReminders(value: unknown, eventTypes: readonly EventType[])
     const afterMs = typeof item.afterMs === "number" ? item.afterMs : undefined;
     const times = Array.isArray(item.times) ? item.times : [];
     if (!times.every(isClockTime)) continue;
-    const reminder: Reminder = { target, ...(afterMs === undefined ? {} : { afterMs }), times: [...times].sort() };
+    let since: string | undefined;
+    if (item.since !== undefined) {
+      if (typeof item.since !== "string") continue;
+      const ms = Date.parse(item.since);
+      if (!Number.isFinite(ms) || ms < 0) continue;
+      if (times.length > 0) since = item.since;
+    }
+    const reminder: Reminder = {
+      target,
+      ...(afterMs === undefined ? {} : { afterMs }),
+      times: [...times].sort(),
+      ...(since === undefined ? {} : { since }),
+    };
     if (reminderProblem(reminder) !== null || isEmptyReminder(reminder)) continue;
     seen.add(targetKey(target));
     reminders.push(reminder);
@@ -130,19 +144,28 @@ function isOfTarget(entry: LogEntry, target: ReminderTarget): boolean {
   return entry.kind === target.kind;
 }
 
+function latestEntryState(
+  entries: readonly LogEntry[],
+  target: ReminderTarget,
+  now: Date,
+): { running: true } | { running: false; last: number | null } {
+  let last: number | null = null;
+  for (const entry of entries) {
+    if (!isOfTarget(entry, target)) continue;
+    if (isRunning(entry)) return { running: true };
+    const end = entryEndMs(entry, now);
+    if (last === null || end > last) last = end;
+  }
+  return { running: false, last };
+}
+
 /**
  * When the newest entry of the type ended (its time, for an instant), or null when there is none
  * or one is still running: a feed under way is not a feed to be reminded of.
  */
 export function lastEndMs(entries: readonly LogEntry[], target: ReminderTarget, now: Date): number | null {
-  let last: number | null = null;
-  for (const entry of entries) {
-    if (!isOfTarget(entry, target)) continue;
-    if (isRunning(entry)) return null;
-    const end = entryEndMs(entry, now);
-    if (last === null || end > last) last = end;
-  }
-  return last;
+  const state = latestEntryState(entries, target, now);
+  return state.running ? null : state.last;
 }
 
 /**
@@ -151,34 +174,30 @@ export function lastEndMs(entries: readonly LogEntry[], target: ReminderTarget, 
  */
 export function dueReminderAt(reminder: Reminder, entries: readonly LogEntry[], now: Date): number | null {
   const nowMs = now.getTime();
-  let last: number | null = null;
-  for (const entry of entries) {
-    if (!isOfTarget(entry, reminder.target)) continue;
-    if (isRunning(entry)) return null;
-    const end = entryEndMs(entry, now);
-    if (last === null || end > last) last = end;
-  }
+  const state = latestEntryState(entries, reminder.target, now);
+  if (state.running) return null;
+  const { last } = state;
   let latest: number | null = null;
   if (reminder.afterMs !== undefined && last !== null) {
     const at = last + reminder.afterMs;
     if (at <= nowMs) latest = at;
   }
   if (reminder.times.length > 0) {
+    const parsedSince = reminder.since !== undefined ? Date.parse(reminder.since) : Number.NaN;
+    const sinceMs = Number.isFinite(parsedSince) ? parsedSince : null;
     const today = startOfDay(now);
+    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    const from = sinceMs !== null || last !== null ? yesterday : today;
+    const floor = Math.max(last ?? -Infinity, sinceMs ?? -Infinity);
     for (const time of reminder.times) {
-      for (const at of dailyInstants(time, today, now)) {
-        if (at <= nowMs && (last === null || last < at)) {
-          if (latest === null || at > latest) latest = at;
+      for (const at of dailyInstants(time, from, now)) {
+        if (at <= nowMs && at > floor && (latest === null || at > latest)) {
+          latest = at;
         }
       }
     }
   }
   return latest;
-}
-
-/** Whether this reminder has already come due without a newer entry logged since. */
-export function isReminderDue(reminder: Reminder, entries: readonly LogEntry[], now: Date): boolean {
-  return dueReminderAt(reminder, entries, now) !== null;
 }
 
 export function targetName(target: ReminderTarget, eventTypes: readonly EventType[], locale: Locale): string | null {

@@ -87,7 +87,7 @@ export function ReminderTypeForm({
   }
 
   function save(): boolean {
-    const outcome = commit((state) => setReminder(state, target, draftToInput(draft)));
+    const outcome = commit((state, at) => setReminder(state, target, draftToInput(draft), at));
     return problem.stored(outcome, locale);
   }
 

@@ -854,10 +854,6 @@ button.naptap-item-stop {
   color: var(--naptap-coral-90);
 }
 
-.sky.sky-night .naptap-item-grow small.naptap-due-ago {
-  color: var(--naptap-coral-90);
-}
-
 .naptap-item-value {
   display: inline-flex;
   align-items: center;

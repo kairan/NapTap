@@ -10,8 +10,8 @@ import {
 import { formatAgo, formatSummaryDuration } from "@/naptap/domain/time.ts";
 import type { EventType, Locale, LogEntry } from "@/naptap/domain/types.ts";
 import { fill, t } from "@/naptap/i18n.ts";
-import { isDismissed } from "@/reminders/dismissed.ts";
-import type { Reminders, ReminderStatus, SyncProblem } from "@/reminders/use-reminders.ts";
+import { EMPTY_DISMISSED, isDismissed, type DismissedMap } from "@/reminders/dismissed-list.ts";
+import type { Reminders, SyncProblem } from "@/reminders/use-reminders.ts";
 
 export type ReminderRowItem = {
   key: string;
@@ -66,8 +66,6 @@ export type DueReminderItem = {
   ago: string;
 };
 
-const EMPTY_DISMISSED: ReadonlyMap<string, number> = new Map();
-
 /**
  * Which activity and custom-type keys have an active reminder on this phone, and whether each has
  * already come due without a newer entry. Dismissing the card on Hoje does not reset the orb bell:
@@ -99,7 +97,7 @@ export function dueReminderItems(
   now: Date,
   locale: Locale,
   notificationsOn: boolean,
-  dismissed: ReadonlyMap<string, number> = EMPTY_DISMISSED,
+  dismissed: DismissedMap = EMPTY_DISMISSED,
 ): DueReminderItem[] {
   if (!notificationsOn) return [];
   const items: DueReminderItem[] = [];
@@ -108,11 +106,11 @@ export function dueReminderItems(
     const dueAtMs = dueReminderAt(reminder, entries, now);
     if (dueAtMs === null) continue;
     const key = targetKey(reminder.target);
-    if (isDismissed(dismissed, key, dueAtMs)) continue;
+    if (isDismissed(dismissed, key, dueAtMs, nowMs)) continue;
     const { target } = reminder;
     const custom =
       target.kind === "custom" ? (eventTypes.find((type) => type.id === target.typeId) ?? null) : null;
-    const name = custom ? custom.name : targetName(target, eventTypes, locale);
+    const name = targetName(target, eventTypes, locale);
     if (name === null) continue;
     items.push({
       key,
@@ -158,30 +156,6 @@ export function reminderRowItems(
     };
   });
   return [...builtIns, ...custom];
-}
-
-/** The quiet status line under "Lembretes" on Conta. */
-export function accountReminderSummary(status: ReminderStatus, reminderCount: number, locale: Locale): string {
-  switch (status) {
-    case "checking":
-      return t(locale, "reminder.checking");
-    case "on":
-      if (reminderCount === 0) return t(locale, "reminder.statusOn");
-      return fill(
-        t(locale, reminderCount === 1 ? "reminder.statusOnCount.one" : "reminder.statusOnCount.other"),
-        { n: String(reminderCount) },
-      );
-    case "off":
-      return t(locale, "reminder.statusOff");
-    case "denied":
-      return t(locale, "reminder.statusBlocked");
-    case "needs-install":
-      return t(locale, "reminder.statusNeedsInstall");
-    case "unavailable":
-      return t(locale, "reminder.statusUnavailable");
-    case "unsupported":
-      return t(locale, "reminder.statusUnsupported");
-  }
 }
 
 function syncProblem(error: SyncProblem, retry: () => void, locale: Locale): ReminderCardProblem {
