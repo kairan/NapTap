@@ -87,3 +87,10 @@ test("every naptap-* class DESIGN.md and the /design cards name is used in the c
   );
   assert.deepEqual(missing, []);
 });
+
+// The craft design skills (a user-level plugin, not this repo) treat a DESIGN.md with no Product
+// section as a missing brief and send the agent to craft-setup, which rewrites this file in its
+// own template and drops the frontmatter above. The stub section keeps them off it.
+test("DESIGN.md keeps the Product section the craft skills look for", () => {
+  assert.match(doc, /^## Product$/m);
+});
