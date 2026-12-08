@@ -65,6 +65,9 @@ test("due reminder card and orb badges render with zero errors, upload to /api/r
 
       if (sessionStorage.getItem("reminders-seeded")) return;
       sessionStorage.setItem("reminders-seeded", "1");
+      // Pick a daily time 3h ahead on the browser's clock so it is always armed at any hour of day.
+      const ahead = new Date(Date.now() + 3 * 60 * 60_000);
+      const armedTime = `${String(ahead.getHours()).padStart(2, "0")}:${String(ahead.getMinutes()).padStart(2, "0")}`;
       localStorage.setItem(deviceKey, deviceSecret);
       localStorage.setItem(
         logKey,
@@ -77,7 +80,7 @@ test("due reminder card and orb badges render with zero errors, upload to /api/r
           eventTypes: [],
           reminders: [
             { target: { kind: "sleep" }, afterMs: 30 * 60_000, times: [] },
-            { target: { kind: "diaper" }, times: ["23:55"], since: { "23:55": addedAt } },
+            { target: { kind: "diaper" }, times: [armedTime], since: { [armedTime]: addedAt } },
           ],
           entries: [{ id: "s1", kind: "sleep", startedAt: entryStart, endedAt: entryEnd, note: "" }],
         }),
