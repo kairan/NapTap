@@ -11,6 +11,46 @@ export type MessageKey =
   | "reminder.body.daily"
   | "reminder.problem.after"
   | "reminder.problem.times"
+  | "reminder.title"
+  | "reminder.thisPhone"
+  | "reminder.checking"
+  | "reminder.statusOn"
+  | "reminder.statusOnCount.one"
+  | "reminder.statusOnCount.other"
+  | "reminder.statusOff"
+  | "reminder.statusBlocked"
+  | "reminder.statusNeedsInstall"
+  | "reminder.statusUnavailable"
+  | "reminder.statusUnsupported"
+  | "reminder.turnOn"
+  | "reminder.turnOff"
+  | "reminder.retry"
+  | "reminder.stateOff"
+  | "reminder.stateOffWithRules"
+  | "reminder.stateOnEmpty"
+  | "reminder.stateOn"
+  | "reminder.stateDenied"
+  | "reminder.stateNeedsInstall"
+  | "reminder.stateUnsupported"
+  | "reminder.stateUnavailable"
+  | "reminder.turnOnFailed"
+  | "reminder.turnOffFailed"
+  | "reminder.syncFailed"
+  | "reminder.syncFull"
+  | "reminder.syncBusy"
+  | "reminder.types"
+  | "reminder.none"
+  | "reminder.summaryAfter"
+  | "reminder.afterLast"
+  | "reminder.interval"
+  | "reminder.countsFromEnd"
+  | "reminder.dailyTimes"
+  | "reminder.addTime"
+  | "reminder.removeTime"
+  | "reminder.maxTimes"
+  | "reminder.orbActive"
+  | "reminder.orbDue"
+  | "reminder.dismiss"
   | "routine.intro"
   | "routine.needsBirthDate"
   | "routine.disclaimer"
@@ -398,6 +438,46 @@ const PT: Record<MessageKey, string> = {
   "reminder.body.daily": "Lembrete das {time}.",
   "reminder.problem.after": "Escolha entre 15 minutos e 48 horas.",
   "reminder.problem.times": "Até quatro horas diferentes por dia.",
+  "reminder.title": "Lembretes",
+  "reminder.thisPhone": "Só neste telemóvel",
+  "reminder.checking": "A verificar…",
+  "reminder.statusOn": "Ligados",
+  "reminder.statusOnCount.one": "Ligados · 1 tipo",
+  "reminder.statusOnCount.other": "Ligados · {n} tipos",
+  "reminder.statusOff": "Desligados",
+  "reminder.statusBlocked": "Bloqueados",
+  "reminder.statusNeedsInstall": "Adicionar ao ecrã principal",
+  "reminder.statusUnavailable": "Indisponíveis",
+  "reminder.statusUnsupported": "Não suportados",
+  "reminder.turnOn": "Ligar notificações",
+  "reminder.turnOff": "Desligar",
+  "reminder.retry": "Tentar de novo",
+  "reminder.stateOff": "Receba lembretes neste telemóvel. Podem chegar alguns minutos depois da hora.",
+  "reminder.stateOffWithRules": "Os lembretes estão desligados. Nada chega enquanto não ligar as notificações.",
+  "reminder.stateOnEmpty": "Notificações ligadas. Escolha um tipo abaixo para definir um lembrete.",
+  "reminder.stateOn": "Notificações ligadas neste telemóvel. Podem chegar alguns minutos depois da hora.",
+  "reminder.stateDenied": "As notificações estão bloqueadas para o NapTap. Permita-as nas definições do telemóvel.",
+  "reminder.stateNeedsInstall": "No iPhone, adicione o NapTap ao ecrã principal (Partilhar → Adicionar ao ecrã principal).",
+  "reminder.stateUnsupported": "Este browser não envia notificações.",
+  "reminder.stateUnavailable": "Os lembretes não estão disponíveis nesta versão.",
+  "reminder.turnOnFailed": "Não foi possível ligar as notificações. Tente de novo.",
+  "reminder.turnOffFailed": "Não foi possível desligar as notificações. Tente de novo.",
+  "reminder.syncFailed": "Não foi possível enviar os lembretes.",
+  "reminder.syncFull": "O NapTap não aceita mais telemóveis agora.",
+  "reminder.syncBusy": "Demasiados telemóveis ligaram os lembretes nesta rede hoje. Tente amanhã.",
+  "reminder.types": "Tipos",
+  "reminder.none": "Sem lembretes",
+  "reminder.summaryAfter": "Depois de {duration}",
+  "reminder.afterLast": "Depois do último",
+  "reminder.interval": "Intervalo",
+  "reminder.countsFromEnd": "Conta a partir do fim do último.",
+  "reminder.dailyTimes": "Horas do dia",
+  "reminder.addTime": "Adicionar hora",
+  "reminder.removeTime": "Remover {time}",
+  "reminder.maxTimes": "Até quatro horas por dia.",
+  "reminder.orbActive": "Lembrete ativo",
+  "reminder.orbDue": "Lembrete pendente",
+  "reminder.dismiss": "Dispensar lembrete de {name}",
   "routine.intro": "A referência para cada idade. Ajuste-a ao seu bebé: o Hoje usa estes valores para indicar o próximo sono.",
   "routine.needsBirthDate": "Defina a data de nascimento para ver a rotina da idade do bebé.",
   "routine.disclaimer": "Estes valores são uma orientação, não uma regra. Cada bebé é diferente: é normal dormir um pouco mais ou menos, ou ficar acordado mais ou menos tempo. Na dúvida, fale com o pediatra.",
@@ -790,6 +870,46 @@ const EN: Record<MessageKey, string> = {
   "reminder.body.daily": "Your {time} reminder.",
   "reminder.problem.after": "Choose between 15 minutes and 48 hours.",
   "reminder.problem.times": "Up to four different times a day.",
+  "reminder.title": "Reminders",
+  "reminder.thisPhone": "This phone only",
+  "reminder.checking": "Checking…",
+  "reminder.statusOn": "On",
+  "reminder.statusOnCount.one": "On · 1 type",
+  "reminder.statusOnCount.other": "On · {n} types",
+  "reminder.statusOff": "Off",
+  "reminder.statusBlocked": "Blocked",
+  "reminder.statusNeedsInstall": "Add to Home Screen",
+  "reminder.statusUnavailable": "Unavailable",
+  "reminder.statusUnsupported": "Not supported",
+  "reminder.turnOn": "Turn on notifications",
+  "reminder.turnOff": "Turn off",
+  "reminder.retry": "Try again",
+  "reminder.stateOff": "Get reminders on this phone. They can arrive a few minutes late.",
+  "reminder.stateOffWithRules": "Reminders are off. Nothing arrives until you turn on notifications.",
+  "reminder.stateOnEmpty": "Notifications are on. Pick a type below to set a reminder.",
+  "reminder.stateOn": "Notifications are on for this phone. They can arrive a few minutes late.",
+  "reminder.stateDenied": "Notifications are blocked for NapTap. Allow them in your phone's settings.",
+  "reminder.stateNeedsInstall": "On iPhone, reminders need NapTap on the Home Screen (Share → Add to Home Screen).",
+  "reminder.stateUnsupported": "This browser cannot send notifications.",
+  "reminder.stateUnavailable": "Reminders are not available in this build.",
+  "reminder.turnOnFailed": "Could not turn on notifications. Try again.",
+  "reminder.turnOffFailed": "Could not turn off notifications. Try again.",
+  "reminder.syncFailed": "Could not send reminders.",
+  "reminder.syncFull": "NapTap cannot accept more phones right now.",
+  "reminder.syncBusy": "Too many phones turned on reminders from this network today. Try tomorrow.",
+  "reminder.types": "Types",
+  "reminder.none": "No reminders",
+  "reminder.summaryAfter": "After {duration}",
+  "reminder.afterLast": "After the last one",
+  "reminder.interval": "Interval",
+  "reminder.countsFromEnd": "Counts from the end of the last one.",
+  "reminder.dailyTimes": "Daily times",
+  "reminder.addTime": "Add time",
+  "reminder.removeTime": "Remove {time}",
+  "reminder.maxTimes": "Up to four times a day.",
+  "reminder.orbActive": "Reminder active",
+  "reminder.orbDue": "Reminder due",
+  "reminder.dismiss": "Dismiss {name} reminder",
   "routine.intro": "The reference for each age. Adjust it to your baby: Today uses these figures to show the next sleep.",
   "routine.needsBirthDate": "Set the birth date to see the routine for your baby's age.",
   "routine.disclaimer": "These figures are a guide, not a rule. Every baby is different: sleeping a little more or less, or staying awake a little longer or shorter, is normal. If in doubt, talk to your paediatrician.",

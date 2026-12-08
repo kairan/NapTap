@@ -9,7 +9,7 @@ import { DiaperConditionIcons } from "@/naptap/ui/diaper-icons.tsx";
 import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import type { SleepLook } from "@/naptap/ui/activity-glyph";
 import { colorClass, colorLabel } from "@/naptap/ui/event-color.ts";
-import { Card } from "@/naptap/logger/rows.tsx";
+import { Card, SwitchRow } from "@/naptap/logger/rows.tsx";
 import { ComponentCard, Group, State } from "./board-parts.tsx";
 import { useDesign } from "./design-log.tsx";
 
@@ -136,24 +136,6 @@ export function EventColourCard() {
         <IconGrid color={color} picked={icon} onPick={setIcon} />
       </State>
     </ComponentCard>
-  );
-}
-
-// Mirrors Switch in src/naptap/event-type/event-type-screen.tsx (a local function there).
-function SwitchRow({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      className="naptap-edit-row naptap-event-type-switch"
-      onClick={onToggle}
-    >
-      <span className="naptap-edit-label">{label}</span>
-      <span className="naptap-event-type-track" aria-hidden="true">
-        <span className="naptap-event-type-thumb" />
-      </span>
-    </button>
   );
 }
 

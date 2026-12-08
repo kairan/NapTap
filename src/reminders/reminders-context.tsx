@@ -18,3 +18,8 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
 export function useRemindersState(): Reminders | null {
   return useContext(RemindersContext);
 }
+
+/** Supplies a fixed Reminders state for tests and the /design board. */
+export function RemindersTestProvider({ value, children }: { value: Reminders; children: ReactNode }) {
+  return <RemindersContext.Provider value={value}>{children}</RemindersContext.Provider>;
+}

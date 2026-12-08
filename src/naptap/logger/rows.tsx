@@ -5,6 +5,7 @@ import {
   formatClock,
   formatDayStamp,
   formatExactDuration,
+  formatSummaryDuration,
   fromDatetimeLocal,
   secondsUnit,
 } from "@/naptap/domain/time.ts";
@@ -128,32 +129,35 @@ export function EndRow({ label, at, locale }: { label: string; at: string; local
 }
 
 /**
- * A length of time: hours, minutes and seconds on three wheels that open under the row. The
- * wheels do not stop at what the length sits inside: a form refuses a length that does not fit,
- * and the row keeps showing what was typed.
+ * A length of time: hours and minutes (and seconds when `seconds` is true) on wheels that open
+ * under the row. The wheels do not stop at what the length sits inside: a form refuses a length
+ * that does not fit, and the row keeps showing what was typed.
  */
-const WHEEL_MAX_SECONDS = 23 * 3600 + 59 * 60 + 59;
-
 export function DurationRow({
   id,
   label,
   valueMs,
   locale,
   onChange,
+  maxHours = 23,
+  seconds: withSeconds = true,
 }: {
   id: string;
   label: string;
   valueMs: number;
   locale: Locale;
   onChange: (ms: number) => void;
+  maxHours?: number;
+  seconds?: boolean;
 }) {
   const [open, toggle] = useDrum(id);
-  // The wheels reach 23:59:59; the chip shows any length, longer ones included.
-  const totalSeconds = Math.min(WHEEL_MAX_SECONDS, Math.max(0, Math.floor(valueMs / 1000)));
+  const maxSeconds = maxHours * 3600 + 59 * 60 + (withSeconds ? 59 : 0);
+  const totalSeconds = Math.min(maxSeconds, Math.max(0, Math.floor(valueMs / 1000)));
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
+  const seconds = withSeconds ? totalSeconds % 60 : 0;
   const compose = (h: number, m: number, s: number) => ((h * 60 + m) * 60 + s) * 1000;
+  const shown = withSeconds ? formatExactDuration(valueMs, locale) : formatSummaryDuration(valueMs);
   return (
     <>
       <div className="naptap-edit-row" role="group" aria-label={label}>
@@ -167,7 +171,7 @@ export function DurationRow({
             aria-controls={`${id}-drum`}
             onClick={toggle}
           >
-            <span className="naptap-edit-shown">{formatExactDuration(valueMs, locale)}</span>
+            <span className="naptap-edit-shown">{shown}</span>
           </button>
         </span>
       </div>
@@ -177,7 +181,7 @@ export function DurationRow({
             id={`${id}-hour`}
             label={t(locale, "pick.hour")}
             value={hours}
-            max={23}
+            max={maxHours}
             unit="h"
             onChange={(next) => onChange(compose(next, minutes, seconds))}
           />
@@ -189,17 +193,48 @@ export function DurationRow({
             unit="min"
             onChange={(next) => onChange(compose(hours, next, seconds))}
           />
-          <Wheel
-            id={`${id}-second`}
-            label={t(locale, "pick.second")}
-            value={seconds}
-            max={59}
-            unit={secondsUnit(locale)}
-            onChange={(next) => onChange(compose(hours, minutes, next))}
-          />
+          {withSeconds ? (
+            <Wheel
+              id={`${id}-second`}
+              label={t(locale, "pick.second")}
+              value={seconds}
+              max={59}
+              unit={secondsUnit(locale)}
+              onChange={(next) => onChange(compose(hours, minutes, next))}
+            />
+          ) : null}
         </Drum>
       ) : null}
     </>
+  );
+}
+
+/** An on/off setting inside a form card, saved with Guardar. */
+export function SwitchRow({
+  action,
+  label,
+  on,
+  onToggle,
+}: {
+  action?: string;
+  label: string;
+  on: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      data-action={action}
+      className="naptap-edit-row naptap-event-type-switch"
+      onClick={onToggle}
+    >
+      <span className="naptap-edit-label">{label}</span>
+      <span className="naptap-event-type-track" aria-hidden="true">
+        <span className="naptap-event-type-thumb" />
+      </span>
+    </button>
   );
 }
 

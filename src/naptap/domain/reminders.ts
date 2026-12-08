@@ -145,6 +145,42 @@ export function lastEndMs(entries: readonly LogEntry[], target: ReminderTarget, 
   return last;
 }
 
+/**
+ * The latest due timestamp (in ms) for this reminder that has already passed without a newer entry
+ * logged since (and with no timer of its type currently running), or null if nothing is due.
+ */
+export function dueReminderAt(reminder: Reminder, entries: readonly LogEntry[], now: Date): number | null {
+  const nowMs = now.getTime();
+  let last: number | null = null;
+  for (const entry of entries) {
+    if (!isOfTarget(entry, reminder.target)) continue;
+    if (isRunning(entry)) return null;
+    const end = entryEndMs(entry, now);
+    if (last === null || end > last) last = end;
+  }
+  let latest: number | null = null;
+  if (reminder.afterMs !== undefined && last !== null) {
+    const at = last + reminder.afterMs;
+    if (at <= nowMs) latest = at;
+  }
+  if (reminder.times.length > 0) {
+    const today = startOfDay(now);
+    for (const time of reminder.times) {
+      for (const at of dailyInstants(time, today, now)) {
+        if (at <= nowMs && (last === null || last < at)) {
+          if (latest === null || at > latest) latest = at;
+        }
+      }
+    }
+  }
+  return latest;
+}
+
+/** Whether this reminder has already come due without a newer entry logged since. */
+export function isReminderDue(reminder: Reminder, entries: readonly LogEntry[], now: Date): boolean {
+  return dueReminderAt(reminder, entries, now) !== null;
+}
+
 export function targetName(target: ReminderTarget, eventTypes: readonly EventType[], locale: Locale): string | null {
   switch (target.kind) {
     case "sleep":

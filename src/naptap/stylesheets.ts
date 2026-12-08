@@ -18,6 +18,7 @@ export const STYLESHEETS = [
   "src/naptap/event-type/event-type.css",
   "src/naptap/routine/routine.css",
   "src/naptap/account/account.css",
+  "src/naptap/reminders/reminders.css",
   "src/naptap/contrast.css",
 ] as const;
 

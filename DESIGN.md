@@ -442,7 +442,10 @@ always first. **Use** for logging from Hoje. A tap logs at once, or opens the ac
 under the row. **Don't** add a circle that navigates elsewhere (Novo tipo is the one exception,
 apart at the end), or show more text than the label. States: idle; expanded
 (`aria-expanded="true"`, a white border and ring); running (`data-running`, the ring breathes
-every 2.2s, a firm white ring under more contrast); pressed (a spring squash, see Motion).
+every 2.2s, a firm white ring under more contrast); reminded (`data-reminded="armed"` for a
+still corner bell badge `.naptap-circle-bell`, turning `data-reminded="due"` red with a ringing
+bell once the reminder has passed without a newer entry, shown only when notifications are on for
+this phone); pressed (a spring squash, see Motion).
 
 ### Quick panels (sleep, breastfeeding, diaper, medicine, custom timer)
 `today/*-panel.tsx`, `use-quick-panels.ts`. They open under the circles. The sleep and breast
@@ -536,11 +539,14 @@ the dock, with nothing to save or remove; Voltar leaves; `GonePage` in `logger/e
 - **Time pick** (`.naptap-edit-time`): a glass chip with a date and a 24-hour time. A tap opens
   the **drum**: 24-hour wheels that roll and wrap round, opening under the row. There is no
   AM/PM, whatever the phone's setting. The date uses the phone's own picker.
-- **Duration wheel**: hours, minutes and seconds wheels, for a Pausa and the sides of a feed.
+- **Duration wheel**: hours, minutes and seconds wheels (0–23h) for a Pausa and the sides of a
+  feed, or hours and minutes without seconds (0–48h, `maxHours={48}` and `seconds={false}` on
+  `DurationRow`) for a reminder's interval.
 - **Text field and note** (`.naptap-edit-input`, `.naptap-edit-note`): 16px, glass, an italic
   placeholder, a counter (`0/3000`) under the note.
 - **Choices**: buttons with `aria-pressed`, as above.
-- **Switch** (event type timer/instant): a pill track with a knob, `aria-checked`.
+- **Switch** (`SwitchRow` in `logger/rows.tsx`, for event type settings and a reminder's
+  "Depois do último"): a pill track with a knob, `aria-checked`, saved with Guardar.
 - **Problem** (`.naptap-edit-problem`): a pale coral notice that says what to fix, in the dock, or
   under the row it is about when that row is the one to fix (a sleep's Pausa longer than the sleep, a
   typed feed Pausa that would end it after now).
@@ -597,6 +603,28 @@ Fraunces. It opens the baby sheet. **Use** it in the top row of Hoje and Dia.
 ### Event type swatches and icon grid
 `event-type/event-type-screen.tsx`. A grid of round swatches (`naptap-color-*`, a still ring
 when selected) and of icon tiles. **Use** them only on the event type page.
+
+### Reminders (Lembretes)
+`today/today-header.tsx`, `today/due-reminders-card.tsx`, `reminders/reminders-screen.tsx`,
+`reminders/reminder-type-form.tsx`, `reminders/reminders.css`. A round bell button (`.naptap-avatar`)
+in Hoje's top row beside the baby's avatar (only when `NEXT_PUBLIC_REMINDERS=1`) opens the Lembretes
+page inside `EditFrame`. On Hoje, any active reminder whose time has already passed without a newer
+entry or dismissal also appears in a glass **Lembretes** card (`.naptap-due-list`) directly above
+the day's history list, with its activity glyph, how long ago it came due (`.naptap-due-ago`, in
+whole minutes), and a one-tap dismiss button (`.naptap-due-dismiss`). The Lembretes page holds a
+status card (`.naptap-reminders-status`) whose button (**Ligar notificações** primary when off;
+**Desligar** secondary when on; omitted when blocked, unsupported, unavailable, or on an iPhone
+Safari tab that needs installing) acts at once, plus the list of built-in and custom types
+(`.naptap-reminders-open`). Tapping a type opens its form: a "Depois do último" `SwitchRow` with
+the 0–48h `DurationRow`, up to four 24-hour daily times on the time drum (with **Adicionar hora**
+disabled under a note at four), and **Guardar** in the dock. **Don't** use a switch for turning
+push notifications on or off (it triggers the OS permission prompt immediately), or duplicate
+reminders on Conta, a logger page, or the event-type page.
+States: checking, off (first-time and with rules set), on (empty and with rules), busy, blocked,
+iPhone needs-install, unsupported, unavailable, browser toggle failure, server sync failures
+(`failed`/`unavailable` with **Tentar de novo**, `full` and `busy` without retry), duration out
+of range, duplicate times, 4-time cap, type removed elsewhere (`GonePage`), due card on Hoje
+(dismissed hides the card row until the next due instant, while the orb bell stays red until a newer entry is logged).
 
 ## Motion
 
@@ -700,3 +728,11 @@ under the lock before writing (AGENTS.md, Review rules).
 - **Don't** put a shadow on glass, nest glass in glass, or open a centred modal.
 - **Don't** use the browser's time picker on a Sky page, or AM/PM anywhere.
 - **Don't** add a fifth tab, or show the tab bar under a sheet.
+
+## Decisions log
+
+- **2026-12-08 — Lembretes entry point in Hoje's header + due card above Hoje's history:** Moved Lembretes out of Conta to a bell icon button beside the baby's avatar on Hoje for one-tap access, and added a collapsible Lembretes glass card directly above Today's history list showing passed reminders with whole-minute elapsed time and one-tap dismiss.
+- **2026-12-08 — Button instead of switch for phone notifications:** Turning notifications on opens the OS permission prompt immediately; NapTap's switch rule reserves switches for form settings saved with Guardar.
+- **2026-12-08 — 0–48h hours-and-minutes `DurationRow` variant:** Reminders allow 15 minutes to 48 hours in whole minutes, so extending `DurationRow` with `maxHours={48}` and `seconds={false}` avoids a separate wheel component while keeping the existing 0–23h+seconds behaviour unchanged.
+- **2026-12-08 — Per-type reminder form saves with Guardar in the dock:** Matches every other form in NapTap, supports Back-with-unsaved-changes discard confirmation, and surfaces domain refusals (duration range, duplicate times) inline under the offending card.
+- **2026-12-08 — Corner bell badge on Hoje's activity circles:** Shows at a glance which activities will notify on this phone, appearing only when push notifications are on and that type has a reminder (white pill by day, dim moon badge at night so it obeys the Moonlight Rule), and turns red with a ringing bell once the reminder has come due without a newer log.

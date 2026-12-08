@@ -9,6 +9,7 @@ import {
   HORIZON_MS,
   MAX_NOTIFICATIONS,
   dailyInstants,
+  isReminderDue,
   lastEndMs,
   parseReminders,
   reminderProblem,
@@ -192,5 +193,37 @@ describe("on the days the clocks change in Europe/Lisbon", () => {
     ]);
     const [due] = upcomingNotifications(state, new Date("2026-10-25T01:00:00Z"));
     assert.equal(due.at, end.getTime() + 2 * H);
+  });
+});
+
+describe("isReminderDue", () => {
+  test("after-last is due once the interval has elapsed, and clears while running or after a newer log", () => {
+    const rule: Reminder = { target: { kind: "sleep" }, afterMs: 30 * 60_000, times: [] };
+    const start = new Date(2026, 8, 28, 13, 30);
+    const end = new Date(2026, 8, 28, 14, 0);
+    const ended = [sleep("s1", start, end)];
+
+    assert.equal(isReminderDue(rule, [], new Date(2026, 8, 28, 14, 40)), false);
+    assert.equal(isReminderDue(rule, ended, new Date(2026, 8, 28, 14, 29)), false);
+    assert.equal(isReminderDue(rule, ended, new Date(2026, 8, 28, 14, 30)), true);
+    assert.equal(isReminderDue(rule, [...ended, sleep("s2", new Date(2026, 8, 28, 14, 35), null)], new Date(2026, 8, 28, 14, 40)), false);
+  });
+
+  test("daily time is due once passed today without a log since, and clears after logging", () => {
+    const rule: Reminder = { target: { kind: "medicine" }, times: ["08:00", "20:00"] };
+    assert.equal(isReminderDue(rule, [], new Date(2026, 8, 28, 7, 59)), false);
+    assert.equal(isReminderDue(rule, [], new Date(2026, 8, 28, 8, 0)), true);
+
+    const morningDose: LogEntry = {
+      id: "m1",
+      kind: "medicine",
+      at: new Date(2026, 8, 28, 8, 15).toISOString(),
+      name: "Vitamina D",
+      amount: 2,
+      unit: "drops",
+      note: "",
+    };
+    assert.equal(isReminderDue(rule, [morningDose], new Date(2026, 8, 28, 14, 0)), false);
+    assert.equal(isReminderDue(rule, [morningDose], new Date(2026, 8, 28, 20, 0)), true);
   });
 });

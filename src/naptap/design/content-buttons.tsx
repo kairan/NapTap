@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { LogButton } from "@/motion/log-button.tsx";
 import { DayViewSwitch } from "@/naptap/day/view-switch";
 import { sideLetter, t } from "@/naptap/i18n.ts";
+import type { OrbReminderState } from "@/naptap/reminders/reminder-view.ts";
 import { SleepKindRow } from "@/naptap/logger/sleep-kind-row.tsx";
 import { TodayHeader } from "@/naptap/today/today-header.tsx";
 import { QuickOrbs } from "@/naptap/today/quick-orbs.tsx";
@@ -184,12 +185,14 @@ function Orbs({
   open = null,
   confirmKey = null,
   running = [],
+  reminded,
 }: {
   asleep?: boolean;
   feeding?: boolean;
   open?: "sleep" | "breast" | "diaper" | null;
   confirmKey?: string | null;
   running?: string[];
+  reminded?: ReadonlyMap<string, OrbReminderState>;
 }) {
   const { locale } = useDesign();
   return (
@@ -203,6 +206,7 @@ function Orbs({
         customTypeId={null}
         panelIds={PANEL_IDS}
         confirmKey={confirmKey}
+        reminded={reminded}
         hasPriorMedicine
         hasPriorHealth
         isTimerRunning={(typeId) => running.includes(typeId)}
@@ -216,6 +220,12 @@ function Orbs({
     </div>
   );
 }
+
+const REMINDED_DEMO: ReadonlyMap<string, OrbReminderState> = new Map([
+  ["sleep", "due"],
+  ["medicine", "armed"],
+  ["type:design-bath", "armed"],
+]);
 
 export function OrbCard() {
   return (
@@ -234,6 +244,9 @@ export function OrbCard() {
       </State>
       <State label="Just logged" note="The silent check burst (ConfirmPop) for 420 ms">
         <Orbs confirmKey="diaper" />
+      </State>
+      <State label="With active reminders" note="Due (red ringing bell on Sono) and armed (still bell on Remédio)">
+        <Orbs reminded={REMINDED_DEMO} />
       </State>
     </ComponentCard>
   );

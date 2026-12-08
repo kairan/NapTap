@@ -20,15 +20,16 @@ export const pad2 = (value: number) => String(value).padStart(2, "0");
  * Whether a drum is open. Opening one closes the others, so only one set of wheels
  * is on the page at a time.
  */
-export function useDrum(id: string): [boolean, () => void] {
-  const [open, setOpen] = useState(false);
+export function useDrum(id: string, defaultOpen = false): [boolean, () => void] {
+  const [open, setOpen] = useState(defaultOpen);
   useEffect(() => {
     const onOther = (event: Event) => {
       if ((event as CustomEvent<string>).detail !== id) setOpen(false);
     };
     window.addEventListener(OPEN_EVENT, onOther);
+    if (defaultOpen) window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: id }));
     return () => window.removeEventListener(OPEN_EVENT, onOther);
-  }, [id]);
+  }, [id, defaultOpen]);
   function toggle() {
     if (!open) window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: id }));
     setOpen(!open);

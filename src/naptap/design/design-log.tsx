@@ -6,6 +6,7 @@ import type { Locale, LogState } from "@/naptap/domain/types.ts";
 import type { SkyAppearance } from "@/naptap/domain/appearance.ts";
 import { commitState } from "@/naptap/storage/commit.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
+import type { Reminder } from "@/naptap/domain/reminders.ts";
 import { DESIGN_NOW_MS, designState, type DesignScenario } from "./fixtures.ts";
 
 /** What the board's top bar chose: the sky every card is drawn in, and the language. */
@@ -24,18 +25,23 @@ export function useDesign() {
 export function DesignLog({
   scenario = "idle",
   failSaves = false,
+  reminders,
   children,
 }: {
   scenario?: DesignScenario;
   /** Every commit answers false, as a full phone would: the form shows its own failure. */
   failSaves?: boolean;
+  /** Optional reminder rules overlaid onto the fixture log for reminder previews. */
+  reminders?: Reminder[];
   children: ReactNode;
 }) {
   const { locale, sky } = useDesign();
+  const base = designState(scenario, locale, sky);
+  const initial = reminders ? { ...base, reminders } : base;
   // The sky is pinned in the log too, so a whole shell drawn from it (AppShell) shows the
   // board's sky instead of the one for 18:04.
   return (
-    <MemoryLog key={`${scenario}-${locale}-${sky}`} initial={designState(scenario, locale, sky)} failSaves={failSaves}>
+    <MemoryLog key={`${scenario}-${locale}-${sky}-${reminders?.length ?? 0}`} initial={initial} failSaves={failSaves}>
       {children}
     </MemoryLog>
   );

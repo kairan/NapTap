@@ -22,7 +22,7 @@
   }
 
   .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night)
-    :is(.naptap-circle-orb, .naptap-week-chip, .naptap-instant, .naptap-journal-day, .sky-theme-opt, .naptap-edit-icon-btn, .naptap-avatar) {
+    :is(.naptap-circle-orb, .naptap-circle-bell, .naptap-week-chip, .naptap-instant, .naptap-journal-day, .sky-theme-opt, .naptap-edit-icon-btn, .naptap-avatar) {
     border-color: var(--naptap-white-a72);
   }
 
@@ -39,6 +39,8 @@
   .sky .naptap-center > span,
   .sky .naptap-live-copy small,
   .sky .naptap-account-group h2,
+  .sky .naptap-reminders-list-title,
+  .sky .naptap-due-title,
   .sky .naptap-edit-label,
   .sky .naptap-circle {
     opacity: 1;
