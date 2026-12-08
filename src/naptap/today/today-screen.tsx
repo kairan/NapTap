@@ -22,8 +22,13 @@ import { ageLineLong, homeRows, lastCustomAgo, lastRunLabel } from "@/naptap/dom
 import { nextSleepWindow, wakeBandMinutes, wakeWindowHint } from "@/naptap/domain/wake-window.ts";
 import { bedtime } from "@/naptap/domain/bedtime.ts";
 import { napAllowance, napTotal } from "@/naptap/domain/nap-total.ts";
+import { dueReminderItems, orbReminderStates } from "@/naptap/reminders/reminder-view.ts";
+import { useDismissedReminders } from "@/reminders/dismissed.ts";
+import { remindersEnabled } from "@/reminders/flag.ts";
+import { useRemindersState } from "@/reminders/reminders-context.tsx";
 import { BreastPanel } from "./breast-panel.tsx";
 import { CustomPanel } from "./custom-panel.tsx";
+import { DueRemindersCard } from "./due-reminders-card.tsx";
 import { DiaperPanel, HealthPanel, MedicinePanel } from "./instant-panels.tsx";
 import { QuickOrbs } from "./quick-orbs.tsx";
 import { RecentList } from "./recent-list.tsx";
@@ -51,7 +56,11 @@ export function TodayScreen({
   onAvatar,
 }: TodayScreenProps) {
   const { store, now, readNow } = useLog();
+  const reminders = useRemindersState();
   const locale = store.locale;
+  const remindersFeature = remindersEnabled();
+  const remindersOn = remindersFeature && reminders?.status === "on";
+  const [dismissed, dismissReminder] = useDismissedReminders();
   // `now` is up to a second old. A sleep or timer stamped after that tick would start in the
   // screen's future and be left out of the list, the hero and the orbs until the next tick (the
   // list, until the next minute), so the whole screen reads the clock itself.
@@ -59,6 +68,16 @@ export function TodayScreen({
   const today = startOfDay(nowDate);
   // The journal only changes when the log or the minute does, not on every one-second tick.
   const minute = Math.floor(nowDate.getTime() / 60_000);
+  const reminded = useMemo(
+    () => orbReminderStates(store.reminders, store.entries, nowDate, remindersOn),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- due state flips on the minute, not every second
+    [store.reminders, store.entries, remindersOn, minute],
+  );
+  const dueReminders = useMemo(
+    () => dueReminderItems(store.reminders, store.entries, store.eventTypes, nowDate, locale, remindersOn, dismissed),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- due list flips on the minute, not every second
+    [store.reminders, store.entries, store.eventTypes, locale, remindersOn, dismissed, minute],
+  );
   const journal = useMemo(
     () => dayJournal(store.entries, startOfDay(nowDate), nowDate),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the clock is read when the log or the minute changes
@@ -112,6 +131,7 @@ export function TodayScreen({
         ageLine={ageLineLong(store.baby, nowDate, locale)}
         initial={babyInitial(store.baby.name)}
         onAvatar={onAvatar}
+        onReminders={remindersFeature ? () => onOpenLogger({ mode: "reminders" }) : undefined}
       />
 
       <div className="naptap-scroll">
@@ -142,6 +162,7 @@ export function TodayScreen({
             customTypeId={customType?.id ?? null}
             panelIds={panelIds}
             confirmKey={panels.confirmKey}
+            reminded={reminded}
             hasPriorMedicine={priorMedicine !== null}
             hasPriorHealth={priorHealth !== null}
             isTimerRunning={(typeId) => runningTimer(store, typeId) !== null}
@@ -220,6 +241,13 @@ export function TodayScreen({
             />
           ) : null}
         </section>
+
+        <DueRemindersCard
+          locale={locale}
+          items={dueReminders}
+          onOpen={(target) => onOpenLogger({ mode: "reminders", target })}
+          onDismiss={dismissReminder}
+        />
 
         <RecentList
           locale={locale}

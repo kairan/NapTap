@@ -13,6 +13,7 @@ import "@/naptap/logger/logger.css";
 import "@/naptap/event-type/event-type.css";
 import "@/naptap/routine/routine.css";
 import "@/naptap/account/account.css";
+import "@/naptap/reminders/reminders.css";
 import "@/naptap/contrast.css";
 
 const geistSans = Geist({

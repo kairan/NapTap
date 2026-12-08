@@ -44,7 +44,7 @@ test.describe("routes load without errors", () => {
     await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
   });
 
-  test("/sign-in, /privacidade and the verify route are 404 while the cloud copy is off", async ({ request }) => {
+  test("/sign-in, /privacidade, /api/reminders and the verify route are 404 while flags are off", async ({ request }) => {
     expect((await request.get("/privacidade")).status()).toBe(404);
     expect((await request.get("/sign-in?token=x")).status()).toBe(404);
     const post = await request.post("/api/auth/verify", {
@@ -52,6 +52,8 @@ test.describe("routes load without errors", () => {
       headers: { "sec-fetch-site": "same-origin" },
     });
     expect(post.status()).toBe(404);
+    expect((await request.put("/api/reminders", { data: {} })).status()).toBe(404);
+    expect((await request.get("/api/cron/reminders")).status()).toBe(404);
   });
 
   // The design board is a developer's page: the e2e server is built without NEXT_PUBLIC_DESIGN_PAGE.

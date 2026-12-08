@@ -192,6 +192,7 @@ function buildSampleState(anchor: Date, options: SampleOptions = {}): LogState {
     skyTheme: "auto",
     baby: { name: "Isaac", birthDate: "2026-04-22" },
     routine: [],
+    reminders: [],
     eventTypes: [],
     entries,
   };

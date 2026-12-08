@@ -31,7 +31,7 @@ test("merge-pr.sh runs the gate on the head it will merge, and does not wait for
 });
 
 test("the gate runs the store tests when the branch touches the store, and refuses without a database", () => {
-  assert.match(gate, /src\/backup\/server\/\|src\/inbox\/server\/\|migrations\//);
+  assert.match(gate, /src\/backup\/server\/\|src\/inbox\/server\/\|src\/reminders\/server\/\|migrations\//);
   assert.match(gate, /pnpm run test:postgres/);
   assert.match(gate, /die "this branch changes the store/);
 });

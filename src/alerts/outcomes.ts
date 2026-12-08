@@ -11,7 +11,10 @@ export type CountedName =
   | "inbox.get"
   | "inbox.post"
   | "inbox.ack"
-  | "cron.cleanup";
+  | "cron.cleanup"
+  | "reminders.put"
+  | "reminders.delete"
+  | "cron.reminders";
 
 /** Every way a request for a sign-in link ends, finer than the answer the screen gets. */
 export type SignInOutcome =
@@ -44,6 +47,7 @@ export function dayOf(ms: number): string {
 const FAILURES: Partial<Record<CountedName, ReadonlySet<string>>> = {
   "signin.request": new Set(["no-public-url", "send-failed", "cap-reached"]),
   "signin.verify": new Set(["db-error", "session-error"]),
+  "cron.reminders": new Set(["push-failed", "prune-failed", "counts-prune-failed"]),
 };
 
 export function isFailure(name: string, outcome: string): boolean {

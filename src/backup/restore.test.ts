@@ -62,3 +62,17 @@ test("restore brings the routine figures from the backup, and a backup without t
   const phone: LogState = { ...emptyState(), routine: [{ fromMonth: 2, wakeWindow: { min: 90, max: 135 } }] };
   assert.deepEqual(restoreInto(phone, snapshotJson(snapshotOf(backup)))?.routine, []);
 });
+
+test("restore keeps this phone's reminders, less those of a custom type the backup does not have", () => {
+  const phone: LogState = {
+    ...emptyState(),
+    eventTypes: [{ id: "gone", name: "Vitamina", icon: "star", timed: false }],
+    reminders: [
+      { target: { kind: "medicine" }, times: ["20:00"] },
+      { target: { kind: "custom", typeId: "t1" }, times: ["19:00"] },
+      { target: { kind: "custom", typeId: "gone" }, times: ["09:00"] },
+    ],
+  };
+  const restored = restoreInto(phone, snapshotJson(snapshotOf(backup)));
+  assert.deepEqual(restored?.reminders, phone.reminders.slice(0, 2));
+});

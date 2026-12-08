@@ -12,6 +12,7 @@ import { NoticesCard, RowsCard, WheelsCard } from "./content-forms.tsx";
 import { EventColourCard, GlyphCard, SleepKindCard, SwitchCard } from "./content-glyphs.tsx";
 import { FilterChipCard, LiveCard, RecentCard, SleepCardsCard, StateCard, SummaryCard } from "./content-lists.tsx";
 import { PanelCard } from "./content-panels.tsx";
+import { RemindersCard } from "./content-reminders.tsx";
 import { AvatarCard, EmptyCard, SkyPickerCard } from "./content-screens.tsx";
 import { ConfirmCard, DiscardCard, NoticeCard, PickerCard } from "./content-sheets.tsx";
 import { DesignContext } from "./design-log.tsx";
@@ -141,6 +142,7 @@ export function DesignBoard({ initialSky }: { initialSky?: SkyAppearance }) {
               <EmptyCard />
               <AvatarCard />
               <SkyPickerCard />
+              <RemindersCard />
             </Section>
 
             <Section id="flows" title={SECTION_TITLES.flows} intro="The paths that matter most, frame by frame, each frame the app's own rendering of the log after the step before.">

@@ -27,6 +27,7 @@ const loaders = {
   timeline: () => import("@/naptap/day/timeline-screen").then((m) => m.TimelineScreen),
   baby: () => import("@/naptap/account/baby-sheet").then((m) => m.BabySheet),
   routine: () => import("@/naptap/routine/routine-screen").then((m) => m.RoutineScreen),
+  reminders: () => import("@/naptap/reminders/reminders-screen").then((m) => m.RemindersScreen),
 };
 const AccountScreen = dynamic(loaders.account);
 const DayScreen = dynamic(loaders.dia);
@@ -36,6 +37,7 @@ const NewEntryScreen = dynamic(loaders.new);
 const TimelineScreen = dynamic(loaders.timeline);
 const BabySheet = dynamic(loaders.baby);
 const RoutineScreen = dynamic(loaders.routine);
+const RemindersScreen = dynamic(loaders.reminders);
 
 // Hoje, Dia, Rotina and Conta. The week list lives inside Dia.
 type Tab = "today" | "day" | "routine" | "account";
@@ -145,6 +147,8 @@ export function AppShell() {
       switch (logger.mode) {
         case "new-type":
           return <EventTypeScreen onClose={closeLogger} />;
+        case "reminders":
+          return <RemindersScreen initialTarget={logger.target ?? null} onClose={closeLogger} />;
         case "edit":
           return <EditEntryScreen entryId={logger.entryId} onClose={closeLogger} />;
         case "new":

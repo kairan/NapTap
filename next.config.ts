@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
   // sends "Origin: null" on the page's form POST, and the same-site check could not fall back to it.
   async headers() {
     return [
+      // The browser checks the service worker for an update on each visit; a cached copy would
+      // keep an old one for as long as the cache said.
+      {
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
       {
         source: "/sign-in",
         headers: [

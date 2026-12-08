@@ -287,10 +287,11 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit
     await store.postInbox(account.id, [item("c")], T0 + ITEM_TTL_MS + 2);
     // Every table that belongs to an account has something in it before the delete. The sign-in
     // attempts are keyed by network and no account owns them: they go by age, not by deletion.
-    // The outcome counts name no one either.
+    // The outcome counts name no one either, and a reminder device has no account (ADR 0012).
     const accountRows = async () =>
       Object.entries(await db.rowCounts()).filter(
-        ([table]) => !["signin_attempts", "signin_gate", "outcome_counts"].includes(table),
+        ([table]) =>
+          !["signin_attempts", "signin_gate", "outcome_counts", "reminder_devices", "reminder_notifications", "reminder_device_starts"].includes(table),
       );
     for (const [table, count] of await accountRows()) assert.ok(count > 0, `${table} was not seeded`);
 
@@ -506,6 +507,131 @@ CREATE FUNCTION mig_probe_count() RETURNS bigint LANGUAGE sql AS $$ SELECT count
     await store.revokeInboxKey(account.id);
     assert.ok((await store.accountForInboxKey("k2")) === null);
     assert.ok((await store.inboxKeyCreatedAt(account.id)) === null);
+  });
+
+  const reminderPush = { endpoint: "https://fcm.googleapis.com/fcm/send/x", p256dh: "BKey", auth: "auth" };
+  const reminder = (at: number, tag: string) => ({ at, title: "Remédio 💊", body: 'Lembrete "das" 20:00', tag });
+  const pushFor = (device: string) => ({ ...reminderPush, endpoint: `${reminderPush.endpoint}-${device}` });
+
+  test("parallel reminder sends from separate stores: each due notification goes out once", async () => {
+    const stores = [db.store(), db.store(), db.store()];
+    for (let device = 0; device < 10; device += 1) {
+      const list = Array.from({ length: 20 }, (_, i) => reminder(T0 - i * 1_000, `t${i}`));
+      await stores[0].putReminders(`dev-${device}`, pushFor(`dev-${device}`), list, T0 - HOUR_MS, 100);
+    }
+    const runs = await Promise.all(Array.from({ length: 9 }, (_, i) => stores[i % 3].claimDueReminders(T0, HOUR_MS, 1_000)));
+    const claimed = runs.flat().map((due) => `${due.device}|${due.tag}`);
+    assert.equal(claimed.length, 200);
+    assert.equal(new Set(claimed).size, 200);
+    const first = runs.flat()[0];
+    assert.deepEqual(first.push, pushFor(first.device));
+  });
+
+  test("parallel claims in small batches from separate stores still send each notification once", async () => {
+    const stores = [db.store(), db.store(), db.store()];
+    const list = Array.from({ length: 60 }, (_, i) => reminder(T0 - i * 1_000, `t${i}`));
+    await stores[0].putReminders("dev", reminderPush, list, T0 - HOUR_MS, 100);
+    const claimed: string[] = [];
+    await Promise.all(
+      stores.map(async (store) => {
+        for (;;) {
+          const batch = await store.claimDueReminders(T0, HOUR_MS, 7);
+          if (batch.length === 0) return;
+          claimed.push(...batch.map((due) => due.tag));
+        }
+      }),
+    );
+    assert.equal(claimed.length, 60);
+    assert.equal(new Set(claimed).size, 60);
+  });
+
+  test("a gone endpoint removes the device only while it still pushes there", async () => {
+    const store = db.store();
+    const rotated = { ...reminderPush, endpoint: "https://fcm.googleapis.com/fcm/send/new" };
+    await store.putReminders("dev", rotated, [reminder(T0, "t")], T0 - 1, 100);
+    await store.deleteReminderDevice("dev", reminderPush.endpoint);
+    assert.equal((await store.claimDueReminders(T0, HOUR_MS, 10)).length, 1);
+    await store.deleteReminderDevice("dev", rotated.endpoint);
+    assert.equal((await db.sql.query("SELECT 1 FROM reminder_devices")).rows.length, 0);
+  });
+
+  test("a list sent while a run claims keeps what the run claimed as sent", async () => {
+    const phone = db.store();
+    const sender = db.store();
+    for (let round = 0; round < 12; round += 1) {
+      const device = `dev-${round}`;
+      const at = T0 + round * HOUR_MS;
+      const list = Array.from({ length: 50 }, (_, i) => reminder(at - i, `t${i}`));
+      await phone.putReminders(device, reminderPush, list, at - HOUR_MS, 100);
+      const claim = sender.claimDueReminders(at, HOUR_MS, 1_000);
+      await new Promise((resolve) => setTimeout(resolve, (round % 4) * 2));
+      await phone.putReminders(device, reminderPush, list, at, 100);
+      const first = (await claim).filter((due) => due.device === device).length;
+      const again = (await sender.claimDueReminders(at, HOUR_MS, 1_000)).filter((due) => due.device === device).length;
+      assert.equal(first + again, 50, `round ${round}: ${first} then ${again}`);
+    }
+  });
+
+  test("past the device cap a new device is refused; a deleted one frees its place; the prune removes quiet ones", async () => {
+    const store = db.store();
+    assert.equal(await store.putReminders("a", pushFor("a"), [reminder(T0, "x")], T0, 2), "ok");
+    assert.equal(await store.putReminders("b", pushFor("b"), [], T0 + 1, 2), "ok");
+    assert.equal(await store.putReminders("c", pushFor("c"), [], T0, 2), "full");
+    await store.deleteReminderDevice("b");
+    assert.equal(await store.putReminders("c", pushFor("c"), [], T0 + 30 * 24 * HOUR_MS, 2), "ok");
+    assert.deepEqual(await store.pruneReminders(T0 + 30 * 24 * HOUR_MS), { devices: 1, notifications: 0 });
+    assert.equal((await db.sql.query("SELECT 1 FROM reminder_notifications")).rows.length, 0);
+  });
+
+  test("a subscription moves to the device that sends it; a network starts only its share; a past new one is stored sent", async () => {
+    const store = db.store();
+    const home = { key: "net-home", max: 2 };
+    assert.equal(await store.putReminders("a", reminderPush, [reminder(T0, "a")], T0 - 1, 10, home), "ok");
+    assert.equal(await store.putReminders("b", reminderPush, [reminder(T0, "b"), reminder(T0 - 5, "late")], T0 - 1, 10, home), "ok");
+    // "b" took "a"'s subscription: the same phone, so no second start.
+    assert.equal(await store.putReminders("c", pushFor("c"), [], T0, 10, home), "ok");
+    assert.equal(await store.putReminders("d", pushFor("d"), [], T0, 10, home), "busy");
+    await store.deleteReminderDevice("c");
+    assert.equal(await store.putReminders("c", pushFor("c"), [], T0, 10, home), "ok");
+    assert.deepEqual(
+      (await db.sql.query<{ id: string }>("SELECT id FROM reminder_devices ORDER BY id")).rows.map((row) => row.id),
+      ["b", "c"],
+    );
+    assert.deepEqual((await store.claimDueReminders(T0, HOUR_MS, 10)).map((due) => `${due.device} ${due.tag}`), ["b b"]);
+    await store.pruneReminders(T0 + 24 * HOUR_MS);
+    assert.equal((await db.sql.query("SELECT 1 FROM reminder_device_starts")).rows.length, 0);
+    assert.equal(await store.putReminders("d", pushFor("d"), [], T0 + 24 * HOUR_MS, 10, home), "ok");
+  });
+
+  test("two new devices sending one subscription at once: both are answered, one device is left", async () => {
+    for (let round = 0; round < 8; round += 1) {
+      const shared = pushFor(`shared-${round}`);
+      const answers = await Promise.all(
+        [db.store(), db.store()].map((store, i) => store.putReminders(`twin-${round}-${i}`, shared, [], T0, 100)),
+      );
+      assert.deepEqual(answers, ["ok", "ok"], `round ${round}`);
+      const left = await db.sql.query("SELECT id FROM reminder_devices WHERE endpoint = $1", [shared.endpoint]);
+      assert.equal(left.rows.length, 1, `round ${round}`);
+    }
+  });
+
+  test("a list sent while the prune runs keeps its device", async () => {
+    const phone = db.store();
+    const sender = db.store();
+    for (let round = 0; round < 12; round += 1) {
+      const device = `quiet-${round}`;
+      const start = T0 + round * 60 * 24 * HOUR_MS;
+      const back = start + 30 * 24 * HOUR_MS;
+      await phone.putReminders(device, pushFor(device), [], start, 100);
+      await Promise.all([
+        sender.pruneReminders(back),
+        new Promise((resolve) => setTimeout(resolve, round % 3)).then(() =>
+          phone.putReminders(device, pushFor(device), [reminder(back + HOUR_MS, "t")], back, 100),
+        ),
+      ]);
+      const due = await sender.claimDueReminders(back + HOUR_MS, HOUR_MS, 10);
+      assert.equal(due.filter((d) => d.device === device).length, 1, `round ${round}`);
+    }
   });
 
   test("text with an emoji, a quote and a backslash round-trips through the inbox", async () => {

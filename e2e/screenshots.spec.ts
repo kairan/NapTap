@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { E2E_VAPID_PUBLIC_KEY } from "./reminders-stub.ts";
 
 // `pnpm run screenshots` (playwright.screenshots.config.ts): every screen, in every sky, at a
 // phone's size, written to test-results/screenshots/<sky>-<screen>.png. It checks nothing by
@@ -14,6 +15,40 @@ const SKIES = ["dawn", "day", "dusk", "night"] as const;
 // the config pins the time zone, so the clock reads 18:30 on every machine.
 const NOW = new Date("2026-11-15T18:30:00Z");
 const LOG_KEY = "naptap.log.v1";
+const DEVICE_KEY = "naptap.reminders.device.v1";
+
+async function stubPushOn(page: Page) {
+  await page.route("**/api/reminders", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+  await page.addInitScript(
+    ({ vapidKey, deviceKey }) => {
+      const base64 = vapidKey.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(vapidKey.length / 4) * 4, "=");
+      const raw = atob(base64);
+      const keyBytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i += 1) keyBytes[i] = raw.charCodeAt(i);
+      const fakeSub = {
+        options: { userVisibleOnly: true, applicationServerKey: keyBytes.buffer },
+        toJSON: () => ({
+          endpoint: "https://fcm.googleapis.com/fcm/send/screenshot-stub",
+          keys: { p256dh: "B" + "A".repeat(86), auth: "A".repeat(22) },
+        }),
+        unsubscribe: async () => true,
+      };
+      const fakeReg = {
+        pushManager: {
+          getSubscription: async () => fakeSub,
+          subscribe: async () => fakeSub,
+        },
+      };
+      Object.defineProperty(Notification, "permission", { get: () => "granted", configurable: true });
+      Object.defineProperty(navigator, "serviceWorker", {
+        value: { register: async () => fakeReg, ready: Promise.resolve(fakeReg) },
+        configurable: true,
+      });
+      localStorage.setItem(deviceKey, "A".repeat(43));
+    },
+    { vapidKey: E2E_VAPID_PUBLIC_KEY, deviceKey: DEVICE_KEY },
+  );
+}
 
 async function openApp(page: Page, sky: (typeof SKIES)[number]) {
   await page.clock.install({ time: NOW });
@@ -67,6 +102,45 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   routine: async (page) => {
     await tab(page, "Rotina");
     await expect(page.locator(".naptap-routine, main").first()).toBeVisible();
+  },
+  "today-reminders": async (page) => {
+    await stubPushOn(page);
+    await page.evaluate((key) => {
+      const log = JSON.parse(localStorage.getItem(key) ?? "{}");
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          ...log,
+          reminders: [
+            { target: { kind: "sleep" }, afterMs: 30 * 60_000, times: [] },
+            { target: { kind: "diaper" }, times: ["21:00"], since: { "21:00": "2026-11-15T12:00:00.000Z" } },
+          ],
+        }),
+      );
+    }, LOG_KEY);
+    await page.goto("/");
+    await expect(page.getByTestId("naptap-due-reminders")).toBeVisible();
+    await expect(page.getByTestId("sky-orb-sleep")).toHaveAttribute("data-reminded", "due");
+    await expect(page.getByTestId("sky-orb-diaper")).toHaveAttribute("data-reminded", "armed");
+  },
+  reminders: async (page) => {
+    await stubPushOn(page);
+    await page.evaluate((key) => {
+      const log = JSON.parse(localStorage.getItem(key) ?? "{}");
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          ...log,
+          reminders: [
+            { target: { kind: "breast" }, afterMs: 180 * 60_000, times: [] },
+            { target: { kind: "medicine" }, times: ["08:00", "20:00"], since: { "08:00": "2026-11-15T06:00:00.000Z", "20:00": "2026-11-15T06:00:00.000Z" } },
+          ],
+        }),
+      );
+    }, LOG_KEY);
+    await page.goto("/");
+    await page.getByTestId("naptap-reminders-open").click();
+    await expect(page.getByTestId("naptap-reminders-status")).toBeVisible();
   },
   account: async (page) => {
     await tab(page, "Conta");

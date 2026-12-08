@@ -20,6 +20,7 @@ import type {
   SkyTheme,
   SleepEntry,
 } from "@/naptap/domain/types.ts";
+import { parseReminders } from "@/naptap/domain/reminders.ts";
 import { parseRoutine } from "@/naptap/domain/routine.ts";
 import { DIAPER_CONDITIONS, DOSE_UNITS, SIDES, isAmountUnit, isEventColor, isEventIcon, isOneOf, SKY_THEMES } from "@/naptap/domain/types.ts";
 
@@ -36,6 +37,7 @@ export function emptyState(): LogState {
     skyTheme: "auto",
     baby: { name: "", birthDate: null },
     routine: [],
+    reminders: [],
     eventTypes: [],
     entries: [],
   };
@@ -69,6 +71,7 @@ export function saveLog(
         skyTheme: state.skyTheme,
         baby: state.baby,
         routine: state.routine,
+        reminders: state.reminders,
         eventTypes: state.eventTypes,
         entries: state.entries,
       }),
@@ -100,6 +103,7 @@ export function parseLog(value: unknown): LogState | null {
   const baby = parseBaby(value.baby);
   const routine = parseRoutine(value.routine);
   const eventTypes = parseEventTypes(value.eventTypes);
+  const reminders = parseReminders(value.reminders, eventTypes);
   const typesById = new Map(eventTypes.map((type) => [type.id, type]));
   const seen = new Set<string>();
   const entries: LogEntry[] = [];
@@ -112,7 +116,7 @@ export function parseLog(value: unknown): LogState | null {
       entries.push(entry);
     }
   }
-  return { locale, skyTheme, baby, routine, eventTypes, entries };
+  return { locale, skyTheme, baby, routine, reminders, eventTypes, entries };
 }
 
 function parseLocale(value: unknown): Locale {

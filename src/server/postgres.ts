@@ -11,7 +11,8 @@ import {
 } from "../inbox/server/inbox-store.ts";
 import { HOUR_MS, TOMBSTONE_TTL_MS } from "../inbox/limits.ts";
 import type { LogEntry } from "@/naptap/domain/types.ts";
-import { placeholders, type SqlClient, type SqlExecutor } from "./sql.ts";
+import { postgresReminderStore } from "../reminders/server/reminder-postgres.ts";
+import { insertRows, placeholders, type SqlClient, type SqlExecutor } from "./sql.ts";
 import {
   LINK_REQUEST_KEPT_MS,
   UNCONFIRMED_ACCOUNT_KEPT_MS,
@@ -199,14 +200,6 @@ function addedStamps(before: number[], after: number[]): number[] {
   return added;
 }
 
-async function insertRows(client: SqlClient, table: string, columns: string[], rows: unknown[][], tail = "") {
-  if (rows.length === 0) return;
-  const values = rows
-    .map((row, r) => `(${row.map((_, c) => `$${r * columns.length + c + 1}`).join(", ")})`)
-    .join(", ");
-  await client.query(`INSERT INTO ${table} (${columns.join(", ")}) VALUES ${values} ${tail}`, rows.flat());
-}
-
 /**
  * Writes what the shared functions changed, and nothing else. Rate stamps are only ever dropped
  * by age (the daily cleanup does that, set-based), so only the added ones are written. A new
@@ -329,6 +322,7 @@ export function createPostgresStore(
   newId: () => string = () => crypto.randomUUID(),
 ): ServerStore {
   return {
+    ...postgresReminderStore(sql),
     async accountForEmail(email) {
       // Insert, then read: an insert that lost the race to another request returns no row,
       // and the winner's row is visible to the statement after, not to a CTE in this one.

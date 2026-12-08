@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_REMINDERS_ENV } from "./e2e/reminders-stub.ts";
 
 // Not 43123: that is the dev server's port and may already be in use.
 const PORT = 43124;
@@ -25,13 +26,13 @@ export default defineConfig({
     {
       name: "chromium",
       // screenshots.spec.ts runs on its own config (pnpm run screenshots), against a dev server.
-      testIgnore: ["**/cloud.spec.ts", "**/inbox.spec.ts", "**/screenshots.spec.ts"],
+      testIgnore: ["**/cloud.spec.ts", "**/inbox.spec.ts", "**/reminders.spec.ts", "**/screenshots.spec.ts"],
       // The app is phone-first: test at a phone's size.
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } },
     },
     {
       name: "cloud",
-      testMatch: ["**/cloud.spec.ts", "**/inbox.spec.ts"],
+      testMatch: ["**/cloud.spec.ts", "**/inbox.spec.ts", "**/reminders.spec.ts"],
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 390, height: 844 },
@@ -64,6 +65,7 @@ export default defineConfig({
         CRON_SECRET: "",
         NEXT_PUBLIC_CLOUD_BACKUP: "1",
         NEXT_PUBLIC_ASSISTANT_INBOX: "1",
+        ...E2E_REMINDERS_ENV,
         NAPTAP_BACKUP_DEV_FILE: ".data/e2e-backup.json",
         NAPTAP_BACKUP_OUTBOX_FILE: ".data/e2e-outbox.txt",
       },

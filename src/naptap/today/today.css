@@ -84,7 +84,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--naptap-space-12);
   padding: var(--naptap-space-6) var(--naptap-space-16) 0;
+}
+
+.naptap-top-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--naptap-space-8);
 }
 
 .naptap-top b,
@@ -666,9 +674,76 @@ button.naptap-circle {
   color: var(--naptap-indigo-80);
 }
 
+/* Corner bell on an orb that will notify on this phone: white light by day, dim moon at night. */
+.naptap-circle-bell {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--naptap-radius-round);
+  display: grid;
+  place-items: center;
+  background: var(--naptap-white-a92);
+  color: var(--naptap-ink);
+  border: 1.5px solid var(--naptap-indigo-16b-a88);
+  pointer-events: none;
+}
+
+.sky.sky-night .naptap-circle-bell {
+  background: var(--naptap-indigo-22);
+  color: var(--naptap-moon);
+  border-color: var(--naptap-violet-93-a60);
+}
+
+/* Once the reminder has come due without a newer entry: red with a ringing bell, dimmed at night. */
+.naptap-circle-bell[data-state="due"] {
+  background: var(--naptap-coral-69);
+  color: var(--naptap-white);
+  border-color: var(--naptap-indigo-16b-a88);
+}
+
+.sky.sky-night .naptap-circle-bell[data-state="due"] {
+  background: var(--naptap-coral-28);
+  color: var(--naptap-coral-90);
+  border-color: var(--naptap-coral-69);
+}
+
 .naptap-list {
   margin-top: var(--naptap-space-10);
   padding: var(--naptap-space-2) var(--naptap-space-12);
+}
+
+.naptap-due-list {
+  padding-top: var(--naptap-space-10);
+}
+
+.naptap-due-title {
+  margin: 0 0 var(--naptap-space-2);
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
+  letter-spacing: var(--naptap-tracking-6);
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.naptap-due-list .naptap-due-title + .naptap-item {
+  border-top: 0;
+}
+
+.naptap-due-dismiss {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--naptap-radius-round);
+  background: none;
+  opacity: 0.8;
+}
+
+button.naptap-due-dismiss {
+  color: inherit;
 }
 
 .naptap-item {
@@ -768,6 +843,15 @@ button.naptap-item-stop {
 
 .sky.sky-night .naptap-item-grow small {
   color: var(--naptap-indigo-93);
+}
+
+.sky .naptap-item-grow small.naptap-due-ago {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--naptap-space-4);
+  margin-top: var(--naptap-space-2);
+  font-weight: var(--naptap-weight-semibold);
+  color: var(--naptap-coral-90);
 }
 
 .naptap-item-value {

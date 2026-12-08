@@ -5,8 +5,8 @@ import { NextRequest } from "next/server";
 import { afterEach, test, vi } from "vitest";
 import { resetStoreCache } from "@/server";
 
-// With the flags off every route of the cloud copy and the assistant inbox is a 404 (ADR 0001 and
-// 0002), and it answers before it reads a cookie, a body or the store. A new route under
+// With the flags off every route of the cloud copy, the assistant inbox and the reminders is a 404 (ADR 0001,
+// 0002 and 0012), and it answers before it reads a cookie, a body or the store. A new route under
 // src/app/api is picked up here by its path, so one that forgets the check fails this test (#73:
 // the cron route did). It runs as production with no DATABASE_URL, where building the store
 // throws: a host with the features off needs no database.
@@ -35,6 +35,7 @@ for (const file of routeFiles(API_DIR)) {
   test(`/api/${name.replace(/\/?route\.ts$/, "")} is a 404 with the flags off`, async () => {
     vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
     vi.stubEnv("NEXT_PUBLIC_ASSISTANT_INBOX", "");
+    vi.stubEnv("NEXT_PUBLIC_REMINDERS", "");
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("DATABASE_URL", "");
     resetStoreCache();

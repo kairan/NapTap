@@ -1,3 +1,4 @@
+import { Bell } from "lucide-react";
 import { t } from "@/naptap/i18n.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 
@@ -7,6 +8,7 @@ export function TodayHeader({
   ageLine,
   initial,
   onAvatar,
+  onReminders,
 }: {
   locale: Locale;
   // The baby's name, already trimmed.
@@ -14,6 +16,8 @@ export function TodayHeader({
   ageLine: string;
   initial: string | null;
   onAvatar: () => void;
+  /** Opens Lembretes when NEXT_PUBLIC_REMINDERS=1; omitted otherwise. */
+  onReminders?: () => void;
 }) {
   return (
     <header className="naptap-top">
@@ -29,14 +33,27 @@ export function TodayHeader({
           <small>{ageLine}</small>
         )}
       </div>
-      <button
-        type="button"
-        className="naptap-avatar"
-        aria-label={name || t(locale, "nav.account")}
-        onClick={onAvatar}
-      >
-        {initial ?? "·"}
-      </button>
+      <div className="naptap-top-actions">
+        {onReminders ? (
+          <button
+            type="button"
+            className="naptap-avatar"
+            data-testid="naptap-reminders-open"
+            aria-label={t(locale, "reminder.title")}
+            onClick={onReminders}
+          >
+            <Bell aria-hidden="true" size={20} />
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="naptap-avatar"
+          aria-label={name || t(locale, "nav.account")}
+          onClick={onAvatar}
+        >
+          {initial ?? "·"}
+        </button>
+      </div>
     </header>
   );
 }

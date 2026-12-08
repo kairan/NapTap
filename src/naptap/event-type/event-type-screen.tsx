@@ -9,7 +9,7 @@ import { ConfirmSheet } from "@/naptap/ui/confirm-sheet.tsx";
 import { fill, t } from "@/naptap/i18n.ts";
 import { EVENT_TYPE_NAME_MAX } from "@/naptap/domain/log/event-types.ts";
 import { EditFrame } from "@/naptap/logger/edit-frame.tsx";
-import { Card } from "@/naptap/logger/rows.tsx";
+import { Card, SwitchRow } from "@/naptap/logger/rows.tsx";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { PickerSheet } from "@/naptap/ui/picker-sheet.tsx";
 import { EVENT_COLORS, EVENT_ICONS, type EventColor, type EventType } from "@/naptap/domain/types.ts";
@@ -234,13 +234,13 @@ function EventTypeForm({
               <span className="sr-only">{colorLabel(locale, color)}</span>
             </span>
           </button>
-          <Switch
+          <SwitchRow
             action="event-type-amount"
             label={t(locale, "eventType.amount")}
             on={amount}
             onToggle={() => edit(() => draft.setAmount(!amount))}
           />
-          <Switch
+          <SwitchRow
             action="event-type-timer"
             label={t(locale, "eventType.timer")}
             on={timed}
@@ -307,33 +307,5 @@ function EventTypeForm({
         />
       ) : null}
     </EditFrame>
-  );
-}
-
-function Switch({
-  action,
-  label,
-  on,
-  onToggle,
-}: {
-  action: string;
-  label: string;
-  on: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      data-action={action}
-      className="naptap-edit-row naptap-event-type-switch"
-      onClick={onToggle}
-    >
-      <span className="naptap-edit-label">{label}</span>
-      <span className="naptap-event-type-track" aria-hidden="true">
-        <span className="naptap-event-type-thumb" />
-      </span>
-    </button>
   );
 }

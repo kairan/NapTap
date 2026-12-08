@@ -1,5 +1,6 @@
 import "server-only";
 import { cloudBackupEnabled } from "@/backup/flag";
+import { remindersEnabled } from "@/reminders/flag";
 import { getStore } from "@/server";
 import type { ServerStore } from "@/server/store";
 import { dayOf, type CountedName } from "./outcomes.ts";
@@ -7,7 +8,7 @@ import { dayOf, type CountedName } from "./outcomes.ts";
 /**
  * Counts one outcome for today. It never throws and never fails the request it counts: a count
  * that cannot be stored (the database is the thing that broke) is logged and lost. With the cloud
- * flag off there is no store to count in. A route program passes the store it runs on.
+ * flag and the reminders flag off there is no store to count in. A route program passes the store it runs on.
  */
 export async function recordOutcome(
   name: CountedName,
@@ -15,7 +16,7 @@ export async function recordOutcome(
   now = Date.now(),
   store?: ServerStore,
 ): Promise<void> {
-  if (!cloudBackupEnabled()) return;
+  if (!cloudBackupEnabled() && !remindersEnabled()) return;
   try {
     await (store ?? getStore()).countOutcome(dayOf(now), name, outcome);
   } catch (error) {

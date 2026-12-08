@@ -1,0 +1,224 @@
+/* Lembretes: status card, per-type list and one type's reminder form. */
+.naptap-reminders-view {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.naptap-reminders-tone {
+  --c: var(--naptap-white);
+}
+
+.sky.sky-night .naptap-reminders-tone {
+  --c: var(--naptap-moon);
+}
+
+.naptap-reminders-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--naptap-space-12);
+  padding: var(--naptap-space-16);
+}
+
+.naptap-reminders-desc {
+  margin: 0;
+  font-size: var(--naptap-fs-small);
+  line-height: var(--naptap-leading-140);
+  text-wrap: pretty;
+}
+
+.naptap-reminders-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--naptap-space-10);
+  padding-top: var(--naptap-space-12);
+  border-top: 1px solid var(--naptap-white-a12);
+}
+
+.sky.sky-night .naptap-reminders-alert {
+  border-top-color: var(--naptap-white-a08);
+}
+
+.naptap-reminders-problem {
+  margin: 0;
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-135);
+  color: var(--naptap-coral-94);
+  text-wrap: pretty;
+}
+
+/* Secondary buttons sit inside the dark Lembretes cards, so they take white light instead of the card's own ground. */
+.sky:not(.sky-night) .naptap-reminders-status button.naptap-button:not(.naptap-button-primary),
+.sky:not(.sky-night) .naptap-reminders-cards button.naptap-button:not(.naptap-button-primary) {
+  background: var(--naptap-white-a16);
+}
+
+.sky:not(.sky-night) .naptap-reminders-status button.naptap-button:not(.naptap-button-primary):disabled,
+.sky:not(.sky-night) .naptap-reminders-cards button.naptap-button:not(.naptap-button-primary):disabled {
+  background: var(--naptap-white-a08);
+}
+
+.naptap-reminders-list {
+  margin-top: var(--naptap-space-20);
+}
+
+.naptap-reminders-list-title {
+  margin: 0 var(--naptap-space-4) var(--naptap-space-8);
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
+  letter-spacing: var(--naptap-tracking-6);
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.naptap-reminders-list ul {
+  margin: 0;
+  padding-top: var(--naptap-space-2);
+  padding-bottom: var(--naptap-space-2);
+  list-style: none;
+}
+
+.naptap-reminders-row {
+  min-height: 56px;
+}
+
+.sky button.naptap-reminders-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--naptap-space-12);
+  padding: var(--naptap-space-8) 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.naptap-reminders-open:focus-visible,
+.naptap-reminders-remove:focus-visible {
+  outline: 2px solid var(--naptap-white-a75);
+  outline-offset: 2px;
+}
+
+.naptap-reminders-row-tile {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--naptap-radius-14);
+  display: grid;
+  place-items: center;
+  background: var(--naptap-white-a12);
+  color: var(--c);
+}
+
+.sky.sky-night .naptap-reminders-row-tile {
+  background: var(--naptap-white-a07);
+}
+
+.sky .naptap-reminders-row-tile .naptap-glyph {
+  background: transparent;
+  color: var(--c);
+}
+
+.naptap-reminders-row-tile .naptap-glyph,
+.naptap-reminders-row-tile .naptap-glyph svg {
+  width: 20px;
+  height: 20px;
+}
+
+.naptap-reminders-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--naptap-space-2);
+}
+
+.naptap-reminders-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--naptap-fs-body);
+  font-weight: var(--naptap-weight-semibold);
+  line-height: var(--naptap-leading-125);
+}
+
+.naptap-reminders-summary {
+  font-size: var(--naptap-fs-meta);
+  line-height: var(--naptap-leading-135);
+}
+
+.naptap-reminders-chevron {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+/* One type's reminder form. */
+.naptap-reminders-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--naptap-space-14);
+}
+
+.naptap-reminders-hint {
+  margin: 0 0 var(--naptap-space-12);
+  font-size: var(--naptap-fs-meta);
+  line-height: var(--naptap-leading-135);
+}
+
+.naptap-reminders-inline-problem {
+  margin: var(--naptap-space-6) 0 var(--naptap-space-12);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.naptap-reminders-times-head {
+  min-height: 44px;
+}
+
+.naptap-reminders-time-row {
+  padding: var(--naptap-space-4) 0;
+}
+
+.sky button.naptap-reminders-time-chip {
+  font-size: var(--naptap-fs-small);
+  font-weight: var(--naptap-weight-semibold);
+}
+
+.sky button.naptap-reminders-remove {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--naptap-radius-12);
+  display: grid;
+  place-items: center;
+  background: var(--naptap-white-a12);
+  color: var(--naptap-coral-94);
+}
+
+.sky.sky-night button.naptap-reminders-remove {
+  background: var(--naptap-white-a07);
+}
+
+.naptap-reminders-times-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--naptap-space-8);
+  padding: var(--naptap-space-12) 0 var(--naptap-space-14);
+  border-top: 1px solid var(--naptap-white-a10);
+}
+
+.naptap-reminders-cap {
+  margin: 0;
+  text-align: center;
+  font-size: var(--naptap-fs-meta);
+  line-height: var(--naptap-leading-135);
+}
+
+.naptap-reminders-add {
+  width: 100%;
+}

@@ -74,6 +74,8 @@ export function WheelsCard() {
   const [h, setH] = useState(0);
   const [m, setM] = useState(12);
   const [s, setS] = useState(7);
+  const [longH, setLongH] = useState(3);
+  const [longM, setLongM] = useState(30);
   return (
     <ComponentCard id="wheels">
       <State label="Time of day" note="24 hours; wraps round">
@@ -85,12 +87,20 @@ export function WheelsCard() {
           </Drum>
         </div>
       </State>
-      <State label="Length" note="Hours, minutes, seconds, with units">
+      <State label="Length (with seconds)" note="0–23 hours, minutes, seconds, for pauses and feed sides">
         <div className="naptap-glass naptap-edit-card naptap-design-fill">
           <Drum id="design-drum-length">
             <Wheel id="design-wheel-h" label={t(locale, "pick.hour")} value={h} max={23} unit="h" onChange={setH} />
             <Wheel id="design-wheel-m" label={t(locale, "pick.minute")} value={m} max={59} unit="min" onChange={setM} />
             <Wheel id="design-wheel-s" label={t(locale, "pick.second")} value={s} max={59} unit={secondsUnit(locale)} onChange={setS} />
+          </Drum>
+        </div>
+      </State>
+      <State label="Length (hours and minutes)" note="0–48 hours and minutes, no seconds, for reminders">
+        <div className="naptap-glass naptap-edit-card naptap-design-fill">
+          <Drum id="design-drum-length-hm">
+            <Wheel id="design-wheel-long-h" label={t(locale, "pick.hour")} value={longH} max={48} unit="h" onChange={setLongH} />
+            <Wheel id="design-wheel-long-m" label={t(locale, "pick.minute")} value={longM} max={59} unit="min" onChange={setLongM} />
           </Drum>
         </div>
       </State>
