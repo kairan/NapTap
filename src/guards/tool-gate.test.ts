@@ -115,6 +115,54 @@ test("everyday commands pass: a $(cat <<'EOF') message with quotes in it, redire
   }
 });
 
+test("tests, arrays, case patterns and arithmetic are read as what they are", () => {
+  for (const command of [
+    'if [[ "$cmd" =~ (vitest|jest) ]]; then echo blocked; fi',
+    "bins=(vitest playwright)",
+    'case "$x" in\n  vitest) echo ok ;;\nesac',
+    'x="$(case $a in foo) echo "use; vitest run";; esac)"',
+    "command -p -v vitest",
+    "echo $(( 1 << 3 ))",
+    "(cd src && ls) && echo done",
+  ]) {
+    assert.ok(bash(command) === null, command);
+  }
+  for (const command of [
+    'x="$(case $a in foo) git push --no-verify;; esac)"',
+    "if (( 1 << 3 )); then\n  git push --no-verify\nfi",
+    'echo "$( (echo a); git push --no-verify )"',
+    "cat <<-EOF\n\thello\n\tEOF\ngit push --no-verify",
+  ]) {
+    assert.match(bash(command) ?? "", /pre-push hook/, command);
+  }
+  assert.match(bash("case $1 in a|b) vitest run;; esac") ?? "", /test:safe/);
+  assert.match(bash("command vitest") ?? "", /test:safe/);
+});
+
+test("a variable set inside a block or after its export still reaches git", () => {
+  for (const command of ["if true; then export HUSKY=0; fi; git push", "{ HUSKY=0; export HUSKY; git push; }", "export HUSKY=1; HUSKY=0; git push"]) {
+    assert.match(bash(command) ?? "", /pre-push hook/, command);
+  }
+  assert.ok(bash("HUSKY=0; git push") === null, "an unexported shell variable does not reach git");
+});
+
+test("a shell's -c script is checked like the line itself", () => {
+  for (const [command, reason] of [
+    ['timeout 60 bash -c "cd src && pnpm test"', /test:safe/],
+    ["sh -c 'git push --no-verify'", /pre-push hook/],
+    ["bash -lc 'vitest run x'", /test:safe/],
+    ["HUSKY=0 bash -c 'git push'", /pre-push hook/],
+  ] as const) {
+    assert.match(bash(command) ?? "", reason, command);
+  }
+  assert.ok(bash("bash -c 'pnpm run check'") === null);
+  assert.ok(bash("bash scripts/check.sh") === null);
+});
+
+test("deep nesting stops the parse instead of crashing the hook", () => {
+  assert.doesNotThrow(() => bash("$(".repeat(5000)));
+});
+
 test("the cap is probed only when a command would run vitest", () => {
   let probes = 0;
   const probe = () => {

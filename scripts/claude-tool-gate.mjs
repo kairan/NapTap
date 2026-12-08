@@ -34,20 +34,40 @@ const UNCAPPED =
  */
 export function commands(line) {
   const out = [];
-  parse(line, 0, false, out);
+  parse(line, 0, false, out, 0);
   return out;
 }
 
-/** Parses from `start` into `out`; inside a `$(`, stops at its `)` and returns that index. */
-function parse(line, start, inSubstitution, out) {
+const MAX_NESTING = 64;
+
+/**
+ * Parses from `start` into `out`; inside a `$(`, stops at its `)` and returns that index. Past
+ * MAX_NESTING levels of `$(` it stops reading and the rest of the line passes: a line like that
+ * is no agent's slip, and a guard that crashes would let it through anyway.
+ */
+function parse(line, start, inSubstitution, out, level) {
+  if (level > MAX_NESTING) return line.length;
   let words = [];
   let word = "";
   let inWord = false;
   let dropWord = false; // the next word is a redirection's target
   let depth = 0;
+  let caseDepth = 0; // open `case … in` blocks
+  let inPattern = false; // reading a case pattern, which its `)` ends
   const pendingHeredocs = [];
   const endWord = () => {
-    if (inWord && !dropWord) words.push(word);
+    if (inWord && !dropWord) {
+      words.push(word);
+      if (word === "in" && words[words.length - 3] === "case") {
+        caseDepth++;
+        inPattern = true;
+        out.push(words);
+        words = [];
+      } else if (word === "esac" && words.length === 1 && caseDepth > 0) {
+        caseDepth--;
+        inPattern = false;
+      }
+    }
     if (inWord) dropWord = false;
     word = "";
     inWord = false;
@@ -57,6 +77,13 @@ function parse(line, start, inSubstitution, out) {
     dropWord = false;
     if (words.length > 0) out.push(words);
     words = [];
+  };
+  // Inside `[[ … ]]`, `(`, `|`, `<` and the like belong to the test (`=~ (a|b)`, `<` on strings).
+  const inTest = () => words.includes("[[") && !words.includes("]]");
+  /** The index of the `))` that closes an arithmetic `((` opened before `from`. */
+  const arithmeticEnd = (from) => {
+    const close = line.indexOf("))", from);
+    return close === -1 ? line.length : close + 1;
   };
   let i = start;
   for (; i < line.length; i++) {
@@ -73,15 +100,21 @@ function parse(line, start, inSubstitution, out) {
         if (line[i] === "\\" && i + 1 < line.length && '"\\$`\n'.includes(line[i + 1])) {
           i++;
           if (line[i] !== "\n") word += line[i];
+        } else if (line[i] === "$" && line[i + 1] === "(" && line[i + 2] === "(") {
+          i = arithmeticEnd(i + 3);
         } else if (line[i] === "$" && line[i + 1] === "(") {
-          i = parse(line, i + 2, true, out);
+          i = parse(line, i + 2, true, out, level + 1);
         } else {
           word += line[i];
         }
       }
+    } else if (c === "$" && line[i + 1] === "(" && line[i + 2] === "(") {
+      // `$(( 1 << 3 ))`: arithmetic, whose `<<` is a shift, not a heredoc.
+      inWord = true;
+      i = arithmeticEnd(i + 3);
     } else if (c === "$" && line[i + 1] === "(") {
       inWord = true;
-      i = parse(line, i + 2, true, out);
+      i = parse(line, i + 2, true, out, level + 1);
     } else if (c === "\\") {
       if (line[i + 1] === "\n") i++;
       else if (i + 1 < line.length) {
@@ -90,6 +123,21 @@ function parse(line, start, inSubstitution, out) {
       }
     } else if (c === "#" && !inWord) {
       while (i + 1 < line.length && line[i + 1] !== "\n") i++;
+    } else if ("()|&<>".includes(c) && inTest()) {
+      word += c;
+      inWord = true;
+    } else if (c === "(" && inWord && /^[A-Za-z_][A-Za-z0-9_]*\+?=$/.test(word)) {
+      // `bins=(vitest playwright)`: an array's values are words, not a subshell.
+      const close = line.indexOf(")", i);
+      const end = close === -1 ? line.length : close;
+      word += line.slice(i, end + 1);
+      i = end;
+    } else if (c === "(" && line[i + 1] === "(" && !inWord) {
+      // `(( 1 << 3 ))`: an arithmetic command.
+      endWord();
+      word = "((…))";
+      inWord = true;
+      i = arithmeticEnd(i + 2);
     } else if (c === "<" && line[i + 1] === "<" && line[i + 2] !== "<") {
       // `<<EOF`, `<<-EOF`, `<< 'EOF'`: note the delimiter; the body starts after this line.
       endWord();
@@ -119,6 +167,14 @@ function parse(line, start, inSubstitution, out) {
           if ((stripTabs ? body.replace(/^\t+/, "") : body) === delimiter) break;
         }
       }
+    } else if (inPattern && (c === "|" || (c === "(" && words.length === 0 && !inWord))) {
+      endWord(); // `a|b)`, `(a)`: alternatives of one case pattern
+    } else if (inPattern && c === ")") {
+      // The pattern ends; what follows is the branch's commands.
+      word = "";
+      inWord = false;
+      words = [];
+      inPattern = false;
     } else if (c === "(") {
       endCommand();
       depth++;
@@ -126,6 +182,11 @@ function parse(line, start, inSubstitution, out) {
       endCommand();
       if (inSubstitution && depth === 0) return i;
       depth = Math.max(0, depth - 1);
+    } else if (c === ";" && caseDepth > 0 && (line[i + 1] === ";" || line[i + 1] === "&")) {
+      // `;;`, `;&`, `;;&` end a case branch; the next pattern follows.
+      endCommand();
+      while (line[i + 1] === ";" || line[i + 1] === "&") i++;
+      inPattern = true;
     } else if (";&|`".includes(c)) {
       endCommand();
     } else if (c === " " || c === "\t") {
@@ -167,6 +228,14 @@ const WRAPPERS = {
   sudo: [["-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U"], 0],
 };
 
+function lookupOnly(args) {
+  for (const arg of args) {
+    if (arg === "--" || !arg.startsWith("-")) return false;
+    if (/[vV]/.test(arg)) return true;
+  }
+  return false;
+}
+
 // Words that start a compound command or negate one; the command follows them (`do vitest run`).
 const KEYWORDS = new Set(["if", "then", "else", "elif", "do", "while", "until", "!", "{"]);
 
@@ -186,8 +255,8 @@ function resolve(words, exported) {
       continue;
     }
     const name = words[i] === undefined ? "" : basename(words[i]);
-    // `command -v vitest` looks a name up; it does not run it.
-    if (!Object.hasOwn(WRAPPERS, name) || (name === "command" && /^-[a-zA-Z]*[vV]/.test(words[i + 1] ?? ""))) break;
+    // `command -v vitest` (or `command -p -v`) looks a name up; it does not run it.
+    if (!Object.hasOwn(WRAPPERS, name) || (name === "command" && lookupOnly(words.slice(i + 1)))) break;
     const [withValue, operands] = WRAPPERS[name];
     i = skipOptions(words, i + 1, withValue) + operands;
   }
@@ -270,6 +339,23 @@ function runsVitest(program, args) {
   return false;
 }
 
+// A shell started with -c runs its script argument (`timeout 60 bash -c "cd x && pnpm test"`).
+const SHELLS = new Set(["bash", "sh", "zsh", "dash"]);
+const SHELL_VALUE = ["-o", "+o", "-O", "+O", "--rcfile", "--init-file"];
+
+/** The script of `bash -c script`, `bash -lc script` and the like, or undefined. */
+function shellScript(args) {
+  let runsScript = false;
+  let i = 0;
+  while (i < args.length && /^[-+]/.test(args[i]) && args[i] !== "--") {
+    if (/^-[a-zA-Z]*c/.test(args[i])) runsScript = true;
+    if (SHELL_VALUE.includes(args[i])) i++;
+    i++;
+  }
+  if (args[i] === "--") i++;
+  return runsScript ? args[i] : undefined;
+}
+
 /**
  * Why this call is refused, or null. `capped` says whether systemd-run's memory cap works here: a
  * boolean, or a function asked only once a command would run vitest (the probe costs a process).
@@ -278,9 +364,18 @@ export function refusal(toolName, toolInput, capped) {
   if (toolName === "mcp__t3-code__pull_request_merge") return MERGE;
   if (toolName !== "Bash") return null;
   const capWorksHere = typeof capped === "function" ? capped : () => capped;
-  const shell = new Map(); // `HUSKY=0` on its own line: a shell variable, exported by a later `export HUSKY`
-  const exported = new Map();
-  for (const words of commands(String(toolInput?.command ?? ""))) {
+  return check(String(toolInput?.command ?? ""), capWorksHere, new Map(), 0);
+}
+
+function check(line, capWorksHere, inherited, level) {
+  const shell = new Map(); // `HUSKY=0` on its own: a shell variable, exported by a later `export HUSKY`
+  const exported = new Map(inherited);
+  for (const all of commands(line)) {
+    // `then export HUSKY=0`, `{ HUSKY=0`: the keyword does not change what the words do.
+    let k = 0;
+    while (k < all.length && KEYWORDS.has(all[k])) k++;
+    const words = all.slice(k);
+    if (words.length === 0) continue;
     const assignments = words.map((word) => word.match(ASSIGNMENT));
     if (assignments.every(Boolean)) {
       for (const [, name, value] of assignments) (exported.has(name) ? exported : shell).set(name, value);
@@ -298,6 +393,11 @@ export function refusal(toolName, toolInput, capped) {
     if (program === "git" && skipsHooks(args, env)) return NO_VERIFY;
     if (program === "gh" && mergesPr(args)) return MERGE;
     if (runsVitest(program, args) && capWorksHere()) return UNCAPPED;
+    const script = SHELLS.has(program) && level < MAX_NESTING ? shellScript(args) : undefined;
+    if (script !== undefined) {
+      const inner = check(script, capWorksHere, env, level + 1);
+      if (inner) return inner;
+    }
   }
   return null;
 }
