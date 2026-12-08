@@ -90,8 +90,19 @@ test("every naptap-* class DESIGN.md and the /design cards name is used in the c
 });
 
 // The craft skills (.agents/skills/craft) treat a DESIGN.md with no Product section as a missing
-// brief and call craft-setup, which would rewrite this file in its own template (AGENTS.md, Design
-// skills).
+// brief and send the agent to craft-setup, which would rewrite this file in its own template. So
+// the section stays, and craft-setup is not installed at all: the rule is the missing skill.
 test("DESIGN.md keeps the Product section the craft skills look for", () => {
   assert.match(doc, /^## Product$/m);
+});
+
+test("craft-setup is not installed, and every linked skill exists", () => {
+  const lock = JSON.parse(readFileSync(join(ROOT, "skills-lock.json"), "utf8")) as { skills: Record<string, unknown> };
+  assert.ok(!("craft-setup" in lock.skills), "skills-lock.json lists craft-setup: `npx skills update` would bring it back");
+  for (const dir of [".agents/skills", ".claude/skills"]) {
+    if (!existsSync(join(ROOT, dir))) continue;
+    const names = readdirSync(join(ROOT, dir));
+    assert.ok(!names.includes("craft-setup"), `${dir}/craft-setup would rewrite DESIGN.md in craft's template`);
+    for (const name of names) assert.ok(existsSync(join(ROOT, dir, name, "SKILL.md")), `${dir}/${name} has no SKILL.md`);
+  }
 });

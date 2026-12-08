@@ -334,3 +334,13 @@ test("server code reads production through src/server/environment.ts only (R14, 
   // The server block keeps its other selectors next to this one.
   assert.equal((await messages(SERVER_FILE, 'export const go = () => fetch("https://example.com");')).length, 1);
 });
+
+test("text a parent reads goes through t(): bare words between tags are refused outside /design", async () => {
+  const bare = "export const A = () => <p>Guardar</p>;";
+  const translated = 'import { t } from "@/naptap/i18n";\nexport const A = () => <p>{t("pt", "action.fullForm")} ·</p>;';
+  for (const file of ["src/naptap/today/example.tsx", "src/backup/example.tsx", "src/reminders/example.tsx"]) {
+    assert.equal((await messages(file, bare)).filter((m) => m.startsWith("react/jsx-no-literals")).length, 1, file);
+  }
+  assert.deepEqual((await messages("src/naptap/today/example.tsx", translated)).filter((m) => m.startsWith("react/jsx-no-literals")), []);
+  assert.deepEqual((await messages("src/naptap/design/example.tsx", bare)).filter((m) => m.startsWith("react/jsx-no-literals")), []);
+});

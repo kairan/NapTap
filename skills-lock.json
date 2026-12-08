@@ -22,13 +22,6 @@
       "skillPath": "skills/craft-explore/SKILL.md",
       "computedHash": "4f09233def6ec1ac4a98168b8e44f91b911263aa840561265308b74b07af5e02"
     },
-    "craft-setup": {
-      "source": "diego3g/craft",
-      "commit": "2b1f0eed509173edebbfe03f7442d72c16377e45",
-      "sourceType": "github",
-      "skillPath": "skills/craft-setup/SKILL.md",
-      "computedHash": "160f25e1c1905946a68f733aa7d7e3cc293ab9964f91c1fccfa090d87b22d353"
-    },
     "craft-states": {
       "source": "diego3g/craft",
       "commit": "2b1f0eed509173edebbfe03f7442d72c16377e45",

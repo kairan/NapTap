@@ -256,6 +256,19 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-syntax": ["error", ...SHARED, RECIPE_IGNORES_STATE] },
   },
   {
+    // Copy goes through t() and fill() (src/naptap/i18n.ts), so every word a parent reads exists in
+    // Portuguese and English. Bare text between tags is the slip; symbols that read the same in both
+    // languages pass. The /design board is for developers and writes English labels on purpose.
+    files: ["src/naptap/**/*.tsx", "src/backup/**/*.tsx", "src/inbox/**/*.tsx", "src/reminders/**/*.tsx"],
+    ignores: ["**/*.test.tsx", "src/naptap/design/**"],
+    rules: {
+      "react/jsx-no-literals": [
+        "error",
+        { noStrings: false, ignoreProps: true, allowedStrings: ["·", "–", "—", "/", ":", "%", "+", "−", "×", "(", ")", ",", "…"] },
+      ],
+    },
+  },
+  {
     // The migrate CLI prints its progress.
     files: ["src/server/migrate.ts"],
     rules: { "no-console": "off" },
