@@ -82,6 +82,51 @@ test("quoted text and heredoc bodies are data, not commands", () => {
   assert.match(bash("cat > x <<'EOF'\nhello\nEOF\ngit push --no-verify") ?? "", /pre-push hook/);
 });
 
+test("compound commands, redirections, $(…) and shell variables do not hide the command", () => {
+  for (const command of [
+    'cat <<< "hello"\ngit push --no-verify',
+    'echo "$(git push --no-verify)"',
+    "git --config-env core.hooksPath=X push",
+    "if true; then git push --no-verify; fi",
+    "{ git push --no-verify; }",
+    "git push &>/dev/null --no-verify",
+    "git push --no-verify>/dev/null",
+    "HUSKY=0; export HUSKY; git push",
+    'git push "--no-\\\nverify"',
+  ]) {
+    assert.match(bash(command) ?? "", /pre-push hook/, command);
+  }
+  for (const command of ["for f in a.test.ts; do vitest run $f; done", "! vitest run", "2>/dev/null vitest run", "npm --prefix . test", "pnpm t", "npm tst"]) {
+    assert.match(bash(command) ?? "", /test:safe/, command);
+  }
+});
+
+test("everyday commands pass: a $(cat <<'EOF') message with quotes in it, redirections, lookups", () => {
+  for (const command of [
+    "git commit -m \"$(cat <<'EOF'\nfix: refuse \"git push --no-verify origin\" in hook\nEOF\n)\"",
+    "gh pr create --title x --body \"$(cat <<'EOF'\nRun `pnpm test` and \"vitest run\"; never --no-verify.\nEOF\n)\"",
+    "command -v vitest",
+    "cat <<EOF\n\tEOF\ngit push --no-verify\nEOF",
+    "pnpm run check 2>&1 | tail -5",
+    "git log --oneline -3 > /tmp/x",
+    "toString -a",
+  ]) {
+    assert.ok(bash(command) === null, command);
+  }
+});
+
+test("the cap is probed only when a command would run vitest", () => {
+  let probes = 0;
+  const probe = () => {
+    probes++;
+    return true;
+  };
+  assert.ok(refusal("Bash", { command: 'git commit -m "fix test"' }, probe) === null);
+  assert.equal(probes, 0);
+  assert.match(refusal("Bash", { command: "pnpm t" }, probe) ?? "", /test:safe/);
+  assert.equal(probes, 1);
+});
+
 test("the advice names a test:safe call that keeps the file filter", () => {
   assert.doesNotMatch(bash("vitest") ?? "", /test:safe -- /);
 });

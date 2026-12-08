@@ -34,9 +34,10 @@ function queries(source: string, id: string): boolean {
 const appFiles = () => files(join(ROOT, "src")).filter((file) => file.endsWith(".tsx") && !isTest(file));
 
 test("every data-testid in app code is queried by a test", () => {
-  // The screenshot run looks at every screen and asserts nothing, so it does not count.
+  // The screenshot run looks at every screen and asserts nothing, and the guards (this file
+  // among them) test the codebase, not the screens, so neither counts.
   const tests = [...files(join(ROOT, "src")).filter(isTest), ...files(join(ROOT, "e2e"))]
-    .filter((file) => file !== "e2e/screenshots.spec.ts")
+    .filter((file) => file !== "e2e/screenshots.spec.ts" && !file.startsWith("src/guards/"))
     .map((file) => readFileSync(join(ROOT, file), "utf8"));
   const ids = appFiles().flatMap((file) =>
     [...readFileSync(join(ROOT, file), "utf8").matchAll(/data-testid=(?:"([^"]+)"|'([^']+)'|\{["'`]([^"'`$]+)["'`]\})/g)].map(
@@ -58,9 +59,9 @@ test("a computed data-testid is not used, so the rule above sees every id", () =
 });
 
 test("the query check tells a selector from a mention", () => {
-  assert.ok(queries(`document.querySelector('[data-testid="nap-total"]')`, "nap-total"));
-  assert.ok(queries(`screen.getByTestId("nap-total")`, "nap-total"));
-  assert.ok(queries('const q = (id) => c.querySelector(`[data-testid="${id}"]`);\nq("nap-total");', "nap-total"));
-  assert.ok(!queries(`expect(label).toBe("nap-total")`, "nap-total"));
-  assert.ok(!queries(`querySelector('[data-testid="nap-total-2"]')`, "nap-total"));
+  assert.ok(queries(`document.querySelector('[data-testid="example-card"]')`, "example-card"));
+  assert.ok(queries(`screen.getByTestId("example-card")`, "example-card"));
+  assert.ok(queries('const q = (id) => c.querySelector(`[data-testid="${id}"]`);\nq("example-card");', "example-card"));
+  assert.ok(!queries(`expect(label).toBe("example-card")`, "example-card"));
+  assert.ok(!queries(`querySelector('[data-testid="example-card-2"]')`, "example-card"));
 });

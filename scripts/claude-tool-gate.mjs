@@ -28,25 +28,38 @@ const UNCAPPED =
 
 /**
  * The simple commands a shell line runs, as unquoted words. `;`, `&`, `|`, newlines, parentheses
- * and backticks outside quotes end a command; a heredoc's body is skipped; `#` starts a comment.
+ * and backticks outside quotes end a command; a heredoc's body is skipped; `#` starts a comment; a
+ * redirection and its target are not words. A `$(…)` is parsed as commands of its own, inside
+ * double quotes too, so `"$(cat <<'EOF' … EOF)"` keeps the heredoc's quotes to itself.
  */
 export function commands(line) {
   const out = [];
+  parse(line, 0, false, out);
+  return out;
+}
+
+/** Parses from `start` into `out`; inside a `$(`, stops at its `)` and returns that index. */
+function parse(line, start, inSubstitution, out) {
   let words = [];
   let word = "";
   let inWord = false;
+  let dropWord = false; // the next word is a redirection's target
+  let depth = 0;
   const pendingHeredocs = [];
   const endWord = () => {
-    if (inWord) words.push(word);
+    if (inWord && !dropWord) words.push(word);
+    if (inWord) dropWord = false;
     word = "";
     inWord = false;
   };
   const endCommand = () => {
     endWord();
+    dropWord = false;
     if (words.length > 0) out.push(words);
     words = [];
   };
-  for (let i = 0; i < line.length; i++) {
+  let i = start;
+  for (; i < line.length; i++) {
     const c = line[i];
     if (c === "'") {
       const close = line.indexOf("'", i + 1);
@@ -57,9 +70,18 @@ export function commands(line) {
     } else if (c === '"') {
       inWord = true;
       for (i++; i < line.length && line[i] !== '"'; i++) {
-        if (line[i] === "\\" && i + 1 < line.length && '"\\$`\n'.includes(line[i + 1])) i++;
-        word += line[i];
+        if (line[i] === "\\" && i + 1 < line.length && '"\\$`\n'.includes(line[i + 1])) {
+          i++;
+          if (line[i] !== "\n") word += line[i];
+        } else if (line[i] === "$" && line[i + 1] === "(") {
+          i = parse(line, i + 2, true, out);
+        } else {
+          word += line[i];
+        }
       }
+    } else if (c === "$" && line[i + 1] === "(") {
+      inWord = true;
+      i = parse(line, i + 2, true, out);
     } else if (c === "\\") {
       if (line[i + 1] === "\n") i++;
       else if (i + 1 < line.length) {
@@ -71,25 +93,40 @@ export function commands(line) {
     } else if (c === "<" && line[i + 1] === "<" && line[i + 2] !== "<") {
       // `<<EOF`, `<<-EOF`, `<< 'EOF'`: note the delimiter; the body starts after this line.
       endWord();
-      i += line[i + 2] === "-" ? 2 : 1;
+      const stripTabs = line[i + 2] === "-";
+      i += stripTabs ? 2 : 1;
       while (line[i + 1] === " " || line[i + 1] === "\t") i++;
       let delimiter = "";
       while (i + 1 < line.length && !/[\s;&|<>()]/.test(line[i + 1])) delimiter += line[++i];
-      pendingHeredocs.push(delimiter.replace(/['"\\]/g, ""));
+      pendingHeredocs.push({ delimiter: delimiter.replace(/['"\\]/g, ""), stripTabs });
+    } else if (c === ">" || c === "<" || (c === "&" && line[i + 1] === ">")) {
+      // A redirection (`>f`, `2>&1`, `&>f`, `<<<word`): a file descriptor before it, the
+      // operator and its target are not words of the command.
+      if (inWord && /^\d+$/.test(word)) {
+        word = "";
+        inWord = false;
+      } else endWord();
+      while (i + 1 < line.length && "<>&|".includes(line[i + 1])) i++;
+      dropWord = true;
     } else if (c === "\n") {
       endCommand();
-      for (const delimiter of pendingHeredocs.splice(0)) {
+      for (const { delimiter, stripTabs } of pendingHeredocs.splice(0)) {
         while (i < line.length) {
           const next = line.indexOf("\n", i + 1);
           const end = next === -1 ? line.length : next;
           const body = line.slice(i + 1, end);
           i = end;
-          if (body.replace(/^\t+/, "") === delimiter) break;
+          if ((stripTabs ? body.replace(/^\t+/, "") : body) === delimiter) break;
         }
       }
-    } else if (c === "&" && (line[i - 1] === ">" || line[i - 1] === "<")) {
-      word += c; // `2>&1`
-    } else if (";&|()`".includes(c)) {
+    } else if (c === "(") {
+      endCommand();
+      depth++;
+    } else if (c === ")") {
+      endCommand();
+      if (inSubstitution && depth === 0) return i;
+      depth = Math.max(0, depth - 1);
+    } else if (";&|`".includes(c)) {
       endCommand();
     } else if (c === " " || c === "\t") {
       endWord();
@@ -99,7 +136,7 @@ export function commands(line) {
     }
   }
   endCommand();
-  return out;
+  return i;
 }
 
 const ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s;
@@ -130,6 +167,9 @@ const WRAPPERS = {
   sudo: [["-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U"], 0],
 };
 
+// Words that start a compound command or negate one; the command follows them (`do vitest run`).
+const KEYWORDS = new Set(["if", "then", "else", "elif", "do", "while", "until", "!", "{"]);
+
 /** The program a command runs, its arguments, and the variables set for it. */
 function resolve(words, exported) {
   const env = new Map(exported);
@@ -141,9 +181,15 @@ function resolve(words, exported) {
       i++;
       continue;
     }
-    const wrapper = words[i] !== undefined ? WRAPPERS[basename(words[i])] : undefined;
-    if (!wrapper) break;
-    i = skipOptions(words, i + 1, wrapper[0]) + wrapper[1];
+    if (words[i] !== undefined && KEYWORDS.has(words[i])) {
+      i++;
+      continue;
+    }
+    const name = words[i] === undefined ? "" : basename(words[i]);
+    // `command -v vitest` looks a name up; it does not run it.
+    if (!Object.hasOwn(WRAPPERS, name) || (name === "command" && /^-[a-zA-Z]*[vV]/.test(words[i + 1] ?? ""))) break;
+    const [withValue, operands] = WRAPPERS[name];
+    i = skipOptions(words, i + 1, withValue) + operands;
   }
   return { program: words[i] === undefined ? "" : basename(words[i]), args: words.slice(i + 1), env };
 }
@@ -158,7 +204,9 @@ function skipsHooks(args, env) {
   const hooksPath = (value) => /^core\.hookspath=/i.test(value ?? "");
   let i = 0;
   while (i < args.length && args[i].startsWith("-")) {
-    if ((args[i] === "-c" && hooksPath(args[i + 1])) || hooksPath(args[i].replace(/^--config-env=/, ""))) return true;
+    if (((args[i] === "-c" || args[i] === "--config-env") && hooksPath(args[i + 1])) || hooksPath(args[i].replace(/^--config-env=/, ""))) {
+      return true;
+    }
     if (GIT_GLOBAL_VALUE.includes(args[i])) i++;
     i++;
   }
@@ -196,7 +244,7 @@ function mergesPr(args) {
   return plain[0] === "pr" && plain[1] === "merge";
 }
 
-const PNPM_VALUE = ["-C", "--dir", "--filter", "-F", "--filter-prod", "--workspace-dir", "--reporter", "--loglevel"];
+const PNPM_VALUE = ["-C", "--dir", "--filter", "-F", "--filter-prod", "--workspace-dir", "--reporter", "--loglevel", "--prefix", "--cwd", "--workspace"];
 const TEST_SCRIPTS = ["test", "test:watch"];
 
 function runsVitest(program, args) {
@@ -222,23 +270,34 @@ function runsVitest(program, args) {
   return false;
 }
 
-/** Why this call is refused, or null. `capped` says whether systemd-run's memory cap works here. */
+/**
+ * Why this call is refused, or null. `capped` says whether systemd-run's memory cap works here: a
+ * boolean, or a function asked only once a command would run vitest (the probe costs a process).
+ */
 export function refusal(toolName, toolInput, capped) {
   if (toolName === "mcp__t3-code__pull_request_merge") return MERGE;
   if (toolName !== "Bash") return null;
+  const capWorksHere = typeof capped === "function" ? capped : () => capped;
+  const shell = new Map(); // `HUSKY=0` on its own line: a shell variable, exported by a later `export HUSKY`
   const exported = new Map();
   for (const words of commands(String(toolInput?.command ?? ""))) {
+    const assignments = words.map((word) => word.match(ASSIGNMENT));
+    if (assignments.every(Boolean)) {
+      for (const [, name, value] of assignments) (exported.has(name) ? exported : shell).set(name, value);
+      continue;
+    }
     if (words[0] === "export") {
       for (const word of words.slice(1)) {
         const assignment = word.match(ASSIGNMENT);
         if (assignment) exported.set(assignment[1], assignment[2]);
+        else if (shell.has(word)) exported.set(word, shell.get(word));
       }
       continue;
     }
     const { program, args, env } = resolve(words, exported);
     if (program === "git" && skipsHooks(args, env)) return NO_VERIFY;
     if (program === "gh" && mergesPr(args)) return MERGE;
-    if (capped && runsVitest(program, args)) return UNCAPPED;
+    if (runsVitest(program, args) && capWorksHere()) return UNCAPPED;
   }
   return null;
 }
@@ -257,8 +316,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   } catch {
     process.exit(0);
   }
-  const needsProbe = input.tool_name === "Bash" && /vitest|test/.test(String(input.tool_input?.command ?? ""));
-  const reason = refusal(input.tool_name, input.tool_input, needsProbe ? capWorks() : false);
+  const reason = refusal(input.tool_name, input.tool_input, capWorks);
   if (reason) {
     process.stderr.write(reason + "\n");
     process.exit(2);
