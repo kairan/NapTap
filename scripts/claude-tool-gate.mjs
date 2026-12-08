@@ -18,7 +18,10 @@ const NO_VERIFY =
 const UNCAPPED =
   "Run tests inside the memory cap: `pnpm run test:safe -- <files>` (6 GB, systemd-run). Uncapped vitest has eaten all the RAM here when a failed assertion printed a whole DOM.";
 
-/** The commands a shell line runs, each without its leading VAR=value assignments. */
+const WRAPPER =
+  /^(?:timeout(?:\s+-\S+)*\s+\S+|nice(?:\s+-n\s*\S+|\s+-\d+)?|ionice(?:\s+-\S+)*|env(?:\s+-\S+)*|time|command|exec|nohup)\s+/;
+
+/** The commands a shell line runs, each without its leading VAR=value assignments and wrappers. */
 export function commands(line) {
   return line
     .split(/&&|\|\||[;|&\n]/)
@@ -26,8 +29,14 @@ export function commands(line) {
     .map((part) => {
       const env = [];
       let rest = part;
-      for (let m = rest.match(/^([A-Za-z_][A-Za-z0-9_]*)=(\S*)\s*/); m; m = rest.match(/^([A-Za-z_][A-Za-z0-9_]*)=(\S*)\s*/)) {
-        env.push(m[1] + "=" + m[2]);
+      // Assignments and wrappers come in any order (`env HUSKY=0 timeout 60 git push`); a wrapper
+      // runs the command after it.
+      for (;;) {
+        const assignment = rest.match(/^([A-Za-z_][A-Za-z0-9_]*)=(\S*)\s*/);
+        const wrapper = rest.match(WRAPPER);
+        if (assignment) env.push(assignment[1] + "=" + assignment[2]);
+        const m = assignment ?? wrapper;
+        if (!m) break;
         rest = rest.slice(m[0].length);
       }
       return { env, text: rest };

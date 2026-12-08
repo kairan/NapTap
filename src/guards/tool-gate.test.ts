@@ -16,6 +16,8 @@ test("skipping the git hooks is refused, however it is spelled", () => {
     "git commit -m wip --no-verify",
     "git commit -nm wip",
     "HUSKY=0 git push",
+    "timeout 600 git push --no-verify",
+    "env HUSKY=0 timeout 60 git push",
     "pnpm run check && git push --no-verify origin x",
   ]) {
     assert.match(bash(command) ?? "", /pre-push hook/, command);
@@ -33,11 +35,11 @@ test("a merge goes through scripts/merge-pr.sh", () => {
 });
 
 test("vitest runs inside the cap where the cap works, and anywhere where it does not", () => {
-  for (const command of ["pnpm exec vitest run src/a.test.ts", "npx vitest", "pnpm test", "pnpm run test -- x", "npm test", "cd src && vitest run", "pnpm run test:watch"]) {
+  for (const command of ["pnpm exec vitest run src/a.test.ts", "npx vitest", "pnpm test", "pnpm run test -- x", "npm test", "cd src && vitest run", "pnpm run test:watch", "timeout 300 pnpm exec vitest run x", "nice -n 10 npx vitest", "env FOO=1 vitest run"]) {
     assert.match(bash(command) ?? "", /test:safe/, command);
     assert.ok(bash(command, false) === null, command);
   }
-  for (const command of ["pnpm run test:safe -- src/a.test.ts", "pnpm run check", "pnpm run test:postgres", "grep -rn vitest src", "cat vitest.config.mts"]) {
+  for (const command of ["pnpm run test:safe -- src/a.test.ts", "pnpm run check", "pnpm run test:postgres", "grep -rn vitest src", "cat vitest.config.mts", "timeout 600 pnpm run test:safe -- x", "time pnpm run check"]) {
     assert.ok(bash(command) === null, command);
   }
 });
