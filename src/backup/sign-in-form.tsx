@@ -1,80 +1,145 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, type FormEvent } from "react";
 import { fill, t } from "../naptap/i18n.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
-import { requestSignInLink } from "./actions.ts";
-import { CONSENT_VERSION } from "./consent.ts";
-import type { CloudCopy } from "./use-cloud-copy.ts";
+import { SIGN_IN_CODE_LOCKOUT_MINUTES } from "./code-format.ts";
+import type { CodeError, EmailError, SignInState } from "./use-sign-in.ts";
 
-export function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState<string | null>(null);
-  const [invalid, setInvalid] = useState(false);
-  const [sendFailed, setSendFailed] = useState(false);
-  const [limited, setLimited] = useState(false);
-  const [consent, setConsent] = useState(false);
-  const [consentMissing, setConsentMissing] = useState(false);
-  const [consentStale, setConsentStale] = useState(false);
-  const [busy, setBusy] = useState(false);
+function emailAlertMessage(error: EmailError, locale: Locale): string {
+  switch (error) {
+    case "consent-missing":
+      return t(locale, "cloud.consentRequired");
+    case "consent-stale":
+      return t(locale, "cloud.consentStale");
+    case "invalid":
+      return t(locale, "cloud.invalidEmail");
+    case "rate-limited":
+      return t(locale, "cloud.tooManyRequests");
+    case "locked":
+      return fill(t(locale, "cloud.codeLocked"), { minutes: String(SIGN_IN_CODE_LOCKOUT_MINUTES) });
+    case "code-spent":
+      return t(locale, "cloud.codeSpent");
+    case "unavailable":
+      return t(locale, "cloud.sendFailed");
+  }
+}
 
-  async function submit(event: FormEvent) {
+function codeAlertMessage(error: CodeError, locale: Locale): string {
+  switch (error) {
+    case "invalid":
+      return t(locale, "cloud.invalidCode");
+    case "locked":
+      return fill(t(locale, "cloud.codeLocked"), { minutes: String(SIGN_IN_CODE_LOCKOUT_MINUTES) });
+    case "rate-limited":
+      return t(locale, "cloud.tooManyRequests");
+    case "unavailable":
+      return t(locale, "cloud.codeUnavailable");
+  }
+}
+
+export function SignInForm({
+  signIn,
+  locale,
+  idPrefix = "sky-cloud",
+}: {
+  signIn: SignInState;
+  locale: Locale;
+  idPrefix?: string;
+}) {
+  const codeInputRef = useRef<HTMLInputElement>(null);
+
+  const { pending, focusCodeSeq, consumeFocusCode } = signIn;
+
+  // Move focus into the code field once when the form advances from the email step so keyboard,
+  // screen-reader, and iOS AutoFill users land directly in the numeric input without re-focusing
+  // on later visits to Conta.
+  useEffect(() => {
+    if (pending !== null && focusCodeSeq > 0) {
+      codeInputRef.current?.focus();
+      consumeFocusCode();
+    }
+  }, [pending, focusCodeSeq, consumeFocusCode]);
+
+  function onSubmitEmail(event: FormEvent) {
     event.preventDefault();
-    if (busy || !email.trim()) return;
-    // Every notice belongs to the attempt before this one: none of them may sit under this
-    // attempt's answer, including the one that returns early below.
-    setSent(null);
-    setInvalid(false);
-    setLimited(false);
-    setSendFailed(false);
-    setConsentStale(false);
-    // Nothing is sent, and nothing is stored, until the parent has agreed to the privacy note.
-    setConsentMissing(!consent);
-    if (!consent) return;
-    setBusy(true);
-    // A rejection (offline, a server error, a stale action id) must not leave the button off.
-    const result = await requestSignInLink(email.trim(), CONSENT_VERSION)
-      .catch(() => null)
-      .finally(() => setBusy(false));
-    setConsentStale(result !== null && !result.ok && result.error === "consent-required");
-    setLimited(result !== null && !result.ok && result.error === "rate-limited");
-    setSendFailed(
-      result === null ||
-        (!result.ok &&
-          result.error !== "invalid-email" &&
-          result.error !== "rate-limited" &&
-          result.error !== "consent-required"),
-    );
-    setInvalid(result !== null && !result.ok && result.error === "invalid-email");
-    // A refusal must not sit under the notice of an earlier request that did go out.
-    setSent(result?.ok ? email.trim() : null);
-    if (result?.ok) cloud.refresh();
+    void signIn.submitEmail();
   }
 
+  function onSubmitCode(event: FormEvent) {
+    event.preventDefault();
+    void signIn.submitCode();
+  }
+
+  if (signIn.pending !== null) {
+    const codeId = `${idPrefix}-code`;
+    const errorId = signIn.codeError ? `${idPrefix}-code-error` : undefined;
+    return (
+      <form className="naptap-cloud-form" onSubmit={onSubmitCode}>
+        <p className="naptap-muted" role="status">
+          {fill(t(locale, "cloud.codeSent"), { email: signIn.pending })}
+        </p>
+        <label className="naptap-edit-label" htmlFor={codeId}>
+          {t(locale, "cloud.code")}
+        </label>
+        <input
+          ref={codeInputRef}
+          id={codeId}
+          className="naptap-edit-input naptap-cloud-input naptap-cloud-code"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          enterKeyHint="go"
+          maxLength={12}
+          aria-invalid={signIn.codeError !== null || undefined}
+          aria-describedby={errorId}
+          value={signIn.code}
+          onChange={(event) => signIn.setCode(event.target.value)}
+        />
+        <button type="submit" className="naptap-button naptap-button-primary" disabled={signIn.busy}>
+          {t(locale, "cloud.signIn")}
+        </button>
+        <button type="button" className="naptap-button" disabled={signIn.busy} onClick={signIn.backToEmail}>
+          {t(locale, "cloud.codeBack")}
+        </button>
+        {signIn.codeError ? (
+          <p id={errorId} className="naptap-muted" role="alert">
+            {codeAlertMessage(signIn.codeError, locale)}
+          </p>
+        ) : null}
+      </form>
+    );
+  }
+
+  const emailId = `${idPrefix}-email`;
+  const consentMissing = signIn.emailError === "consent-missing";
+  const consentMissingId = `${idPrefix}-consent-missing`;
+  const emailErrorId = signIn.emailError && !consentMissing ? `${idPrefix}-email-error` : undefined;
+
   return (
-    <form className="naptap-cloud-form" onSubmit={submit}>
+    <form className="naptap-cloud-form" onSubmit={onSubmitEmail}>
       <p className="naptap-muted">{t(locale, "cloud.hint")}</p>
-      <label className="naptap-edit-label" htmlFor="sky-cloud-email">
+      <label className="naptap-edit-label" htmlFor={emailId}>
         {t(locale, "cloud.email")}
       </label>
       <input
-        id="sky-cloud-email"
+        id={emailId}
         className="naptap-edit-input naptap-cloud-input"
         type="email"
         inputMode="email"
         autoComplete="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
+        enterKeyHint="send"
+        aria-invalid={signIn.emailError === "invalid" || undefined}
+        aria-describedby={emailErrorId}
+        value={signIn.email}
+        onChange={(event) => signIn.setEmail(event.target.value)}
       />
       <label className="naptap-cloud-consent">
         <input
           type="checkbox"
-          checked={consent}
-          onChange={(event) => {
-            setConsent(event.target.checked);
-            setConsentMissing(false);
-          }}
-          aria-describedby={consentMissing ? "sky-cloud-consent-missing" : undefined}
+          checked={signIn.consent}
+          onChange={(event) => signIn.setConsent(event.target.checked)}
+          aria-describedby={consentMissing ? consentMissingId : undefined}
         />
         <span>
           {t(locale, "cloud.consent").split("{note}")[0]}
@@ -84,37 +149,12 @@ export function SignInForm({ cloud, locale }: { cloud: CloudCopy; locale: Locale
           {t(locale, "cloud.consent").split("{note}")[1]}
         </span>
       </label>
-      <button type="submit" className="naptap-button naptap-button-primary" disabled={busy}>
+      <button type="submit" className="naptap-button naptap-button-primary" disabled={signIn.busy}>
         {t(locale, "cloud.signIn")}
       </button>
-      {consentMissing ? (
-        <p id="sky-cloud-consent-missing" className="naptap-muted" role="alert">
-          {t(locale, "cloud.consentRequired")}
-        </p>
-      ) : null}
-      {consentStale ? (
-        <p className="naptap-muted" role="alert">
-          {t(locale, "cloud.consentStale")}
-        </p>
-      ) : null}
-      {invalid ? (
-        <p className="naptap-muted" role="alert">
-          {t(locale, "cloud.invalidEmail")}
-        </p>
-      ) : null}
-      {limited ? (
-        <p className="naptap-muted" role="alert">
-          {t(locale, "cloud.tooManyRequests")}
-        </p>
-      ) : null}
-      {sendFailed ? (
-        <p className="naptap-muted" role="alert">
-          {t(locale, "cloud.sendFailed")}
-        </p>
-      ) : null}
-      {sent ? (
-        <p className="naptap-muted" role="status">
-          {fill(t(locale, "cloud.linkSent"), { email: sent })}
+      {signIn.emailError ? (
+        <p id={consentMissing ? consentMissingId : emailErrorId} className="naptap-muted" role="alert">
+          {emailAlertMessage(signIn.emailError, locale)}
         </p>
       ) : null}
     </form>

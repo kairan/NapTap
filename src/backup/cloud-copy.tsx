@@ -77,7 +77,7 @@ function CloudBody({ cloud, locale }: { cloud: CloudCopy; locale: Locale }) {
 function CloudScreenBody({ screen, cloud, locale }: { screen: CloudScreen; cloud: CloudCopy; locale: Locale }) {
   switch (screen) {
     case "signed-out":
-      return <SignInForm cloud={cloud} locale={locale} />;
+      return <SignInForm signIn={cloud.signIn} locale={locale} />;
     case "ask-copy":
       return (
         <>

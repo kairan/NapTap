@@ -44,14 +44,9 @@ test.describe("routes load without errors", () => {
     await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
   });
 
-  test("/sign-in, /privacidade, /api/reminders and the verify route are 404 while flags are off", async ({ request }) => {
+  test("/privacidade and /api/reminders are 404 while flags are off, and /sign-in is gone", async ({ request }) => {
     expect((await request.get("/privacidade")).status()).toBe(404);
     expect((await request.get("/sign-in?token=x")).status()).toBe(404);
-    const post = await request.post("/api/auth/verify", {
-      form: { token: "x" },
-      headers: { "sec-fetch-site": "same-origin" },
-    });
-    expect(post.status()).toBe(404);
     expect((await request.put("/api/reminders", { data: {} })).status()).toBe(404);
     expect((await request.get("/api/cron/reminders")).status()).toBe(404);
   });

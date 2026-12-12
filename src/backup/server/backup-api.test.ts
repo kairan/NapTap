@@ -7,6 +7,7 @@ import { hashState, snapshotJson, snapshotOf } from "../snapshot.ts";
 import { backupRoutes } from "./backup-api.ts";
 import { servicesOver } from "../../server/services.ts";
 import { createStore, memoryPersistence, type Account, type ServerStore } from "../../server/store.ts";
+import { hashSignInCode } from "../../server/tokens.ts";
 
 let store: ServerStore;
 let account: Account | null;
@@ -70,10 +71,13 @@ function get(accountId: string): Request {
   });
 }
 
-// What using a sign-in link that carries the consent does to the account.
+// What using a sign-in code that carries the consent does to the account.
 async function agree(who: Account) {
-  await store.saveLoginToken(who.id, "consent-token", Date.now() + 60_000, CONSENT_VERSION);
-  await store.consumeLoginToken("consent-token", Date.now());
+  await store.saveSignInCode(who.id, hashSignInCode(who.id, "123456"), Date.now() + 60_000, CONSENT_VERSION);
+  await store.consumeLoginCode(who.email, "123456", Date.now(), 5, 300_000, {
+    tokenHash: `session-${who.id}`,
+    expiresAt: Date.now() + 60_000,
+  });
 }
 
 beforeEach(async () => {

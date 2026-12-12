@@ -33,11 +33,12 @@ const clean = (request: Request) =>
   });
 
 /**
- * GET /api/cron/cleanup: the global expiry pass (login tokens, sessions, cooldown rows, inbox
- * items, tombstones, expiry notices, and accounts whose sign-in link was never opened: no
- * consent, no account). Vercel Cron hits this daily. Inbox rows are also swept on
- * access for the account being used; tokens and sessions are only removed here (an expired one
- * is refused when presented). Before the sweep it sends the operator yesterday's report (ADR 0006).
+ * GET /api/cron/cleanup: the global expiry pass (sign-in codes, sessions, expired code locks,
+ * cooldown rows, verify-attempt rows, inbox items, tombstones, expiry notices, and accounts whose
+ * sign-in code was never used: no consent, no account). Vercel Cron hits this daily. Inbox rows
+ * are also swept on access for the account being used; codes and sessions are only removed here
+ * (an expired one is refused when presented). Before the sweep it sends the operator yesterday's
+ * report (ADR 0006).
  *
  * With the cloud flag off the route does not exist (404), like every other route of the feature.
  * Protected by CRON_SECRET (Vercel sends `Authorization: Bearer $CRON_SECRET` when that

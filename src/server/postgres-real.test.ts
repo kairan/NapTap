@@ -9,6 +9,7 @@ import { timeLimit } from "@/time-limit.mts";
 import { runMigrations } from "./migrate.ts";
 import { openRealPostgres } from "./postgres-test.ts";
 import type { ServerStore } from "./store.ts";
+import { hashSignInCode } from "./tokens.ts";
 
 // What pg-mem cannot say: the races, the locks and the rollbacks. These run on a real Postgres
 // (NAPTAP_TEST_DATABASE_URL; the CI job sets it) and are skipped, loudly, where there is none.
@@ -35,16 +36,16 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit
 
   beforeEach(() => db.reset());
 
-  test("parallel claimLinkRequest across separate stores: exactly one wins, and it claims again after the window", async () => {
+  test("parallel claimCodeRequest across separate stores: exactly one wins, and it claims again after the window", async () => {
     const stores = [db.store(), db.store(), db.store()];
     for (let round = 0; round < 5; round += 1) {
       const email = `p${round}@q.pt`;
       const results = await Promise.all(
-        Array.from({ length: 12 }, (_, i) => stores[i % stores.length].claimLinkRequest(email, T0, 30_000)),
+        Array.from({ length: 12 }, (_, i) => stores[i % stores.length].claimCodeRequest(email, T0, 30_000)),
       );
       assert.equal(results.filter(Boolean).length, 1, `round ${round}`);
-      assert.equal(await stores[0].claimLinkRequest(email, T0 + 29_999, 30_000), false);
-      assert.equal(await stores[1].claimLinkRequest(email, T0 + 30_000, 30_000), true);
+      assert.equal(await stores[0].claimCodeRequest(email, T0 + 29_999, 30_000), false);
+      assert.equal(await stores[1].claimCodeRequest(email, T0 + 30_000, 30_000), true);
     }
   });
 
@@ -82,6 +83,18 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit
     await store.cleanupExpired(T0 + 24 * HOUR_MS);
     const left = await db.sql.query<{ at: string }>("SELECT at FROM signin_attempts");
     assert.deepEqual(left.rows.map((row) => Number(row.at)), [T0 + 24 * HOUR_MS - 1_000]);
+  });
+
+  test("parallel verify attempts never get past the per-network cap and cleanup drops old ones", async () => {
+    const stores = [db.store(), db.store(), db.store()];
+    const limits = { ipWindowMs: HOUR_MS, ipMax: 4 };
+    const results = await Promise.all(
+      Array.from({ length: 16 }, (_, i) => stores[i % stores.length].claimVerifyAttempt("ip-v", T0, limits)),
+    );
+    assert.equal(results.filter(Boolean).length, 4);
+    assert.equal(await stores[0].claimVerifyAttempt("ip-other", T0, limits), true);
+    await stores[0].cleanupExpired(T0 + HOUR_MS);
+    assert.equal((await db.sql.query("SELECT 1 FROM signin_verify_attempts")).rows.length, 0);
   });
 
   test("two uploads from the same base: exactly one wins, however they interleave", async () => {
@@ -273,11 +286,13 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit
     assert.equal(tombstones.rows.length, 2);
   });
 
-  test("deleteAccount leaves no row in any table, link_requests included", async () => {
+  test("deleteAccount leaves no row in any table, link_requests and signin_code_locks included", async () => {
     const store = db.store();
     const account = await store.accountForEmail("gone@x.pt");
-    await store.claimLinkRequest("gone@x.pt", T0, 30_000);
-    await store.saveLoginToken(account.id, "t", T0 + 1_000);
+    await store.claimCodeRequest("gone@x.pt", T0, 30_000);
+    await store.saveSignInCode(account.id, hashSignInCode(account.id, "482910"), T0 + 1_000);
+    // Seed signin_code_locks via one wrong guess.
+    await store.consumeLoginCode("gone@x.pt", "000000", T0, 5, 300_000, { tokenHash: "unused", expiresAt: T0 + 1_000 });
     await store.createSession(account.id, "s", T0 + 1_000);
     await store.putBackup(account.id, 0, "h", "{}", T0);
     await store.createInboxKey(account.id, "k", T0);
@@ -286,12 +301,21 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit
     await store.listInbox(account.id, T0 + ITEM_TTL_MS + 1);
     await store.postInbox(account.id, [item("c")], T0 + ITEM_TTL_MS + 2);
     // Every table that belongs to an account has something in it before the delete. The sign-in
-    // attempts are keyed by network and no account owns them: they go by age, not by deletion.
-    // The outcome counts name no one either, and a reminder device has no account (ADR 0012).
+    // and verify attempts are keyed by network and no account owns them: they go by age, not by
+    // deletion. The outcome counts name no one either, and a reminder device has no account (ADR 0012).
     const accountRows = async () =>
       Object.entries(await db.rowCounts()).filter(
         ([table]) =>
-          !["signin_attempts", "signin_gate", "outcome_counts", "reminder_devices", "reminder_notifications", "reminder_device_starts"].includes(table),
+          ![
+            "signin_attempts",
+            "signin_gate",
+            "signin_verify_attempts",
+            "signin_verify_gate",
+            "outcome_counts",
+            "reminder_devices",
+            "reminder_notifications",
+            "reminder_device_starts",
+          ].includes(table),
       );
     for (const [table, count] of await accountRows()) assert.ok(count > 0, `${table} was not seeded`);
 
@@ -303,21 +327,180 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit
     );
   });
 
-  test("a login token is spent and its consent recorded together; two uses of one token record once", async () => {
+  test("a sign-in code is spent, consent recorded, and session created together; parallel uses win once", async () => {
     const stores = [db.store(), db.store(), db.store(), db.store()];
     for (let round = 0; round < 6; round += 1) {
-      const account = await stores[0].accountForEmail(`c${round}@x.pt`);
-      await stores[0].saveLoginToken(account.id, `t${round}`, T0 + 60_000, "v1");
-      const results = await Promise.all(stores.map((store) => store.consumeLoginToken(`t${round}`, T0)));
-      // Exactly one of the overlapping uses gets the account, and the consent is on it.
-      assert.equal(results.filter((result) => result !== null).length, 1);
+      const email = `c${round}@x.pt`;
+      const account = await stores[0].accountForEmail(email);
+      await stores[0].saveSignInCode(account.id, hashSignInCode(account.id, "482910"), T0 + 60_000, "v1");
+      const results = await Promise.all(
+        stores.map((store, i) =>
+          store.consumeLoginCode(email, "482910", T0, 5, 300_000, {
+            tokenHash: `sess-${round}-${i}`,
+            expiresAt: T0 + 60_000,
+          }),
+        ),
+      );
+      // Exactly one of the overlapping uses gets the account, the consent, and its session.
+      assert.equal(results.filter((result) => result.kind === "ok").length, 1);
       assert.equal(await stores[1].consentVersion(account.id), "v1");
+      const winner = results.findIndex((result) => result.kind === "ok");
+      assert.deepEqual(await stores[0].accountForSession(`sess-${round}-${winner}`, T0), account);
+      assert.equal((await db.sql.query("SELECT 1 FROM sessions WHERE account_id = $1", [account.id])).rows.length, 1);
     }
-    // Expired: spent, and no consent recorded.
+    // Expired: refused, and no consent or session recorded.
     const late = await stores[0].accountForEmail("late@x.pt");
-    await stores[0].saveLoginToken(late.id, "late", T0 + 1_000, "v1");
-    assert.ok((await stores[0].consumeLoginToken("late", T0 + 1_000)) === null);
+    await stores[0].saveSignInCode(late.id, hashSignInCode(late.id, "482910"), T0 + 1_000, "v1");
+    assert.deepEqual(
+      await stores[0].consumeLoginCode("late@x.pt", "482910", T0 + 1_000, 5, 300_000, {
+        tokenHash: "sess-late",
+        expiresAt: T0 + 60_000,
+      }),
+      { kind: "invalid" },
+    );
     assert.ok(await stores[0].consentVersion(late.id) === null);
+    assert.ok((await stores[0].accountForSession("sess-late", T0 + 1_000)) === null);
+  });
+
+  test("parallel wrong sign-in codes never get past 5 tries before the 5-minute lock, then allow another round", async () => {
+    const stores = [db.store(), db.store(), db.store(), db.store()];
+    const lockoutMs = 5 * 60_000;
+    const account = await stores[0].accountForEmail("guess@x.pt");
+    await stores[0].saveSignInCode(account.id, hashSignInCode(account.id, "654321"), T0 + 15 * 60_000, "v1");
+
+    const results = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        stores[i % stores.length].consumeLoginCode("guess@x.pt", "000000", T0, 5, lockoutMs, {
+          tokenHash: `wrong-${i}`,
+          expiresAt: T0 + 60_000,
+        }),
+      ),
+    );
+    // Under the lock row, the first 4 are invalid and the 5th through 12th are locked.
+    assert.equal(results.filter((r) => r.kind === "invalid").length, 4);
+    assert.equal(results.filter((r) => r.kind === "locked").length, 8);
+    assert.equal(await stores[0].isLoginCodeLocked("guess@x.pt", T0), true);
+    assert.equal(await stores[0].isLoginCodeLocked("guess@x.pt", T0 + lockoutMs - 1), true);
+    assert.equal(await stores[0].isLoginCodeLocked("guess@x.pt", T0 + lockoutMs), false);
+
+    // After 5 minutes the parent gets another round and the real code still works.
+    assert.deepEqual(
+      await stores[1].consumeLoginCode("guess@x.pt", "654321", T0 + lockoutMs, 5, lockoutMs, {
+        tokenHash: "sess-after-lock",
+        expiresAt: T0 + lockoutMs + 60_000,
+      }),
+      { kind: "ok", account },
+    );
+    assert.deepEqual(await stores[0].accountForSession("sess-after-lock", T0 + lockoutMs), account);
+  });
+
+  test("deleteOtherSignInCodes invalidates an older code once a newer code is saved", async () => {
+    const store = db.store();
+    const account = await store.accountForEmail("replace@x.pt");
+    const firstHash = hashSignInCode(account.id, "111111");
+    const secondHash = hashSignInCode(account.id, "222222");
+    await store.saveSignInCode(account.id, firstHash, T0 + 60_000, "v1");
+    await store.saveSignInCode(account.id, secondHash, T0 + 60_000, "v1");
+    await store.deleteOtherSignInCodes(account.id, secondHash);
+    assert.deepEqual(
+      await store.consumeLoginCode("replace@x.pt", "111111", T0, 5, 300_000, {
+        tokenHash: "s-old",
+        expiresAt: T0 + 60_000,
+      }),
+      { kind: "invalid" },
+    );
+    assert.deepEqual(
+      await store.consumeLoginCode("replace@x.pt", "222222", T0, 5, 300_000, {
+        tokenHash: "s-new",
+        expiresAt: T0 + 60_000,
+      }),
+      { kind: "ok", account },
+    );
+  });
+
+  test("a wrong sign-in code guess does not wait on an open inbox/backup lock on accounts", async () => {
+    const store = db.store();
+    const account = await store.accountForEmail("nolock@x.pt");
+    await store.saveSignInCode(account.id, hashSignInCode(account.id, "654321"), T0 + 60_000);
+    let releaseAccountLock: () => void = () => undefined;
+    let lockedAccounts: () => void = () => undefined;
+    const accountLockHeld = new Promise<void>((resolve) => {
+      lockedAccounts = resolve;
+    });
+    const blocker = db.sql.transaction(async (client) => {
+      await client.query("SELECT id FROM accounts WHERE id = $1 FOR NO KEY UPDATE", [account.id]);
+      lockedAccounts();
+      await new Promise<void>((resolve) => {
+        releaseAccountLock = resolve;
+      });
+    });
+    await accountLockHeld;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const result = await Promise.race([
+        store.consumeLoginCode("nolock@x.pt", "000000", T0, 5, 300_000, {
+          tokenHash: "s-blocked",
+          expiresAt: T0 + 60_000,
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("consumeLoginCode blocked on accounts lock")), 2_000);
+        }),
+      ]);
+      assert.deepEqual(result, { kind: "invalid" });
+    } finally {
+      if (timer) clearTimeout(timer);
+      releaseAccountLock();
+      await blocker;
+    }
+  });
+
+  test("consumeLoginCode with consent racing deleteAccount never deadlocks and leaves no orphan", async () => {
+    const stores = [db.store(), db.store()];
+    for (let round = 0; round < 8; round += 1) {
+      const email = `race-${round}@x.pt`;
+      const account = await stores[0].accountForEmail(email);
+      await stores[0].saveSignInCode(account.id, hashSignInCode(account.id, "482910"), T0 + 60_000, "v1");
+      const results = await Promise.allSettled([
+        stores[0].consumeLoginCode(email, "482910", T0, 5, 300_000, {
+          tokenHash: `race-sess-${round}`,
+          expiresAt: T0 + 60_000,
+        }),
+        stores[1].deleteAccount(account.id),
+      ]);
+      for (const result of results) assert.equal(result.status, "fulfilled", JSON.stringify(result));
+    }
+    const after = await db.rowCounts();
+    assert.deepEqual(
+      Object.entries(after).filter(([, count]) => count !== 0),
+      [],
+    );
+  });
+
+  test("cleanupExpired keeps an active code lock and drops an expired one", async () => {
+    const store = db.store();
+    const lockoutMs = 5 * 60_000;
+    const locked = await store.accountForEmail("locked@x.pt");
+    const expired = await store.accountForEmail("expired@x.pt");
+    await store.saveSignInCode(locked.id, hashSignInCode(locked.id, "111111"), T0 + 15 * 60_000, "v1");
+    await store.saveSignInCode(expired.id, hashSignInCode(expired.id, "222222"), T0 + 15 * 60_000, "v1");
+    for (let i = 0; i < 5; i += 1) {
+      await store.consumeLoginCode("expired@x.pt", "000000", T0, 5, lockoutMs, {
+        tokenHash: `e-${i}`,
+        expiresAt: T0 + 60_000,
+      });
+      await store.consumeLoginCode("locked@x.pt", "000000", T0 + 60_000, 5, lockoutMs, {
+        tokenHash: `l-${i}`,
+        expiresAt: T0 + 120_000,
+      });
+    }
+    await store.cleanupExpired(T0 + lockoutMs);
+    const rows = await db.sql.query<{ account_id: string }>("SELECT account_id FROM signin_code_locks");
+    assert.deepEqual(
+      rows.rows.map((r) => r.account_id),
+      [locked.id],
+    );
+    assert.equal(await store.isLoginCodeLocked("locked@x.pt", T0 + lockoutMs), true);
+    assert.equal(await store.isLoginCodeLocked("expired@x.pt", T0 + lockoutMs), false);
   });
 
   test("deleteAccount racing an upload and a post leaves no orphan and no error", async () => {
@@ -340,8 +523,8 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit
 
   test("the cooldown keeps a hash, not the address, and the cleanup drops it after an hour", async () => {
     const store = db.store();
-    await store.claimLinkRequest("Ana@B.co", T0, 30_000);
-    await store.claimLinkRequest("fresh@b.co", T0 + HOUR_MS - 1_000, 30_000);
+    await store.claimCodeRequest("Ana@B.co", T0, 30_000);
+    await store.claimCodeRequest("fresh@b.co", T0 + HOUR_MS - 1_000, 30_000);
     const stored = await db.sql.query<{ email_hash: string }>("SELECT email_hash FROM link_requests");
     assert.equal(stored.rows.length, 2);
     for (const row of stored.rows) assert.match(row.email_hash, /^[0-9a-f]{64}$/);
@@ -350,13 +533,13 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit
     assert.equal((await db.sql.query("SELECT 1 FROM link_requests")).rows.length, 1);
   });
 
-  test("the cleanup removes an address whose link was never opened, and keeps every account that holds anything", async () => {
+  test("the cleanup removes an address whose code was never used, and keeps every account that holds anything", async () => {
     const store = db.store();
     const later = Date.now() + 2 * HOUR_MS;
     const live = later + 60_000;
     const stranger = await store.accountForEmail("stranger@x.pt");
-    await store.saveLoginToken(stranger.id, "stranger-token", later - 1, "v1");
-    await store.claimLinkRequest("stranger@x.pt", later, 30_000);
+    await store.saveSignInCode(stranger.id, "stranger-token", later - 1, "v1");
+    await store.claimCodeRequest("stranger@x.pt", later, 30_000);
     // Each of these would be an orphan without the one row that holds it up.
     const kept: string[] = [];
     const keep = async (email: string, hold: (id: string) => Promise<unknown>) => {
@@ -364,7 +547,7 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit
       await hold(account.id);
       kept.push(email);
     };
-    await keep("token@x.pt", (id) => store.saveLoginToken(id, "token", live));
+    await keep("token@x.pt", (id) => store.saveSignInCode(id, "token", live));
     await keep("session@x.pt", (id) => store.createSession(id, "session", live));
     await keep("backup@x.pt", (id) => store.putBackup(id, 0, "h", "{}", later));
     await keep("key@x.pt", (id) => store.createInboxKey(id, "key", later));
@@ -374,8 +557,11 @@ describe.skipIf(!real)("postgres store on a real database", { timeout: timeLimit
       await store.listInbox(id, later);
     });
     await keep("consented@x.pt", async (id) => {
-      await store.saveLoginToken(id, "consented", live, "v1");
-      await store.consumeLoginToken("consented", later);
+      await store.saveSignInCode(id, hashSignInCode(id, "123456"), live, "v1");
+      await store.consumeLoginCode("consented@x.pt", "123456", later, 5, 300_000, {
+        tokenHash: "consented-session",
+        expiresAt: later - 1,
+      });
     });
     await store.accountForEmail("fresh@x.pt");
 
@@ -448,24 +634,32 @@ CREATE FUNCTION mig_probe_count() RETURNS bigint LANGUAGE sql AS $$ SELECT count
     assert.equal((await db.sql.query("SELECT 1 FROM signin_attempts")).rows.length, 2);
   });
 
-  test("a released link request lets the address ask again at once, and only that address", async () => {
+  test("a released code request lets the address ask again at once, and only that address", async () => {
     const store = db.store();
-    assert.equal(await store.claimLinkRequest("a@b.co", T0, 30_000), true);
-    assert.equal(await store.claimLinkRequest("c@d.co", T0, 30_000), true);
-    await store.releaseLinkRequest("A@B.co ");
-    assert.equal(await store.claimLinkRequest("a@b.co", T0 + 1, 30_000), true);
-    assert.equal(await store.claimLinkRequest("c@d.co", T0 + 1, 30_000), false);
+    assert.equal(await store.claimCodeRequest("a@b.co", T0, 30_000), true);
+    assert.equal(await store.claimCodeRequest("c@d.co", T0, 30_000), true);
+    await store.releaseCodeRequest("A@B.co ");
+    assert.equal(await store.claimCodeRequest("a@b.co", T0 + 1, 30_000), true);
+    assert.equal(await store.claimCodeRequest("c@d.co", T0 + 1, 30_000), false);
   });
 
-  test("a deleted login token cannot be used, and the others still can", async () => {
+  test("a deleted sign-in code cannot be used, and the others still can", async () => {
     const store = db.store();
     const account = await store.accountForEmail("t@x.pt");
-    await store.saveLoginToken(account.id, "unsent", T0 + 60_000, "v1");
-    await store.saveLoginToken(account.id, "sent", T0 + 60_000, "v1");
-    await store.deleteLoginToken("unsent");
-    assert.ok((await store.consumeLoginToken("unsent", T0)) === null);
+    const unsent = hashSignInCode(account.id, "111111");
+    const sent = hashSignInCode(account.id, "222222");
+    await store.saveSignInCode(account.id, unsent, T0 + 60_000, "v1");
+    await store.saveSignInCode(account.id, sent, T0 + 60_000, "v1");
+    await store.deleteSignInCode(unsent);
+    assert.deepEqual(
+      await store.consumeLoginCode("t@x.pt", "111111", T0, 5, 300_000, { tokenHash: "s-1", expiresAt: T0 + 60_000 }),
+      { kind: "invalid" },
+    );
     assert.ok((await store.consentVersion(account.id)) === null);
-    assert.deepEqual(await store.consumeLoginToken("sent", T0), account);
+    assert.deepEqual(
+      await store.consumeLoginCode("t@x.pt", "222222", T0, 5, 300_000, { tokenHash: "s-2", expiresAt: T0 + 60_000 }),
+      { kind: "ok", account },
+    );
   });
 
   test("a session finds its account until it expires or is deleted", async () => {

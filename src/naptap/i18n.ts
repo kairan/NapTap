@@ -119,8 +119,13 @@ export type MessageKey =
   | "cloud.hint"
   | "cloud.email"
   | "cloud.signIn"
-  | "cloud.linkSent"
-  | "cloud.signInFailed"
+  | "cloud.codeSent"
+  | "cloud.code"
+  | "cloud.codeBack"
+  | "cloud.invalidCode"
+  | "cloud.codeLocked"
+  | "cloud.codeSpent"
+  | "cloud.codeUnavailable"
   | "cloud.invalidEmail"
   | "cloud.sendFailed"
   | "cloud.tooManyRequests"
@@ -541,11 +546,16 @@ const PT: Record<MessageKey, string> = {
   "cloud.hint": "O diário continua a viver neste telemóvel. A cópia só serve para o recuperar.",
   "cloud.email": "Email",
   "cloud.signIn": "Entrar",
-  "cloud.linkSent": "Enviámos uma ligação para {email}. Abra-a neste telemóvel.",
-  "cloud.signInFailed": "A ligação já não é válida. Peça outra.",
+  "cloud.codeSent": "Enviámos um código para {email}. Escreva-o aqui.",
+  "cloud.code": "Código",
+  "cloud.codeBack": "Voltar",
+  "cloud.invalidCode": "O código não é válido ou expirou. Tente outra vez.",
+  "cloud.codeLocked": "Demasiadas tentativas erradas. Aguarde {minutes} minutos e tente outra vez.",
+  "cloud.codeSpent": "Não foi possível iniciar a sessão com este código. Peça um novo código.",
+  "cloud.codeUnavailable": "Não foi possível entrar agora. Tente outra vez.",
   "cloud.invalidEmail": "Escreva um email válido.",
-  "cloud.sendFailed": "Não foi possível enviar a ligação. Tente outra vez.",
-  "cloud.tooManyRequests": "Há demasiados pedidos de ligação neste momento. Tente outra vez daqui a pouco.",
+  "cloud.sendFailed": "Não foi possível enviar o código. Tente outra vez.",
+  "cloud.tooManyRequests": "Há demasiados pedidos de código neste momento. Tente outra vez daqui a pouco.",
   "cloud.consent":
     "Tenho responsabilidade parental pela criança e aceito que o meu email e o diário do bebé, incluindo notas de saúde e medicamentos, sejam guardados na cópia na nuvem, como descrito na {note}.",
   "cloud.privacyLink": "nota de privacidade",
@@ -963,10 +973,15 @@ const EN: Record<MessageKey, string> = {
   "cloud.hint": "The log stays on this phone. The copy is only there to bring it back.",
   "cloud.email": "Email",
   "cloud.signIn": "Sign in",
-  "cloud.linkSent": "We sent a link to {email}. Open it on this phone.",
-  "cloud.signInFailed": "That link is no longer valid. Ask for a new one.",
+  "cloud.codeSent": "We sent a code to {email}. Enter it here.",
+  "cloud.code": "Code",
+  "cloud.codeBack": "Back",
+  "cloud.invalidCode": "That code isn't valid or has expired. Try again.",
+  "cloud.codeLocked": "Too many wrong codes. Wait {minutes} minutes and try again.",
+  "cloud.codeSpent": "Couldn't finish signing in with that code. Ask for a new code.",
+  "cloud.codeUnavailable": "Couldn't sign in right now. Try again.",
   "cloud.invalidEmail": "Enter a valid email.",
-  "cloud.sendFailed": "Couldn't send the link. Try again.",
+  "cloud.sendFailed": "Couldn't send the code. Try again.",
   "cloud.tooManyRequests": "There are too many sign-in requests right now. Try again in a little while.",
   "cloud.consent":
     "I have parental responsibility for the child, and I agree that my email and the baby's log, including health notes and medicines, are stored in the cloud copy, as described in the {note}.",

@@ -1,4 +1,9 @@
-import { LOGIN_TOKEN_TTL_MS, SESSION_TTL_MS } from "../server/tokens.ts";
+import {
+  SESSION_TTL_MS,
+  SIGN_IN_CODE_LOCKOUT_MS,
+  SIGN_IN_CODE_MAX_ATTEMPTS,
+  SIGN_IN_CODE_TTL_MS,
+} from "../server/tokens.ts";
 
 /**
  * The privacy note for the cloud copy (/privacidade), in pt-PT. It is data, so a test can read
@@ -21,7 +26,7 @@ export type PrivacySection = { heading: string; paragraphs: string[] };
 
 export const PRIVACY_NOTE: { title: string; version: string; intro: string; sections: PrivacySection[] } = {
   title: "Nota de privacidade",
-  version: "9 de novembro de 2026",
+  version: "12 de dezembro de 2026",
   intro:
     "Esta nota explica o que acontece aos seus dados quando liga o NapTap à cópia na nuvem. Sem a cópia na nuvem, o diário fica só neste telemóvel e nada disto se aplica.",
   sections: [
@@ -49,8 +54,8 @@ export const PRIVACY_NOTE: { title: string; version: string; intro: string; sect
     {
       heading: "Onde fica",
       paragraphs: [
-        "A cópia fica numa base de dados Neon em Frankfurt, na União Europeia, e é tratada por funções da Vercel na mesma região. O email com a ligação de entrada é enviado pela Resend, também numa região da União Europeia.",
-        "A ligação de entrada vem sem rastreio: o endereço dentro do email não passa por um serviço de terceiros.",
+        "A cópia fica numa base de dados Neon em Frankfurt, na União Europeia, e é tratada por funções da Vercel na mesma região. O email com o código de entrada é enviado pela Resend, também numa região da União Europeia.",
+        "O email com o código de entrada vem sem rastreio de cliques ou aberturas.",
         "A Neon, a Vercel e a Resend são subcontratantes: tratam os dados apenas por nossa conta, ao abrigo de um acordo de tratamento de dados com cada uma.",
         "São empresas dos Estados Unidos. Os dados ficam guardados na União Europeia, mas elas e os seus próprios subcontratantes podem aceder-lhes a partir de fora dela, por exemplo para suporte técnico. Essas transferências estão protegidas pelo Quadro de Privacidade de Dados UE-EUA ou por cláusulas contratuais-tipo aprovadas pela Comissão Europeia.",
       ],
@@ -59,15 +64,15 @@ export const PRIVACY_NOTE: { title: string; version: string; intro: string; sect
       heading: "Durante quanto tempo",
       paragraphs: [
         "O email e a cópia ficam até apagar a conta. Não apagamos contas por inatividade.",
-        `A ligação de entrada vale ${minutes(LOGIN_TOKEN_TTL_MS)} minutos e só funciona uma vez. A sessão neste telemóvel vale ${days(SESSION_TTL_MS)} dias. Os contadores contra abusos guardam um resumo (hash) da rede de onde pediu a ligação, não o endereço em si. Não é anónimo: quem já conhece o endereço consegue confirmá-lo. Apagamos esses registos ao fim de um dia, numa limpeza que corre uma vez por dia, por isso podem ficar até dois dias.`,
-        "Para impedir pedidos repetidos de ligação para o mesmo email, guardamos ainda um resumo (hash) do email, que pelo mesmo motivo não é anónimo. A limpeza diária apaga-o depois de uma hora, por isso pode ficar até um dia e uma hora; apagar a conta apaga-o logo.",
+        `O código de entrada vale ${minutes(SIGN_IN_CODE_TTL_MS)} minutos e só funciona uma vez. Contamos as tentativas erradas no código: ao fim de ${SIGN_IN_CODE_MAX_ATTEMPTS}, bloqueamos novas entradas durante ${minutes(SIGN_IN_CODE_LOCKOUT_MS)} minutos; os bloqueios são limpos ao entrar e removidos na limpeza diária ou ao apagar a conta. A sessão neste telemóvel vale ${days(SESSION_TTL_MS)} dias. Os contadores contra abusos guardam um resumo (hash) da rede de onde pediu ou verificou o código, não o endereço em si. Não é anónimo: quem já conhece o endereço consegue confirmá-lo. Apagamos esses registos ao fim de um dia (uma hora para verificações), numa limpeza que corre uma vez por dia, por isso podem ficar até dois dias.`,
+        "Para impedir pedidos repetidos de código para o mesmo email, guardamos ainda um resumo (hash) do email, que pelo mesmo motivo não é anónimo. A limpeza diária apaga-o depois de uma hora, por isso pode ficar até um dia e uma hora; apagar a conta apaga-o logo.",
       ],
     },
     {
       heading: "Como apagar",
       paragraphs: [
         "Em Conta, toque em Apagar a conta. Isto apaga o email, a cópia na nuvem e as sessões. O diário que está no telemóvel fica.",
-        "Depois de apagar, o email e a ligação de entrada ainda podem existir por pouco tempo fora da nossa base de dados: no histórico técnico da Neon, no registo de emails enviados da Resend e nos registos da plataforma. Esses fornecedores apagam-nos ao fim de um período curto que eles definem.",
+        "Depois de apagar, o email e o código de entrada ainda podem existir por pouco tempo fora da nossa base de dados: no histórico técnico da Neon e no registo de emails enviados da Resend. Esses fornecedores apagam-nos ao fim de um período curto que eles definem.",
       ],
     },
     {

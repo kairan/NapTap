@@ -11,9 +11,6 @@ const nextConfig: NextConfig = {
   async redirects() {
     return skyRedirects;
   },
-  // The sign-in page carries the login token in its URL: keep it out of caches, and out of the
-  // Referer of any other site. "same-origin" rather than "no-referrer": under no-referrer a browser
-  // sends "Origin: null" on the page's form POST, and the same-site check could not fall back to it.
   async headers() {
     return [
       // The browser checks the service worker for an update on each visit; a cached copy would
@@ -21,13 +18,6 @@ const nextConfig: NextConfig = {
       {
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache" }],
-      },
-      {
-        source: "/sign-in",
-        headers: [
-          { key: "Referrer-Policy", value: "same-origin" },
-          { key: "Cache-Control", value: "no-store" },
-        ],
       },
     ];
   },

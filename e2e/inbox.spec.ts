@@ -10,25 +10,23 @@ const OUTBOX = ".data/e2e-outbox.txt";
 // from cloud.spec.ts (the dev server reads x-forwarded-for; on Vercel the platform sets it).
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `203.0.113.${1 + Math.floor(Math.random() * 250)}` } });
 
-function lastLinkFor(email: string): string {
+function lastCodeFor(email: string): string {
   const lines = readFileSync(OUTBOX, "utf8").trim().split("\n");
   const line = lines.reverse().find((entry) => entry.startsWith(`${email} `));
-  if (!line) throw new Error(`no sign-in link for ${email}`);
+  if (!line) throw new Error(`no sign-in code for ${email}`);
   return line.slice(email.length + 1);
 }
 
 async function signInAndMakeKey(page: Page, email: string): Promise<string> {
   await page.goto("/");
-  await page.getByText("Conta", { exact: true }).click();
+  await page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
-  // The link opens a page that spends nothing; the button signs in.
-  await page.goto(lastLinkFor(email));
+  await expect(page.getByText(`Enviámos um código para ${email}`)).toBeVisible();
+  await page.getByLabel("Código", { exact: true }).fill(lastCodeFor(email));
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.getByText("Conta", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Criar chave do assistente" })).toBeVisible();
   await page.getByRole("button", { name: "Criar chave do assistente" }).click();
   const key = (await page.getByTestId("assistant-key").textContent()) ?? "";
   expect(key).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -55,6 +53,8 @@ test("the assistant posts two entries with its key and the phone adds them", asy
   const headers = { Authorization: `Bearer ${key}` };
   // The key is not a session: it cannot read the copy.
   expect((await request.get("/api/backup", { headers })).status()).toBe(401);
+  const feedStart = minutesAgo(16);
+  const feedEnd = minutesAgo(1);
   const body = {
     items: [
         {
@@ -63,14 +63,14 @@ test("the assistant posts two entries with its key and the phone adds them", asy
           entry: {
             id: feedId,
             kind: "breast",
-            startedAt: minutesAgo(16),
-            endedAt: minutesAgo(1),
-            runs: [{ side: "left", startedAt: minutesAgo(16), endedAt: minutesAgo(1) }],
+            startedAt: feedStart,
+            endedAt: feedEnd,
+            runs: [{ side: "left", startedAt: feedStart, endedAt: feedEnd }],
           },
         },
         {
           id: diaperId,
-          entry: { id: diaperId, kind: "diaper", at: minutesAgo(1), condition: "wet" },
+          entry: { id: diaperId, kind: "diaper", at: feedEnd, condition: "wet" },
         },
       ],
   };
@@ -103,7 +103,7 @@ test("the assistant posts two entries with its key and the phone adds them", asy
   await expect(page.getByRole("button", { name: /^Amamentação · E \d{2}:\d{2} – \d{2}:\d{2} 15min$/ })).toHaveCount(1);
 
   // Conta lists what the assistant sent, and the key is no longer shown.
-  await page.getByText("Conta", { exact: true }).click();
+  await page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   await expect(page.getByTestId("assistant-recent")).toContainText("mamou 15 minutos");
   await expect(page.getByTestId("naptap-assistant")).toContainText("O assistente tem uma chave");
 });
@@ -128,7 +128,7 @@ test("Desfazer removes what the assistant added, and a retry of the same id does
   const retry = await request.post("/api/inbox", { headers, data: body });
   expect((await retry.json()).items).toEqual([{ id, status: "duplicate" }]);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await page.getByText("Conta", { exact: true }).click();
+  await page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   await expect(page.getByTestId("assistant-recent")).toContainText("Desfeita");
   await expect(page.getByRole("button", { name: /^Fralda/ })).toHaveCount(0);
 });
@@ -136,15 +136,14 @@ test("Desfazer removes what the assistant added, and a retry of the same id does
 test("a key that could not be made says so, and Tentar outra vez makes it", async ({ page }) => {
   const email = `chave-${Date.now()}@example.com`;
   await page.goto("/");
-  await page.getByText("Conta", { exact: true }).click();
+  await page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
-  await page.goto(lastLinkFor(email));
+  await expect(page.getByText(`Enviámos um código para ${email}`)).toBeVisible();
+  await page.getByLabel("Código", { exact: true }).fill(lastCodeFor(email));
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.getByText("Conta", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Criar chave do assistente" })).toBeVisible();
 
   // The server action does not get through, as offline.
   let down = true;

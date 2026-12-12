@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "vitest";
 import { CONSENT_VERSION } from "@/backup/consent";
 import { PRIVACY_CONTACT_EMAIL, PRIVACY_NOTE, privacyNoteText } from "@/backup/privacy-note";
-import { signInEmailText } from "@/server/mailer";
+import { signInEmailSubject, signInEmailText } from "@/server/mailer";
 import { t, type MessageKey } from "@/naptap/i18n";
 
 // The Portuguese is pt-PT and speaks to the parent formally ("Abra", "Escreva", "Tente"). Review
@@ -33,7 +33,8 @@ test("the Portuguese screens use pt-PT words", () => {
 });
 
 test("the sign-in email uses pt-PT words", () => {
-  assert.doesNotMatch(signInEmailText("https://naptap.example/x"), NOT_PT_PT);
+  assert.doesNotMatch(signInEmailSubject("482910"), NOT_PT_PT);
+  assert.doesNotMatch(signInEmailText("482910", "https://naptap.example/privacidade"), NOT_PT_PT);
 });
 
 test("the privacy note uses pt-PT words", () => {
@@ -94,7 +95,7 @@ test("the privacy note names parental responsibility, the processors, transfers 
 });
 
 test("the sign-in email links the privacy note on the site that sent it", () => {
-  const text = signInEmailText("https://naptap.example/sign-in?token=abc");
+  const text = signInEmailText("482910", "https://naptap.example/privacidade");
   assert.match(text, /^https:\/\/naptap\.example\/privacidade$/m);
 });
 
@@ -102,7 +103,7 @@ test("the word check sees accented words and not their neighbours", () => {
   for (const bad of ["Você pode", "para você,", "vocês", "Clique neste link.", "o celular"]) {
     assert.match(bad, NOT_PT_PT, bad);
   }
-  for (const good of ["ligação", "telemóvel", "Abra-a neste telemóvel."]) {
+  for (const good of ["ligação", "telemóvel", "Escreva este código no NapTap."]) {
     assert.doesNotMatch(good, NOT_PT_PT, good);
   }
 });

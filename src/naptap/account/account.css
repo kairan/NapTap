@@ -167,6 +167,11 @@ button.sky-theme-opt {
   text-align: left;
 }
 
+.naptap-cloud-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--naptap-tracking-10);
+}
+
 .naptap-cloud-account {
   display: flex;
   align-items: center;

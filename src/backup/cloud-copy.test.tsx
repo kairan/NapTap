@@ -22,7 +22,8 @@ const actions = vi.hoisted(() => ({
   deleteAccountAction: vi.fn<() => Promise<{ ok: boolean }>>(),
 }));
 vi.mock("./actions.ts", () => ({
-  requestSignInLink: async () => ({ ok: true }),
+  requestSignInCode: async () => ({ ok: true }),
+  verifySignInCode: async () => ({ ok: true }),
   signOutAction: actions.signOutAction,
   deleteAccountAction: actions.deleteAccountAction,
 }));

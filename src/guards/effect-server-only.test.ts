@@ -12,7 +12,6 @@ const ALLOWED = [
   "src/server/respond.ts",
   "src/server/services.ts",
   "src/server/session-api.ts",
-  "src/server/verify-api.ts",
   "src/inbox/server/inbox-api.ts",
   "src/reminders/server/reminders-api.ts",
 ];

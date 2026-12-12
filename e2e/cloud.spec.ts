@@ -2,30 +2,29 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 // The cloud copy (ADR 0001) on a server with NEXT_PUBLIC_CLOUD_BACKUP=1. A parent signs
-// in on one phone, logs, and restores the log on a second, fresh phone. The magic link is
-// read from the dev mailer's outbox file. The cloud copy answers 404 until there is a
-// backup, so unlike smoke.spec.ts this does not fail on console errors.
+// in on one phone using the 6-digit email code (so installed home-screen apps never leave for
+// the browser), logs, and restores the log on a second, fresh phone. The code is read from the
+// dev mailer's outbox file. The cloud copy answers 404 until there is a backup, so unlike
+// smoke.spec.ts this does not fail on console errors.
 const OUTBOX = ".data/e2e-outbox.txt";
 
-function lastLinkFor(email: string): string {
+function lastCodeFor(email: string): string {
   const lines = readFileSync(OUTBOX, "utf8").trim().split("\n");
   const line = lines.reverse().find((entry) => entry.startsWith(`${email} `));
-  if (!line) throw new Error(`no sign-in link for ${email}`);
+  if (!line) throw new Error(`no sign-in code for ${email}`);
   return line.slice(email.length + 1);
 }
 
 async function signIn(page: Page, email: string) {
   await page.goto("/");
-  await page.getByText("Conta", { exact: true }).click();
+  await page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
-  // The link opens a page that spends nothing; the button signs in.
-  await page.goto(lastLinkFor(email));
+  await expect(page.getByText(`Enviámos um código para ${email}`)).toBeVisible();
+  await page.getByLabel("Código", { exact: true }).fill(lastCodeFor(email));
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  // Exactly "/" on the same origin: a regex for the path alone passed when the server answered with
-  // its bind address (0.0.0.0), a different origin with no session cookie and no diary.
+  await expect(page.getByTestId("naptap-cloud")).toContainText(`Sessão iniciada como ${email}`);
   await expect(page).toHaveURL("/");
 }
 
@@ -48,11 +47,11 @@ test("signing in needs the privacy note accepted: without it nothing is sent, wi
   const email = `sem-${Date.now()}@example.com`;
   const phone = await freshPhone(browser);
   await phone.page.goto("/");
-  await phone.page.getByText("Conta", { exact: true }).click();
+  await phone.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   await phone.page.getByLabel("Email", { exact: true }).fill(email);
   await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(phone.page.getByText("Para entrar, aceite a nota de privacidade.")).toBeVisible();
-  await expect(phone.page.getByText(`Enviámos uma ligação para ${email}`)).toHaveCount(0);
+  await expect(phone.page.getByText(`Enviámos um código para ${email}`)).toHaveCount(0);
   const outbox = (() => {
     try {
       return readFileSync(OUTBOX, "utf8");
@@ -76,45 +75,58 @@ test("signing in needs the privacy note accepted: without it nothing is sent, wi
 
   await phone.page.getByRole("checkbox").check();
   await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(phone.page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
+  await expect(phone.page.getByText(`Enviámos um código para ${email}`)).toBeVisible();
 
-  // The notice of the attempt that went out does not stay under the refusal of the next one.
-  await phone.page.getByRole("checkbox").uncheck();
-  await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(phone.page.getByText("Para entrar, aceite a nota de privacidade.")).toBeVisible();
-  await expect(phone.page.getByText(`Enviámos uma ligação para ${email}`)).toHaveCount(0);
+  // Going back keeps the email ready and clears the pending code prompt.
+  await phone.page.getByRole("button", { name: "Voltar", exact: true }).click();
+  await expect(phone.page.getByLabel("Email", { exact: true })).toHaveValue(email);
+  await expect(phone.page.getByText(`Enviámos um código para ${email}`)).toHaveCount(0);
   await phone.context.close();
 });
 
-test("sign in, log, then a fresh phone gets the log by itself", async ({ browser }) => {
+test("sign in with the code stays inside the app, survives switching tabs or reloading, and a fresh phone gets the log by itself", async ({
+  browser,
+}) => {
   const email = `mae-${Date.now()}@example.com`;
 
   const first = await freshPhone(browser);
-  // Linking checks the server for a copy as soon as the parent is signed in. An entry logged
-  // before that answer comes back is a log to copy or discard, which asks a question instead of
-  // uploading; the first request after a restart also compiles the route in dev, so wait for it.
+  await first.page.goto("/");
+  await first.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
+  await first.page.getByLabel("Email", { exact: true }).fill(email);
+  await first.page.getByRole("checkbox").check();
+  await first.page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(first.page.getByText(`Enviámos um código para ${email}`)).toBeVisible();
+
+  // Switching away (or iOS reloading the installed app while the parent checks mail) keeps the code step open.
+  await first.page.reload();
+  await first.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
+  await expect(first.page.getByLabel("Código", { exact: true })).toBeVisible();
+
+  // Linking checks the server for a copy as soon as the parent is signed in.
   const linkCheck = first.page.waitForResponse(
     (response) => new URL(response.url()).pathname === "/api/backup" && response.request().method() === "GET",
   );
-  await signIn(first.page, email);
+  await first.page.getByLabel("Código", { exact: true }).fill(lastCodeFor(email));
+  await first.page.getByRole("button", { name: "Entrar", exact: true }).click();
   await linkCheck;
+  await expect(first.page).toHaveURL("/");
+
   await first.page.getByText("Hoje", { exact: true }).click();
   await first.page.getByRole("button", { name: "Fralda", exact: true }).click();
   await first.page.getByRole("button", { name: "Molhada", exact: true }).click();
   await expect(first.page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);
 
   // The change is uploaded at once, without a foreground or a tap.
-  await first.page.getByText("Conta", { exact: true }).click();
+  await first.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   await expect(first.page.getByTestId("naptap-cloud")).toContainText("Copiado às");
   const session = await first.context.cookies();
   await first.context.close();
 
-  // A new phone with an empty log, signed in to the same account. A second link for the
-  // same email within 30 seconds is refused by design, so it takes the session instead.
+  // A new phone with an empty log, signed in to the same account.
   const second = await freshPhone(browser);
   await second.context.addCookies(session);
   await second.page.goto("/");
-  await second.page.getByText("Conta", { exact: true }).click();
+  await second.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   // An empty phone gets the copy by itself: no question to answer.
   await expect(second.page.getByTestId("naptap-cloud")).toContainText("Diário restaurado da cópia na nuvem.");
   await expect(second.page.getByTestId("naptap-cloud")).toContainText("Copiado às");
@@ -124,103 +136,55 @@ test("sign in, log, then a fresh phone gets the log by itself", async ({ browser
   await second.context.close();
 });
 
-test("opening the link, even many times, or a post from another site, does not spend the token", async ({
+test("wrong codes show an alert, 5 wrong codes lock for 5 minutes, and a used code cannot be reused", async ({
   browser,
 }) => {
-  const email = `tia2-${Date.now()}@example.com`;
-  const request = await freshPhone(browser);
-  await request.page.goto("/");
-  await request.page.getByText("Conta", { exact: true }).click();
-  await request.page.getByLabel("Email", { exact: true }).fill(email);
-  await request.page.getByRole("checkbox").check();
-  await request.page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(request.page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
-  await request.context.close();
-
-  const link = lastLinkFor(email);
+  const email = `cod-${Date.now()}@example.com`;
   const phone = await freshPhone(browser);
-  // What a mail scanner does: GET the link, repeatedly.
-  await phone.page.goto(link);
-  await phone.page.goto(link);
-  // The page keeps the token out of the Referer of other sites, but not out of Origin (see ADR 0001).
-  expect((await phone.page.request.get(link)).headers()["referrer-policy"]).toBe("same-origin");
-  await expect(phone.page).toHaveURL(/\/sign-in\?token=/);
-  // A form on another site posts the token: refused.
-  const token = new URL(link).searchParams.get("token") ?? "";
-  const refused = await phone.page.request.post("/api/auth/verify", {
-    form: { token },
-    headers: { "sec-fetch-site": "cross-site" },
-  });
-  expect(refused.status()).toBe(403);
-  // The parent's tap still works.
+  await phone.page.goto("/");
+  await phone.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
+  await phone.page.getByLabel("Email", { exact: true }).fill(email);
+  await phone.page.getByRole("checkbox").check();
   await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(phone.page).toHaveURL("/");
-  expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toMatchObject({
-    signedIn: true,
-    email,
-  });
+  await expect(phone.page.getByText(`Enviámos um código para ${email}`)).toBeVisible();
+
+  const realCode = lastCodeFor(email);
+  const wrongCode = realCode === "000000" ? "111111" : "000000";
+
+  const cloud = phone.page.getByTestId("naptap-cloud");
+  for (let i = 0; i < 4; i += 1) {
+    await phone.page.getByLabel("Código", { exact: true }).fill(wrongCode);
+    await Promise.all([
+      phone.page.waitForResponse((response) => response.request().method() === "POST"),
+      phone.page.getByRole("button", { name: "Entrar", exact: true }).click(),
+    ]);
+    await expect(cloud.getByRole("alert")).toContainText("não é válido");
+  }
+  await phone.page.getByLabel("Código", { exact: true }).fill(wrongCode);
+  await Promise.all([
+    phone.page.waitForResponse((response) => response.request().method() === "POST"),
+    phone.page.getByRole("button", { name: "Entrar", exact: true }).click(),
+  ]);
+  await expect(cloud.getByRole("alert")).toContainText("5 minutos");
   await phone.context.close();
-});
 
-test("the button locks while the sign-in is in flight, so a second tap cannot drop the session", async ({
-  browser,
-}) => {
-  const email = `tio2-${Date.now()}@example.com`;
+  // Separate address: sign in with the code once, then confirm the same code cannot be used again.
+  const other = `tio-${Date.now()}@example.com`;
   const first = await freshPhone(browser);
-  await first.page.goto("/");
-  await first.page.getByText("Conta", { exact: true }).click();
-  await first.page.getByLabel("Email", { exact: true }).fill(email);
-  await first.page.getByRole("checkbox").check();
-  await first.page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(first.page.getByText(`Enviámos uma ligação para ${email}`)).toBeVisible();
-  await first.context.close();
-
-  const phone = await freshPhone(browser);
-  // The sign-in request is held until the test lets it go, not for a fixed time: on a slow runner
-  // a timer can run out first.
-  let posts = 0;
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await phone.page.route("**/api/auth/verify", async (route) => {
-    posts += 1;
-    await held;
-    await route.continue();
-  });
-  await phone.page.goto(lastLinkFor(email));
-  // While the POST is held the page is mid-navigation, and a read of it can wait on that navigation
-  // for good (it did, after a fresh build). So the page notes the lock as the tap submits (after its
-  // own lock, which listens first), and the test reads the note after the redirect.
-  await phone.page.evaluate(() => {
-    const form = document.getElementById("sign-in-form") as HTMLFormElement;
-    const button = form.querySelector("button") as HTMLButtonElement;
-    form.addEventListener("submit", () => {
-      sessionStorage.setItem("e2e-locked-on-tap", String(button.disabled));
-    });
-  });
-  await phone.page.getByRole("button", { name: "Entrar", exact: true }).click({ noWaitAfter: true });
-  await expect.poll(() => posts).toBe(1);
-  release();
-  await expect(phone.page).toHaveURL(/\/$/);
-  expect(await phone.page.evaluate(() => sessionStorage.getItem("e2e-locked-on-tap"))).toBe("true");
-  expect(await phone.page.evaluate(() => fetch("/api/session").then((r) => r.json()))).toMatchObject({
-    signedIn: true,
-  });
-  await phone.context.close();
-});
-
-test("a link that was already used says so, instead of dropping the parent on Hoje", async ({ browser }) => {
-  const email = `tio-${Date.now()}@example.com`;
-  const first = await freshPhone(browser);
-  await signIn(first.page, email);
+  await signIn(first.page, other);
+  const usedCode = lastCodeFor(other);
   await first.context.close();
 
   const second = await freshPhone(browser);
-  await second.page.goto(lastLinkFor(email));
+  await second.page.goto("/");
+  await second.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
+  await second.page.getByLabel("Email", { exact: true }).fill(other);
+  await second.page.getByRole("checkbox").check();
   await second.page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(second.page).toHaveURL(/\/sign-in\?failed=1$/);
-  await expect(second.page.getByRole("alert")).toContainText("A ligação já não é válida");
+  await expect(second.page.getByText(`Enviámos um código para ${other}`)).toBeVisible();
+  await second.page.getByLabel("Código", { exact: true }).fill(usedCode);
+  await second.page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(second.page.getByTestId("naptap-cloud").getByRole("alert")).toContainText("não é válido");
   await second.context.close();
 });
 
@@ -235,7 +199,7 @@ test("both phones have a log: the parent chooses, and keeping this phone replace
   await first.page.getByText("Hoje", { exact: true }).click();
   await first.page.getByRole("button", { name: "Fralda", exact: true }).click();
   await first.page.getByRole("button", { name: "Molhada", exact: true }).click();
-  await first.page.getByText("Conta", { exact: true }).click();
+  await first.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   await first.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(first.page.getByTestId("naptap-cloud")).toContainText("Copiado às");
   const session = await first.context.cookies();
@@ -249,7 +213,7 @@ test("both phones have a log: the parent chooses, and keeping this phone replace
   await expect(second.page.getByRole("button", { name: diaperRow })).toHaveCount(1);
   await second.context.addCookies(session);
   await second.page.reload();
-  await second.page.getByText("Conta", { exact: true }).click();
+  await second.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   const cloud = second.page.getByTestId("naptap-cloud");
   await expect(cloud).toContainText("diários diferentes");
   await expect(cloud).toContainText("1 registo");
@@ -267,7 +231,7 @@ test("deleting the account signs out and keeps the log on the phone", async ({ b
   await phone.page.getByText("Hoje", { exact: true }).click();
   await phone.page.getByRole("button", { name: "Fralda", exact: true }).click();
   await phone.page.getByRole("button", { name: "Molhada", exact: true }).click();
-  await phone.page.getByText("Conta", { exact: true }).click();
+  await phone.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   await phone.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   const cloud = phone.page.getByTestId("naptap-cloud");
   await expect(cloud).toContainText("Copiado às");
@@ -302,7 +266,6 @@ test("the cloud copy cannot be read after sign-in: the group says so, and Tentar
     down && route.request().method() === "GET" ? route.fulfill({ status: 503, body: "{}" }) : route.fallback(),
   );
   await signIn(phone.page, email);
-  await phone.page.getByText("Conta", { exact: true }).click();
   const cloud = phone.page.getByTestId("naptap-cloud");
   await expect(cloud).toContainText("Sem ligação à cópia na nuvem.");
   // Not stuck: the parent can still leave.
@@ -321,7 +284,6 @@ test("a delete that does not get through says so, and Apagar a conta again delet
   const email = `apagar-${Date.now()}@example.com`;
   const phone = await freshPhone(browser);
   await signIn(phone.page, email);
-  await phone.page.getByText("Conta", { exact: true }).click();
   const cloud = phone.page.getByTestId("naptap-cloud");
   await expect(cloud).toContainText("Ainda sem nada para copiar");
 

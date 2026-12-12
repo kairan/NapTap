@@ -22,6 +22,7 @@ test("a failure is a thrown error, a 5xx, or a sign-in that could not send or si
     ["signin.request", "send-failed"],
     ["signin.request", "no-public-url"],
     ["signin.request", "cap-reached"],
+    ["signin.verify", "code-locked"],
     ["signin.verify", "db-error"],
     ["signin.verify", "session-error"],
     ["cron.cleanup", "error"],
@@ -35,7 +36,9 @@ test("a failure is a thrown error, a 5xx, or a sign-in that could not send or si
     ["signin.request", "sent"],
     ["signin.request", "ip-limit"],
     ["signin.request", "cooldown"],
-    ["signin.verify", "link-failed"],
+    ["signin.request", "locked"],
+    ["signin.verify", "code-failed"],
+    ["signin.verify", "ip-limit"],
     ["backup.put", "cap-reached"],
   ]) {
     assert.ok(!isFailure(name, outcome), `${name} ${outcome}`);

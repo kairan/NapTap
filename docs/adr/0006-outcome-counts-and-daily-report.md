@@ -19,9 +19,9 @@ The options looked at:
 
 ## What is counted
 
-- Every request for a sign-in link, by how it ended (`SignInOutcome` in `src/alerts/outcomes.ts`), and every use of a link (`VerifyOutcome`).
+- Every request for a sign-in code, by how it ended (`SignInOutcome` in `src/alerts/outcomes.ts`), and every code verification attempt (`VerifyOutcome`).
 - For the other routes, answers of 400 and above by status, and a throw as `error` (`counted()` in `src/alerts/record.ts`). Successes are not counted: an upload follows every save and the inbox pull runs every minute, and each count is a write.
-- A failure is a throw, a 5xx, or a sign-in that could not send (`no-public-url`, `send-failed`, `cap-reached`) or could not sign in (`db-error`, `session-error`). A 409 or a 401 is a phone doing its job.
+- A failure is a throw, a 5xx, or a sign-in that could not send (`no-public-url`, `send-failed`, `cap-reached`), could not sign in (`db-error`, `session-error`), or hit the wrong-code lockout (`code-locked`). A 409 or a 401 is a phone doing its job.
 
 `src/guards/routes.test.ts` fails a route under `src/app/api` that counts nothing.
 

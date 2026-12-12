@@ -37,6 +37,7 @@ import { createUploadScheduler } from "./scheduler.ts";
 import { hashState, snapshotOf, summarizeSnapshot, type SnapshotSummary } from "./snapshot.ts";
 import { loadSavedState, runUpload, type GetResult } from "./upload.ts";
 import { useCloudAnswers, type Answer, type LastAnswer } from "./use-cloud-answers.ts";
+import { useSignIn, type SignInState } from "./use-sign-in.ts";
 import { idle, loading, type Remote } from "@/naptap/domain/remote.ts";
 
 export type { CloudPhase };
@@ -70,7 +71,9 @@ export type CloudCopy = {
   /** What this phone holds, on the choice screen. */
   phone: SnapshotSummary;
   /** Re-reads who is signed in, after a sign-in or sign-out. */
-  refresh(): void;
+  refresh(): Promise<Session | null>;
+  /** Sign-in form state and in-flight actions, held above Conta so leaving mid-call survives. */
+  signIn: SignInState;
   /** Link this phone and copy its log (the answer "Copy"). */
   copy(): void;
   /** Link this phone with an empty log (the answer "Start empty", already confirmed). */
@@ -117,13 +120,15 @@ export function useCloudCopy(): CloudCopy {
   // Also asks the cloud copy again what to do, when that was what failed. The plan runs again
   // only once the session is read, with the same render: it must not run for the account that
   // was signed in before (and discard the record the account that is signed in now has written).
-  const refresh = useCallback(() => {
-    if (!enabled) return;
-    void fetchSession().then((next) => {
-      setSession(next ?? "unreachable");
-      setAttempt((n) => n + 1);
-    });
+  const refresh = useCallback(async (): Promise<Session | null> => {
+    if (!enabled) return null;
+    const next = await fetchSession();
+    setSession(next ?? "unreachable");
+    setAttempt((n) => n + 1);
+    return next;
   }, [enabled]);
+
+  const signIn = useSignIn(refresh, signedIn);
 
   useEffect(() => {
     refreshSession();
@@ -361,6 +366,7 @@ export function useCloudCopy(): CloudCopy {
     server: plan?.kind === "choose" || plan?.kind === "offer-restore" ? plan.server : null,
     phone: summarizeSnapshot(snapshotOf(store)),
     refresh,
+    signIn,
     copy: answers.copy,
     startEmpty: answers.startEmpty,
     restore,
