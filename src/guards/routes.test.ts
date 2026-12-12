@@ -53,11 +53,10 @@ for (const file of routeFiles(API_DIR)) {
 }
 
 // Each route's failures reach the operator's daily report (ADR 0006): a route wraps its handlers
-// in counted(), or counts its own outcomes (sign-in, in verifyRoute), or is the cron that sends
-// the report.
+// in counted(), or counts its own outcomes, or is the cron that sends the report.
 test("every route counts its outcomes for the daily report", () => {
   const silent = routeFiles(API_DIR)
-    .filter((file) => !/\bcounted\(|\brecordOutcome\(|\bverifyRoute\b|\bcleanupRoute\b/.test(readFileSync(file, "utf8")))
+    .filter((file) => !/\bcounted\(|\brecordOutcome\(|\bcleanupRoute\b/.test(readFileSync(file, "utf8")))
     .map((file) => relative(API_DIR, file));
   assert.deepEqual(silent, []);
 });

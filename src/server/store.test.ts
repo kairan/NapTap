@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { beforeEach, describe, test } from "vitest";
 import { postgresImplementations, type StoreImplementation } from "./postgres-test.ts";
 import { createStore, filePersistence, memoryPersistence } from "./store.ts";
+import { hashSignInCode } from "./tokens.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "naptap-store-"));
 let files = 0;
@@ -14,6 +15,8 @@ const implementations: StoreImplementation[] = [
   { name: "file", make: () => createStore(filePersistence(join(directory, `store-${files++}.json`))) },
   ...(await postgresImplementations()),
 ];
+
+const session = (id = "s-consume", expiresAt = 99_999_999_999) => ({ tokenHash: id, expiresAt });
 
 for (const { name, make, reset } of implementations) {
   describe(`${name} store`, () => {
@@ -30,55 +33,139 @@ for (const { name, make, reset } of implementations) {
       assert.notEqual(first.id, other.id);
     });
 
-    test("a login token works once", async () => {
+    test("a sign-in code works once, only for its own email, and creates its session atomically", async () => {
       const store = make();
       const account = await store.accountForEmail("a@b.co");
-      await store.saveLoginToken(account.id, "hash", 2_000);
-      assert.deepEqual(await store.consumeLoginToken("hash", 1_000), account);
-      assert.ok((await store.consumeLoginToken("hash", 1_000)) === null);
+      await store.accountForEmail("c@d.co");
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "123456"), 2_000);
+      assert.deepEqual(await store.consumeLoginCode("c@d.co", "123456", 1_000, 5, 300_000, session("s-wrong")), {
+        kind: "invalid",
+      });
+      assert.ok((await store.accountForSession("s-wrong", 1_000)) === null);
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "123456", 1_000, 5, 300_000, session("s-right")), {
+        kind: "ok",
+        account,
+      });
+      assert.deepEqual(await store.accountForSession("s-right", 1_000), account);
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "123456", 1_000, 5, 300_000, session("s-again")), {
+        kind: "invalid",
+      });
+      assert.ok((await store.accountForSession("s-again", 1_000)) === null);
     });
 
-    test("an account has no consent until a login token that carries it is used", async () => {
+    test("5 wrong codes lock the account for 5 minutes, then allow another round of 5 tries", async () => {
+      const store = make();
+      const account = await store.accountForEmail("a@b.co");
+      const lockoutMs = 5 * 60_000;
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "482910"), 20 * 60_000, "v1");
+
+      // 4 wrong guesses stay invalid, not locked yet.
+      for (let i = 0; i < 4; i += 1) {
+        assert.deepEqual(await store.consumeLoginCode("a@b.co", "000000", 1_000 + i, 5, lockoutMs, session(`w${i}`)), {
+          kind: "invalid",
+        });
+        assert.equal(await store.isLoginCodeLocked("a@b.co", 1_000 + i), false);
+      }
+
+      // 5th wrong guess triggers the 5-minute lock.
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "000000", 2_000, 5, lockoutMs, session("w4")), {
+        kind: "locked",
+      });
+      assert.equal(await store.isLoginCodeLocked("a@b.co", 2_000), true);
+      assert.equal(await store.isLoginCodeLocked("a@b.co", 2_000 + lockoutMs - 1), true);
+      // Even the right code is refused while locked.
+      assert.deepEqual(
+        await store.consumeLoginCode("a@b.co", "482910", 2_000 + lockoutMs - 1, 5, lockoutMs, session("locked")),
+        { kind: "locked" },
+      );
+
+      // After 5 minutes, the lock ends and the parent gets 5 fresh tries again on the live code.
+      const afterFirstLock = 2_000 + lockoutMs;
+      assert.equal(await store.isLoginCodeLocked("a@b.co", afterFirstLock), false);
+      for (let i = 0; i < 4; i += 1) {
+        assert.deepEqual(
+          await store.consumeLoginCode("a@b.co", "111111", afterFirstLock + i, 5, lockoutMs, session(`w2-${i}`)),
+          { kind: "invalid" },
+        );
+      }
+      // 5th wrong guess in the second round locks for another 5 minutes.
+      assert.deepEqual(
+        await store.consumeLoginCode("a@b.co", "111111", afterFirstLock + 10, 5, lockoutMs, session("w2-4")),
+        { kind: "locked" },
+      );
+      assert.equal(await store.isLoginCodeLocked("a@b.co", afterFirstLock + 10), true);
+
+      // After the second 5-minute lock, the right code still works while within its lifetime.
+      const afterSecondLock = afterFirstLock + 10 + lockoutMs;
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "482910", afterSecondLock, 5, lockoutMs, session("ok")), {
+        kind: "ok",
+        account,
+      });
+      assert.equal(await store.consentVersion(account.id), "v1");
+    });
+
+    test("guessing on an account with no live code does not lock it", async () => {
+      const store = make();
+      await store.accountForEmail("a@b.co");
+      for (let i = 0; i < 6; i += 1) {
+        assert.deepEqual(await store.consumeLoginCode("a@b.co", "000000", 1_000 + i, 5, 300_000, session(`n${i}`)), {
+          kind: "invalid",
+        });
+      }
+      assert.equal(await store.isLoginCodeLocked("a@b.co", 2_000), false);
+    });
+
+    test("an account has no consent until a sign-in code that carries it is used", async () => {
       const store = make();
       const account = await store.accountForEmail("a@b.co");
       assert.ok(await store.consentVersion(account.id) === null);
       assert.ok(await store.consentVersion("no-such-account") === null);
-      await store.saveLoginToken(account.id, "with", 5_000, "v1");
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "111111"), 5_000, "v1");
       assert.ok(await store.consentVersion(account.id) === null);
-      assert.deepEqual(await store.consumeLoginToken("with", 1_000), account);
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "111111", 1_000, 5, 300_000, session("s1")), {
+        kind: "ok",
+        account,
+      });
       assert.equal(await store.consentVersion(account.id), "v1");
     });
 
-    test("a token with no consent, an expired one, or an unknown one leaves the consent alone", async () => {
+    test("a code with no consent, an expired one, or an unknown one leaves the consent alone", async () => {
       const store = make();
       const account = await store.accountForEmail("a@b.co");
-      await store.saveLoginToken(account.id, "expired", 2_000, "v1");
-      assert.ok((await store.consumeLoginToken("expired", 2_000)) === null);
-      assert.ok((await store.consumeLoginToken("unknown", 1_000)) === null);
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "111111"), 2_000, "v1");
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "111111", 2_000, 5, 300_000, session("s1")), {
+        kind: "invalid",
+      });
+      assert.deepEqual(await store.consumeLoginCode("unknown@b.co", "111111", 1_000, 5, 300_000, session("s2")), {
+        kind: "invalid",
+      });
       assert.ok(await store.consentVersion(account.id) === null);
-      await store.saveLoginToken(account.id, "agreed", 5_000, "v1");
-      await store.consumeLoginToken("agreed", 1_000);
-      // A later sign-in without a consent (an old link) does not take the consent back.
-      await store.saveLoginToken(account.id, "plain", 5_000);
-      assert.deepEqual(await store.consumeLoginToken("plain", 1_500), account);
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "222222"), 5_000, "v1");
+      await store.consumeLoginCode("a@b.co", "222222", 1_000, 5, 300_000, session("s3"));
+      // A later sign-in without a consent does not take the consent back.
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "333333"), 5_000);
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "333333", 1_500, 5, 300_000, session("s4")), {
+        kind: "ok",
+        account,
+      });
       assert.equal(await store.consentVersion(account.id), "v1");
     });
 
     test("a newer consent replaces the older one", async () => {
       const store = make();
       const account = await store.accountForEmail("a@b.co");
-      await store.saveLoginToken(account.id, "one", 5_000, "v1");
-      await store.consumeLoginToken("one", 1_000);
-      await store.saveLoginToken(account.id, "two", 5_000, "v2");
-      await store.consumeLoginToken("two", 2_000);
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "111111"), 5_000, "v1");
+      await store.consumeLoginCode("a@b.co", "111111", 1_000, 5, 300_000, session("s1"));
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "222222"), 5_000, "v2");
+      await store.consumeLoginCode("a@b.co", "222222", 2_000, 5, 300_000, session("s2"));
       assert.equal(await store.consentVersion(account.id), "v2");
     });
 
     test("deleting the account takes its consent with it", async () => {
       const store = make();
       const account = await store.accountForEmail("a@b.co");
-      await store.saveLoginToken(account.id, "one", 5_000, "v1");
-      await store.consumeLoginToken("one", 1_000);
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "111111"), 5_000, "v1");
+      await store.consumeLoginCode("a@b.co", "111111", 1_000, 5, 300_000, session("s1"));
       await store.deleteAccount(account.id);
       assert.ok(await store.consentVersion(account.id) === null);
       // The same address starts again with nothing agreed.
@@ -86,12 +173,13 @@ for (const { name, make, reset } of implementations) {
       assert.ok(await store.consentVersion(again.id) === null);
     });
 
-    test("an expired login token is refused and used up", async () => {
+    test("an expired sign-in code is refused", async () => {
       const store = make();
       const account = await store.accountForEmail("a@b.co");
-      await store.saveLoginToken(account.id, "hash", 2_000);
-      assert.ok((await store.consumeLoginToken("hash", 2_000)) === null);
-      assert.ok((await store.consumeLoginToken("hash", 1_000)) === null);
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "123456"), 2_000);
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "123456", 2_000, 5, 300_000, session("s1")), {
+        kind: "invalid",
+      });
     });
 
     test("a session finds its account until it expires or ends", async () => {
@@ -108,20 +196,20 @@ for (const { name, make, reset } of implementations) {
 
     // pg-mem ignores the WHERE of ON CONFLICT DO UPDATE, so the atomic claim cannot be tried on
     // it; the real-Postgres layer (and postgres-real.test.ts) runs this and the race.
-    test.skipIf(name === "postgres (pg-mem)")("link requests are limited per email", async () => {
+    test.skipIf(name === "postgres (pg-mem)")("code requests are limited per email", async () => {
       const store = make();
-      assert.equal(await store.claimLinkRequest("a@b.co", 1_000, 30_000), true);
-      assert.equal(await store.claimLinkRequest("a@b.co", 20_000, 30_000), false);
-      assert.equal(await store.claimLinkRequest("c@d.co", 20_000, 30_000), true);
-      assert.equal(await store.claimLinkRequest("a@b.co", 31_000, 30_000), true);
+      assert.equal(await store.claimCodeRequest("a@b.co", 1_000, 30_000), true);
+      assert.equal(await store.claimCodeRequest("a@b.co", 20_000, 30_000), false);
+      assert.equal(await store.claimCodeRequest("c@d.co", 20_000, 30_000), true);
+      assert.equal(await store.claimCodeRequest("a@b.co", 31_000, 30_000), true);
     });
 
     test.skipIf(name === "postgres (pg-mem)")("a released claim can be made again at once, and a window runs again after it", async () => {
       const store = make();
-      assert.equal(await store.claimLinkRequest("a@b.co", 1_000, 30_000), true);
-      await store.releaseLinkRequest("A@b.co");
-      assert.equal(await store.claimLinkRequest("a@b.co", 2_000, 30_000), true);
-      assert.equal(await store.claimLinkRequest("a@b.co", 3_000, 30_000), false);
+      assert.equal(await store.claimCodeRequest("a@b.co", 1_000, 30_000), true);
+      await store.releaseCodeRequest("A@b.co");
+      assert.equal(await store.claimCodeRequest("a@b.co", 2_000, 30_000), true);
+      assert.equal(await store.claimCodeRequest("a@b.co", 3_000, 30_000), false);
     });
 
     test("outcome counts add up per day, name and outcome, read by day range, and drop by day", async () => {
@@ -211,21 +299,62 @@ for (const { name, make, reset } of implementations) {
       });
     });
 
-    test("a deleted login token is gone, and the others stay", async () => {
+    test("a deleted sign-in code is gone, and the others stay", async () => {
       const store = make();
       const account = await store.accountForEmail("a@b.co");
-      await store.saveLoginToken(account.id, "t1", 9_000);
-      await store.saveLoginToken(account.id, "t2", 9_000);
-      await store.deleteLoginToken("t1");
-      await store.deleteLoginToken("missing");
-      assert.ok((await store.consumeLoginToken("t1", 1_000)) === null);
-      assert.deepEqual(await store.consumeLoginToken("t2", 1_000), account);
+      const h1 = hashSignInCode(account.id, "111111");
+      const h2 = hashSignInCode(account.id, "222222");
+      await store.saveSignInCode(account.id, h1, 9_000);
+      await store.saveSignInCode(account.id, h2, 9_000);
+      await store.deleteSignInCode(h1);
+      await store.deleteSignInCode("missing");
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "111111", 1_000, 5, 300_000, session("s1")), {
+        kind: "invalid",
+      });
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "222222", 1_000, 5, 300_000, session("s2")), {
+        kind: "ok",
+        account,
+      });
+    });
+
+    test("deleteOtherSignInCodes drops older codes for the same account while keeping the newest and other accounts", async () => {
+      const store = make();
+      const a = await store.accountForEmail("a@b.co");
+      const b = await store.accountForEmail("b@b.co");
+      const oldHash = hashSignInCode(a.id, "111111");
+      const newHash = hashSignInCode(a.id, "222222");
+      const otherHash = hashSignInCode(b.id, "333333");
+      await store.saveSignInCode(a.id, oldHash, 9_000);
+      await store.saveSignInCode(a.id, newHash, 9_000);
+      await store.saveSignInCode(b.id, otherHash, 9_000);
+      await store.deleteOtherSignInCodes(a.id, newHash);
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "111111", 1_000, 5, 300_000, session("s1")), {
+        kind: "invalid",
+      });
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "222222", 1_000, 5, 300_000, session("s2")), {
+        kind: "ok",
+        account: a,
+      });
+      assert.deepEqual(await store.consumeLoginCode("b@b.co", "333333", 1_000, 5, 300_000, session("s3")), {
+        kind: "ok",
+        account: b,
+      });
+    });
+
+    test("claimVerifyAttempt caps one network within its window without affecting another network", async () => {
+      const store = make();
+      const limits = { ipWindowMs: 60_000, ipMax: 2 };
+      assert.equal(await store.claimVerifyAttempt("ip-a", 1_000, limits), true);
+      assert.equal(await store.claimVerifyAttempt("ip-a", 2_000, limits), true);
+      assert.equal(await store.claimVerifyAttempt("ip-a", 3_000, limits), false);
+      assert.equal(await store.claimVerifyAttempt("ip-b", 3_000, limits), true);
+      assert.equal(await store.claimVerifyAttempt("ip-a", 61_000, limits), true);
     });
 
     test.skipIf(name === "postgres (pg-mem)")("the cooldown does not tell Ana@B.co from ana@b.co", async () => {
       const store = make();
-      assert.equal(await store.claimLinkRequest("Ana@B.co", 1_000, 30_000), true);
-      assert.equal(await store.claimLinkRequest("ana@b.co", 2_000, 30_000), false);
+      assert.equal(await store.claimCodeRequest("Ana@B.co", 1_000, 30_000), true);
+      assert.equal(await store.claimCodeRequest("ana@b.co", 2_000, 30_000), false);
     });
 
     test("the first upload is version 1 from base 0", async () => {
@@ -300,17 +429,19 @@ for (const { name, make, reset } of implementations) {
       const other = await store.accountForEmail("c@d.co");
       await store.putBackup(account.id, 0, "h1", "one", 1_000);
       await store.putBackup(other.id, 0, "h2", "two", 1_000);
-      await store.saveLoginToken(account.id, "t", 9_000);
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "123456"), 9_000);
       await store.createSession(account.id, "s", 9_000);
-      await store.claimLinkRequest("a@b.co", 1_000, 30_000);
+      await store.claimCodeRequest("a@b.co", 1_000, 30_000);
 
       await store.deleteAccount(account.id);
 
       assert.ok((await store.getBackup(account.id)) === null);
-      assert.ok((await store.consumeLoginToken("t", 1_000)) === null);
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "123456", 1_000, 5, 300_000, session("s1")), {
+        kind: "invalid",
+      });
       assert.ok((await store.accountForSession("s", 1_000)) === null);
       // Nothing about the address is kept, the cooldown row included.
-      assert.equal(await store.claimLinkRequest("a@b.co", 2_000, 30_000), true);
+      assert.equal(await store.claimCodeRequest("a@b.co", 2_000, 30_000), true);
       assert.equal((await store.getBackup(other.id))?.body, "two");
       const again = await store.accountForEmail("a@b.co");
       assert.notEqual(again.id, account.id);
@@ -319,9 +450,9 @@ for (const { name, make, reset } of implementations) {
     test("cleanupExpired removes expired tokens and sessions and leaves live ones", async () => {
       const store = make();
       const account = await store.accountForEmail("a@b.co");
-      await store.saveLoginToken(account.id, "t", 2_000);
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "111111"), 2_000);
       await store.createSession(account.id, "s", 2_000);
-      await store.saveLoginToken(account.id, "t2", 9_000);
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "222222"), 9_000);
       await store.createSession(account.id, "s2", 9_000);
       assert.deepEqual(await store.cleanupExpired(2_000), {
         tokens: 1,
@@ -332,30 +463,38 @@ for (const { name, make, reset } of implementations) {
         expiredNotices: 0,
         accounts: 0,
       });
-      assert.ok((await store.consumeLoginToken("t", 1_000)) === null);
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "111111", 1_000, 5, 300_000, session("s3")), {
+        kind: "invalid",
+      });
       assert.ok((await store.accountForSession("s", 1_000)) === null);
-      assert.deepEqual(await store.consumeLoginToken("t2", 1_000), account);
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "222222", 1_000, 5, 300_000, session("s4")), {
+        kind: "ok",
+        account,
+      });
       assert.deepEqual(await store.accountForSession("s2", 1_000), account);
     });
 
-    test("the cleanup removes an address whose link was never opened, and nothing that is in use", async () => {
+    test("the cleanup removes an address whose code was never used, and nothing that is in use", async () => {
       const store = make();
       const now = Date.now();
       const later = now + 2 * 60 * 60_000;
       const live = later + 60_000;
-      // Someone typed this address; the link expired unopened.
+      // Someone typed this address; the code expired unused.
       const stranger = await store.accountForEmail("stranger@x.co");
-      await store.saveLoginToken(stranger.id, "stranger-token", now + 1_000, "v1");
-      // The link is still good: the owner may be about to open it.
+      await store.saveSignInCode(stranger.id, hashSignInCode(stranger.id, "111111"), now + 1_000, "v1");
+      // The code is still good: the owner may be about to enter it.
       const waiting = await store.accountForEmail("waiting@x.co");
-      await store.saveLoginToken(waiting.id, "waiting-token", live, "v1");
-      // Opened the link once: consent on record, no session left. Kept until the parent deletes it.
+      await store.saveSignInCode(waiting.id, hashSignInCode(waiting.id, "222222"), live, "v1");
+      // Used the code once: consent on record, no session left. Kept until the parent deletes it.
       const consented = await store.accountForEmail("consented@x.co");
-      await store.saveLoginToken(consented.id, "consented-token", live, "v1");
-      await store.consumeLoginToken("consented-token", now);
+      await store.saveSignInCode(consented.id, hashSignInCode(consented.id, "333333"), live, "v1");
+      await store.consumeLoginCode("consented@x.co", "333333", now, 5, 300_000, {
+        tokenHash: "consented-session",
+        expiresAt: now + 1_000,
+      });
       // Accounts from before consent was recorded: kept while they hold a session, a copy or an inbox.
-      const session = await store.accountForEmail("session@x.co");
-      await store.createSession(session.id, "session-hash", live);
+      const sessionAccount = await store.accountForEmail("session@x.co");
+      await store.createSession(sessionAccount.id, "session-hash", live);
       const backup = await store.accountForEmail("backup@x.co");
       await store.putBackup(backup.id, 0, "h", "{}", now);
       const posting = await store.accountForEmail("posting@x.co");
@@ -370,35 +509,40 @@ for (const { name, make, reset } of implementations) {
       for (const [email, kept] of [
         ["waiting@x.co", waiting],
         ["consented@x.co", consented],
-        ["session@x.co", session],
+        ["session@x.co", sessionAccount],
         ["backup@x.co", backup],
         ["posting@x.co", posting],
       ] as const) {
         assert.equal((await store.accountForEmail(email)).id, kept.id, email);
       }
-      assert.deepEqual(await store.consumeLoginToken("waiting-token", later), waiting);
+      assert.deepEqual(await store.consumeLoginCode("waiting@x.co", "222222", later, 5, 300_000, session("s-wait")), {
+        kind: "ok",
+        account: waiting,
+      });
       assert.equal((await store.accountForEmail("stranger@x.co")).id === stranger.id, false);
     });
 
-    test("an address whose link was never opened is gone, and so is its (expired) token", async () => {
+    test("an address whose code was never used is gone, and so is its (expired) token", async () => {
       const store = make();
       const later = Date.now() + 2 * 60 * 60_000;
       const stranger = await store.accountForEmail("stranger@x.co");
-      await store.saveLoginToken(stranger.id, "t", later - 1_000, "v1");
+      await store.saveSignInCode(stranger.id, hashSignInCode(stranger.id, "111111"), later - 1_000, "v1");
       const counts = await store.cleanupExpired(later);
       assert.equal(counts.tokens, 1);
       assert.equal(counts.accounts, 1);
-      assert.ok((await store.consumeLoginToken("t", later - 2_000)) === null);
+      assert.deepEqual(await store.consumeLoginCode("stranger@x.co", "111111", later - 2_000, 5, 300_000, session("s1")), {
+        kind: "invalid",
+      });
       assert.deepEqual(await store.putBackup(stranger.id, 0, "h", "{}", later), { ok: false, noAccount: true });
     });
 
     test.skipIf(name === "postgres (pg-mem)")("an old cooldown row does not outlive the cleanup, a fresh one stays", async () => {
       const store = make();
-      await store.claimLinkRequest("old@b.co", 1_000, 30_000);
-      await store.claimLinkRequest("new@b.co", 3_590_000, 30_000);
+      await store.claimCodeRequest("old@b.co", 1_000, 30_000);
+      await store.claimCodeRequest("new@b.co", 3_590_000, 30_000);
       await store.cleanupExpired(3_601_000);
-      assert.equal(await store.claimLinkRequest("old@b.co", 3_601_001, 30_000), true);
-      assert.equal(await store.claimLinkRequest("new@b.co", 3_601_001, 30_000), false);
+      assert.equal(await store.claimCodeRequest("old@b.co", 3_601_001, 30_000), true);
+      assert.equal(await store.claimCodeRequest("new@b.co", 3_601_001, 30_000), false);
     });
 
     test("an upload that was in flight when the account was deleted stores nothing", async () => {
@@ -413,6 +557,16 @@ for (const { name, make, reset } of implementations) {
     });
   });
 }
+
+test("hashSignInCode binds the code to the account id and uses HMAC when a pepper is set", () => {
+  const plainA = hashSignInCode("acc-a", "482910", "");
+  const plainB = hashSignInCode("acc-b", "482910", "");
+  const pepperedA = hashSignInCode("acc-a", "482910", "pepper-1");
+  const pepperedA2 = hashSignInCode("acc-a", "482910", "pepper-2");
+  assert.notEqual(plainA, plainB);
+  assert.notEqual(plainA, pepperedA);
+  assert.notEqual(pepperedA, pepperedA2);
+});
 
 test("the file store keeps its data between instances", async () => {
   const path = join(directory, "shared.json");

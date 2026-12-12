@@ -162,7 +162,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // Server code: a log line is where a sign-in link, token or address leaks, and a fetch
+    // Server code: a log line is where a sign-in code, token or address leaks, and a fetch
     // with no signal waits on a stalled host until the platform kills the function.
     files: ["src/**/server/**/*.{ts,tsx}", "src/app/api/**/*.ts"],
     ignores: ["**/*.test.{ts,tsx}"],

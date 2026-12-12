@@ -16,11 +16,12 @@ export type CountedName =
   | "reminders.delete"
   | "cron.reminders";
 
-/** Every way a request for a sign-in link ends, finer than the answer the screen gets. */
+/** Every way a request for a sign-in code ends, finer than the answer the screen gets. */
 export type SignInOutcome =
   | "sent"
   // The address asked a moment ago: the answer is "sent", and nothing is sent.
   | "cooldown"
+  | "locked"
   | "invalid-email"
   | "consent-required"
   | "no-public-url"
@@ -29,7 +30,7 @@ export type SignInOutcome =
   | "send-failed"
   | "error";
 
-export type VerifyOutcome = "signed-in" | "link-failed" | "cross-site" | "db-error" | "session-error";
+export type VerifyOutcome = "signed-in" | "code-failed" | "code-locked" | "ip-limit" | "db-error" | "session-error";
 
 /** How many days of counts are kept: the weekly report reads seven, and a month is for looking back. */
 export const OUTCOME_DAYS_KEPT = 35;
@@ -42,11 +43,12 @@ export function dayOf(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-// What the operator must hear about the next morning: the server broke, or a setting is missing,
-// or the app-wide email cap stopped every sign-in. A 409 or a 401 is a phone doing its job.
+// What the operator must hear about the next morning: the server broke, a setting is missing,
+// the app-wide email cap stopped every sign-in, or an account hit the wrong-code lockout. A 409
+// or a 401 is a phone doing its job.
 const FAILURES: Partial<Record<CountedName, ReadonlySet<string>>> = {
   "signin.request": new Set(["no-public-url", "send-failed", "cap-reached"]),
-  "signin.verify": new Set(["db-error", "session-error"]),
+  "signin.verify": new Set(["code-locked", "db-error", "session-error"]),
   "cron.reminders": new Set(["push-failed", "prune-failed", "counts-prune-failed"]),
 };
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 import { cleanupRoute } from "./cleanup.ts";
 import { Store } from "./services.ts";
 import { createStore, memoryPersistence, type ServerStore } from "./store.ts";
+import { hashSignInCode } from "./tokens.ts";
 
 let store: ServerStore;
 
@@ -32,10 +33,13 @@ function request(headers: Record<string, string> = {}): Request {
 test("with the cloud flag off the route is a 404, whatever the bearer", async () => {
   vi.stubEnv("NEXT_PUBLIC_CLOUD_BACKUP", "");
   const account = await store.accountForEmail("a@b.co");
-  await store.saveLoginToken(account.id, "t", 1);
+  await store.saveSignInCode(account.id, hashSignInCode(account.id, "123456"), 1);
   assert.equal((await GET(request({ authorization: "Bearer s3cret" }))).status, 404);
   assert.equal((await GET(request())).status, 404);
-  assert.ok((await store.consumeLoginToken("t", 0)) !== null);
+  assert.equal(
+    (await store.consumeLoginCode("a@b.co", "123456", 0, 5, 300_000, { tokenHash: "s-off", expiresAt: 10_000 })).kind,
+    "ok",
+  );
 });
 
 test("a bearer of another length, or one that differs in one character, is 401", async () => {
@@ -46,17 +50,20 @@ test("a bearer of another length, or one that differs in one character, is 401",
 
 test("production without a matching bearer is 401 and does not clean", async () => {
   const account = await store.accountForEmail("a@b.co");
-  await store.saveLoginToken(account.id, "t", 1);
+  await store.saveSignInCode(account.id, hashSignInCode(account.id, "123456"), 1);
   assert.equal((await GET(request())).status, 401);
   assert.equal((await GET(request({ authorization: "Bearer nope" }))).status, 401);
   vi.stubEnv("CRON_SECRET", "");
   assert.equal((await GET(request())).status, 401);
-  assert.ok((await store.consumeLoginToken("t", 0)) !== null);
+  assert.equal(
+    (await store.consumeLoginCode("a@b.co", "123456", 0, 5, 300_000, { tokenHash: "s-401", expiresAt: 10_000 })).kind,
+    "ok",
+  );
 });
 
 test("a matching bearer runs cleanup and returns counts", async () => {
   const account = await store.accountForEmail("a@b.co");
-  await store.saveLoginToken(account.id, "t", 1);
+  await store.saveSignInCode(account.id, hashSignInCode(account.id, "123456"), 1);
   await store.createSession(account.id, "s", 1);
   const response = await GET(request({ authorization: "Bearer s3cret" }));
   assert.equal(response.status, 200);
@@ -70,7 +77,10 @@ test("a matching bearer runs cleanup and returns counts", async () => {
     accounts: 0,
     report: "quiet",
   });
-  assert.ok((await store.consumeLoginToken("t", 0)) === null);
+  assert.equal(
+    (await store.consumeLoginCode("a@b.co", "123456", 0, 5, 300_000, { tokenHash: "s-clean", expiresAt: 10_000 })).kind,
+    "invalid",
+  );
   assert.ok((await store.accountForSession("s", 0)) === null);
 });
 
@@ -78,10 +88,13 @@ test("development without a secret still runs, so a local curl can sweep", async
   vi.stubEnv("NODE_ENV", "development");
   vi.stubEnv("CRON_SECRET", "");
   const account = await store.accountForEmail("a@b.co");
-  await store.saveLoginToken(account.id, "t", 1);
+  await store.saveSignInCode(account.id, hashSignInCode(account.id, "123456"), 1);
   const response = await GET(request());
   assert.equal(response.status, 200);
-  assert.ok((await store.consumeLoginToken("t", 0)) === null);
+  assert.equal(
+    (await store.consumeLoginCode("a@b.co", "123456", 0, 5, 300_000, { tokenHash: "s-dev", expiresAt: 10_000 })).kind,
+    "invalid",
+  );
 });
 
 test("the report goes before the sweep, and a sweep that throws is counted for tomorrow's report", async () => {

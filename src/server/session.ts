@@ -25,6 +25,31 @@ export async function createSession(store: ServerStore, accountId: string, now =
   return token;
 }
 
+/**
+ * Writes the cookie for a session that has already been stored, and ends any session the previous
+ * cookie held. Deleting the replaced session is best-effort so it never blocks a completed sign-in.
+ */
+export async function installSessionCookie(token: string, store = getStore()): Promise<void> {
+  const cookieStore = await cookies();
+  const replaced = cookieStore.get(SESSION_COOKIE)?.value;
+  cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());
+  if (!replaced) return;
+  try {
+    await store.deleteSession(hashToken(replaced));
+  } catch (error) {
+    console.error("[naptap] could not end the previous session", error instanceof Error ? error.message : error);
+  }
+}
+
+/**
+ * Starts a new session for `accountId`, writes its cookie, and ends any session the previous
+ * cookie held.
+ */
+export async function startSession(accountId: string, store = getStore()): Promise<void> {
+  const token = await createSession(store, accountId);
+  await installSessionCookie(token, store);
+}
+
 export async function currentAccount(store = getStore()): Promise<Account | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -39,15 +64,15 @@ export async function endSession(): Promise<void> {
 }
 
 /**
- * Where a magic link points: NAPTAP_PUBLIC_URL, else (outside production) the host of this
- * request. In production it is null without NAPTAP_PUBLIC_URL (a Vercel Preview aside, below), or
- * when that is not an `https://` origin: a link that is emailed must not be built from a request
- * header, and a value with no scheme would put a relative link in the mail.
+ * Public origin used in sign-in emails (for the privacy note link): NAPTAP_PUBLIC_URL, else
+ * (outside production) the host of this request. In production it is null without
+ * NAPTAP_PUBLIC_URL (a Vercel Preview aside, below), or when that is not an `https://` origin:
+ * an emailed URL must not be built from a request header, and a value with no scheme would put
+ * a relative URL in the mail.
  *
- * A Vercel Preview runs with NODE_ENV=production but has one address per branch, so one
- * NAPTAP_PUBLIC_URL for every Preview would send each sign-in to the wrong branch, where the
- * session cookie is not. There, and only there, the branch's own address is used: the platform
- * sets VERCEL_BRANCH_URL at build and run time, so it is not read from the request.
+ * A Vercel Preview runs with NODE_ENV=production but has one address per branch, so each Preview
+ * uses its own branch address (`VERCEL_BRANCH_URL`, set by the platform at build and run time,
+ * never read from the request).
  */
 export async function publicOrigin(): Promise<string | null> {
   const configured = process.env.NAPTAP_PUBLIC_URL?.trim().replace(/\/+$/, "");

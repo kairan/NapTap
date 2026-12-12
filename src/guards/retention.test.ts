@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
 import { DAY_MS, HOUR_MS } from "@/inbox/limits";
-import { LINK_REQUEST_KEPT_MS, UNCONFIRMED_ACCOUNT_KEPT_MS } from "@/server/store";
+import { CODE_REQUEST_KEPT_MS, UNCONFIRMED_ACCOUNT_KEPT_MS } from "@/server/store";
 import { privacyNoteText } from "@/backup/privacy-note";
 import { DEVICE_KEPT_MS, DEVICE_STARTS_KEPT_MS, NOTIFICATION_KEPT_MS } from "@/reminders/limits";
 
@@ -33,10 +33,10 @@ test("an unconfirmed account lives at most a day and an hour, and the prose says
 });
 
 test("the sign-in cooldown's hash of the address lives at most a day and an hour, and the note says so", () => {
-  assert.equal(LINK_REQUEST_KEPT_MS + DAY_MS, 25 * HOUR_MS);
+  assert.equal(CODE_REQUEST_KEPT_MS + DAY_MS, 25 * HOUR_MS);
   assert.match(privacyNoteText().join("\n"), /resumo \(hash\) do email[^.]*\. A limpeza diária apaga-o depois de uma hora, por isso pode ficar até um dia e uma hora/);
   // The hour the note names is the constant's, not a figure that can drift from it.
-  assert.equal(LINK_REQUEST_KEPT_MS, HOUR_MS);
+  assert.equal(CODE_REQUEST_KEPT_MS, HOUR_MS);
 });
 
 test("a reminder device lives at most 30 days and 30 minutes, a notification and a device start a day and 30 minutes, and the prose says so", () => {

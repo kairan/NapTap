@@ -4,4 +4,4 @@
  * tab that still shows an older note cannot record consent to a note that has since changed. Change
  * it with the note: every edit of the note that changes what is stored, where, or for how long.
  */
-export const CONSENT_VERSION = "2026-11-09";
+export const CONSENT_VERSION = "2026-12-12";

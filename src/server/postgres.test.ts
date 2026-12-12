@@ -5,6 +5,7 @@ import type { LogEntry } from "@/naptap/domain/types.ts";
 import { createPostgresStore } from "./postgres.ts";
 import { postgresImplementations } from "./postgres-test.ts";
 import type { SqlClient, SqlExecutor } from "./sql.ts";
+import { hashSignInCode } from "./tokens.ts";
 
 // What the Postgres store sends, not only what it returns: a read must not write, a post
 // writes the rows it adds, and the hot paths are one statement. Runs on pg-mem and, in CI, on a
@@ -71,13 +72,19 @@ for (const { name, executor, reset } of implementations) {
       assert.ok((await store.accountForSession("s", T0 + 1_000)) === null);
     });
 
-    test("using a login token is one statement", async () => {
+    test("using a sign-in code locks signin_code_locks (not accounts), creates the session atomically, and works once", async () => {
       const { store, account, spy } = await setup();
-      await store.saveLoginToken(account.id, "t", T0 + 1_000);
+      await store.saveSignInCode(account.id, hashSignInCode(account.id, "482910"), T0 + 1_000);
       spy.log.length = 0;
-      assert.deepEqual(await store.consumeLoginToken("t", T0), account);
-      assert.equal(spy.log.length, 1);
-      assert.ok((await store.consumeLoginToken("t", T0)) === null);
+      const session = { tokenHash: "s-code", expiresAt: T0 + 60_000 };
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "482910", T0, 5, 300_000, session), {
+        kind: "ok",
+        account,
+      });
+      assert.ok(spy.log[0] === "BEGIN");
+      assert.ok(spy.log.every((sql) => !/FROM accounts .* FOR/i.test(sql)));
+      assert.deepEqual(await store.accountForSession("s-code", T0), account);
+      assert.deepEqual(await store.consumeLoginCode("a@b.co", "482910", T0, 5, 300_000, session), { kind: "invalid" });
     });
 
     test("a pull that finds nothing overdue writes nothing, however many tombstones there are", async () => {

@@ -14,6 +14,7 @@ import { FilterChipCard, LiveCard, RecentCard, SleepCardsCard, StateCard, Summar
 import { PanelCard } from "./content-panels.tsx";
 import { RemindersCard } from "./content-reminders.tsx";
 import { AvatarCard, EmptyCard, SkyPickerCard } from "./content-screens.tsx";
+import { SignInCard } from "./content-sign-in.tsx";
 import { ConfirmCard, DiscardCard, NoticeCard, PickerCard } from "./content-sheets.tsx";
 import { DesignContext } from "./design-log.tsx";
 import { DiscardFlow, EditFlow, SheetFlow } from "./flows-logger.tsx";
@@ -142,6 +143,7 @@ export function DesignBoard({ initialSky }: { initialSky?: SkyAppearance }) {
               <EmptyCard />
               <AvatarCard />
               <SkyPickerCard />
+              <SignInCard />
               <RemindersCard />
             </Section>
 

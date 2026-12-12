@@ -19,7 +19,8 @@ import { INBOX_KEY, INBOX_LOCK_NAME, loadInboxRecord } from "./record.ts";
 // network faked: they must not race a pull.
 
 vi.mock("../backup/actions.ts", () => ({
-  requestSignInLink: async () => ({ ok: true }),
+  requestSignInCode: async () => ({ ok: true }),
+  verifySignInCode: async () => ({ ok: true }),
   signOutAction: async () => undefined,
   deleteAccountAction: async () => ({ ok: true }),
 }));

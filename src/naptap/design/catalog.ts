@@ -393,6 +393,20 @@ export const CATALOG = [
       "src/naptap/reminders/reminders.css",
     ],
   },
+  {
+    id: "sign-in",
+    section: "content",
+    name: "Cloud sign-in",
+    label: "Cópia na nuvem",
+    when: "Conta's two-step email sign-in inside the glass cloud card: email + privacy consent first, then a 6-digit numeric code field (`inputMode=\"numeric\"`, `autoComplete=\"one-time-code\"`) with Entrar and Voltar so installed web apps complete sign-in without opening the browser. In-flight calls live above Conta in `useSignIn` so leaving mid-call survives.",
+    dont: "Open a browser magic link from the email, or hold in-flight sign-in state inside the screen.",
+    source: [
+      "src/backup/sign-in-form.tsx",
+      "src/backup/use-sign-in.ts",
+      "src/backup/pending-sign-in.ts",
+      "src/naptap/account/account.css",
+    ],
+  },
 
   // ---- Flows ------------------------------------------------------------------------------------
   {

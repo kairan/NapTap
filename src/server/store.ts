@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { sha256Hex } from "../backup/snapshot.ts";
+import { hashSignInCode } from "./tokens.ts";
 import { HOUR_MS } from "../inbox/limits.ts";
 import {
   cleanupInboxData,
@@ -18,12 +19,14 @@ import {
 } from "../reminders/server/reminder-store.ts";
 
 export type Account = { id: string; email: string };
+export type SessionToCreate = { tokenHash: string; expiresAt: number };
+export type CodeConsumeResult = { kind: "ok"; account: Account } | { kind: "invalid" } | { kind: "locked" };
 
 /**
  * What the sign-in cooldown is keyed by: the SHA-256 of the lowercased address. An equality check
  * is all the cooldown needs, so no store keeps the address itself for it.
  */
-export function linkRequestKey(email: string): string {
+export function codeRequestKey(email: string): string {
   return sha256Hex(email.trim().toLowerCase());
 }
 
@@ -37,22 +40,26 @@ export function signInIpKey(bucket: string): string {
 }
 
 export type SignInLimits = { ipWindowMs: number; ipMax: number; hourMax: number; dayMax: number };
+export type SignInVerifyLimits = { ipWindowMs: number; ipMax: number };
 /** Which limit stopped an attempt. The screen says the same for both; the log does not. */
 export type SignInVerdict = "ok" | "ip" | "global";
 
 /** How long a sign-in attempt is kept: the longest window anyone counts over (the daily cap). */
 export const SIGN_IN_ATTEMPTS_KEPT_MS = 24 * HOUR_MS;
 
+/** How long a code verification attempt is kept: the per-network sliding window. */
+export const SIGN_IN_VERIFY_ATTEMPTS_KEPT_MS = HOUR_MS;
+
 /** How long a cooldown row is kept. The cooldown itself (30 s) is far shorter. */
-export const LINK_REQUEST_KEPT_MS = HOUR_MS;
+export const CODE_REQUEST_KEPT_MS = HOUR_MS;
 
 /**
  * How old an account that was never confirmed must be before the cleanup may remove it. A sign-in
- * link is asked for by anyone who types an address, and the account is made at that moment, so
+ * code is asked for by anyone who types an address, and the account is made at that moment, so
  * the owner of the address may never have seen it. The wait covers the moment between making the
- * account and saving its token. The longest an address lives is this plus the interval of the job
+ * account and saving its code. The longest an address lives is this plus the interval of the job
  * that removes it: an hour plus a day (the daily cron) when every run succeeds. A run that fails
- * before it reaches this delete leaves the account for the next day's, and a link requested within
+ * before it reaches this delete leaves the account for the next day's, and a code requested within
  * its 15 minutes before a run holds the account to the following run. The ADR and
  * docs/operations/cloud-backup.md say the same; src/guards/retention.test.ts pins the figure.
  */
@@ -76,35 +83,58 @@ export type PutResult =
 export interface ServerStore extends InboxStore, ReminderStore {
   accountForEmail(email: string): Promise<Account>;
   /**
-   * True, and recorded, when the email has not asked for a link in the last `windowMs`. One
+   * True, and recorded, when the email has not asked for a code in the last `windowMs`. One
    * atomic step: of any number of overlapping calls for one address, exactly one is true.
    */
-  claimLinkRequest(email: string, now: number, windowMs: number): Promise<boolean>;
+  claimCodeRequest(email: string, now: number, windowMs: number): Promise<boolean>;
   /**
-   * Counts one sign-in attempt against the limits, and records it unless one is hit. Of any
+   * Counts one sign-in email attempt against the limits, and records it unless one is hit. Of any
    * number of overlapping calls, no more than the limits allow come back "ok". `ipKey` is
    * `signInIpKey` of the caller's network; a refused attempt leaves nothing behind.
    */
   claimSignInAttempt(ipKey: string, now: number, limits: SignInLimits): Promise<SignInVerdict>;
   /**
+   * Counts one sign-in code verification attempt against the per-network limit. Returns false once
+   * the network has reached `limits.ipMax` inside `limits.ipWindowMs`.
+   */
+  claimVerifyAttempt(ipKey: string, now: number, limits: SignInVerifyLimits): Promise<boolean>;
+  /**
    * Gives back the slot an "ok" attempt took (`ipKey` and `now` as it was claimed), because no
    * email went out. Frees one slot even if several attempts share the stamp.
    */
   releaseSignInAttempt(ipKey: string, now: number): Promise<void>;
-  /** Forgets the claim, so the address can ask again at once (the link could not be sent). */
-  releaseLinkRequest(email: string): Promise<void>;
+  /** Forgets the claim, so the address can ask again at once (the code could not be sent). */
+  releaseCodeRequest(email: string): Promise<void>;
   /**
-   * `consentVersion` is the privacy note the parent agreed to when asking for this link. It is
-   * kept with the token and written to the account only when the token is used.
+   * `tokenHash` is the hash of the 6-digit sign-in code bound to `accountId`. `consentVersion` is
+   * the privacy note the parent agreed to when asking for this code, written to the account only
+   * when the code is used.
    */
-  saveLoginToken(accountId: string, tokenHash: string, expiresAt: number, consentVersion?: string): Promise<void>;
-  /** Drops a token that was never sent, so it cannot be used for the rest of its 15 minutes. */
-  deleteLoginToken(tokenHash: string): Promise<void>;
+  saveSignInCode(accountId: string, tokenHash: string, expiresAt: number, consentVersion?: string): Promise<void>;
+  /** Drops a code that was never sent, so it cannot be used for the rest of its 15 minutes. */
+  deleteSignInCode(tokenHash: string): Promise<void>;
   /**
-   * Single use: the token is gone after the first call, valid or not. A good token that carries
-   * a consent version records it on the account, with `now` as the time.
+   * Drops every older sign-in code for `accountId` except `keepTokenHash`. Called after a new code
+   * email succeeds so only the newest code stays valid while a failed send keeps the previous code.
    */
-  consumeLoginToken(tokenHash: string, now: number): Promise<Account | null>;
+  deleteOtherSignInCodes(accountId: string, keepTokenHash: string): Promise<void>;
+  /**
+   * Single use for the 6-digit sign-in code. A matching live code spends the row, records the
+   * consent version on the account, clears any lock, and inserts `session` in the same transaction
+   * so a database failure never spends a code without creating the session. A wrong code counts up
+   * on the account's live code(s) and, once `maxAttempts` is reached, locks code sign-in for
+   * `lockoutMs` and resets the counter so another round of attempts is allowed once the lock expires.
+   */
+  consumeLoginCode(
+    email: string,
+    code: string,
+    now: number,
+    maxAttempts: number,
+    lockoutMs: number,
+    session: SessionToCreate,
+  ): Promise<CodeConsumeResult>;
+  /** True while an account is inside its lockout window after too many wrong sign-in codes. */
+  isLoginCodeLocked(email: string, now: number): Promise<boolean>;
   /** The privacy note version the account agreed to, or null when it never did. */
   consentVersion(accountId: string): Promise<string | null>;
   createSession(accountId: string, tokenHash: string, expiresAt: number): Promise<void>;
@@ -125,12 +155,13 @@ export interface ServerStore extends InboxStore, ReminderStore {
   /** Deletes the account and everything about it, the sign-in cooldown row included. */
   deleteAccount(accountId: string): Promise<void>;
   /**
-   * The global pass. It drops expired login tokens and sessions, old cooldown rows, old rate
-   * stamps, sign-in attempts past a day and tombstones past 30 days and expiry notices past 30 days, and it tombstones
-   * overdue inbox items (so a late retry cannot revive them) while keeping their expiry notice
-   * for the phone to ack. Inbox rows are also swept on access, for the account being used.
-   * It also removes an account that was never confirmed (no consent on record, so its link was
-   * never opened) once it is an hour old and holds no live link, session, copy or inbox row:
+   * The global pass. It drops expired sign-in codes, sessions, expired code locks, old cooldown
+   * rows, old rate stamps, sign-in attempts past a day, verify attempts past an hour, and
+   * tombstones and expiry notices past 30 days, and it tombstones overdue inbox items (so a late
+   * retry cannot revive them) while keeping their expiry notice for the phone to ack. Inbox rows
+   * are also swept on access, for the account being used.
+   * It also removes an account that was never confirmed (no consent on record, so its sign-in code
+   * was never used) once it is an hour old and holds no live code, session, copy or inbox row:
    * "no consent, no account" (an address someone else typed is not kept for good).
    */
   cleanupExpired(now: number): Promise<CleanupCounts>;
@@ -156,23 +187,31 @@ export type CleanupCounts = {
   linkRequests: number;
   /** Expiry notices dropped for being older than the tombstone TTL (Postgres only). */
   expiredNotices: number;
-  /** Accounts removed because their sign-in link was never opened. */
+  /** Accounts removed because their sign-in code was never used. */
   accounts: number;
 };
 
 type Expiring = { accountId: string; expiresAt: number };
-type LoginToken = Expiring & { consentVersion?: string };
+type LoginToken = Expiring & { consentVersion?: string; attempts?: number };
 
 export type StoreData = InboxData & ReminderData & {
   accounts: Record<
     string,
-    { id: string; email: string; createdAt: string; consentVersion?: string; consentedAt?: string }
+    {
+      id: string;
+      email: string;
+      createdAt: string;
+      consentVersion?: string;
+      consentedAt?: string;
+    }
   >;
   tokens: Record<string, LoginToken>;
+  codeLocks: Record<string, number>;
   sessions: Record<string, Expiring>;
   backups: Record<string, Backup>;
   linkRequests: Record<string, number>;
   signInAttempts: { ip: string; at: number }[];
+  signInVerifyAttempts: { ip: string; at: number }[];
   outcomeCounts: OutcomeCount[];
 };
 
@@ -185,10 +224,12 @@ export function emptyStoreData(): StoreData {
   return {
     accounts: {},
     tokens: {},
+    codeLocks: {},
     sessions: {},
     backups: {},
     linkRequests: {},
     signInAttempts: [],
+    signInVerifyAttempts: [],
     outcomeCounts: [],
     ...emptyInboxData(),
     ...emptyReminderData(),
@@ -262,9 +303,9 @@ export function createStore(
         data.accounts[id] = { id, email, createdAt: new Date().toISOString() };
         return { id, email };
       }),
-    claimLinkRequest: (email, now, windowMs) =>
+    claimCodeRequest: (email, now, windowMs) =>
       run((data) => {
-        const key = linkRequestKey(email);
+        const key = codeRequestKey(email);
         for (const [address, at] of Object.entries(data.linkRequests)) {
           if (now - at >= windowMs) delete data.linkRequests[address];
         }
@@ -278,9 +319,9 @@ export function createStore(
         const index = data.signInAttempts.findIndex((attempt) => attempt.ip === ipKey && attempt.at === now);
         if (index >= 0) data.signInAttempts.splice(index, 1);
       }),
-    releaseLinkRequest: (email) =>
+    releaseCodeRequest: (email) =>
       run((data) => {
-        delete data.linkRequests[linkRequestKey(email)];
+        delete data.linkRequests[codeRequestKey(email)];
       }),
     claimSignInAttempt: (ipKey, now, limits) =>
       run((data) => {
@@ -293,25 +334,81 @@ export function createStore(
         attempts.push({ ip: ipKey, at: now });
         return "ok";
       }),
-    deleteLoginToken: (tokenHash) =>
+    claimVerifyAttempt: (ipKey, now, limits) =>
+      run((data) => {
+        data.signInVerifyAttempts = data.signInVerifyAttempts.filter(
+          (attempt) => now - attempt.at < limits.ipWindowMs,
+        );
+        const ipCount = data.signInVerifyAttempts.filter((attempt) => attempt.ip === ipKey).length;
+        if (ipCount >= limits.ipMax) return false;
+        data.signInVerifyAttempts.push({ ip: ipKey, at: now });
+        return true;
+      }),
+    deleteSignInCode: (tokenHash) =>
       run((data) => {
         delete data.tokens[tokenHash];
       }),
-    saveLoginToken: (accountId, tokenHash, expiresAt, consentVersion) =>
+    deleteOtherSignInCodes: (accountId, keepTokenHash) =>
       run((data) => {
-        data.tokens[tokenHash] = { accountId, expiresAt, ...(consentVersion ? { consentVersion } : {}) };
-      }),
-    consumeLoginToken: (tokenHash, now) =>
-      run((data) => {
-        const token = data.tokens[tokenHash];
-        delete data.tokens[tokenHash];
-        if (!token || token.expiresAt <= now) return null;
-        const account = data.accounts[token.accountId];
-        if (account && token.consentVersion) {
-          account.consentVersion = token.consentVersion;
-          account.consentedAt = new Date(now).toISOString();
+        for (const [hash, row] of Object.entries(data.tokens)) {
+          if (row.accountId === accountId && hash !== keepTokenHash) delete data.tokens[hash];
         }
-        return accountOf(data, token.accountId);
+      }),
+    saveSignInCode: (accountId, tokenHash, expiresAt, consentVersion) =>
+      run((data) => {
+        data.tokens[tokenHash] = {
+          accountId,
+          expiresAt,
+          attempts: 0,
+          ...(consentVersion ? { consentVersion } : {}),
+        };
+      }),
+    consumeLoginCode: (email, code, now, maxAttempts, lockoutMs, session) =>
+      run((data): CodeConsumeResult => {
+        const account = Object.values(data.accounts).find((row) => row.email === email);
+        if (!account) return { kind: "invalid" };
+        const lockedUntil = data.codeLocks[account.id];
+        if (lockedUntil !== undefined && lockedUntil > now) return { kind: "locked" };
+        const codeHash = hashSignInCode(account.id, code);
+        const token = data.tokens[codeHash];
+        if (
+          token &&
+          token.accountId === account.id &&
+          token.expiresAt > now &&
+          (token.attempts ?? 0) < maxAttempts
+        ) {
+          delete data.tokens[codeHash];
+          delete data.codeLocks[account.id];
+          if (token.consentVersion) {
+            account.consentVersion = token.consentVersion;
+            account.consentedAt = new Date(now).toISOString();
+          }
+          data.sessions[session.tokenHash] = { accountId: account.id, expiresAt: session.expiresAt };
+          const resolved = accountOf(data, account.id);
+          return resolved ? { kind: "ok", account: resolved } : { kind: "invalid" };
+        }
+        let locked = false;
+        for (const row of Object.values(data.tokens)) {
+          if (row.accountId !== account.id || row.expiresAt <= now) continue;
+          const attempts = (row.attempts ?? 0) + 1;
+          row.attempts = attempts;
+          if (attempts >= maxAttempts) locked = true;
+        }
+        if (locked) {
+          for (const row of Object.values(data.tokens)) {
+            if (row.accountId === account.id && row.expiresAt > now) row.attempts = 0;
+          }
+          data.codeLocks[account.id] = now + lockoutMs;
+          return { kind: "locked" };
+        }
+        return { kind: "invalid" };
+      }),
+    isLoginCodeLocked: (email, now) =>
+      run((data) => {
+        const account = Object.values(data.accounts).find((row) => row.email === email);
+        if (!account) return false;
+        const lockedUntil = data.codeLocks[account.id];
+        return lockedUntil !== undefined && lockedUntil > now;
       }),
     consentVersion: (accountId) => run((data) => data.accounts[accountId]?.consentVersion ?? null),
     createSession: (accountId, tokenHash, expiresAt) =>
@@ -354,8 +451,9 @@ export function createStore(
     deleteAccount: (accountId) =>
       run((data) => {
         const email = data.accounts[accountId]?.email;
-        if (email !== undefined) delete data.linkRequests[linkRequestKey(email)];
+        if (email !== undefined) delete data.linkRequests[codeRequestKey(email)];
         delete data.accounts[accountId];
+        delete data.codeLocks[accountId];
         delete data.backups[accountId];
         removeInboxData(data, accountId);
         for (const table of [data.tokens, data.sessions]) {
@@ -380,14 +478,20 @@ export function createStore(
             sessions += 1;
           }
         }
+        for (const [accountId, lockedUntil] of Object.entries(data.codeLocks)) {
+          if (lockedUntil <= now) delete data.codeLocks[accountId];
+        }
         let linkRequests = 0;
         for (const [key, at] of Object.entries(data.linkRequests)) {
-          if (now - at >= LINK_REQUEST_KEPT_MS) {
+          if (now - at >= CODE_REQUEST_KEPT_MS) {
             delete data.linkRequests[key];
             linkRequests += 1;
           }
         }
         data.signInAttempts = data.signInAttempts.filter((attempt) => now - attempt.at < SIGN_IN_ATTEMPTS_KEPT_MS);
+        data.signInVerifyAttempts = data.signInVerifyAttempts.filter(
+          (attempt) => now - attempt.at < SIGN_IN_VERIFY_ATTEMPTS_KEPT_MS,
+        );
         const inbox = cleanupInboxData(data, now);
         // After the sweeps above, so a token or session that just ran out no longer holds one up.
         // The cooldown row stays: it is keyed by a hash and throttles the next stranger.

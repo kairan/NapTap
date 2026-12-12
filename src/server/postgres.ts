@@ -13,13 +13,16 @@ import { HOUR_MS, TOMBSTONE_TTL_MS } from "../inbox/limits.ts";
 import type { LogEntry } from "@/naptap/domain/types.ts";
 import { postgresReminderStore } from "../reminders/server/reminder-postgres.ts";
 import { insertRows, placeholders, type SqlClient, type SqlExecutor } from "./sql.ts";
+import { hashSignInCode } from "./tokens.ts";
 import {
-  LINK_REQUEST_KEPT_MS,
+  CODE_REQUEST_KEPT_MS,
   UNCONFIRMED_ACCOUNT_KEPT_MS,
   SIGN_IN_ATTEMPTS_KEPT_MS,
-  linkRequestKey,
+  SIGN_IN_VERIFY_ATTEMPTS_KEPT_MS,
+  codeRequestKey,
   type Account,
   type Backup,
+  type CodeConsumeResult,
   type ServerStore,
   type CleanupCounts,
   type PutResult,
@@ -27,6 +30,33 @@ import {
 
 function asInt(value: unknown): number {
   return typeof value === "number" ? value : Number(value);
+}
+
+function isForeignKeyViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23503";
+}
+
+/**
+ * Ensures and locks an account's `signin_code_locks` row before any `accounts` lock is taken.
+ * Shared by `consumeLoginCode` and `deleteAccount` so both follow one lock order
+ * (`signin_code_locks` -> `accounts`) and can never deadlock. Retries once if a concurrent
+ * cleanup sweeps an idle lock row between INSERT and FOR UPDATE.
+ */
+async function lockCodeRow(client: SqlClient, accountId: string): Promise<number | null> {
+  for (let pass = 0; pass < 2; pass += 1) {
+    await client.query(
+      `INSERT INTO signin_code_locks (account_id, locked_until)
+       SELECT id, 0 FROM accounts WHERE id = $1
+       ON CONFLICT (account_id) DO NOTHING`,
+      [accountId],
+    );
+    const lockRow = await client.query<{ locked_until: unknown }>(
+      "SELECT locked_until FROM signin_code_locks WHERE account_id = $1 FOR UPDATE",
+      [accountId],
+    );
+    if (lockRow.rows[0]) return asInt(lockRow.rows[0].locked_until);
+  }
+  return null;
 }
 
 function asIso(value: Date | string): string {
@@ -50,8 +80,9 @@ function backupOf(row: BackupRow): Backup {
 
 // Every write to an account's rows holds this lock first, so one account's inbox, snapshot and
 // deletion never interleave, in this process or another. NO KEY UPDATE conflicts with itself
-// and with DELETE, but not with the key-share lock a sign-in takes to insert a session, so a
-// sign-in never waits on an inbox transaction.
+// and with DELETE, but not with the key-share lock a code verification takes on `signin_code_locks`
+// or `sessions`, so wrong code guesses never wait on an inbox transaction (only writing a new
+// consent version on a successful sign-in updates `accounts`).
 async function lockAccount(client: SqlClient, accountId: string): Promise<Account | null> {
   const result = await client.query<{ id: string; email: string }>(
     "SELECT id, email FROM accounts WHERE id = $1 FOR NO KEY UPDATE",
@@ -340,14 +371,14 @@ export function createPostgresStore(
       }
       throw new Error("could not create or find the account");
     },
-    async claimLinkRequest(email, now, windowMs) {
+    async claimCodeRequest(email, now, windowMs) {
       // One statement, so of any number of overlapping calls only one finds the row clear.
       const claimed = await sql.query(
         `INSERT INTO link_requests (email_hash, requested_at) VALUES ($1, $2)
          ON CONFLICT (email_hash) DO UPDATE SET requested_at = EXCLUDED.requested_at
            WHERE link_requests.requested_at <= $3
          RETURNING 1 AS claimed`,
-        [linkRequestKey(email), now, now - windowMs],
+        [codeRequestKey(email), now, now - windowMs],
       );
       return claimed.rowCount === 1;
     },
@@ -372,6 +403,20 @@ export function createPostgresStore(
         await client.query("INSERT INTO signin_attempts (ip_hash, at) VALUES ($1, $2)", [ipKey, now]);
         return "ok";
       }),
+    claimVerifyAttempt: (ipKey, now, limits) =>
+      sql.transaction(async (client) => {
+        await client.query("INSERT INTO signin_verify_gate (id) VALUES (1) ON CONFLICT DO NOTHING");
+        await client.query("SELECT id FROM signin_verify_gate WHERE id = 1 FOR UPDATE");
+        await client.query("DELETE FROM signin_verify_attempts WHERE at <= $1", [now - limits.ipWindowMs]);
+        const counted = await client.query<{ network: string }>(
+          `SELECT COUNT(*) AS network FROM signin_verify_attempts
+           WHERE ip_hash = $1 AND at > $2`,
+          [ipKey, now - limits.ipWindowMs],
+        );
+        if (asInt(counted.rows[0].network) >= limits.ipMax) return false;
+        await client.query("INSERT INTO signin_verify_attempts (ip_hash, at) VALUES ($1, $2)", [ipKey, now]);
+        return true;
+      }),
     async releaseSignInAttempt(ipKey, now) {
       const found = await sql.query<{ id: string }>(
         "SELECT id FROM signin_attempts WHERE ip_hash = $1 AND at = $2 ORDER BY id LIMIT 1",
@@ -380,37 +425,108 @@ export function createPostgresStore(
       // A cleanup that took the row in between leaves nothing to give back.
       if (found.rows[0]) await sql.query("DELETE FROM signin_attempts WHERE id = $1", [found.rows[0].id]);
     },
-    async releaseLinkRequest(email) {
-      await sql.query("DELETE FROM link_requests WHERE email_hash = $1", [linkRequestKey(email)]);
+    async releaseCodeRequest(email) {
+      await sql.query("DELETE FROM link_requests WHERE email_hash = $1", [codeRequestKey(email)]);
     },
-    async deleteLoginToken(tokenHash) {
+    async deleteSignInCode(tokenHash) {
       await sql.query("DELETE FROM login_tokens WHERE token_hash = $1", [tokenHash]);
     },
-    async saveLoginToken(accountId, tokenHash, expiresAt, consentVersion) {
+    async deleteOtherSignInCodes(accountId, keepTokenHash) {
+      await sql.query("DELETE FROM login_tokens WHERE account_id = $1 AND token_hash <> $2", [
+        accountId,
+        keepTokenHash,
+      ]);
+    },
+    async saveSignInCode(accountId, tokenHash, expiresAt, consentVersion) {
       await sql.query(
-        `INSERT INTO login_tokens (token_hash, account_id, expires_at, consent_version) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (token_hash) DO UPDATE SET account_id = $2, expires_at = $3, consent_version = $4`,
+        `INSERT INTO login_tokens (token_hash, account_id, expires_at, consent_version, attempts)
+         VALUES ($1, $2, $3, $4, 0)
+         ON CONFLICT (token_hash) DO UPDATE
+           SET account_id = $2, expires_at = $3, consent_version = $4, attempts = 0`,
         [tokenHash, accountId, expiresAt, consentVersion ?? null],
       );
     },
-    async consumeLoginToken(tokenHash, now) {
-      // The token is deleted whether or not it is still good: a token works once. One statement, so
-      // spending the token and recording its consent happen together or not at all.
-      const result = await sql.query<{ id: string; email: string }>(
-        `WITH used AS (
-           DELETE FROM login_tokens WHERE token_hash = $1 RETURNING account_id, expires_at, consent_version
-         ), consented AS (
-           UPDATE accounts SET consent_version = used.consent_version, consented_at = $3::timestamptz
-           FROM used
-           WHERE accounts.id = used.account_id AND used.expires_at > $2 AND used.consent_version IS NOT NULL
-           RETURNING accounts.id
-         )
-         SELECT a.id, a.email FROM used JOIN accounts a ON a.id = used.account_id
-         WHERE used.expires_at > $2`,
-        [tokenHash, now, new Date(now).toISOString()],
+    consumeLoginCode: async (email, code, now, maxAttempts, lockoutMs, session) => {
+      try {
+        return await sql.transaction(async (client): Promise<CodeConsumeResult> => {
+          const found = await client.query<{ id: string; email: string }>(
+            "SELECT id, email FROM accounts WHERE email = $1",
+            [email],
+          );
+          const account = found.rows[0];
+          if (!account) return { kind: "invalid" };
+          // Lock the per-account row in `signin_code_locks` (not `accounts`) so parallel guesses
+          // cannot race past maxAttempts while wrong guesses never wait on inbox/backup locks.
+          const lockedUntil = await lockCodeRow(client, account.id);
+          if (lockedUntil === null) return { kind: "invalid" };
+          if (lockedUntil > now) return { kind: "locked" };
+          const codeHash = hashSignInCode(account.id, code);
+          const deleted = await client.query<{ consent_version: string | null }>(
+            `DELETE FROM login_tokens
+             WHERE account_id = $1 AND token_hash = $2 AND expires_at > $3 AND attempts < $4
+             RETURNING consent_version`,
+            [account.id, codeHash, now, maxAttempts],
+          );
+          const used = deleted.rows[0];
+          if (used) {
+            // Reset rather than delete so any parallel guess waiting on FOR UPDATE wakes cleanly.
+            await client.query("UPDATE signin_code_locks SET locked_until = 0 WHERE account_id = $1", [account.id]);
+            if (used.consent_version) {
+              await client.query(
+                "UPDATE accounts SET consent_version = $2, consented_at = $3::timestamptz WHERE id = $1",
+                [account.id, used.consent_version, new Date(now).toISOString()],
+              );
+            }
+            await client.query(
+              `INSERT INTO sessions (token_hash, account_id, expires_at) VALUES ($1, $2, $3)
+               ON CONFLICT (token_hash) DO UPDATE SET account_id = $2, expires_at = $3`,
+              [session.tokenHash, account.id, session.expiresAt],
+            );
+            return { kind: "ok", account: { id: account.id, email: account.email } };
+          }
+          // Wrong code: count this guess against every live code for this account. Hitting the cap
+          // locks code sign-in for lockoutMs and resets attempts so another round is allowed after
+          // the wait.
+          await client.query(
+            `UPDATE login_tokens SET attempts = attempts + 1
+             WHERE account_id = $1 AND expires_at > $2`,
+            [account.id, now],
+          );
+          const hitCap = await client.query(
+            `SELECT 1 FROM login_tokens
+             WHERE account_id = $1 AND expires_at > $2 AND attempts >= $3
+             LIMIT 1`,
+            [account.id, now, maxAttempts],
+          );
+          if (hitCap.rowCount > 0) {
+            await client.query(
+              `UPDATE login_tokens SET attempts = 0
+               WHERE account_id = $1 AND expires_at > $2`,
+              [account.id, now],
+            );
+            await client.query("UPDATE signin_code_locks SET locked_until = $2 WHERE account_id = $1", [
+              account.id,
+              now + lockoutMs,
+            ]);
+            return { kind: "locked" };
+          }
+          return { kind: "invalid" };
+        });
+      } catch (error) {
+        // Concurrent deleteAccount committed after our SELECT and before lockCodeRow's FK check:
+        // the account is gone, so the code is invalid (not a server error).
+        if (isForeignKeyViolation(error)) return { kind: "invalid" };
+        throw error;
+      }
+    },
+    async isLoginCodeLocked(email, now) {
+      const result = await sql.query(
+        `SELECT 1 FROM signin_code_locks l
+         JOIN accounts a ON a.id = l.account_id
+         WHERE a.email = $1 AND l.locked_until > $2`,
+        [email, now],
       );
-      const row = result.rows[0];
-      return row ? { id: row.id, email: row.email } : null;
+      return result.rowCount > 0;
     },
     async consentVersion(accountId) {
       const result = await sql.query<{ consent_version: string | null }>(
@@ -486,14 +602,24 @@ export function createPostgresStore(
         }
         return { ok: true, version };
       }),
-    deleteAccount: (accountId) =>
-      sql.transaction(async (client) => {
-        const account = await lockAccount(client, accountId);
-        if (!account) return;
-        // The cooldown row has no foreign key (it is keyed by a hash), so it goes by hand.
-        await client.query("DELETE FROM link_requests WHERE email_hash = $1", [linkRequestKey(account.email)]);
-        await client.query("DELETE FROM accounts WHERE id = $1", [accountId]);
-      }),
+    deleteAccount: async (accountId) => {
+      try {
+        await sql.transaction(async (client) => {
+          // Take `signin_code_locks` before `accounts` to match `consumeLoginCode`'s lock order so
+          // deleting an account while a sign-in code is being consumed can never deadlock.
+          await lockCodeRow(client, accountId);
+          const account = await lockAccount(client, accountId);
+          if (!account) return;
+          // The cooldown row has no foreign key (it is keyed by a hash), so it goes by hand.
+          await client.query("DELETE FROM link_requests WHERE email_hash = $1", [codeRequestKey(account.email)]);
+          await client.query("DELETE FROM accounts WHERE id = $1", [accountId]);
+        });
+      } catch (error) {
+        // Another concurrent deleteAccount already removed the account before lockCodeRow's FK check.
+        if (isForeignKeyViolation(error)) return;
+        throw error;
+      }
+    },
     createInboxKey: (accountId, tokenHash, now) =>
       sql.transaction(async (client) => {
         const account = await lockAccount(client, accountId);
@@ -566,10 +692,12 @@ export function createPostgresStore(
       ]);
       await count(sql, "DELETE FROM inbox_rate WHERE at <= $1", [now - HOUR_MS]);
       const linkRequests = await count(sql, "DELETE FROM link_requests WHERE requested_at <= $1", [
-        now - LINK_REQUEST_KEPT_MS,
+        now - CODE_REQUEST_KEPT_MS,
       ]);
       await count(sql, "DELETE FROM signin_attempts WHERE at <= $1", [now - SIGN_IN_ATTEMPTS_KEPT_MS]);
-      // Addresses that someone typed and whose owner never opened the link (no consent on record,
+      await count(sql, "DELETE FROM signin_verify_attempts WHERE at <= $1", [now - SIGN_IN_VERIFY_ATTEMPTS_KEPT_MS]);
+      await count(sql, "DELETE FROM signin_code_locks WHERE locked_until <= $1", [now]);
+      // Addresses that someone typed and whose owner never used the code (no consent on record,
       // nothing hanging off the account). After the token and session deletes above, so ones that
       // just ran out no longer hold the account up. The cooldown row (keyed by a hash, no foreign
       // key) stays: it throttles the next stranger. One statement, so an account that gains a
