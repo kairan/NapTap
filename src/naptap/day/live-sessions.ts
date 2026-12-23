@@ -7,7 +7,11 @@ import { formatClock, formatDuration } from "@/naptap/domain/time.ts";
 import type { LogEntry, Locale, SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
 
 export type LiveSession = {
+  /** The running entry, which the card opens. */
+  entryId: string;
   kind: "sleeping" | "feeding";
+  /** False on a paused feed: Terminar is there, but no side is running, so its button does not pulse. */
+  running: boolean;
   elapsed: string;
   since: string;
   label: string;
@@ -28,9 +32,13 @@ export function liveSessions(
   locale: Locale,
 ): LiveSession[] {
   const lives: LiveSession[] = [];
-  if (isToday && state.kind === "feeding") {
+  const feed = openEntry(entries, "breast");
+  const openSleep = openEntry(entries, "sleep");
+  if (isToday && state.kind === "feeding" && feed) {
     lives.push({
+      entryId: feed.id,
       kind: "feeding",
+      running: state.feed.phase === "running",
       elapsed: formatDuration(state.elapsedMs, locale),
       since: formatClock(new Date(state.feed.since)),
       label: t(locale, "action.end"),
@@ -43,7 +51,9 @@ export function liveSessions(
     const sleep = entries.find((entry): entry is SleepEntry => entry.id === state.sleepId && entry.kind === "sleep");
     if (sleep) {
       lives.push({
+        entryId: sleep.id,
         kind: "sleeping",
+        running: true,
         elapsed: formatDuration(sleepActiveMs(sleep, now), locale),
         since: formatClock(new Date(sleep.startedAt)),
         label: t(locale, "action.woke"),
@@ -52,16 +62,17 @@ export function liveSessions(
         sleepKind: sleepKindOf(sleep),
       });
     }
-  } else if (isToday && state.kind === "sleeping") {
-    const sleep = openEntry(entries, "sleep");
+  } else if (isToday && state.kind === "sleeping" && openSleep) {
     lives.push({
+      entryId: openSleep.id,
       kind: "sleeping",
+      running: true,
       elapsed: formatDuration(state.elapsedMs, locale),
       since: formatClock(new Date(state.since)),
       label: t(locale, "action.woke"),
       action: { type: "stop-sleep" },
       title: t(locale, "state.sleeping"),
-      sleepKind: sleep ? sleepKindOf(sleep) : null,
+      sleepKind: sleepKindOf(openSleep),
     });
   }
   return lives;

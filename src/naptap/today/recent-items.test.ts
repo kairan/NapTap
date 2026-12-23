@@ -4,7 +4,7 @@ import { dayJournal } from "@/naptap/domain/journal-layout.ts";
 import { t } from "@/naptap/i18n.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { recentItems } from "./recent-items.ts";
-import { addEventType, createInstant, startCustomTimer, startSleep } from "@/naptap/domain/log/test-support.ts";
+import { addEventType, createInstant, pauseBreast, startCustomTimer, startSide, startSleep } from "@/naptap/domain/log/test-support.ts";
 
 const now = new Date(2026, 8, 28, 15, 0, 0);
 const today = new Date(2026, 8, 28);
@@ -25,6 +25,7 @@ test("a running sleep is listed with the action that wakes it", () => {
     action: { type: "stop-sleep" },
     label: t("pt", "action.woke"),
     orb: "sleep",
+    running: true,
   });
 });
 
@@ -47,10 +48,19 @@ test("rows run newest first, and a custom row carries its type's icon and colour
     action: { type: "stop-custom", typeId },
     label: t("pt", "timer.stop"),
     orb: `custom:${typeId}`,
+    running: true,
   });
   assert.deepEqual(diaper?.glyph, { kind: "diaper" });
   assert.equal(diaper?.condition, "wet");
   assert.ok(custom?.condition === null);
   assert.equal(diaper?.color, "");
   assert.ok(diaper?.stop === null);
+});
+
+test("a paused feed can still be ended, but nothing in it runs", () => {
+  let state = startSide(emptyState(), "left", new Date(2026, 8, 28, 14, 30, 0));
+  assert.equal(items(state)[0]?.stop?.running, true);
+  state = pauseBreast(state, state.entries[0]!.id, new Date(2026, 8, 28, 14, 40, 0));
+  assert.deepEqual(items(state)[0]?.stop?.action, { type: "end-feed" });
+  assert.equal(items(state)[0]?.stop?.running, false);
 });

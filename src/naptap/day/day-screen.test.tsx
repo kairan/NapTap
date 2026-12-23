@@ -13,7 +13,7 @@ Object.assign(globalThis, {
   true;
 
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { nowScrollTop, placeSpans } from "./journal-placement";
@@ -31,6 +31,10 @@ style.textContent =
 document.head.appendChild(style);
 
 const nowMs = new Date(2026, 8, 28, 15, 0, 0).getTime();
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function sleepEntry(
   id: string,
@@ -741,15 +745,103 @@ test("a feed over an open sleep keeps a wake banner that ends the sleep", async 
   ];
   const { container, root, getStore } = await renderSky({ ...emptyState(), entries });
   assert.equal(container.querySelectorAll(".naptap-live").length, 2);
-  const wake = container.querySelector(".naptap-live.naptap-kind-sleep button");
+  const wake = container.querySelector(".naptap-live.naptap-kind-sleep .naptap-live-stop");
   assert.ok(wake);
   await act(async () => {
     (wake as HTMLElement).click();
   });
   const slept = getStore().entries.find((entry) => entry.id === "sleep-open");
   assert.ok(slept && slept.kind === "sleep" && slept.endedAt !== null);
+  assert.ok(container.querySelector(".naptap-edit") === null);
   const feed = getStore().entries.find((entry) => entry.id === "feed-open");
   assert.ok(feed && feed.kind === "breast" && feed.endedAt === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a tap on a live card opens its entry and leaves the timer running", async () => {
+  const entries: LogEntry[] = [
+    sleepEntry("sleep-open", new Date(2026, 8, 28, 13, 0, 0), null),
+    {
+      id: "feed-open",
+      kind: "breast",
+      startedAt: new Date(2026, 8, 28, 14, 30, 0).toISOString(),
+      endedAt: null,
+      runs: [{ side: "left", startedAt: new Date(2026, 8, 28, 14, 30, 0).toISOString(), endedAt: null }],
+      note: "",
+    },
+  ];
+  for (const [kind, title] of [["sleep", "Sono"], ["breast", "Amamentação"]]) {
+    const { container, root, getStore } = await renderSky({ ...emptyState(), entries });
+    await act(async () => {
+      container.querySelector<HTMLElement>(`.naptap-live.naptap-kind-${kind} .naptap-live-open`)?.click();
+    });
+    assert.match(container.querySelector(".naptap-edit")?.textContent ?? "", new RegExp(title));
+    assert.deepEqual(getStore().entries, entries);
+    await act(async () => {
+      root.unmount();
+    });
+  }
+});
+
+test("a double tap on Terminar leaves the sleep that slides up under it alone", async () => {
+  const entries: LogEntry[] = [
+    sleepEntry("sleep-open", new Date(2026, 8, 28, 13, 0, 0), null),
+    {
+      id: "feed-open",
+      kind: "breast",
+      startedAt: new Date(2026, 8, 28, 14, 30, 0).toISOString(),
+      endedAt: null,
+      runs: [{ side: "left", startedAt: new Date(2026, 8, 28, 14, 30, 0).toISOString(), endedAt: null }],
+      note: "",
+    },
+  ];
+  vi.useFakeTimers({ toFake: ["Date"], now: nowMs });
+  const { container, root, getStore } = await renderSky({ ...emptyState(), entries });
+  const tapFirstCard = (part: "open" | "stop") =>
+    act(async () => {
+      container.querySelector<HTMLElement>(`.naptap-live .naptap-live-${part}`)?.click();
+    });
+  const running = () => getStore().entries.filter((entry) => "endedAt" in entry && entry.endedAt === null).map((entry) => entry.id);
+  await tapFirstCard("stop");
+  assert.deepEqual(running(), ["sleep-open"]);
+  vi.setSystemTime(nowMs + 120);
+  // Terminar is wider than Acordou, so the bounce can land on either part of the card.
+  await tapFirstCard("open");
+  assert.ok(container.querySelector(".naptap-edit") === null);
+  await tapFirstCard("stop");
+  assert.deepEqual(running(), ["sleep-open"]);
+  vi.setSystemTime(nowMs + 800);
+  await tapFirstCard("stop");
+  assert.deepEqual(running(), []);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("Acordou on the lower card does not hold up a quick Terminar on the one above", async () => {
+  const entries: LogEntry[] = [
+    sleepEntry("sleep-open", new Date(2026, 8, 28, 13, 0, 0), null),
+    {
+      id: "feed-open",
+      kind: "breast",
+      startedAt: new Date(2026, 8, 28, 14, 30, 0).toISOString(),
+      endedAt: null,
+      runs: [{ side: "left", startedAt: new Date(2026, 8, 28, 14, 30, 0).toISOString(), endedAt: null }],
+      note: "",
+    },
+  ];
+  vi.useFakeTimers({ toFake: ["Date"], now: nowMs });
+  const { container, root, getStore } = await renderSky({ ...emptyState(), entries });
+  const stop = (kind: string) =>
+    act(async () => {
+      container.querySelector<HTMLElement>(`.naptap-live.naptap-kind-${kind} .naptap-live-stop`)?.click();
+    });
+  await stop("sleep");
+  vi.setSystemTime(nowMs + 300);
+  await stop("breast");
+  assert.ok(getStore().entries.every((entry) => !("endedAt" in entry) || entry.endedAt !== null));
   await act(async () => {
     root.unmount();
   });

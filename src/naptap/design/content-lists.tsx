@@ -47,6 +47,9 @@ export function RecentCard() {
       <State label="Feed running">
         <Recent scenario="feeding" rows={3} />
       </State>
+      <State label="Feed paused" note="The stop button does not pulse">
+        <Recent scenario="feed-paused" rows={3} />
+      </State>
       <State label="Custom timer running" note="Every timer, custom ones too">
         <Recent scenario="timer" rows={3} />
       </State>
@@ -146,7 +149,7 @@ function Live({ scenario }: { scenario: DesignScenario }) {
   const lives = liveSessions(todayView(store).state, store.entries, DESIGN_NOW, true, store.locale);
   return (
     <div className="naptap-journal naptap-design-fill">
-      <LiveCards locale={store.locale} lives={lives} onQuickLog={noop} />
+      <LiveCards locale={store.locale} lives={lives} onEdit={noop} onQuickLog={noop} />
     </div>
   );
 }
@@ -159,6 +162,9 @@ export function LiveCard() {
       </State>
       <State label="Feeding">
         <Live scenario="feeding" />
+      </State>
+      <State label="Feed paused" note="No side runs, so Terminar does not pulse">
+        <Live scenario="feed-paused" />
       </State>
     </ComponentCard>
   );

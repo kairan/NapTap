@@ -131,9 +131,17 @@ test("every amount unit has its own short name in both languages", async () => {
 });
 
 test("every running stop button gets the stop disc, the Dia live button included", () => {
-  // LogButton glyph="stop" is drawn on .naptap-button buttons and on the live row's own button.
-  assert.match(css, /\.sky :is\(button\.naptap-button, \.naptap-live > button\)\[data-running\] \.log-timer-glyph \{/);
-  assert.match(css, /\.sky \.naptap-live > button\[data-running\] \{\n  --stop-ink: #fff(?:fff)?;/);
+  // LogButton glyph="stop" is drawn on .naptap-button buttons and on the live card's own button.
+  assert.match(css, /\.sky :is\(button\.naptap-button, \.naptap-live-stop\)\[data-running\] \.log-timer-glyph \{/);
+  assert.match(css, /\.sky button\.naptap-live-stop\[data-running\] \{\n  --stop-ink: #fff(?:fff)?;/);
+});
+
+test("a running button's pulse is drawn at the button's edge, not around its label", () => {
+  const pulsing = [...css.matchAll(/\n([^\n{}]+) \{[^{}]*animation(?:-name)?: log-alive/g)].map(([, selector]) => selector);
+  assert.deepEqual(pulsing, [".log-press[data-log-alive]::after", ".sky.sky-night .log-press[data-log-alive]::after"]);
+  assert.match(rule(".log-press[data-log-alive]::after"), /inset: 0;\n\s*border-radius: inherit;/);
+  // Reduced motion names the same element, or the pulse would keep running.
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\n {2}\.sky \.log-press\[data-log-alive\]::after,/);
 });
 
 test("rows useSideScroll moves fade their hidden edges and show a scrollbar to a mouse", () => {

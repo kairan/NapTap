@@ -45,9 +45,9 @@ const EXTRA_ENTRIES: LogEntry[] = [
   },
 ];
 
-export type DesignScenario = "idle" | "sleeping" | "feeding" | "timer" | "empty";
+export type DesignScenario = "idle" | "sleeping" | "feeding" | "feed-paused" | "timer" | "empty";
 
-/** The sample day with three event types and a few more rows, in one of four moments, or nothing. */
+/** The sample day with three event types and a few more rows, in one of five moments, or nothing. */
 export function designState(scenario: DesignScenario = "idle", locale: Locale = "pt", skyTheme: SkyTheme = "auto"): LogState {
   if (scenario === "empty") return { ...emptyState(), locale, skyTheme };
   const base = sampleState();
@@ -63,6 +63,16 @@ export function designState(scenario: DesignScenario = "idle", locale: Locale = 
       endedAt: null,
       note: "",
       runs: [{ side: "left", startedAt: at(17, 59), endedAt: null }],
+    });
+  }
+  if (scenario === "feed-paused") {
+    entries.push({
+      id: "design-breast-open",
+      kind: "breast",
+      startedAt: at(17, 57),
+      endedAt: null,
+      note: "",
+      runs: [{ side: "left", startedAt: at(17, 57), endedAt: at(18, 1) }],
     });
   }
   if (scenario === "timer") {
