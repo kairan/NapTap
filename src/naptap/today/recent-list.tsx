@@ -51,7 +51,7 @@ export function RecentList({
               data-action="stop-timer"
               aria-label={item.stop.label}
               glyph="stop"
-              running
+              running={item.stop.running}
               onClick={() => {
                 if (!item.stop) return;
                 onStop(item.stop);

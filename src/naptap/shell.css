@@ -431,7 +431,7 @@ button.naptap-button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sky .log-press[data-log-alive] .log-press-visual,
+  .sky .log-press[data-log-alive]::after,
   .sky .log-confirm {
     animation: none !important;
     transition: none !important;
@@ -460,7 +460,7 @@ button.naptap-button {
 /* A running timer's button carries its stop as a filled disc with the square cut out of it, so
    it reads as a stop control at a glance rather than a dot beside the word. --stop-ink is the
    button's own fill, so the square is a hole in the disc. */
-.sky :is(button.naptap-button, .naptap-live > button)[data-running] .log-timer-glyph {
+.sky :is(button.naptap-button, .naptap-live-stop)[data-running] .log-timer-glyph {
   box-sizing: border-box;
   width: 28px;
   height: 28px;
@@ -471,7 +471,7 @@ button.naptap-button {
   color: inherit;
 }
 
-.sky :is(button.naptap-button, .naptap-live > button)[data-running] .log-timer-glyph path {
+.sky :is(button.naptap-button, .naptap-live-stop)[data-running] .log-timer-glyph path {
   fill: var(--stop-ink, var(--naptap-white));
   stroke: var(--stop-ink, var(--naptap-white));
 }
@@ -531,11 +531,25 @@ button.naptap-button {
   }
 }
 
-.log-press[data-log-alive] .log-press-visual {
+/* The ring grows from the button's own edge. .log-press-visual sits inside the padding, so a ring
+   there shows as a second, narrower shape behind the button. It is not the button's own shadow
+   either: animating that would drop the edge Noite draws with it. */
+.log-press[data-log-alive]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
   animation: log-alive var(--naptap-duration-1700) ease-in-out infinite;
 }
 
-.sky.sky-night .log-press[data-log-alive] .log-press-visual {
+/* Out over the 1.5px border. A device can round that border down to 1px, and a wider inset would
+   then leave a gap. */
+.naptap-button.log-press[data-log-alive]::after {
+  inset: -1px;
+}
+
+.sky.sky-night .log-press[data-log-alive]::after {
   animation-name: log-alive-night;
   animation-duration: var(--naptap-duration-2500);
 }

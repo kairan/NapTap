@@ -233,7 +233,7 @@ export const CATALOG = [
     id: "live",
     section: "content",
     name: "Live card",
-    when: "On Dia, one card per timer running today (a feed, a sleep, or both), with its seconds and a stop button that ends it.",
+    when: "On Dia, one card per timer running today (a feed, a sleep, or both), with its seconds and a stop button that ends it. A tap anywhere else on the card opens the entry, as its block on the track does.",
     dont: "Show a live card on a day that is not today.",
     source: ["src/naptap/day/live-cards.tsx", "src/naptap/day/live-sessions.ts"],
   },

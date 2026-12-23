@@ -74,7 +74,7 @@ export function DayScreen({
 
       <DaySummary locale={locale} totals={journal.totals} />
 
-      <LiveCards locale={locale} lives={lives} onQuickLog={onQuickLog} />
+      <LiveCards locale={locale} lives={lives} onEdit={onEdit} onQuickLog={onQuickLog} />
 
       <JournalTrack
         locale={locale}

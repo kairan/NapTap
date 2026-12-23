@@ -1,3 +1,4 @@
+import { feedPhase } from "@/naptap/domain/feed-phase.ts";
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { eventRowTitle, sleepEntryTitle } from "@/naptap/domain/event-title.ts";
 import type { DayJournal, JournalEventKind } from "@/naptap/domain/journal-layout.ts";
@@ -36,7 +37,8 @@ export type RecentItem = {
   // What a diaper held, drawn beside its value; null for every other row.
   condition: DiaperCondition | null;
   // The quick action that ends this row, for a timer that is still running.
-  stop: { action: QuickAction; label: string; orb: string } | null;
+  // `running` is false on a paused feed: its stop button does not pulse.
+  stop: { action: QuickAction; label: string; orb: string; running: boolean } | null;
 };
 
 // Today's list holds every row of the day, newest first; the page scrolls when it is longer than
@@ -51,7 +53,7 @@ export function recentItems(
 ): RecentItem[] {
   const items: RecentItem[] = [];
   const runningSleepId = openSleep(store)?.id ?? null;
-  const runningFeedId = openBreast(store)?.id ?? null;
+  const openFeed = openBreast(store);
   for (const block of journal.sleepBlocks) {
     const entry = store.entries.find((item) => item.id === block.id);
     // A night that began yesterday is clipped to midnight in the journal. The row keeps its
@@ -93,7 +95,7 @@ export function recentItems(
         : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
       stop:
         block.id === runningSleepId
-          ? { action: { type: "stop-sleep" }, label: t(locale, "action.woke"), orb: "sleep" }
+          ? { action: { type: "stop-sleep" }, label: t(locale, "action.woke"), orb: "sleep", running: true }
           : null,
     });
   }
@@ -114,13 +116,19 @@ export function recentItems(
       value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
       condition: entry?.kind === "diaper" ? entry.condition : null,
       stop:
-        row.id === runningFeedId
-          ? { action: { type: "end-feed" }, label: t(locale, "action.end"), orb: "breast" }
+        openFeed && row.id === openFeed.id
+          ? {
+              action: { type: "end-feed" },
+              label: t(locale, "action.end"),
+              orb: "breast",
+              running: feedPhase(openFeed).phase === "running",
+            }
           : entry?.kind === "custom" && entry.mode === "timer" && entry.endedAt === null
             ? {
                 action: { type: "stop-custom", typeId: entry.typeId },
                 label: t(locale, "timer.stop"),
                 orb: `custom:${entry.typeId}`,
+                running: true,
               }
             : null,
     });

@@ -373,6 +373,11 @@
   overflow: visible;
 }
 
+/* The live card reaches the edge of its cell, and the journal would cut its focus ring there. */
+.naptap-journal.naptap-design-fill {
+  overflow: visible;
+}
+
 .naptap-design-dock {
   align-self: stretch;
 }
