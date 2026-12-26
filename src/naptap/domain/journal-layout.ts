@@ -7,7 +7,7 @@ import { sleepActiveMs, sleepKindOf } from "./log/sleep.ts";
 
 export type JournalSleepBlock = {
   id: string;
-  /** A nap (Sesta) or the night (Sono noturno); the words are t()'s. */
+  /** A nap (Soneca) or the night (Sono noturno); the words are t()'s. */
   kind: SleepKind;
   startMinute: number;
   endMinute: number;
@@ -43,7 +43,7 @@ export type JournalEventRow = {
 export type JournalTotals = {
   /** All sleep inside the calendar day, naps and night alike, a running one counted up to now. */
   sleepMs: number;
-  /** The journal's sleep blocks of the day that are naps (Sesta); a night sleep is not counted. */
+  /** The journal's sleep blocks of the day that are naps (Soneca); a night sleep is not counted. */
   napCount: number;
   /** The time those naps hold inside the day, less their pauses. */
   napMs: number;

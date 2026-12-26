@@ -42,7 +42,7 @@ test("a sleep marked as the night is not a nap, whatever its hour", () => {
 
 test("an unmarked sleep counts as the nap its page shows, and a pick overrides the hour", () => {
   const entries = [
-    // No pick, from 13:00: the page shows Sesta pressed and the row says Soneca.
+    // No pick, from 13:00: the page shows Soneca pressed and the row says Soneca.
     sleep("u", d(8, 28, 13, 0), d(8, 28, 14, 0)),
     sleep("a", d(8, 28, 9, 0), d(8, 28, 9, 30), "nap"),
     // Picked as a nap at 19:00, where the hour alone would say the night.
@@ -101,7 +101,7 @@ test("no range without a birth date, or from 13 months, where the reference has 
   assert.ok(napAllowance(60 * MIN, "2025-06-01", [], d(8, 28, 18)) === null);
 });
 
-// The preview with a parent's real log: two naps the page showed as Sesta and a night, stored as
+// The preview with a parent's real log: two naps the page showed as Soneca and a night, stored as
 // the phone writes them, with no `sleepKind` (none was tapped, the hour already showed it), read
 // back through the same parser as localStorage and the cloud copy.
 test("naps stored with no pick, as a real log holds them, count in both cards", () => {

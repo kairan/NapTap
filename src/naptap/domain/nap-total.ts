@@ -5,10 +5,9 @@ import type { LogEntry } from "./types.ts";
 
 /**
  * Soneca total: the naps on `day` and how long they lasted. A nap is what the sleep's row is titled
- * (`sleepKindOf`): the parent's pick, or the start hour until they pick. Only an explicit
- * `sleepKind` would leave out most naps: Dormir agora and the assistant store none. Each nap
- * counts the part of it on the day, less its share of pause, and a running one counts up to now,
- * as Dia draws it.
+ * (`sleepKindOf`): the kind stored with it, or the start hour on sleeps logged before kinds were
+ * stored. Each nap counts the part of it on the day, less its share of pause, and a running one
+ * counts up to now, as Dia draws it.
  */
 export function napTotal(
   entries: readonly LogEntry[],

@@ -1,5 +1,6 @@
 import type { LogEntry, LogState } from "@/naptap/domain/types.ts";
 import { changed, refused, unchanged, type Change } from "@/naptap/domain/change.ts";
+import { kindOfNewSleep } from "@/naptap/domain/day-plan.ts";
 import { isTimed, type TimedEntry } from "@/naptap/domain/entry-span.ts";
 import { CLOCK_SKEW_MS } from "./limits.ts";
 import { parseProposedEntry } from "./parse.ts";
@@ -146,8 +147,15 @@ export function decideProposed(state: LogState, proposed: unknown, nowMs: number
 export function applyProposedEntry(state: LogState, proposed: unknown, now: Date): Change<SkipReason> {
   const decision = decideProposed(state, proposed, now.getTime());
   switch (decision.kind) {
-    case "apply":
-      return changed({ ...state, entries: [...state.entries, decision.entry] });
+    case "apply": {
+      const { entry } = decision;
+      // The assistant cannot say whether a sleep is a nap or the night: the log it lands in does.
+      const landed: LogEntry =
+        entry.kind === "sleep" && entry.sleepKind === undefined
+          ? { ...entry, sleepKind: kindOfNewSleep(state, new Date(entry.startedAt)) }
+          : entry;
+      return changed({ ...state, entries: [...state.entries, landed] });
+    }
     case "wait":
       return unchanged;
     case "skip":

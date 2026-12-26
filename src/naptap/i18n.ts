@@ -72,6 +72,32 @@ export type MessageKey =
   | "routine.note5"
   | "routine.note6"
   | "routine.note7"
+  | "plan.title"
+  | "plan.tried"
+  | "plan.reset"
+  | "plan.wake"
+  | "plan.nap"
+  | "plan.change"
+  | "plan.until"
+  | "plan.awake"
+  | "plan.between"
+  | "plan.later"
+  | "plan.now"
+  | "plan.done"
+  | "plan.due"
+  | "plan.dueNight"
+  | "plan.naps"
+  | "plan.day"
+  | "plan.napLeft"
+  | "plan.napOver"
+  | "plan.reference"
+  | "plan.start"
+  | "plan.length"
+  | "plan.noWake"
+  | "plan.problem.before-wake"
+  | "plan.problem.past"
+  | "plan.problem.empty"
+  | "plan.problem.past-midnight"
   | "routine.nextSleep"
   | "routine.nextSleepAround"
   | "routine.nextSleepPast"
@@ -475,8 +501,8 @@ const PT: Record<MessageKey, string> = {
   "routine.adjust": "Ajustar",
   "routine.adjusted": "Ajustado",
   "routine.field.wakeWindow": "Tempo acordado",
-  "routine.field.napCount": "Sestas",
-  "routine.field.napTotal": "Tempo de sestas",
+  "routine.field.napCount": "Sonecas",
+  "routine.field.napTotal": "Tempo de sonecas",
   "routine.field.nightSleep": "Sono noturno",
   "routine.field.totalSleep": "Sono total",
   "routine.field.nightFeedGap": "Jejum noturno",
@@ -491,11 +517,37 @@ const PT: Record<MessageKey, string> = {
   "routine.notes": "Notas",
   "routine.note1": "Adormecer leva, em média, 15 a 20 minutos.",
   "routine.note2": "O dia começa entre as 6h00 e as 8h00: acorde o bebé até às 8h00, no máximo.",
-  "routine.note3": "Até aos 4 meses, deite o bebé para a noite entre as 18h30 e as 21h00. Com muitas sestas de dia, fica acordado até mais tarde.",
-  "routine.note4": "Até aos 2–3 meses, as sestas podem ser com luz. Por volta dos 3 meses, o bebé quer olhar à volta e distrai-se.",
+  "routine.note3": "Até aos 4 meses, deite o bebé para a noite entre as 18h30 e as 21h00. Com muitas sonecas de dia, fica acordado até mais tarde.",
+  "routine.note4": "Até aos 2–3 meses, as sonecas podem ser com luz. Por volta dos 3 meses, o bebé quer olhar à volta e distrai-se.",
   "routine.note5": "Por volta das 4–6 semanas, o sono pode mudar de repente: o bebé fica mais desperto e precisa de ajuda para adormecer.",
   "routine.note6": "Mamadas de 2 em 2 horas (3 no máximo) até aos 3–4 meses, e de 3 em 3 horas a partir dos 4 meses.",
   "routine.note7": "À noite, até aos 3 meses o bebé precisa de mamar. Dos 3 aos 6 meses, não necessariamente: se acordar antes do jejum mínimo, acalme-o até voltar a adormecer, sem mamar.",
+  "plan.title": "Plano de hoje",
+  "plan.tried": "Simulação",
+  "plan.reset": "Repor",
+  "plan.wake": "Despertar",
+  "plan.nap": "{n}.ª soneca",
+  "plan.change": "mudar para simular",
+  "plan.until": "até às {time}",
+  "plan.awake": "{time} acordado",
+  "plan.between": "entre {from} e {to}",
+  "plan.later": "Ainda é cedo? Dentro desta janela, pode adiar {n} min de cada vez.",
+  "plan.now": "Agora",
+  "plan.done": "feita",
+  "plan.due": "prevista",
+  "plan.dueNight": "previsto",
+  "plan.naps": "Sonecas",
+  "plan.day": "Dia todo",
+  "plan.napLeft": "sobra {time}",
+  "plan.napOver": "{time} a mais",
+  "plan.reference": "ref. {value}",
+  "plan.start": "Início",
+  "plan.length": "Duração",
+  "plan.noWake": "O plano conta-se a partir da hora a que o bebé acorda. Registe o sono da noite para o ver.",
+  "plan.problem.before-wake": "A soneca tem de começar depois das {time}, quando o bebé acorda.",
+  "plan.problem.past": "A soneca ainda não aconteceu: escolha uma hora a partir de agora.",
+  "plan.problem.empty": "A soneca tem de durar pelo menos 1 minuto.",
+  "plan.problem.past-midnight": "A soneca tem de acabar antes da meia-noite.",
   "routine.nextSleep": "Próximo sono {time}",
   "routine.nextSleepAround": "Próximo sono por volta das {time}",
   "routine.nextSleepPast": "A janela de sono terminou às {time}",
@@ -663,7 +715,7 @@ const PT: Record<MessageKey, string> = {
   "pick.second": "Segundos",
   "card.started": "Começou",
   "sleep.kind": "Tipo",
-  "sleep.kind.nap": "Sesta",
+  "sleep.kind.nap": "Soneca",
   "sleep.kind.night": "Sono noturno",
   "card.ended": "Terminou",
   "card.entryTitle": "Título",
@@ -823,8 +875,8 @@ const PT: Record<MessageKey, string> = {
   "summary.sleepDay": "sono no dia todo",
   "journal.nightSleepNoun": "sono noturno",
   "journal.nightSleepsNoun": "sonos noturnos",
-  "journal.napNoun": "sesta",
-  "journal.napsNoun": "sestas",
+  "journal.napNoun": "soneca",
+  "journal.napsNoun": "sonecas",
   "journal.feedOne": "1 amamentação",
   "journal.feedMany": "{n} amamentações",
   "journal.feedNoun": "amamentação",
@@ -925,6 +977,32 @@ const EN: Record<MessageKey, string> = {
   "routine.note5": "Around 4–6 weeks sleep can change suddenly: the baby is more alert and needs help to fall asleep.",
   "routine.note6": "Feeds every 2 hours (3 at most) up to 3–4 months, and every 3 hours from 4 months.",
   "routine.note7": "At night, up to 3 months the baby needs to feed. From 3 to 6 months not necessarily: if they wake before the minimum gap, comfort them back to sleep without a feed.",
+  "plan.title": "Today's plan",
+  "plan.tried": "Trying out",
+  "plan.reset": "Reset",
+  "plan.wake": "Wake-up",
+  "plan.nap": "Nap {n}",
+  "plan.change": "change it to try the day out",
+  "plan.until": "until {time}",
+  "plan.awake": "{time} awake",
+  "plan.between": "between {from} and {to}",
+  "plan.later": "Still early? Within this window, you can put it off {n} min at a time.",
+  "plan.now": "Now",
+  "plan.done": "done",
+  "plan.due": "planned",
+  "plan.dueNight": "planned",
+  "plan.naps": "Naps",
+  "plan.day": "Whole day",
+  "plan.napLeft": "{time} left",
+  "plan.napOver": "{time} over",
+  "plan.reference": "ref. {value}",
+  "plan.start": "Start",
+  "plan.length": "Length",
+  "plan.noWake": "The plan counts from when your baby wakes up. Log last night's sleep to see it.",
+  "plan.problem.before-wake": "The nap has to start after {time}, when your baby wakes up.",
+  "plan.problem.past": "This nap has not happened yet: pick a time from now on.",
+  "plan.problem.empty": "The nap has to last at least 1 minute.",
+  "plan.problem.past-midnight": "The nap has to end before midnight.",
   "routine.nextSleep": "Next sleep {time}",
   "routine.nextSleepAround": "Next sleep around {time}",
   "routine.nextSleepPast": "The sleep window ended at {time}",

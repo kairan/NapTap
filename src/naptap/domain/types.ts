@@ -163,7 +163,7 @@ export type BabyProfile = {
   birthDate: string | null;
 };
 
-/** A nap (Sesta) or the night's sleep (Sono noturno). */
+/** A nap (Soneca) or the night's sleep (Sono noturno). */
 export type SleepKind = "nap" | "night";
 
 export type SleepEntry = {
@@ -173,7 +173,11 @@ export type SleepEntry = {
   endedAt: string | null;
   /** Time inside start..end the baby was not asleep, from stopping and resuming. */
   pausedMs?: number;
-  /** Present only once the parent chose it; absent, the start hour decides (`sleepKindOf`). */
+  /**
+   * Every new sleep has it: the parent's pick, or what the day says (`newSleepKind`). Absent on
+   * sleeps logged before that, where the start hour decides (`sleepKindOf`), so past days keep
+   * their totals.
+   */
   sleepKind?: SleepKind;
   note: string;
 };

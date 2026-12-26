@@ -302,6 +302,40 @@ test("a sleep starts from Iniciar and stays on the Sky page, in lavender, after 
   await unmount();
 });
 
+test("Iniciar near the night's hour starts the night, whatever the typed start would be", async () => {
+  const at = (hour: number, minute: number, day = 28) => new Date(2026, 8, day, hour, minute).toISOString();
+  const sleep = (id: string, startedAt: string, endedAt: string): LogEntry => ({
+    id,
+    kind: "sleep",
+    startedAt,
+    endedAt,
+    note: "",
+  });
+  currentNow = new Date(2026, 8, 28, 17, 43).getTime();
+  try {
+    const { container, getStore, unmount } = await renderSky({
+      baby: { name: "Isaac", birthDate: "2026-02-01" },
+      entries: [
+        sleep("night", at(19, 30, 27), at(6, 8)),
+        sleep("nap-1", at(8, 43), at(9, 58)),
+        sleep("nap-2", at(13, 13), at(14, 28)),
+      ],
+    });
+    await openForm(container, "sleep");
+    const night = () => byText(container, t("pt", "sleep.kind.night"))?.getAttribute("aria-pressed");
+    assert.equal(night(), "true");
+    await setStamp(container, "sleep-start", "2026-09-28T15:10");
+    assert.equal(night(), "false");
+    await click(container.querySelector('[data-action="start-sleep"]'));
+    const started = getStore().entries.find((entry) => entry.kind === "sleep" && entry.endedAt === null);
+    assert.ok(started?.kind === "sleep");
+    assert.equal(started.sleepKind, "night");
+    await unmount();
+  } finally {
+    currentNow = nowMs;
+  }
+});
+
 test("a breast session starts on a side, switches side and ends with Parar on the running side", async () => {
   const wait = fakeClock();
   const { container, getStore, unmount } = await renderSky();
@@ -661,7 +695,7 @@ test("a past sleep is typed into the new page and saved with Guardar", async () 
   assert.equal(entry.startedAt, new Date(2026, 8, 28, 12, 10).toISOString());
   assert.equal(entry.endedAt, new Date(2026, 8, 28, 13, 40).toISOString());
   assert.equal(entry.note, "no carro");
-  // The kind shown pressed (Sesta, by the 12:10 start) is the kind stored.
+  // The kind shown pressed (Soneca, by the 12:10 start) is the kind stored.
   assert.equal(entry.sleepKind, "nap");
   await unmount();
 });
@@ -671,7 +705,7 @@ test("a past sleep can be marked Sono noturno although it started by day", async
   await openForm(container, "sleep");
   const pressed = () => container.querySelector('button[data-sleep-kind][aria-pressed="true"]')?.textContent;
   // The card opens on the hour before 15:00, so the start hour reads as a nap.
-  assert.equal(pressed(), "Sesta");
+  assert.equal(pressed(), "Soneca");
   // Tapping the chip already pressed is no change: Guardar still refuses.
   await click(container.querySelector('button[data-sleep-kind="nap"]'));
   await click(byText(container, "Guardar"));

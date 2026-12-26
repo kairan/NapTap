@@ -1381,7 +1381,7 @@ test("Hoje's cards add up the naps and give the night's window; rows say Dia, No
   const entries: LogEntry[] = [
     marked("night", new Date(2026, 8, 27, 21, 0), at(6, 15), "night"),
     marked("nap-1", at(8, 43), at(9, 52), "nap"),
-    // Unpicked: titled Soneca by its hour, the page shows Sesta, and it counts.
+    // Unpicked: titled Soneca by its hour, the page shows Soneca, and it counts.
     sleepEntry("nap-2", at(10, 30), at(11, 0)),
     marked("nap-3", at(11, 15), null, "nap"),
   ];

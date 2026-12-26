@@ -4,7 +4,9 @@ import { useState } from "react";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import { t } from "@/naptap/i18n.ts";
-import { createCompletedSleep, openSleep, sleepKindFromStart, startSleep } from "@/naptap/domain/log/sleep.ts";
+import { kindOfNewSleep } from "@/naptap/domain/day-plan.ts";
+import { createCompletedSleep, openSleep, startSleep } from "@/naptap/domain/log/sleep.ts";
+import { fromDatetimeLocal } from "@/naptap/domain/time.ts";
 import type { SleepKind } from "@/naptap/domain/types.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
@@ -29,16 +31,20 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
   const [startLocal, setStartLocal] = useState(initial.start);
   const [endLocal, setEndLocal] = useState(initial.end);
   const [note, setNote] = useState("");
-  // Null until the parent taps a chip: the start hour picks the kind shown. Whatever is shown
-  // pressed is what Guardar or Iniciar stores, so a pressed chip is always a stored pick.
+  // Null until the parent taps a chip. Until a time is typed the chip shows what Iniciar would
+  // start now; from then on, what the typed start is, which Guardar stores. Iniciar always starts
+  // now, so with no chip tapped it asks about now.
   const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
   const problem = useFormProblem();
   // Iniciar hands over to the edit page, whose Parar sits where it was.
   const allowTap = useFlipTap();
+  const timesTyped = startLocal !== initial.start || endLocal !== initial.end;
+  const start = (timesTyped ? fromDatetimeLocal(startLocal) : null) ?? new Date(now);
+  const startKind = kindOfNewSleep(store, start);
   // A tap on the chip already pressed is no change, so it does not wake Guardar on its own.
-  const kindChanged = chosenKind !== null && chosenKind !== sleepKindFromStart(startLocal);
-  const shownKind = chosenKind ?? sleepKindFromStart(startLocal);
-  const dirty = startLocal !== initial.start || endLocal !== initial.end || note !== "" || kindChanged;
+  const kindChanged = chosenKind !== null && chosenKind !== startKind;
+  const shownKind = chosenKind ?? startKind;
+  const dirty = timesTyped || note !== "" || kindChanged;
 
   if (startedId) return <EditEntryScreen entryId={startedId} onClose={onClose} />;
 
@@ -74,7 +80,7 @@ export function NewSleepForm({ onClose }: { onClose: () => void }) {
           label={t(locale, "timer.start")}
           action="start-sleep"
           onClick={() =>
-            allowTap("timer", "start") && commit((state, at) => startSleep(state, at, shownKind))
+            allowTap("timer", "start") && commit((state, at) => startSleep(state, at, chosenKind ?? kindOfNewSleep(state, at)))
           }
         />
       }

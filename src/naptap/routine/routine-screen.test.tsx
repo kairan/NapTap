@@ -16,6 +16,10 @@ import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vitest";
 import { act, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { dayPlan } from "@/naptap/domain/day-plan.ts";
+import { referenceAge, resolveAge } from "@/naptap/domain/routine.ts";
+import { DayPlanCard } from "./day-plan-card.tsx";
+import { NapEditor } from "./nap-editor.tsx";
 import { AppShell } from "@/naptap/shell";
 import { t } from "@/naptap/i18n.ts";
 import { QUESTION_TAP_WINDOW_MS } from "@/naptap/ui/discard-question.tsx";
@@ -185,7 +189,7 @@ test("Rotina shows the figures for the baby's age and every age of the reference
   assert.equal(screen.querySelector("#routine-now")?.textContent, "Agora · 5–6 meses");
   const figures = screen.querySelector(".naptap-routine-figures");
   assert.match(figures?.textContent ?? "", /Tempo acordado2h – 2h45/);
-  assert.match(figures?.textContent ?? "", /Sestas2 – 3/);
+  assert.match(figures?.textContent ?? "", /Sonecas2 – 3/);
   assert.match(figures?.textContent ?? "", /Jejum noturno9h/);
   const ages = [...screen.querySelectorAll<HTMLElement>(".naptap-routine-age")];
   assert.equal(ages.length, 14);
@@ -411,4 +415,142 @@ test("closing with no figure changed, or one moved and back, does not ask", asyn
   await pressEscape();
   assert.ok(question() === null);
   assert.ok(document.querySelector('[role="dialog"]') === null);
+});
+
+// Up at 7:00 on a day with no nap yet: at noon the first one is due now, and two more after it.
+const awake: LogState = {
+  ...isaac,
+  entries: [
+    {
+      id: "night",
+      kind: "sleep",
+      startedAt: new Date(2026, 8, 27, 20, 0).toISOString(),
+      endedAt: new Date(2026, 8, 28, 7, 0).toISOString(),
+      note: "",
+    },
+  ],
+};
+const nightHour = (screen: ParentNode) => screen.querySelector('[data-testid="plan-night"]')?.textContent;
+const napBlock = (screen: ParentNode, index: number) =>
+  screen.querySelectorAll<HTMLElement>("button.naptap-plan-block")[index] ?? null;
+
+test("Rotina plans today between the guide note and the figures", async () => {
+  const { container } = await mount(awake);
+  const screen = await openRoutine(container);
+  const plan = screen.querySelector(".naptap-plan");
+  const note = screen.querySelector('[role="note"]');
+  const figures = screen.querySelector(".naptap-routine-figures");
+  assert.ok(plan && note && figures);
+  assert.ok(note.compareDocumentPosition(plan) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(plan.compareDocumentPosition(figures) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.match(plan.textContent ?? "", /07:00.*Despertar.*1\.ª soneca.*2\.ª soneca.*3\.ª soneca.*Sono noturno/);
+  assert.equal(nightHour(screen), "22:15");
+});
+
+test("without a night logged Rotina says what the plan needs", async () => {
+  const { container } = await mount(isaac);
+  const screen = await openRoutine(container);
+  assert.ok(screen.querySelector(".naptap-plan") === null);
+  assert.match(screen.textContent ?? "", /Registe o sono da noite para o ver/);
+});
+
+test("a longer nap moves the night, leaves the log alone, outlives the tab, and Repor undoes it", async () => {
+  const { container, getStore } = await mount(awake);
+  let screen = await openRoutine(container);
+  await click(napBlock(screen, 0));
+  assert.equal(napBlock(screen, 0)?.getAttribute("aria-expanded"), "true");
+  await pick("plan-nap-1-length", "hour", 2);
+  assert.equal(nightHour(screen), "19:50");
+  assert.match(screen.textContent ?? "", /Simulação/);
+  assert.deepEqual(getStore(), awake);
+
+  await click(buttonNamed(container, "Hoje"));
+  screen = await openRoutine(container);
+  assert.equal(nightHour(screen), "19:50");
+
+  await click(buttonNamed(screen, "Repor"));
+  assert.equal(nightHour(screen), "22:15");
+  assert.doesNotMatch(screen.textContent ?? "", /Simulação/);
+});
+
+test("a start the nap cannot take says why and leaves the plan, and a good one clears it", async () => {
+  const { container } = await mount(awake);
+  const screen = await openRoutine(container);
+  await click(napBlock(screen, 0));
+  await pick("plan-nap-1-start", "hour", 6);
+  assert.match(screen.querySelector('[role="alert"]')?.textContent ?? "", /depois das 07:00/);
+  assert.equal(nightHour(screen), "22:15");
+  await pick("plan-nap-1-start", "hour", 13);
+  assert.ok(screen.querySelector('[role="alert"]') === null);
+  assert.equal(nightHour(screen), "19:50");
+});
+
+test("Repor also drops what the wheels held and the plan had refused", async () => {
+  const { container } = await mount(awake);
+  const screen = await openRoutine(container);
+  await click(napBlock(screen, 0));
+  await pick("plan-nap-1-length", "hour", 2);
+  await pick("plan-nap-1-start", "hour", 6);
+  assert.ok(screen.querySelector('[role="alert"]'));
+  await click(buttonNamed(screen, "Repor"));
+  assert.ok(screen.querySelector('[role="alert"]') === null);
+  await click(napBlock(screen, 0));
+  await pick("plan-nap-1-start", "hour", 13);
+  assert.equal(document.getElementById("plan-nap-1-length")?.textContent, "1h");
+  assert.equal(nightHour(screen), "19:50");
+});
+
+test("a nap still running at the minute it is due to end keeps the one Agora", async () => {
+  const running = { id: "nap", kind: "sleep" as const, endedAt: null, note: "" };
+  const startedAt = new Date(2026, 8, 28, 10, 30).toISOString();
+  const { container } = await mount({ ...awake, entries: [...awake.entries, { ...running, startedAt }] });
+  const screen = await openRoutine(container);
+  assert.equal(screen.querySelector('.naptap-plan-sleep[data-state="running"] .naptap-plan-until')?.textContent, "até às 12:00");
+  assert.equal(screen.querySelectorAll(".naptap-plan-now").length, 1);
+});
+
+test("a nap the plan itself put past midnight opens with no complaint", async () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  mounted.push({ root, container });
+  const startMs = new Date(2026, 8, 28, 23, 10).getTime();
+  const sleepMs = 75 * 60_000;
+  const nap = { state: "planned" as const, startMs, sleepMs, endMs: startMs + sleepMs, awakeBeforeMs: sleepMs, tried: false };
+  await act(async () => {
+    root.render(<NapEditor id="late" nap={nap} now={startMs} locale="pt" onTry={() => assert.fail("nothing tried")} />);
+  });
+  assert.ok(container.querySelector('[role="alert"]') === null);
+  await pick("late-start", "minute", 30);
+  assert.ok(container.querySelector('[role="alert"]'));
+});
+
+test("with the naps done, the plan suggests putting the night off, and only then", async () => {
+  const at = (hour: number, minute: number, day = 28) => new Date(2026, 8, day, hour, minute);
+  const sleep = (id: string, from: Date, to: Date) => ({
+    id,
+    kind: "sleep" as const,
+    startedAt: from.toISOString(),
+    endedAt: to.toISOString(),
+    note: "",
+  });
+  const naps = [sleep("a", at(8, 43), at(9, 58)), sleep("b", at(13, 13), at(14, 28))];
+  const routine = resolveAge(referenceAge(8), []);
+  const now = at(17, 20);
+  const shown = async (logged: typeof naps, when: Date) => {
+    const plan = dayPlan([sleep("night", at(19, 30, 27), at(6, 8)), ...logged], routine, when);
+    assert.ok(plan.kind === "plan");
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mounted.push({ root, container });
+    await act(async () => {
+      root.render(
+        <DayPlanCard plan={plan} values={routine.values} now={when.getTime()} locale="pt" onTry={() => undefined} />,
+      );
+    });
+    return container.textContent ?? "";
+  };
+  assert.match(await shown(naps, now), /entre 17:15 e 18:00.*pode adiar 15 min de cada vez/);
+  assert.doesNotMatch(await shown(naps.slice(0, 1), at(11, 0)), /pode adiar/);
 });

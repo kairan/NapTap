@@ -69,4 +69,22 @@
   .sky .sky-arc-horizon {
     stroke: var(--naptap-white-a70);
   }
+
+  /* Plano de hoje: the quiet words go to full strength and the path gets a firm line. */
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) .naptap-glass.naptap-plan :is(small, .naptap-plan-quiet) {
+    color: var(--naptap-white);
+  }
+
+  .naptap-plan-line::before {
+    background: var(--naptap-white-a72);
+  }
+
+  .naptap-plan-sleep .naptap-plan-line::before,
+  .sky .naptap-plan-sleep .naptap-plan-block {
+    border-color: var(--path-sleep);
+  }
+
+  .naptap-plan-sums {
+    border-color: var(--naptap-white-a72);
+  }
 }

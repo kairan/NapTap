@@ -19,8 +19,8 @@ import {
 const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute, 0);
 
 test("napNoun and feedNoun are singular for one", () => {
-  assert.equal(napNoun("pt", 1), "sesta");
-  assert.equal(napNoun("pt", 3), "sestas");
+  assert.equal(napNoun("pt", 1), "soneca");
+  assert.equal(napNoun("pt", 3), "sonecas");
   assert.equal(napNoun("en", 0), "naps");
   assert.equal(nightSleepNoun("pt", 1), "sono noturno");
   assert.equal(nightSleepNoun("pt", 2), "sonos noturnos");

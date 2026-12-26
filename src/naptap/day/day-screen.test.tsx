@@ -225,7 +225,7 @@ test("clicking a sleep block opens the sleep logger and hides nav", async () => 
   const summary = container.querySelector(".naptap-summary");
   assert.deepEqual(summaryFigures(summary), [
     ["1h", "sono no dia todo"],
-    ["1", "1h sesta"],
+    ["1", "1h soneca"],
     ["0", "0min sonos noturnos"],
     ["0", "0min amamentações"],
     ["0", "fraldas"],
@@ -695,7 +695,7 @@ test("the summary shows the whole day's sleep, the nap count and last night's sl
   assert.ok(summary);
   assert.deepEqual(summaryFigures(summary), [
     ["8h", "sono no dia todo"],
-    ["2", "2h sestas"],
+    ["2", "2h sonecas"],
     ["1", "9h sono noturno"],
     ["1", "20min amamentação"],
     ["0", "fraldas"],
