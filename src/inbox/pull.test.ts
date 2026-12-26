@@ -163,6 +163,7 @@ describe("a linked phone", () => {
     };
     post([
       sleep("night", local(17, 43), local(6, 0, 24)),
+      { id: "bad", kind: "sleep" } as LogEntry,
       sleep("nap-2", local(13, 13), local(14, 28)),
       sleep("nap-1", local(8, 43), local(9, 58)),
     ]);

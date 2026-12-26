@@ -554,3 +554,31 @@ test("with the naps done, the plan suggests putting the night off, and only then
   assert.match(await shown(naps, now), /entre 17:15 e 18:00.*pode adiar 15 min de cada vez/);
   assert.doesNotMatch(await shown(naps.slice(0, 1), at(11, 0)), /pode adiar/);
 });
+
+test("a start refused once is forgotten when the plan moves to allow it", async () => {
+  const at = (hour: number, minute: number) => new Date(2026, 8, 28, hour, minute).getTime();
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  mounted.push({ root, container });
+  const show = (start: number, woke: number, now: number) =>
+    act(async () => {
+      const nap = {
+        state: "planned" as const,
+        startMs: start,
+        sleepMs: 75 * 60_000,
+        endMs: start + 75 * 60_000,
+        awakeBeforeMs: start - woke,
+        tried: false,
+      };
+      root.render(<NapEditor id="moved" nap={nap} now={now} locale="pt" onTry={() => assert.fail("nothing tried")} />);
+    });
+  await show(at(13, 20), at(10, 10), at(9, 0));
+  await pick("moved-start", "hour", 9);
+  assert.ok(container.querySelector('[role="alert"]'));
+  // The nap before it ended early, so 09:20 would fit; then the clock passes it.
+  await show(at(12, 20), at(9, 10), at(9, 10));
+  await show(at(12, 20), at(9, 10), at(9, 25));
+  assert.ok(container.querySelector('[role="alert"]') === null);
+  assert.equal(document.getElementById("moved-start")?.textContent, "12:20");
+});

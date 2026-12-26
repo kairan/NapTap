@@ -371,6 +371,24 @@ test("a sleep added before a night already logged is a nap only on a day short o
   assert.equal(newSleepKind([lastNight, nap1, nap2, sleep(at(18, 30), at(6, 0, 29), "night")], months(8), at(17, 43)), "night");
 });
 
+test("a late stretch added before one already logged is the night, however few the naps", () => {
+  const later = sleep(at(2, 0, 29), at(6, 0, 29), "night");
+  assert.equal(newSleepKind([lastNight, nap1, later], months(8), at(23, 0)), "night");
+});
+
+test("one more nap past the most for the age gives way as the night left without it gets shorter", () => {
+  // Six months: at most three naps, and a fourth only for a night of more than 13h30.
+  const log = [
+    sleep(at(19, 0, 27), at(7, 0)),
+    sleep(at(9, 0), at(9, 30)),
+    sleep(at(11, 30), at(12, 0)),
+    sleep(at(14, 0), at(14, 30)),
+  ];
+  assert.equal(planned(log, at(17, 15), 6).naps.length, 4);
+  assert.equal(planned(log, at(17, 45), 6).naps.length, 3);
+  assert.equal(newSleepKind(log, months(6), at(17, 45)), "night");
+});
+
 test("inside a sleep that has since ended the baby is not up yet", () => {
   assert.equal(dayPlan([sleep(at(20, 0, 27), at(8, 0))], months(8), at(7, 30)).kind, "no-wake");
 });

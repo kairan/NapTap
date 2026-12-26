@@ -77,6 +77,7 @@ export function NapEditor({
   // The plan's own hours are never refused: late in the day it may put a nap past midnight itself.
   const held = refused.startMs !== undefined || refused.lengthMs !== undefined;
   const problem = held ? napEditProblem(nap, { ...inPlan, ...refused }, new Date(now)) : null;
+  if (held && problem === null) setRefused({});
   const shown = problem ? { ...inPlan, ...refused } : inPlan;
   const start = new Date(shown.startMs);
   const minutes = Math.round(shown.lengthMs / MINUTE_MS);

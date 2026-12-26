@@ -221,7 +221,7 @@ export function dayPlan(
         triedAhead ||
         (naps.length < target
           ? (!overdue && !bedtime) || helps
-          : helps && dayEndMs - (cursor + nextWindowMs) > longNightMin * MINUTE_MS);
+          : helps && dayEndMs - nightWithoutMs > longNightMin * MINUTE_MS);
       if (!wanted) break;
       naps.push({
         state: "planned",
@@ -340,7 +340,8 @@ export function newSleepKind(
   if (plan.night.started) return "night";
   const leftMin = (plan.wakeMs - startMs) / MINUTE_MS + DAY_MINUTES;
   // Added to a past day that is short of naps, before a night already logged: it was one of them.
-  // With the naps done it is that night's first stretch, as it would have been at the time.
+  // With the naps done, or no more left than the shortest night for the age, it is that night's
+  // first stretch, as it would have been at the time.
   const done = plan.naps.filter((nap) => nap.state === "done").length;
   const nightFollows = entries.some(
     (entry) =>
@@ -349,7 +350,7 @@ export function newSleepKind(
       Date.parse(entry.startedAt) < plan.night.endMs &&
       sleepKindOf(entry) === "night",
   );
-  if (nightFollows && done < plannedNapCount(routine.values)) return "nap";
+  if (nightFollows && done < plannedNapCount(routine.values) && leftMin > nightSleep.min) return "nap";
   if (leftMin <= middle(nightSleep)) return "night";
   if (plan.naps.some((nap) => nap.state !== "done")) return "nap";
   // With no nap to count from, the night opens when the longest one for the age would fit.

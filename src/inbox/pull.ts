@@ -180,13 +180,18 @@ export async function runPull(
   const before = store.current();
   const known = new Set(before.unacked.map((item) => item.id));
   // The rows of one POST share a `createdAt` and may come in any order. They land by when they
-  // happened: whether a sleep is a nap or the night is read from the sleeps already in the log.
+  // happened: whether a sleep is a nap or the night is read from the sleeps already in the log. A
+  // row with no time to read goes last, to be skipped as invalid.
+  const startOf = (item: PendingItem) => {
+    const ms = entryStartMs(item.entry);
+    return Number.isFinite(ms) ? ms : Number.MAX_SAFE_INTEGER;
+  };
   const items: PendingItem[] = answer.items
     .filter((item) => !known.has(item.id))
     .sort(
       (left, right) =>
         Date.parse(left.createdAt) - Date.parse(right.createdAt) ||
-        entryStartMs(left.entry) - entryStartMs(right.entry),
+        startOf(left) - startOf(right),
     );
 
   // A POST of more than ten entries waits for the parent. The batch stays held while any of
