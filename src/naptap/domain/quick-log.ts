@@ -1,6 +1,7 @@
 import { openBreast, pauseBreast, startSide, stopBreast } from "./log/breast.ts";
 import { createCustomEntry, runningTimer, startCustomTimer, stopCustomTimer } from "./log/custom.ts";
 import { createInstant } from "./log/instant.ts";
+import { kindOfNewSleep } from "./day-plan.ts";
 import { openSleep, startSleep, stopSleep } from "./log/sleep.ts";
 import { entryStartMs } from "./entry-span.ts";
 import { unchanged, type Change } from "./change.ts";
@@ -90,7 +91,7 @@ export function quickLog(
   switch (action.type) {
     case "start-sleep": {
       if (openSleep(state)) return result(unchanged);
-      return result(startSleep(state, now));
+      return result(startSleep(state, now, kindOfNewSleep(state, now)));
     }
     case "stop-sleep": {
       const open = openSleep(state);

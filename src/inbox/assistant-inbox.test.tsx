@@ -164,9 +164,10 @@ test("a linked phone applies what the assistant queued, then acks it once the co
   answer();
   await settle();
   assert.equal(calls.puts, 1);
+  // Rows posted together land by when they happened: the sleep began before the feed.
   assert.deepEqual(calls.acks.flat(), [
-    { id: "b1", status: "applied" },
     { id: "s1", status: "applied" },
+    { id: "b1", status: "applied" },
   ]);
   assert.deepEqual(pending, []);
   assert.deepEqual(loadInboxRecord()?.unacked, []);

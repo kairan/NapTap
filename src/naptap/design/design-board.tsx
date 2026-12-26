@@ -12,6 +12,7 @@ import { NoticesCard, RowsCard, WheelsCard } from "./content-forms.tsx";
 import { EventColourCard, GlyphCard, SleepKindCard, SwitchCard } from "./content-glyphs.tsx";
 import { FilterChipCard, LiveCard, RecentCard, SleepCardsCard, StateCard, SummaryCard } from "./content-lists.tsx";
 import { PanelCard } from "./content-panels.tsx";
+import { DayPlanCardStates } from "./content-plan.tsx";
 import { RemindersCard } from "./content-reminders.tsx";
 import { AvatarCard, EmptyCard, SkyPickerCard } from "./content-screens.tsx";
 import { SignInCard } from "./content-sign-in.tsx";
@@ -126,6 +127,7 @@ export function DesignBoard({ initialSky }: { initialSky?: SkyAppearance }) {
               <RecentCard />
               <StateCard />
               <SleepCardsCard />
+              <DayPlanCardStates />
               <LiveCard />
               <SummaryCard />
               <FilterChipCard />

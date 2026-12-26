@@ -189,6 +189,23 @@ describe("custom types", () => {
     assert.equal(kind(logOf(), fits).kind, "apply");
   });
 
+  test("a sleep lands as a nap or the night by the day it joins, not by its hour", () => {
+    // Six months old, up at 8:00 with two naps logged: at 19:00 the third is still due.
+    const local = (hour: number, minute: number, day = 24) => new Date(2026, 9, day, hour, minute).toISOString();
+    const log: LogState = {
+      ...logOf(
+        sleep("night", local(20, 30, 23), local(8, 0)),
+        sleep("n1", local(10, 30), local(11, 30)),
+        sleep("n2", local(15, 40), local(16, 40)),
+      ),
+      baby: { name: "Isaac", birthDate: "2026-04-10" },
+    };
+    const landed = applyProposedEntry(log, sleep("s1", local(19, 0), local(19, 30)), new Date(2026, 9, 24, 20, 0));
+    const entry = landed.entries.find((item) => item.id === "s1");
+    assert.ok(entry?.kind === "sleep");
+    assert.equal(entry.sleepKind, "nap");
+  });
+
   test("no event type is created", () => {
     const missing: LogEntry = { id: "c1", kind: "custom", mode: "instant", typeId: "nope", at: "2026-10-24T13:00:00.000Z", note: "" };
     const log = logOf();

@@ -6,7 +6,7 @@ import { Row } from "./rows.tsx";
 
 const KINDS: SleepKind[] = ["nap", "night"];
 
-/** Sesta or Sono noturno: two chips, the shown kind pressed. */
+/** Soneca or Sono noturno: two chips, the shown kind pressed. */
 export function SleepKindRow({
   value,
   locale,

@@ -153,6 +153,30 @@ describe("a linked phone", () => {
     assert.equal(fake.record?.outcomes.filter((o) => o.status === "applied").length, 2);
   });
 
+  test("the sleeps of one POST land by when they happened, so each gets the right kind", async () => {
+    const local = (hour: number, minute: number, day = 23) => new Date(2026, 9, day, hour, minute).toISOString();
+    const sleep = (id: string, startedAt: string, endedAt: string): LogEntry => ({ id, kind: "sleep", startedAt, endedAt, note: "" });
+    fake.state = {
+      ...emptyState(),
+      baby: { name: "Isaac", birthDate: "2026-02-01" },
+      entries: [sleep("last-night", local(19, 0, 22), local(6, 8))],
+    };
+    post([
+      sleep("night", local(17, 43), local(6, 0, 24)),
+      { id: "bad", kind: "sleep" } as LogEntry,
+      sleep("nap-2", local(13, 13), local(14, 28)),
+      sleep("nap-1", local(8, 43), local(9, 58)),
+    ]);
+    for (const item of fake.server) item.createdAt = NOW.toISOString();
+    await pull();
+    const landed = fake.state.entries.flatMap((entry) => (entry.kind === "sleep" ? [[entry.id, entry.sleepKind]] : []));
+    assert.deepEqual(landed.slice(1), [
+      ["nap-1", "nap"],
+      ["nap-2", "nap"],
+      ["night", "night"],
+    ]);
+  });
+
   test("only the ids the uploaded snapshot holds are acked", async () => {
     post([feed15()]);
     await pull();

@@ -229,3 +229,25 @@ test("start-custom and stop-custom run a timed type's timer, and skip untimed or
   assert.equal(quickLog(base, { type: "start-custom", typeId: "bottle" }, day(10, 0)).state.entries.length, 0);
   assert.equal(quickLog(base, { type: "stop-custom", typeId: "bath" }, day(10, 0)).state.entries.length, 0);
 });
+
+test("Dormir agora stores what the day says: a nap, or the night once the naps are done", () => {
+  const sleep = (id: string, startedAt: Date, endedAt: Date): SleepEntry => ({
+    id,
+    kind: "sleep",
+    startedAt: startedAt.toISOString(),
+    endedAt: endedAt.toISOString(),
+    note: "",
+  });
+  const state: LogState = {
+    ...emptyState(),
+    baby: { name: "Isaac", birthDate: "2026-02-01" },
+    entries: [
+      sleep("night", new Date(2026, 9, 10, 19, 30), day(6, 8)),
+      sleep("nap-1", day(8, 43), day(9, 58)),
+      sleep("nap-2", day(13, 13), day(14, 28)),
+    ],
+  };
+  assert.equal(openSleep(quickLog(state, { type: "start-sleep" }, day(17, 43)).state)?.sleepKind, "night");
+  assert.equal(openSleep(quickLog(state, { type: "start-sleep" }, day(15, 30)).state)?.sleepKind, "nap");
+  assert.equal(openSleep(quickLog(state, { type: "start-sleep" }, day(20, 0)).state)?.sleepKind, "night");
+});

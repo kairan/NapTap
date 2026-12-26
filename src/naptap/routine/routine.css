@@ -128,3 +128,333 @@
   font-weight: var(--naptap-weight-semibold);
   opacity: 0.9;
 }
+
+/* ---- Plano de hoje (day-plan-card.tsx) ---------------------------------------------------------- */
+.naptap-plan-head {
+  display: flex;
+  align-items: center;
+  gap: var(--naptap-space-8);
+}
+
+/* The badge and the button come and go as the wheels turn. Their margins keep the heading's row as
+   tall as one without them, so the card under it does not move; the button's tap area is 44px. */
+.naptap-plan-head .naptap-routine-badge {
+  margin-block: calc(-1 * var(--naptap-space-2));
+}
+
+/* On the bare day sky a white tint takes the badge's words under 4.5:1; the card's own glass holds. */
+.sky.sky-day .naptap-plan-head .naptap-routine-badge {
+  background: var(--naptap-glass-day-a50);
+}
+
+.sky button.naptap-plan-reset {
+  min-width: 44px;
+  min-height: 44px;
+  margin: calc(-1 * var(--naptap-space-13)) calc(-1 * var(--naptap-space-8)) calc(-1 * var(--naptap-space-13)) auto;
+  padding: 0 var(--naptap-space-8);
+  font-size: var(--naptap-fs-small);
+  font-weight: var(--naptap-weight-semibold);
+}
+
+.sky .naptap-glass.naptap-plan {
+  padding: var(--naptap-space-4) var(--naptap-space-14);
+}
+
+.naptap-plan :is(ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.naptap-plan :is(small, .naptap-plan-quiet) {
+  font-size: var(--naptap-fs-meta);
+  color: var(--naptap-white-a86);
+}
+
+.sky.sky-night .naptap-plan :is(small, .naptap-plan-quiet) {
+  color: var(--naptap-moon-a82);
+}
+
+.naptap-plan {
+  --path-sleep: var(--naptap-sleep-nap);
+}
+
+.naptap-plan > ol.naptap-tabular {
+  padding: var(--naptap-space-8) 0 var(--naptap-space-14);
+}
+
+/* No gap between rows: each draws its stretch of the path edge to edge, so it reads as one line. */
+.naptap-plan li {
+  display: grid;
+  grid-template-columns: 44px 24px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--naptap-space-10);
+  font-size: var(--naptap-fs-small);
+  line-height: var(--naptap-leading-135);
+  white-space: nowrap;
+}
+
+.naptap-plan-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--naptap-fs-callout);
+}
+
+.naptap-plan :is(b, .naptap-plan-name) {
+  font-weight: var(--naptap-weight-semibold);
+}
+
+.naptap-plan-now {
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
+  color: var(--naptap-now);
+}
+
+/* The day sky is light at the foot of the card: the paler peach keeps the word at 4.5:1 there. */
+.sky.sky-day .naptap-plan-now {
+  color: var(--naptap-peach-89);
+}
+
+/* ---- The path ---- */
+.naptap-plan-track {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+}
+
+.naptap-plan-line {
+  position: relative;
+  width: 2px;
+  flex: 1;
+}
+
+.naptap-plan-line::before,
+.naptap-plan-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--naptap-white-a30);
+}
+
+/* The part of the day gone by. */
+.naptap-plan-line::after {
+  bottom: auto;
+  height: calc(var(--at) * 100%);
+  background: var(--naptap-white-a75);
+}
+
+.sky.sky-night .naptap-plan-line::after {
+  background: var(--naptap-moon-a70);
+}
+
+.naptap-plan-dot {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--at) * 100%);
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--naptap-radius-round);
+  background: var(--naptap-now);
+  box-shadow: var(--naptap-ring-gap);
+  transform: translate(-50%, -50%);
+}
+
+.sky.sky-night .naptap-plan-dot {
+  box-shadow: var(--naptap-ring-gap-night);
+}
+
+/* Asleep, the path widens into a capsule: full once slept, an outline while it is due. */
+.naptap-plan-sleep .naptap-plan-line {
+  width: 10px;
+  border-radius: var(--naptap-radius-pill);
+}
+
+.naptap-plan-sleep .naptap-plan-line::before {
+  border: 1px solid color-mix(in oklch, var(--path-sleep) 70%, transparent);
+  background: transparent;
+}
+
+.naptap-plan-sleep .naptap-plan-line::after,
+.sky.sky-night .naptap-plan-sleep .naptap-plan-line::after {
+  background: color-mix(in oklch, var(--path-sleep) 70%, transparent);
+}
+
+/* ---- Rows ---- */
+.naptap-plan-wake {
+  min-height: 28px;
+}
+
+.naptap-plan-wake svg {
+  width: 20px;
+  height: 20px;
+  color: var(--naptap-amber-91);
+}
+
+.naptap-plan-awake {
+  min-height: 30px;
+}
+
+.naptap-plan-awake > .naptap-plan-quiet {
+  padding-left: var(--naptap-space-13);
+}
+
+/* A sleep's hour is level with its name, at the top, where the sleep begins on the path. */
+.naptap-plan-sleep > .naptap-plan-time {
+  align-self: start;
+  padding-top: var(--naptap-space-6);
+}
+
+.naptap-plan-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--naptap-space-8);
+  min-height: 48px;
+  padding: var(--naptap-space-5) var(--naptap-space-12);
+  border: 1px solid transparent;
+  border-radius: var(--naptap-radius-14);
+  background: color-mix(in oklch, var(--path-sleep) 26%, transparent);
+}
+
+.naptap-plan-until {
+  grid-row: 2;
+  font-size: var(--naptap-fs-meta);
+}
+
+.naptap-plan-length {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  font-size: var(--naptap-fs-body);
+}
+
+/* Still due: an outline, as Dia draws the next sleep's window. */
+[data-state="planned"] > .naptap-plan-block {
+  border: 1px dashed color-mix(in oklch, var(--path-sleep) 70%, transparent);
+  background: transparent;
+}
+
+/* Running now: filled like a sleep already had, with the firm edge that one does not get. */
+[data-state="running"] > .naptap-plan-block {
+  border-color: var(--path-sleep);
+}
+
+/* ---- A nap still due, tried out ---- */
+.naptap-plan-sleep {
+  scroll-margin-top: var(--naptap-space-12);
+}
+
+.naptap-plan-tryable {
+  min-width: 0;
+}
+
+/* The nap's hour stays level with its name when the wheels open under it. */
+.sky button.naptap-plan-block {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  border: 1px dashed color-mix(in oklch, var(--path-sleep) 70%, transparent);
+  border-radius: var(--naptap-radius-14);
+  background: transparent;
+  text-align: left;
+}
+
+.sky button.naptap-plan-block[aria-expanded="true"] {
+  border-style: solid;
+  background: color-mix(in oklch, var(--path-sleep) 14%, transparent);
+}
+
+button.naptap-plan-block > svg {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+}
+
+.naptap-plan-editor {
+  padding: var(--naptap-space-4) 0 var(--naptap-space-8);
+  white-space: normal;
+}
+
+.naptap-plan-field {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--naptap-space-4) 0 var(--naptap-space-12);
+}
+
+/* ---- The night ---- */
+.naptap-plan-night {
+  --path-sleep: var(--naptap-sleep-night);
+}
+
+/* Level with the dot, which starts under the moon. */
+.naptap-plan-night > .naptap-plan-time {
+  padding-top: var(--naptap-space-24);
+}
+
+/* Just after waking, or just into the night, the dot stays clear of the sun or the moon above it. */
+:is(.naptap-plan-wake + li, .naptap-plan-night) .naptap-plan-dot {
+  top: max(9px, var(--at) * 100%);
+}
+
+.naptap-plan-night > .naptap-plan-block {
+  padding-block: var(--naptap-space-8);
+}
+
+.naptap-plan-night[data-state="planned"] > .naptap-plan-block {
+  background: color-mix(in oklch, var(--path-sleep) 14%, transparent);
+}
+
+.naptap-plan-hour {
+  grid-row: 2;
+  font-size: var(--naptap-fs-display);
+  line-height: var(--naptap-leading-115);
+}
+
+.naptap-plan-night .naptap-plan-until {
+  grid-row: 3;
+  grid-column: 1 / 3;
+}
+
+.naptap-plan-later {
+  grid-row: 4;
+  grid-column: 1 / 3;
+  padding-top: var(--naptap-space-8);
+  font-size: var(--naptap-fs-meta);
+  text-wrap: pretty;
+  white-space: normal;
+}
+
+.naptap-plan-night .naptap-plan-length {
+  grid-row: 2;
+}
+
+/* ---- Totals ---- */
+.naptap-plan-sums {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--naptap-space-12);
+  border-top: 1px solid var(--naptap-white-a18);
+}
+
+.naptap-plan-sums small {
+  display: inline-block;
+}
+
+.naptap-plan-sums > div {
+  padding: var(--naptap-space-10) 0;
+}
+
+.naptap-plan-sums dt {
+  font-size: var(--naptap-fs-meta);
+}
+
+.naptap-plan-sums b {
+  font-size: var(--naptap-fs-title);
+}

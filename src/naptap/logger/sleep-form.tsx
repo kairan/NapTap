@@ -39,7 +39,7 @@ export function SleepForm({
   const otherRunning = !running && openSleep(store) !== null;
   const [pauseEdit, setPauseEdit] = useState<number | null>(null);
   // Null until the parent taps a chip. The kind shown is the one every screen reads (the pick, or
-  // the start hour without one), and Guardar stores it: a parent who sees Sesta pressed has no
+  // the start hour without one), and Guardar stores it: a parent who sees Soneca pressed has no
   // reason to tap it, so a save must not leave that pick unstored (#206).
   const [chosenKind, setChosenKind] = useState<SleepKind | null>(null);
   const storedKind = entry.sleepKind ?? null;

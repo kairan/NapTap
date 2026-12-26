@@ -12,8 +12,10 @@ import {
   routineFor,
   type ResolvedRoutine,
 } from "@/naptap/domain/routine.ts";
+import type { DaySimulation } from "@/naptap/domain/day-plan.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
+import { DayPlanSection } from "./day-plan-section.tsx";
 import { fieldLabel, ROUTINE_NOTES } from "./labels.ts";
 import { RoutineAgeSheet } from "./routine-age-sheet.tsx";
 
@@ -42,8 +44,13 @@ function RoutineFigures({ routine, locale }: { routine: ResolvedRoutine; locale:
 export function RoutineScreen({
   onOpenBaby,
   container,
+  simulation,
+  onSimulate,
 }: {
   onOpenBaby: () => void;
+  /** The day the parent is trying out. The shell holds it, so a look at Hoje does not lose it. */
+  simulation: DaySimulation | null;
+  onSimulate: (change: (current: DaySimulation | null) => DaySimulation | null) => void;
   container: RefObject<HTMLElement | null>;
 }) {
   const { store, now } = useLog();
@@ -60,6 +67,10 @@ export function RoutineScreen({
         <Info aria-hidden="true" />
         <span>{t(locale, "routine.disclaimer")}</span>
       </p>
+
+      {current ? (
+        <DayPlanSection routine={current} simulation={simulation} onSimulate={onSimulate} />
+      ) : null}
 
       {current ? (
         <section className="naptap-account-group" aria-labelledby="routine-now">

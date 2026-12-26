@@ -5,6 +5,7 @@ import { startOfDay } from "@/naptap/domain/time.ts";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { skyAppearance } from "@/naptap/domain/appearance.ts";
+import type { DaySimulation } from "@/naptap/domain/day-plan.ts";
 import { quickLog, type QuickAction, type QuickLogResult } from "@/naptap/domain/quick-log.ts";
 import { TodayScreen } from "@/naptap/today/today-screen";
 import { t } from "./i18n.ts";
@@ -61,6 +62,7 @@ export function AppShell() {
   const [sheet, setSheet] = useState<Sheet>({ phase: "closed" });
   const [babyOpen, setBabyOpen] = useState(false);
   const [filter, setFilter] = useState("all");
+  const [simulation, setSimulation] = useState<DaySimulation | null>(null);
   const [pinnedDay, setPinnedDay] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -195,7 +197,14 @@ export function AppShell() {
       );
     }
     if (tab === "routine") {
-      return <RoutineScreen onOpenBaby={() => setBabyOpen(true)} container={mainRef} />;
+      return (
+        <RoutineScreen
+          onOpenBaby={() => setBabyOpen(true)}
+          container={mainRef}
+          simulation={simulation}
+          onSimulate={setSimulation}
+        />
+      );
     }
     return <AccountScreen onOpenBaby={() => setBabyOpen(true)} />;
   }
