@@ -46,6 +46,7 @@ test("signing in needs the privacy note accepted: without it nothing is sent, wi
 }) => {
   const email = `sem-${Date.now()}@example.com`;
   const phone = await freshPhone(browser);
+  await phone.page.clock.install();
   await phone.page.goto("/");
   await phone.page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();
   await phone.page.getByLabel("Email", { exact: true }).fill(email);
@@ -77,8 +78,16 @@ test("signing in needs the privacy note accepted: without it nothing is sent, wi
   await phone.page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(phone.page.getByText(`Enviámos um código para ${email}`)).toBeVisible();
 
-  // Going back keeps the email ready and clears the pending code prompt.
+  // Going back keeps the email ready, clears the pending code prompt and sends no form. The submit
+  // is counted, not only its effect: the code step opened again a moment later, once the server
+  // had answered, so the checks below could pass before it. The page's clock moves on because Voltar
+  // right after Entrar, in the same place, is taken for a double tap.
+  await phone.page.evaluate(() => {
+    document.addEventListener("submit", () => (document.body.dataset.submitted = "yes"), true);
+  });
+  await phone.page.clock.fastForward(1_000);
   await phone.page.getByRole("button", { name: "Voltar", exact: true }).click();
+  expect(await phone.page.evaluate(() => document.body.dataset.submitted)).toBeUndefined();
   await expect(phone.page.getByLabel("Email", { exact: true })).toHaveValue(email);
   await expect(phone.page.getByText(`Enviámos um código para ${email}`)).toHaveCount(0);
   await phone.context.close();

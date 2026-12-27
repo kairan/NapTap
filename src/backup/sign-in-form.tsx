@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { fill, t } from "../naptap/i18n.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
+import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import { SIGN_IN_CODE_LOCKOUT_MINUTES } from "./code-format.ts";
 import type { CodeError, EmailError, SignInState } from "./use-sign-in.ts";
 
@@ -48,6 +50,9 @@ export function SignInForm({
   idPrefix?: string;
 }) {
   const codeInputRef = useRef<HTMLInputElement>(null);
+  const sendCodeRef = useRef<HTMLButtonElement>(null);
+  // Voltar comes up where Entrar was, and Entrar comes back under or just below Voltar.
+  const allowTap = useFlipTap();
 
   const { pending, focusCodeSeq, consumeFocusCode } = signIn;
 
@@ -63,7 +68,16 @@ export function SignInForm({
 
   function onSubmitEmail(event: FormEvent) {
     event.preventDefault();
+    if (!allowTap("sign-in-step", "send-code")) return;
     void signIn.submitEmail();
+  }
+
+  function onBack() {
+    if (!allowTap("sign-in-step", "back")) return;
+    // Voltar goes with its form: its focus moves to the button that takes its place, instead of
+    // falling to the page. Only on this tap, so a code step another tab closes moves no focus.
+    flushSync(() => signIn.backToEmail());
+    sendCodeRef.current?.focus();
   }
 
   function onSubmitCode(event: FormEvent) {
@@ -71,11 +85,14 @@ export function SignInForm({
     void signIn.submitCode();
   }
 
+  // Each step's form has its own key. Without it React reuses the Voltar button as the email step's
+  // Entrar while the tap on Voltar is still being handled, so the browser finds a submit button
+  // under that tap and sends the email form: another code request, and the code step opens again.
   if (signIn.pending !== null) {
     const codeId = `${idPrefix}-code`;
     const errorId = signIn.codeError ? `${idPrefix}-code-error` : undefined;
     return (
-      <form className="naptap-cloud-form" onSubmit={onSubmitCode}>
+      <form key="code" className="naptap-cloud-form" onSubmit={onSubmitCode}>
         <p className="naptap-muted" role="status">
           {fill(t(locale, "cloud.codeSent"), { email: signIn.pending })}
         </p>
@@ -99,7 +116,7 @@ export function SignInForm({
         <button type="submit" className="naptap-button naptap-button-primary" disabled={signIn.busy}>
           {t(locale, "cloud.signIn")}
         </button>
-        <button type="button" className="naptap-button" disabled={signIn.busy} onClick={signIn.backToEmail}>
+        <button type="button" className="naptap-button" disabled={signIn.busy} onClick={onBack}>
           {t(locale, "cloud.codeBack")}
         </button>
         {signIn.codeError ? (
@@ -117,7 +134,7 @@ export function SignInForm({
   const emailErrorId = signIn.emailError && !consentMissing ? `${idPrefix}-email-error` : undefined;
 
   return (
-    <form className="naptap-cloud-form" onSubmit={onSubmitEmail}>
+    <form key="email" className="naptap-cloud-form" onSubmit={onSubmitEmail}>
       <p className="naptap-muted">{t(locale, "cloud.hint")}</p>
       <label className="naptap-edit-label" htmlFor={emailId}>
         {t(locale, "cloud.email")}
@@ -149,7 +166,16 @@ export function SignInForm({
           {t(locale, "cloud.consent").split("{note}")[1]}
         </span>
       </label>
-      <button type="submit" className="naptap-button naptap-button-primary" disabled={signIn.busy}>
+      <button
+        ref={sendCodeRef}
+        type="submit"
+        className="naptap-button naptap-button-primary"
+        disabled={signIn.busy}
+        // Enter still held down from Voltar repeats here once the focus has moved: not a new tap.
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && event.repeat) event.preventDefault();
+        }}
+      >
         {t(locale, "cloud.signIn")}
       </button>
       {signIn.emailError ? (
