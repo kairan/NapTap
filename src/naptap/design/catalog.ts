@@ -401,7 +401,7 @@ export const CATALOG = [
     section: "content",
     name: "Reminders",
     label: "Lembretes",
-    when: "A round bell button in Hoje's header beside the baby's avatar opens the Lembretes page: a status card whose button turns notifications on or off on this phone (never a switch, since it triggers the permission prompt at once), a list of built-in and custom types with their summaries, and a per-type form with a 0–48h duration wheel and up to four 24-hour times saved with Guardar. On Hoje, reminders whose time has passed appear in a glass Lembretes card (`.naptap-due-list`) directly above the history list with one-tap dismiss.",
+    when: "A round bell button in Hoje's header beside the baby's avatar opens the Lembretes page: a status card whose button turns notifications on or off on this phone (never a switch, since it triggers the permission prompt at once), a list of built-in and custom types with their summaries, and a per-type form with a 0–48h duration wheel and up to four 24-hour times saved with Guardar. On Hoje, reminders whose time has passed appear in a glass Lembretes card (`.naptap-due-list`) under the circles, above Plano de hoje and the log with one-tap dismiss.",
     dont: "Put reminders on Conta or on an activity's own logger or event-type page, or use a switch for the phone's push permission.",
     source: [
       "src/naptap/today/today-header.tsx",

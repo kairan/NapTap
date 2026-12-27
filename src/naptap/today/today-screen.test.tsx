@@ -1049,13 +1049,13 @@ test("past the window, Hoje says when it ended instead of a next sleep already g
 });
 
 test("in the night and without a birth date the cards stand in for the plan", async () => {
-  const night = [sleepEntry("s1", new Date(2026, 8, 27, 20, 0, 0), null)];
+  const night = (end: Date | null) => [sleepEntry("s1", new Date(2026, 8, 27, 20, 0, 0), end)];
   const cases = [
-    { birthDate: "2026-04-28", at: new Date(2026, 8, 28, 2, 0, 0).getTime(), says: /Já começou$/ },
-    { birthDate: null, at: nowMs, says: /—$/ },
+    { birthDate: "2026-04-28", at: new Date(2026, 8, 28, 2, 0, 0).getTime(), entries: night(null), says: /Já começou$/ },
+    { birthDate: null, at: nowMs, entries: night(new Date(2026, 8, 28, 7, 0, 0)), says: /—$/ },
   ];
-  for (const { birthDate, at, says } of cases) {
-    const { container, root } = await renderSky({ ...emptyState(), baby: { name: "Isaac", birthDate }, entries: night }, at);
+  for (const { birthDate, at, entries, says } of cases) {
+    const { container, root } = await renderSky({ ...emptyState(), baby: { name: "Isaac", birthDate }, entries }, at);
     assert.ok(container.querySelector(".naptap-plan") === null);
     assert.ok(container.querySelector('[data-testid="nap-total"]'));
     assert.match(container.querySelector('[data-testid="bedtime"]')?.textContent ?? "", says);

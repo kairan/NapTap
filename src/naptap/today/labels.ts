@@ -98,11 +98,13 @@ export function nextSleepText(next: NextSleep, locale: Locale): string {
  * Whether Hoje keeps the next-sleep line. Where Plano de hoje counts the next sleep from the last
  * one, it already names the hour, to the nearest five minutes, and the two would disagree by a
  * minute or two. It does not where it plans no naps (from 13 months), nor can it say that the
- * window has gone by: its hour just moves on with the clock.
+ * window has gone by: its hour just moves on with the clock. Once the night has begun there is no
+ * next sleep to wait for, nor through a waking in it.
  */
 export function nextSleepLine(next: NextSleep | null, plan: DayPlan | null): NextSleep | null {
-  if (next === null || next.past || plan?.kind !== "plan") return next;
-  return plan.night.window !== null || plan.night.started ? null : next;
+  if (next === null || plan?.kind !== "plan") return next;
+  if (plan.night.started) return null;
+  return next.past || plan.night.window === null ? next : null;
 }
 
 /** Soneca total's figure: the length as Dia's summary writes it ("2h 45min"), and the count. */

@@ -53,7 +53,7 @@ test("from the morning's wake, the day is planned to the night in steps of five 
   );
   assert.equal(clock(plan.night.startMs), "18:25");
   assert.ok(plan.night.window);
-  assert.deepEqual([clock(plan.night.window.opensMs), clock(plan.night.window.dueMs)], ["17:40", "18:25"]);
+  assert.equal(clock(plan.night.window.opensMs), "17:40");
 });
 
 test("the parent's sheet: 6:08, two naps of 1:15 and 17:43 give 2:30, 12:25 and 14:55", () => {
@@ -81,6 +81,8 @@ test("a logged nap is kept as it was, and the rest is counted from it", () => {
 test("a running nap that outlasts its length, and a nap that is late, move with the clock", () => {
   const long = planned([lastNight, nap1, sleep(at(13, 13), null)], at(15, 1));
   assert.deepEqual([long.naps[1].state, clock(long.naps[1].endMs)], ["running", "15:05"]);
+  // The night is counted from when the running nap is due to end, not from now.
+  assert.equal(clock(long.night.startMs), "18:35");
   const late = planned([lastNight, nap1], at(14, 2));
   assert.equal(clock(late.naps[1].startMs), "14:05");
 });

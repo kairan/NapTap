@@ -48,7 +48,7 @@ export function SleepCards({
         <span className="naptap-sleep-card-value naptap-tabular">
           <b>{night.value}</b>
         </span>
-        {night.note ? <span className="naptap-sleep-card-note naptap-tabular">{night.note}</span> : null}
+        {night.note ? <span className="naptap-sleep-card-note">{night.note}</span> : null}
       </div>
     </div>
   );

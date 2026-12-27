@@ -175,10 +175,10 @@ test("the next-sleep line goes where Plano de hoje names that hour, and stays wh
     sleepKind: "night",
     note: "",
   });
-  const planOf = (birthDate: string, entries: LogEntry[]) => {
-    const routine = routineFor(birthDate, [], at(11));
+  const planOf = (birthDate: string, entries: LogEntry[], now = at(11)) => {
+    const routine = routineFor(birthDate, [], now);
     assert.ok(routine);
-    return dayPlan(entries, routine, at(11));
+    return dayPlan(entries, routine, now);
   };
   const napping = planOf("2026-01-20", [night(at(7))]);
   assert.ok(napping.kind === "plan");
@@ -188,6 +188,16 @@ test("the next-sleep line goes where Plano de hoje names that hour, and stays wh
   const noNaps = planOf("2025-07-20", [night(at(7))]);
   assert.ok(noNaps.kind === "plan" && noNaps.naps.length === 0);
   assert.equal(nextSleepLine(due, noNaps), due);
+  const nap: SleepEntry = { id: "a", kind: "sleep", startedAt: iso(at(9)), endedAt: iso(at(10)), sleepKind: "nap", note: "" };
+  const napAllTheSame = planOf("2025-07-20", [night(at(7)), nap]);
+  assert.ok(napAllTheSame.kind === "plan" && napAllTheSame.naps.length === 1);
+  assert.equal(nextSleepLine(due, napAllTheSame), due);
+  // Up again in a night begun this evening, for less than a wake window or for more.
+  const waking = { ...night(at(19, 30)), id: "t", startedAt: iso(at(19)) };
+  const inTheNight = planOf("2026-01-20", [night(at(7)), waking], at(23, 30));
+  assert.ok(inTheNight.kind === "plan" && inTheNight.night.started);
+  assert.ok(nextSleepLine(due, inTheNight) === null);
+  assert.ok(nextSleepLine(gone, inTheNight) === null);
   assert.equal(nextSleepLine(due, planOf("2026-01-20", [])), due);
   assert.equal(nextSleepLine(due, null), due);
   assert.ok(nextSleepLine(null, napping) === null);
