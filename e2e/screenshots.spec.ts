@@ -86,6 +86,15 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole("button", { name: "Fralda", exact: true }).click();
     await expect(page.locator(".naptap-diaper-panel")).toBeVisible();
   },
+  "today-add": async (page) => {
+    await page.getByRole("button", { name: "Registar", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Registar" })).toBeVisible();
+  },
+  // The foot of the list, clear of the + and the tab bar.
+  "today-end": async (page) => {
+    await page.locator(".naptap-scroll").evaluate((scroller) => scroller.scrollTo(0, scroller.scrollHeight));
+    await expect(page.getByRole("button", { name: "Ver o dia todo" })).toBeInViewport();
+  },
   "edit-entry": async (page) => {
     await page.locator(".naptap-item-open").first().click();
     await expect(page.locator(".naptap-edit")).toBeVisible();

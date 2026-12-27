@@ -45,10 +45,8 @@ test("a second running timer of one kind is refused with its reason", () => {
   const old = { id: "old", kind: "sleep" as const, startedAt: new Date(2026, 10, 17, 6).toISOString(), endedAt: new Date(2026, 10, 17, 7).toISOString(), note: "" };
   const both = { ...running, entries: [...running.entries, old] };
   assert.deepEqual(resumeSleep(both, "old", later), { kind: "refused", problem: "log.otherRunning" });
-  assert.deepEqual(
-    createCompletedSleep(running, old.startedAt, old.endedAt, later),
-    { kind: "refused", problem: "log.otherRunning" },
-  );
+  // One that already ended does not compete with it.
+  assert.equal(createCompletedSleep(running, old.startedAt, old.endedAt, later).kind, "changed");
   const typed = { ...emptyState(), eventTypes: [{ id: "bath", name: "Banho", icon: "bath" as const, timed: true }] };
   const bath = applied(typed, startCustomTimer(typed, "bath", now));
   const done = { id: "done", kind: "custom" as const, mode: "timer" as const, typeId: "bath", startedAt: old.startedAt, endedAt: old.endedAt, note: "" };

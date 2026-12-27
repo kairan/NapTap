@@ -92,6 +92,26 @@ test("a diaper logged in the UI survives a reload", async ({ page }) => {
   await expect(row).toHaveCount(1);
 });
 
+test("with a sleep running, the + on Hoje logs an earlier one and keeps the running one", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sono", exact: true }).click();
+  await page.getByRole("button", { name: "Dormir agora", exact: true }).click();
+
+  await page.getByRole("button", { name: "Registar", exact: true }).click();
+  await page.getByRole("dialog", { name: "Registar" }).getByRole("button", { name: "Sono", exact: true }).click();
+  await expect(page.getByText("Há um sono a decorrer.")).toBeVisible();
+  await page.locator("textarea").fill("no carro");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Navegação principal" })).toBeVisible();
+
+  const saved = JSON.parse((await page.evaluate((key) => localStorage.getItem(key), LOG_KEY)) ?? "null");
+  expect(saved.entries).toHaveLength(2);
+  expect(saved.entries[0]).toMatchObject({ kind: "sleep", endedAt: null });
+  expect(saved.entries[1]).toMatchObject({ kind: "sleep", note: "no carro" });
+  // Not equal: the form reads the shown second, which may be just before the tap that started the sleep.
+  expect(Date.parse(saved.entries[1].endedAt)).toBeLessThanOrEqual(Date.parse(saved.entries[0].startedAt));
+});
+
 // A phone that saved its log before the keys were renamed keeps it (src/naptap/storage/legacy-keys.ts).
 test("a log saved under the old key name is still there, under the new one", async ({ page }) => {
   const oldKey = "naptap.daybook.v1";

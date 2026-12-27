@@ -6,14 +6,16 @@ import { LogButton } from "@/motion/log-button.tsx";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { t } from "@/naptap/i18n.ts";
 import { nextBreastSide } from "@/naptap/domain/next-side.ts";
-import { breastTimesProblem, createCompletedBreast, openBreast, planBreast, startSide } from "@/naptap/domain/log/breast.ts";
+import { breastTimesProblem, createCompletedBreast, openBreast, planBreast, startNewFeed } from "@/naptap/domain/log/breast.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { useFlipTap } from "@/naptap/ui/flip-tap.tsx";
 import type { Side } from "@/naptap/domain/types.ts";
 import { newBreastStartedAt } from "./breast-times.ts";
+import { DockNote } from "./buttons.tsx";
 import { EditFrame } from "./edit-frame.tsx";
 import { EditEntryScreen } from "./edit-entry-screen.tsx";
 import { Card, DurationRow, EndRow, NoteRow, Row, StampRow } from "./rows.tsx";
+import { pastEnd } from "./time-rules.ts";
 import { useFormProblem } from "./use-form-problem.ts";
 import { useStartedId } from "./use-started-id.ts";
 import { parseNote } from "./typed-text.ts";
@@ -23,11 +25,14 @@ const SIDES: readonly Side[] = ["left", "right"];
 export function NewBreastForm({ onClose }: { onClose: () => void }) {
   const { store, now, readNow, commit } = useLog();
   const locale = store.locale;
-  const startedId = useStartedId(openBreast(store)?.id);
+  const running = openBreast(store);
+  const { startedId, follow } = useStartedId(running?.id);
+  // With a feed running when the page opened, the one typed here ends where that one started.
+  const [endsBy] = useState(() => (running ? pastEnd(now, running) : null));
   const [leftMs, setLeftMs] = useState(0);
   const [rightMs, setRightMs] = useState(0);
   const [pauseMs, setPauseMs] = useState(0);
-  // Until the parent picks a start, the feed ends now: the start follows the lengths.
+  // Until the parent picks a start, the feed ends now (or at `endsBy`): the start follows the lengths.
   const [startLocal, setStartLocal] = useState<string | null>(null);
   const [firstSide, setFirstSide] = useState<Side | null>(null);
   const [note, setNote] = useState("");
@@ -42,10 +47,10 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
   // With time on both sides, the card asks which came first; it starts on the suggested side.
   const first = firstSide ?? primarySide;
   const lengthMs = leftMs + rightMs + pauseMs;
-  const shownStart = startLocal ?? toDatetimeLocal(new Date(now - lengthMs));
+  const shownStart = startLocal ?? toDatetimeLocal(new Date((endsBy ?? now) - lengthMs));
   const fed = leftMs + rightMs > 0;
   const dirty = fed || pauseMs > 0 || startLocal !== null || note !== "";
-  const draftStart = newBreastStartedAt(startLocal, lengthMs, now);
+  const draftStart = newBreastStartedAt(startLocal, lengthMs, endsBy ?? now);
   const shownEnd =
     fed && draftStart
       ? planBreast({ startedAt: draftStart, leftMs, rightMs, pauseMs }, [first], null).endedAt
@@ -53,7 +58,7 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
 
   function save(): boolean {
     const clock = readNow();
-    const startedAt = newBreastStartedAt(startLocal, lengthMs, clock);
+    const startedAt = newBreastStartedAt(startLocal, lengthMs, endsBy ?? clock);
     const times = { startedAt: startedAt ?? "", leftMs, rightMs, pauseMs };
     const refused = breastTimesProblem(times, new Date(clock));
     if (refused) return problem.refuse(t(locale, refused));
@@ -70,23 +75,31 @@ export function NewBreastForm({ onClose }: { onClose: () => void }) {
       problem={problem.text}
       locale={locale}
       save={save}
-      quietSave
+      quietSave={!running}
       remove={null}
       onClose={onClose}
       actions={
-        <div className="naptap-edit-sides">
-          {SIDES.map((side) => (
-            <LogButton
-              key={side}
-              className={side === primarySide ? "naptap-button naptap-button-primary" : "naptap-button"}
-              data-side={side}
-              glyph="start"
-              onClick={() => allowTap(side, "start") && commit((state, at) => startSide(state, side, at))}
-            >
-              {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
-            </LogButton>
-          ))}
-        </div>
+        running ? (
+          <DockNote text={t(locale, "form.feedRunningNew")} />
+        ) : (
+          <div className="naptap-edit-sides">
+            {SIDES.map((side) => (
+              <LogButton
+                key={side}
+                className={side === primarySide ? "naptap-button naptap-button-primary" : "naptap-button"}
+                data-side={side}
+                glyph="start"
+                onClick={() => {
+                  problem.clear();
+                  if (!allowTap(side, "start")) return;
+                  follow(commit((state, at) => startNewFeed(state, side, at)));
+                }}
+              >
+                {t(locale, side === "left" ? "breast.sideLeft" : "breast.sideRight")}
+              </LogButton>
+            ))}
+          </div>
+        )
       }
     >
       <Card>

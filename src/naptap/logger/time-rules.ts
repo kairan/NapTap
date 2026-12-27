@@ -33,7 +33,15 @@ export function instantTime(
 }
 
 /**
- * The defaults of a span typed in after the fact: the hour before now. They are kept as
+ * Where something typed in after the fact ends until the parent says: now, or, with a timer of its
+ * kind running, where that one started, so the two do not overlap by default.
+ */
+export function pastEnd(now: number, running: { startedAt: string } | null): number {
+  return running ? Math.min(now, Date.parse(running.startedAt)) : now;
+}
+
+/**
+ * The defaults of a span typed in after the fact: the hour before `now`. They are kept as
  * instants: in the hour the clocks repeat, both read the same wall time, and a stamp left
  * alone is saved as the instant it stood for (keepStoredInstant).
  */

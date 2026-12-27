@@ -127,15 +127,14 @@ FechaPainel ==
   /\ place' = "home"
   /\ UNCHANGED <<hour, sleeps, focus, dirty, draftStart, draftEnd, feed, orphanStop>>
 
-\* Dia's add sheet. If a sleep is already open, SleepNew shows that sleep instead.
+\* The add sheet of Hoje and Dia. With a sleep open the page has no Iniciar: it only logs a sleep
+\* that already ended. The model leaves typing one out, so there it has nothing to open.
 AbreNovo ==
   /\ place = "home"
   /\ ~feed
-  /\ IF OpenIndex = 0
-       THEN /\ place' = "fresh"
-            /\ focus' = 0
-       ELSE /\ place' = "edit"
-            /\ focus' = OpenIndex
+  /\ OpenIndex = 0
+  /\ place' = "fresh"
+  /\ focus' = 0
   /\ clearDraft
   /\ UNCHANGED <<hour, sleeps, feed, orphanStop>>
 

@@ -31,21 +31,30 @@ let currentNow = nowMs;
 const bottle: EventType = { id: "t1", name: "Biberão", icon: "bottle", timed: false };
 const bath: EventType = { id: "t2", name: "Banho", icon: "bath", timed: true };
 
+/** Another tab saves the log. `seen` is false while this tab has not heard of it yet. */
+type Adopt = (change: (state: LogState) => LogState, seen: boolean) => void;
+
 function ReactiveSky({
   initial,
   failWrites,
   onStore,
+  onAdopt,
 }: {
   initial: LogState;
   failWrites: boolean;
   onStore: (read: () => LogState) => void;
+  onAdopt: (adopt: Adopt) => void;
 }) {
   const storeRef = useRef(initial);
   const [store, setStore] = useState(initial);
   const [saveError, setSaveError] = useState(false);
   useEffect(() => {
     onStore(() => storeRef.current);
-  }, [onStore]);
+    onAdopt((change, seen) => {
+      storeRef.current = change(storeRef.current);
+      if (seen) setStore(storeRef.current);
+    });
+  }, [onStore, onAdopt]);
   const api: LogApi = {
     now: currentNow,
     readNow: () => currentNow,
@@ -63,7 +72,10 @@ function ReactiveSky({
         setStore(next);
         return true;
       };
-      return commitState(storeRef.current, recipe, save, new Date(currentNow)).outcome;
+      const { state, outcome } = commitState(storeRef.current, recipe, save, new Date(currentNow));
+      // As the real store does: a commit reads the log another tab saved, and shows it.
+      setStore(state);
+      return outcome;
     },
   };
   return (
@@ -78,6 +90,7 @@ async function renderSky(state: Partial<LogState> = {}, failWrites = false) {
   document.body.appendChild(container);
   const root: Root = createRoot(container);
   let getStore: () => LogState = () => emptyState();
+  let adopt: Adopt = () => {};
   await act(async () => {
     root.render(
       <ReactiveSky
@@ -86,12 +99,16 @@ async function renderSky(state: Partial<LogState> = {}, failWrites = false) {
         onStore={(read) => {
           getStore = read;
         }}
+        onAdopt={(next) => {
+          adopt = next;
+        }}
       />,
     );
   });
   return {
     container,
     getStore: () => getStore(),
+    fromAnotherTab: (change: (state: LogState) => LogState, seen = true) => act(async () => adopt(change, seen)),
     unmount: () =>
       act(async () => {
         root.unmount();
@@ -106,7 +123,7 @@ async function click(target: Element | null) {
   });
 }
 
-// Início keeps Sono and Mamada as its two big buttons; the full form is in Registar on Dia.
+// Início keeps Sono and Mamada as its two big buttons; the full form is in Registar, on Dia and Hoje.
 async function openForm(container: ParentNode, kind: "sleep" | "breast") {
   await click(container.querySelectorAll("nav button")[1] ?? null);
   await click(container.querySelector("button.naptap-fab"));
@@ -232,18 +249,22 @@ for (const kind of kinds) {
   });
 }
 
-test("the + sheet on Dia opens the Sky page for every kind", async () => {
-  for (const [index, label] of ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde"].entries()) {
-    const { container, unmount } = await renderSky();
-    await click(container.querySelectorAll("nav button")[1] ?? null);
-    await click(container.querySelector("button.naptap-fab"));
-    const items = [...container.querySelectorAll(".naptap-sheet button")];
-    assert.equal(items[index]?.textContent?.trim(), label);
-    await click(items[index] ?? null);
-    assertSkyPage(container);
-    await unmount();
-  }
-});
+for (const [tab, name] of ["Hoje", "Dia"].entries()) {
+  test(`the + sheet on ${name} opens the Sky page for every kind`, async () => {
+    for (const [index, label] of ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde"].entries()) {
+      const { container, unmount } = await renderSky();
+      await click(container.querySelectorAll("nav button")[tab] ?? null);
+      await click(container.querySelector("button.naptap-fab"));
+      // The sheet's screen says so on its root, which is what hides the tab bar.
+      assert.ok(container.querySelector(".is-open-sheet .naptap-sheet"));
+      const items = [...container.querySelectorAll(".naptap-sheet button")];
+      assert.equal(items[index]?.textContent?.trim(), label);
+      await click(items[index] ?? null);
+      assertSkyPage(container);
+      await unmount();
+    }
+  });
+}
 
 // Only Date is faked: a button that flips in place ignores a different tap on it inside a short
 // window (the bounce of a double tap), so a test moves the clock past it, or stays inside it.
@@ -596,22 +617,235 @@ test("with two timed types, only the open one's circle points at the panel", asy
   await unmount();
 });
 
-test("opening a sleep while one is running goes straight to that sleep", async () => {
-  const { container, unmount } = await renderSky({
-    entries: [
-      {
-        id: "s1",
-        kind: "sleep",
-        startedAt: new Date(2026, 8, 28, 14).toISOString(),
-        endedAt: null,
-        note: "",
-      },
-    ],
-  });
+const runningSleep: LogEntry = {
+  id: "s1",
+  kind: "sleep",
+  startedAt: new Date(2026, 8, 28, 14).toISOString(),
+  endedAt: null,
+  note: "",
+};
+
+test("the + while a sleep runs logs another that ended, and leaves the running one alone", async () => {
+  const { container, getStore, unmount } = await renderSky({ entries: [runningSleep] });
   await openForm(container, "sleep");
   assertSkyPage(container);
-  assert.ok(byText(container, "Parar"));
+  // Nothing to start or stop here: the dock says why, and Guardar is the primary.
+  assert.ok(byText(container, "Parar") === null);
   assert.ok(container.querySelector('[data-action="start-sleep"]') === null);
+  assert.equal(container.querySelector(".naptap-dock-note")?.textContent, t("pt", "form.sleepRunningNew"));
+  assert.ok(byText(container, "Guardar")?.classList.contains("naptap-button-primary"));
+  // It opens on the hour before the running one, so nothing overlaps until the parent types it.
+  assert.equal(container.querySelector(".naptap-edit-overlap[role=status]")?.textContent, "");
+  await click(byText(container, "Guardar"));
+  assert.equal(container.querySelector('[role="alert"]')?.textContent, t("pt", "form.untouchedPast"));
+  await setStamp(container, "sleep-start", "2026-09-28T12:10");
+  await click(byText(container, "Guardar"));
+  const [running, saved] = getStore().entries;
+  assert.equal(running, runningSleep);
+  assert.ok(saved?.kind === "sleep");
+  assert.equal(saved.startedAt, new Date(2026, 8, 28, 12, 10).toISOString());
+  assert.equal(saved.endedAt, runningSleep.startedAt);
+  await unmount();
+});
+
+test("the + while a feed runs logs another that ended where that one started", async () => {
+  const feed: LogEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: new Date(2026, 8, 28, 14, 50).toISOString(),
+    endedAt: null,
+    runs: [{ side: "left", startedAt: new Date(2026, 8, 28, 14, 50).toISOString(), endedAt: null }],
+    note: "",
+  };
+  const { container, getStore, unmount } = await renderSky({ entries: [feed] });
+  await openForm(container, "breast");
+  assert.ok(container.querySelector("[data-side]") === null);
+  assert.equal(container.querySelector(".naptap-dock-note")?.textContent, t("pt", "form.feedRunningNew"));
+  await openDrum(container, "breast-left");
+  await pickOnWheel(container, "breast-left-minute", 6);
+  await click(byText(container, "Guardar"));
+  const [running, saved] = getStore().entries;
+  assert.equal(running, feed);
+  assert.ok(saved?.kind === "breast");
+  assert.equal(saved.startedAt, new Date(2026, 8, 28, 14, 44).toISOString());
+  assert.equal(saved.endedAt, feed.startedAt);
+  await unmount();
+});
+
+test("the + while a custom timer runs logs another of its type that ended", async () => {
+  const timer: LogEntry = {
+    id: "c1",
+    kind: "custom",
+    mode: "timer",
+    typeId: bath.id,
+    startedAt: new Date(2026, 8, 28, 14, 30).toISOString(),
+    endedAt: null,
+    note: "",
+  };
+  const { container, getStore, unmount } = await renderSky({ eventTypes: [bath], entries: [timer] });
+  await click(container.querySelector("button.naptap-fab"));
+  await click(byText(container.querySelector(".naptap-sheet") ?? container, "Banho"));
+  assert.ok(container.querySelector('[data-action="start-custom-timer"]') === null);
+  assert.equal(container.querySelector(".naptap-dock-note")?.textContent, t("pt", "form.timerRunningNew"));
+  await setStamp(container, "custom-timer-start", "2026-09-28T14:10");
+  await click(byText(container, "Guardar"));
+  const [running, saved] = getStore().entries;
+  assert.equal(running, timer);
+  assert.ok(saved?.kind === "custom" && saved.mode === "timer");
+  assert.equal(saved.startedAt, new Date(2026, 8, 28, 14, 10).toISOString());
+  assert.equal(saved.endedAt, timer.startedAt);
+  await unmount();
+});
+
+test("a sleep another tab starts leaves the new form and what was typed in it", async () => {
+  const { container, getStore, fromAnotherTab, unmount } = await renderSky();
+  await openForm(container, "sleep");
+  await type(container.querySelector("textarea"), "no carro");
+  await fromAnotherTab((state) => ({ ...state, entries: [...state.entries, runningSleep] }));
+  assert.equal((container.querySelector("textarea") as HTMLTextAreaElement | null)?.value, "no carro");
+  assert.ok(container.querySelector('[data-action="start-sleep"]') === null);
+  await click(byText(container, "Guardar"));
+  assert.deepEqual(getStore().entries.map((entry) => entry.note), ["", "no carro"]);
+  await unmount();
+});
+
+test("Iniciar on a sleep another tab just started keeps the form, the note typed and the other sleep", async () => {
+  const { container, getStore, fromAnotherTab, unmount } = await renderSky();
+  await openForm(container, "sleep");
+  await click(byText(container, "Guardar"));
+  assert.ok(container.querySelector('[role="alert"]'));
+  await type(container.querySelector("textarea"), "no carro");
+  await click(container.querySelector('button[data-sleep-kind="nap"]'));
+  await fromAnotherTab((state) => ({ ...state, entries: [...state.entries, runningSleep] }), false);
+  await click(container.querySelector('[data-action="start-sleep"]'));
+  assert.deepEqual(getStore().entries, [runningSleep]);
+  assert.equal((container.querySelector("textarea") as HTMLTextAreaElement | null)?.value, "no carro");
+  assert.equal(container.querySelector(".naptap-dock-note")?.textContent, t("pt", "form.sleepRunningNew"));
+  await unmount();
+});
+
+test("a running sleep stopped in another tab gives Iniciar back, and it starts one", async () => {
+  const { container, getStore, fromAnotherTab, unmount } = await renderSky({ entries: [runningSleep] });
+  await openForm(container, "sleep");
+  assert.ok(container.querySelector('[data-action="start-sleep"]') === null);
+  const stopped = { ...runningSleep, endedAt: new Date(2026, 8, 28, 14, 40).toISOString() } as LogEntry;
+  await fromAnotherTab((state) => ({ ...state, entries: [stopped] }));
+  assert.ok(container.querySelector(".naptap-dock-note") === null);
+  await click(container.querySelector('[data-action="start-sleep"]'));
+  assert.equal(getStore().entries.length, 2);
+  assert.ok(endedAt(getStore().entries[1]) === null);
+  // The page is now the edit page of the one it started.
+  assert.ok(byText(container, "Parar"));
+  await unmount();
+});
+
+test("Iniciar on a custom timer another tab just started leaves that timer and the form", async () => {
+  const timer: LogEntry = {
+    id: "c1",
+    kind: "custom",
+    mode: "timer",
+    typeId: bath.id,
+    startedAt: new Date(2026, 8, 28, 14, 30).toISOString(),
+    endedAt: null,
+    note: "",
+  };
+  const { container, getStore, fromAnotherTab, unmount } = await renderSky({ eventTypes: [bath] });
+  await click(container.querySelector("button.naptap-fab"));
+  await click(byText(container.querySelector(".naptap-sheet") ?? container, "Banho"));
+  await fromAnotherTab((state) => ({ ...state, entries: [timer] }), false);
+  await click(container.querySelector('[data-action="start-custom-timer"]'));
+  assert.deepEqual(getStore().entries, [timer]);
+  assert.equal(container.querySelector(".naptap-dock-note")?.textContent, t("pt", "form.timerRunningNew"));
+  await unmount();
+});
+
+test("the refusal stops naming Iniciar once another tab's sleep takes Iniciar away", async () => {
+  const { container, fromAnotherTab, unmount } = await renderSky();
+  await openForm(container, "sleep");
+  await click(byText(container, "Guardar"));
+  const alert = () => container.querySelector(".naptap-edit-problem")?.textContent;
+  assert.equal(alert(), t("pt", "form.untouched"));
+  await fromAnotherTab((state) => ({ ...state, entries: [runningSleep] }));
+  assert.equal(alert(), t("pt", "form.untouchedPast"));
+  await unmount();
+});
+
+test("a running timer's seconds are kept: the past one ends exactly where it began", async () => {
+  const start = new Date(2026, 8, 28, 14, 23, 45).toISOString();
+  const feed: LogEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: start,
+    endedAt: null,
+    runs: [{ side: "left", startedAt: start, endedAt: null }],
+    note: "",
+  };
+  const { container, getStore, unmount } = await renderSky({ entries: [{ ...runningSleep, startedAt: start } as LogEntry, feed] });
+  await openForm(container, "sleep");
+  await setStamp(container, "sleep-start", "2026-09-28T13:10");
+  assert.equal(container.querySelector(".naptap-edit-overlap[role=status]")?.textContent, "");
+  await click(byText(container, "Guardar"));
+  await waitForClose();
+  await openForm(container, "breast");
+  await openDrum(container, "breast-left");
+  await pickOnWheel(container, "breast-left-minute", 6);
+  await click(byText(container, "Guardar"));
+  const [, , sleep, past] = getStore().entries;
+  assert.equal(endedAt(sleep), start);
+  assert.equal(endedAt(past), start);
+  assert.ok(past?.kind === "breast");
+  assert.equal(past.startedAt, new Date(2026, 8, 28, 14, 17, 45).toISOString());
+  await unmount();
+});
+
+test("a second Guardar while the page slides out logs nothing more, on the page or on its question", async () => {
+  for (const onQuestion of [false, true]) {
+    const { container, getStore, unmount } = await renderSky();
+    await openForm(container, "sleep");
+    await type(container.querySelector("textarea"), "no carro");
+    if (onQuestion) await click(byLabel(container, t("pt", "edit.back")));
+    const guardar = container.querySelector(onQuestion ? '[data-action="discard-save"]' : ".naptap-edit-save");
+    await click(guardar);
+    await click(guardar);
+    assert.equal(getStore().entries.length, 1, onQuestion ? "question" : "page");
+    await unmount();
+  }
+});
+
+test("a side tapped on a feed another tab just started does not switch that feed", async () => {
+  const feed: LogEntry = {
+    id: "b1",
+    kind: "breast",
+    startedAt: new Date(2026, 8, 28, 14, 50).toISOString(),
+    endedAt: null,
+    runs: [{ side: "left", startedAt: new Date(2026, 8, 28, 14, 50).toISOString(), endedAt: null }],
+    note: "",
+  };
+  const { container, getStore, fromAnotherTab, unmount } = await renderSky();
+  await openForm(container, "breast");
+  await fromAnotherTab((state) => ({ ...state, entries: [feed] }), false);
+  await click(container.querySelector('[data-side="right"]'));
+  assert.deepEqual(getStore().entries, [feed]);
+  assert.equal(container.querySelector(".naptap-dock-note")?.textContent, t("pt", "form.feedRunningNew"));
+  await unmount();
+});
+
+test("Iniciar clears what Guardar refused, even when the phone cannot write", async () => {
+  const { container, unmount } = await renderSky({}, true);
+  await openForm(container, "sleep");
+  await click(byText(container, "Guardar"));
+  assert.ok(container.querySelector(".naptap-edit-problem"));
+  await click(container.querySelector('[data-action="start-sleep"]'));
+  assert.ok(container.querySelector(".naptap-edit-problem") === null);
+  await unmount();
+});
+
+test("an Iniciar the phone could not write leaves the new form open", async () => {
+  const { container, getStore, unmount } = await renderSky({}, true);
+  await openForm(container, "sleep");
+  await click(container.querySelector('[data-action="start-sleep"]'));
+  assert.equal(getStore().entries.length, 0);
+  assert.ok(container.querySelector('[data-action="start-sleep"]'));
   await unmount();
 });
 

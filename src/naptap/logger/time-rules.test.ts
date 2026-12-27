@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { toDatetimeLocal } from "@/naptap/domain/time.ts";
 import { test } from "vitest";
-import { elapsedMs, hourBefore, instantTime, intervalProblem, typedSpan } from "./time-rules.ts";
+import { elapsedMs, hourBefore, instantTime, intervalProblem, pastEnd, typedSpan } from "./time-rules.ts";
 
 const now = new Date(2026, 8, 28, 15, 0, 0);
 const nowMs = now.getTime();
@@ -48,6 +48,12 @@ test("instantTime of a new entry uses the stamp, or now when it cannot be read",
   assert.deepEqual(instantTime(undefined, "2026-09-28T09:00", nowMs), { at: at(9) });
   assert.deepEqual(instantTime(undefined, "", nowMs), { at: now.toISOString() });
   assert.deepEqual(instantTime(undefined, "2026-09-29T09:00", nowMs), { problem: "form.timeFuture" });
+});
+
+test("pastEnd is now, or the start of the timer running, never ahead of the clock", () => {
+  assert.equal(pastEnd(nowMs, null), nowMs);
+  assert.equal(pastEnd(nowMs, { startedAt: at(14, 20) }), Date.parse(at(14, 20)));
+  assert.equal(pastEnd(nowMs, { startedAt: at(15, 3) }), nowMs);
 });
 
 test("hourBefore opens on the hour before now, as instants", () => {

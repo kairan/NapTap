@@ -19,6 +19,7 @@ function after<A extends unknown[]>(change: (state: LogState, ...args: A) => Cha
 
 export const saveBaby = after(baby.saveBaby);
 export const continueSide = after(breast.continueSide);
+export const startNewFeed = after(breast.startNewFeed);
 export const startSide = after(breast.startSide);
 export const pauseBreast = after(breast.pauseBreast);
 export const stopBreast = after(breast.stopBreast);

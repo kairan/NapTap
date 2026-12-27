@@ -115,6 +115,14 @@ export function startSide(
   return withEntry(state, { ...open, runs });
 }
 
+/**
+ * Starts a feed from the new-entry page. With one going already (another tab's, which this one had
+ * not seen) there is nothing to start: `startSide` would switch that feed's side instead.
+ */
+export function startNewFeed(state: LogState, side: Side, now: Date): Change {
+  return openBreast(state) ? unchanged : startSide(state, side, now);
+}
+
 export function pauseBreast(
   state: LogState,
   id: string,
@@ -302,13 +310,12 @@ export function rewriteBreast(
   return withEntry(state, saved);
 }
 
-/** Logs a feed that already happened, as typed. Not while another feed is going. */
+/** Logs a feed that already happened, as typed. One going now does not stop it: it is another feed. */
 export function createCompletedBreast(
   state: LogState,
   input: BreastTimes & { note: string; first: Side },
   now: Date,
 ): Change {
-  if (openBreast(state)) return refused("log.otherRunning");
   if (!isStoredNote(input.note)) return refused("log.invalid");
   const problem = breastTimesProblem(input, now);
   if (problem) return refused(problem);

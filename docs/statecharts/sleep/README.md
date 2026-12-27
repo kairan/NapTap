@@ -29,7 +29,7 @@ Touching intervals are not an overlap: one may end at the instant the next start
 
 `PauseFitsInTheSleep` checks only half of that rule. It catches **Retomar** storing a pause with no gap: TLC breaks it if **Retomar** always sets a pause. It does not test the check in **Guardar** that refuses a pause longer than the sleep. The model never moves a start later or an end earlier, so no action shortens a sleep, and TLC stays green with that check removed.
 
-TLC reached 484 states and 1508 steps. The chart draws 10 states and 36 arrows. 232 steps stay inside one box and are not drawn. The view hides 763 more.
+TLC reached 484 states and 1481 steps. The chart draws 10 states and 36 arrows. 205 steps stay inside one box and are not drawn. The view hides 763 more.
 
 The shortest break is eight taps, and the same steps fail against the functions in `src/naptap/domain/log/` (`sleep.ts` for start, stop, resume and `saveSleep`, `shared.ts` for `intervalProblem`):
 
@@ -54,6 +54,7 @@ What does hold, on these actions and in the replay: a second **Dormir agora** wh
 - At most two sleeps and two hours (00:00 and 08:00). A third start is disabled. A three-hour clock was 4586 states, past the 500-state chart budget, so only the bug path would have been drawn.
 - The sleep form is not opened while a feed is already running. Feeding beside an open sleep on Início is still in the chart.
 - A pause is "has a pause", not a number of milliseconds. The app clamps `pausedMs` to the span.
+- Typing in a sleep that already ended, from the + of Hoje or Dia. It is allowed with another sleep running (one more way to overlap, with the same warning), and starts nothing.
 - Notes, a failed save, and a hand-edited log with two open sleeps are out. `latestOpen` is what the app uses for that last case.
 - Time does not pass inside a form.
 - Removing a sleep is modelled and then hidden. It does not create an overlap.
@@ -72,7 +73,7 @@ The spec is `Sleep.tla`, the config is `Sleep.cfg`, the labels are `view.mjs`.
 java -cp tla2tools.jar tlc2.TLC -continue Sleep.tla
 ```
 
-Expect `1509 states generated, 484 distinct states found` and `Invariant NoOverlappingSleeps is violated` many times: that is the result above, not a fault. With `-continue` TLC keeps exploring after a violation and exits 0, so read the output, not the exit code. Without `-continue` it stops at the first violation, prints the shortest trace, and exits 12.
+Expect `1482 states generated, 484 distinct states found` and `Invariant NoOverlappingSleeps is violated` many times: that is the result above, not a fault. With `-continue` TLC keeps exploring after a violation and exits 0, so read the output, not the exit code. Without `-continue` it stops at the first violation, prints the shortest trace, and exits 12.
 
 **Redraw the chart.** `scripts/statechart` is not in this repo. It is part of the [statechart](https://github.com/backnotprop/pstack) skill, so run it from a pstack checkout with `mise` on `PATH` (the first run installs Temurin 25 and TLC), pointing at this repo's files by absolute path (`<repo>` is the path to this checkout):
 

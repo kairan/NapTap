@@ -446,33 +446,34 @@
   letter-spacing: var(--naptap-tracking-minus-1_5);
 }
 
-.naptap-journal .naptap-kind-sleep { --c: var(--naptap-violet-94b); --bg: var(--naptap-indigo-40-a82); --bd: var(--naptap-violet-89-a50); }
+/* Dia's colours for a kind, and the tiles' of the + sheet, on whichever screen opens it. */
+:is(.naptap-journal, .naptap-add-grid) .naptap-kind-sleep { --c: var(--naptap-violet-94b); --bg: var(--naptap-indigo-40-a82); --bd: var(--naptap-violet-89-a50); }
 
-.naptap-journal .naptap-kind-breast { --c: var(--naptap-rose-85); --bg: var(--naptap-rose-85-a18); --bd: var(--naptap-rose-85-a38); }
+:is(.naptap-journal, .naptap-add-grid) .naptap-kind-breast { --c: var(--naptap-rose-85); --bg: var(--naptap-rose-85-a18); --bd: var(--naptap-rose-85-a38); }
 
-.naptap-journal .naptap-kind-diaper { --c: var(--naptap-teal-87); --bg: var(--naptap-teal-87-a16); --bd: var(--naptap-teal-87-a36); }
+:is(.naptap-journal, .naptap-add-grid) .naptap-kind-diaper { --c: var(--naptap-teal-87); --bg: var(--naptap-teal-87-a16); --bd: var(--naptap-teal-87-a36); }
 
-.naptap-journal .naptap-kind-medicine { --c: var(--naptap-now); --bg: var(--naptap-now-a18); --bd: var(--naptap-now-a38); }
+:is(.naptap-journal, .naptap-add-grid) .naptap-kind-medicine { --c: var(--naptap-now); --bg: var(--naptap-now-a18); --bd: var(--naptap-now-a38); }
 
-.naptap-journal .naptap-kind-health { --c: var(--naptap-amber-91); --bg: var(--naptap-amber-91-a16); --bd: var(--naptap-amber-91-a36); }
+:is(.naptap-journal, .naptap-add-grid) .naptap-kind-health { --c: var(--naptap-amber-91); --bg: var(--naptap-amber-91-a16); --bd: var(--naptap-amber-91-a36); }
 
-.naptap-journal .naptap-kind-custom { --c: var(--cc, var(--naptap-white)); --bg: var(--naptap-white-a10); --bd: var(--naptap-white-a22); }
+:is(.naptap-journal, .naptap-add-grid) .naptap-kind-custom { --c: var(--cc, var(--naptap-white)); --bg: var(--naptap-white-a10); --bd: var(--naptap-white-a22); }
 
-.naptap-journal .naptap-kind-custom[class*="naptap-color-"] { --bg: color-mix(in srgb, var(--cc) 17%, transparent); --bd: color-mix(in srgb, var(--cc) 37%, transparent); }
+:is(.naptap-journal, .naptap-add-grid) .naptap-kind-custom[class*="naptap-color-"] { --bg: color-mix(in srgb, var(--cc) 17%, transparent); --bd: color-mix(in srgb, var(--cc) 37%, transparent); }
 
-.sky.sky-night .naptap-journal .naptap-kind-sleep { --c: var(--naptap-indigo-87); --bg: var(--naptap-indigo-45-a60); --bd: var(--naptap-indigo-87-a45); }
+.sky.sky-night :is(.naptap-journal, .naptap-add-grid) .naptap-kind-sleep { --c: var(--naptap-indigo-87); --bg: var(--naptap-indigo-45-a60); --bd: var(--naptap-indigo-87-a45); }
 
-.sky.sky-night .naptap-journal .naptap-kind-breast { --c: var(--naptap-rose-85); --bg: var(--naptap-rose-55-a35); --bd: var(--naptap-rose-87-a40); }
+.sky.sky-night :is(.naptap-journal, .naptap-add-grid) .naptap-kind-breast { --c: var(--naptap-rose-85); --bg: var(--naptap-rose-55-a35); --bd: var(--naptap-rose-87-a40); }
 
-.sky.sky-night .naptap-journal .naptap-kind-diaper { --c: var(--naptap-teal-87); --bg: var(--naptap-cyan-55-a35); --bd: var(--naptap-cyan-88-a40); }
+.sky.sky-night :is(.naptap-journal, .naptap-add-grid) .naptap-kind-diaper { --c: var(--naptap-teal-87); --bg: var(--naptap-cyan-55-a35); --bd: var(--naptap-cyan-88-a40); }
 
-.sky.sky-night .naptap-journal .naptap-kind-medicine { --c: var(--naptap-now); --bg: var(--naptap-coral-56-a35); --bd: var(--naptap-coral-86-a40); }
+.sky.sky-night :is(.naptap-journal, .naptap-add-grid) .naptap-kind-medicine { --c: var(--naptap-now); --bg: var(--naptap-coral-56-a35); --bd: var(--naptap-coral-86-a40); }
 
-.sky.sky-night .naptap-journal .naptap-kind-health { --c: var(--naptap-amber-91); --bg: var(--naptap-amber-56-a35); --bd: var(--naptap-amber-88-a40); }
+.sky.sky-night :is(.naptap-journal, .naptap-add-grid) .naptap-kind-health { --c: var(--naptap-amber-91); --bg: var(--naptap-amber-56-a35); --bd: var(--naptap-amber-88-a40); }
 
-.sky.sky-night .naptap-journal .naptap-kind-custom { --c: var(--cc, var(--naptap-moon)); --bg: var(--naptap-white-a08); --bd: var(--naptap-white-a14); }
+.sky.sky-night :is(.naptap-journal, .naptap-add-grid) .naptap-kind-custom { --c: var(--cc, var(--naptap-moon)); --bg: var(--naptap-white-a08); --bd: var(--naptap-white-a14); }
 
-.sky.sky-night .naptap-journal .naptap-kind-custom[class*="naptap-color-"] { --bg: color-mix(in srgb, var(--cc) 14%, transparent); --bd: color-mix(in srgb, var(--cc) 32%, transparent); }
+.sky.sky-night :is(.naptap-journal, .naptap-add-grid) .naptap-kind-custom[class*="naptap-color-"] { --bg: color-mix(in srgb, var(--cc) 14%, transparent); --bd: color-mix(in srgb, var(--cc) 32%, transparent); }
 
 .naptap-journal-avatar {
   width: 44px;

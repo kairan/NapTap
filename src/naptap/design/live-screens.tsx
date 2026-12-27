@@ -86,7 +86,7 @@ export function LiveDay({ scenario = "idle", withNav = true }: { scenario?: Desi
 
 /**
  * The whole app shell, tabs and loggers and sheets, over the board's log in memory. Its tab
- * bar is the real one. Opening a modal sheet in it (Dia's +) makes the rest of this page inert
+ * bar is the real one. Opening a modal sheet in it (the + of Hoje or Dia) makes the rest of this page inert
  * and hides every tab bar on the board, as `.sky:has(.is-open-sheet)` matches the board's root
  * too: close the sheet to go on.
  */

@@ -1,14 +1,21 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import { LogButton } from "@/motion/log-button.tsx";
-import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
-import { colorClass } from "@/naptap/ui/event-color.ts";
+import { ActivityGlyph } from "./activity-glyph";
+import { colorClass } from "./event-color.ts";
 import { t } from "@/naptap/i18n.ts";
 import type { ActivityKind, EventType, Locale } from "@/naptap/domain/types.ts";
 import { newOrEdit, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
-import { useModalFocus } from "@/naptap/ui/use-modal-focus.ts";
-import { registerOrbLabel, registerTitleLabel } from "./journal-labels.ts";
+import { useModalFocus } from "./use-modal-focus.ts";
 
-// The + button and the sheet it opens, to log something by hand.
+/** What a kind's tile reads. Sono and Amamentação take the short name of their circle on Hoje. */
+export function addTileLabel(locale: Locale, kind: ActivityKind): string {
+  return t(locale, kind === "sleep" || kind === "breast" ? `orb.${kind}` : `${kind}.title`);
+}
+
+/**
+ * The + button of Hoje and Dia and the sheet it opens, to log something by hand. The screen holds
+ * `open` and puts `is-open-sheet` on its root, which hides the tab bar.
+ */
 export function AddSheet({
   locale,
   eventTypes,
@@ -77,10 +84,7 @@ export function AddSheet({
             <h2>{t(locale, "journal.add")}</h2>
             <div className="naptap-add-grid" lang={locale}>
               {(["sleep", "breast", "diaper", "medicine", "health"] as const).map((kind) => {
-                const label =
-                  kind === "sleep" || kind === "breast"
-                    ? registerOrbLabel(locale, kind)
-                    : registerTitleLabel(locale, kind);
+                const label = addTileLabel(locale, kind);
                 return (
                   <LogButton
                     key={kind}
