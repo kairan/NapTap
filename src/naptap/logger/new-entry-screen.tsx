@@ -13,7 +13,8 @@ import { NewSleepForm } from "./new-sleep-form.tsx";
 /**
  * The page for starting something new. Instants are the edit form with nothing stored
  * yet. A timer shows its start controls first; once it exists, the page becomes the edit
- * page of that entry and stays there when the timer is stopped.
+ * page of that entry and stays there when the timer is stopped. With one of its kind running
+ * already, the page logs another that has ended, and has nothing to start.
  */
 export function NewEntryScreen({
   target,

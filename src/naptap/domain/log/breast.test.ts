@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { activeSide, breastTimesProblem, openBreast, pauseDurationMs, sideTotals } from "./breast.ts";
 import type { BreastEntry } from "../types.ts";
-import { continueSide, createCompletedBreast, pauseBreast, rewriteBreast, startSide, stopBreast } from "./test-support.ts";
+import { continueSide, createCompletedBreast, pauseBreast, rewriteBreast, startNewFeed, startSide, stopBreast } from "./test-support.ts";
 
 const now = new Date(2026, 8, 28, 14, 30, 0);
 
@@ -221,7 +221,13 @@ test("createCompletedBreast logs a past feed starting on the side it is given", 
   assert.ok(openBreast(next) === null);
 });
 
-test("createCompletedBreast changes nothing while a feed is going", () => {
+test("startNewFeed starts a feed, and never switches the side of one already going", () => {
+  const fresh = startNewFeed(emptyState(), "right", now);
+  assert.deepEqual(openBreast(fresh)?.runs.map((run) => run.side), ["right"]);
+  assert.equal(startNewFeed(fresh, "left", now), fresh);
+});
+
+test("createCompletedBreast stores a finished feed beside one still going", () => {
   const state = startSide(emptyState(), "left", now);
   const next = createCompletedBreast(
     state,
@@ -235,5 +241,7 @@ test("createCompletedBreast changes nothing while a feed is going", () => {
     },
     now,
   );
-  assert.equal(next, state);
+  assert.equal(next.entries.length, 2);
+  assert.equal(next.entries[0], state.entries[0]);
+  assert.equal(openBreast(next)?.id, state.entries[0].id);
 });

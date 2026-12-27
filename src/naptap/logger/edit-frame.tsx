@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Check, Trash2 } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { goneTitle } from "@/naptap/domain/event-title.ts";
 import { t } from "@/naptap/i18n.ts";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
@@ -79,8 +79,13 @@ export function EditFrame({
   const confirmDiscard = confirm === "discard";
   const confirmDelete = confirm === "delete";
   const [removeFailed, setRemoveFailed] = useState(false);
+  // The page slides out for a moment after a save, with Guardar still there (and the question's,
+  // over it): a second tap then would log a new entry twice, and Escape would ask about changes
+  // that are already saved.
+  const saved = useRef(false);
 
   function requestClose() {
+    if (saved.current) return;
     switch (backStep(confirm, dirty)) {
       case "dismiss":
         if (confirm === "other") return confirmRemoveOther?.onKeep();
@@ -104,14 +109,18 @@ export function EditFrame({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (save?.()) onClose();
+    if (saved.current || !save?.()) return;
+    saved.current = true;
+    onClose();
   }
 
   function saveAndClose() {
+    if (saved.current) return;
     if (!save?.()) {
       setQuestion(null);
       return;
     }
+    saved.current = true;
     onClose();
   }
 

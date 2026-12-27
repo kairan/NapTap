@@ -1,0 +1,99 @@
+/* The + button of Hoje and Dia, and the tiles of the sheet it opens (add-sheet.tsx). The sheet's
+   own frame is .naptap-sheet in ui.css. */
+
+.naptap-fab {
+  /* In the bottom-right corner of Dia's timeline card, 16px in: the card is 12px from the sides and
+     92px from the bottom, hence 28px and 108px. Hoje keeps the same spot, so the button stays put
+     from one tab to the other. */
+  position: absolute;
+  right: 28px;
+  bottom: calc(108px + var(--naptap-safe));
+  z-index: 3;
+  width: 62px;
+  height: 62px;
+  border-radius: var(--naptap-radius-22);
+  display: grid;
+  place-items: center;
+  background: var(--naptap-white);
+  box-shadow: var(--naptap-shadow-fab);
+}
+
+button.naptap-fab {
+  color: var(--naptap-ink);
+}
+
+.sky.sky-night .naptap-fab {
+  background: var(--naptap-violet-94);
+  color: var(--naptap-sky-dusk-1);
+}
+
+.naptap-fab-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.naptap-add-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--naptap-space-10);
+}
+
+.naptap-add-card .log-press-visual > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  /* A word breaks only when it cannot fit a tile alone (a long custom type name), and then
+     at a hyphen where the browser has the locale's dictionary. Registar's own labels fit whole;
+     "Novo tipo" may take two lines. */
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: auto;
+  font-size: var(--naptap-fs-meta);
+  line-height: var(--naptap-leading-120);
+}
+
+.naptap-add-card {
+  min-height: 100px;
+  padding: var(--naptap-space-12) var(--naptap-space-10);
+  border-radius: var(--naptap-radius-22);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  background: var(--bg);
+}
+
+button.naptap-add-card {
+  color: var(--naptap-white);
+  font-size: var(--naptap-fs-meta);
+  font-weight: var(--naptap-weight-semibold);
+}
+
+.sky.sky-night .naptap-add-card {
+  color: var(--naptap-moon);
+}
+
+.naptap-add-card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--naptap-radius-11);
+  display: grid;
+  place-items: center;
+  background: var(--naptap-white-a12);
+  color: var(--c);
+}
+
+.sky button.naptap-fab {
+  color: var(--naptap-ink);
+}
+
+.naptap-add-card.log-press .log-press-visual {
+  /* Fill the card so the icon sits on top and the label at the bottom. */
+  flex: 1 1 auto;
+  align-self: stretch;
+  height: auto;
+  min-height: 0;
+}

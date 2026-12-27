@@ -454,9 +454,9 @@ export const CATALOG = [
     id: "flow-sheet",
     section: "flows",
     name: "A sheet over the shell",
-    when: "A modal sheet (Dia's +, a confirm) covers the tab bar: the bar hides and leaves the tab order, and focus stays in the sheet until it closes.",
+    when: "A modal sheet (the + of Hoje and Dia, a confirm) covers the tab bar: the bar hides and leaves the tab order, and focus stays in the sheet until it closes.",
     dont: "Let the tab bar show over a scrim.",
-    source: ["src/naptap/shell.css", "src/naptap/ui/use-modal-focus.ts", "src/naptap/day/add-sheet.tsx"],
+    source: ["src/naptap/shell.css", "src/naptap/ui/use-modal-focus.ts", "src/naptap/ui/add-sheet.tsx"],
   },
 ] as const satisfies readonly CatalogEntry[];
 

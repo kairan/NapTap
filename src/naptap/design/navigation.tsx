@@ -53,7 +53,7 @@ export function TabBarCard() {
           </Phone>
         </State>
       ))}
-      <State label="Sheet open" note="Not drawn: .sky:has(.is-open-sheet) hides it. Try Dia's + in Flows">
+      <State label="Sheet open" note="Not drawn: .sky:has(.is-open-sheet) hides it. Try the + in Flows">
         <Phone size="short">
           <div className="naptap-sheet-bg" aria-hidden="true" />
           <div className="naptap-sheet naptap-design-sheet-peek">
@@ -192,6 +192,13 @@ export function DockCard() {
         <Phone>
           <DesignLog scenario="sleeping">
             <EditEntryScreen entryId="sample-sleep-1448" onClose={noop} />
+          </DesignLog>
+        </Phone>
+      </State>
+      <State label="New, with one running" note="A new sleep while another runs: no Iniciar, the note says why, and Guardar is the primary">
+        <Phone>
+          <DesignLog scenario="sleeping">
+            <NewEntryScreen target={{ kind: "sleep" }} onClose={noop} />
           </DesignLog>
         </Phone>
       </State>

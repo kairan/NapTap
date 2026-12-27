@@ -2,13 +2,13 @@
 
 import { LogButton } from "@/motion/log-button.tsx";
 import { DayScreen } from "@/naptap/day/day-screen.tsx";
-import { registerOrbLabel, registerTitleLabel } from "@/naptap/day/journal-labels.ts";
 import { DayViewSwitch } from "@/naptap/day/view-switch";
 import { t } from "@/naptap/i18n.ts";
 import { EditEntryScreen } from "@/naptap/logger/edit-entry-screen.tsx";
 import { startOfDay } from "@/naptap/domain/time.ts";
 import { RecentList } from "@/naptap/today/recent-list.tsx";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
+import { addTileLabel } from "@/naptap/ui/add-sheet.tsx";
 import { ComponentCard, Phone, State, Step, Steps } from "./board-parts.tsx";
 import { ConfirmActs, SheetMirror } from "./content-sheets.tsx";
 import { DesignLog, useDesign } from "./design-log.tsx";
@@ -108,7 +108,7 @@ function DayWithNav({ sheetOpen }: { sheetOpen: boolean }) {
         />
       </DesignLog>
       {sheetOpen ? (
-        // Mirrors the sheet of src/naptap/day/add-sheet.tsx. Its .is-open-sheet is left out on
+        // Mirrors the sheet of src/naptap/ui/add-sheet.tsx. Its .is-open-sheet is left out on
         // purpose: on this page it would hide every tab bar on the board.
         <SheetMirror title={t(locale, "journal.add")} confirmLayer={false}>
           <div className="naptap-add-grid" lang={locale}>
@@ -117,9 +117,7 @@ function DayWithNav({ sheetOpen }: { sheetOpen: boolean }) {
                 <span className="naptap-add-card-icon">
                   <ActivityGlyph kind={kind} size="row" />
                 </span>
-                <span>
-                  {kind === "sleep" || kind === "breast" ? registerOrbLabel(locale, kind) : registerTitleLabel(locale, kind)}
-                </span>
+                <span>{addTileLabel(locale, kind)}</span>
               </LogButton>
             ))}
           </div>

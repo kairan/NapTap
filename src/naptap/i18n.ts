@@ -302,7 +302,11 @@ export type MessageKey =
   | "form.sleepRunningElsewhere"
   | "form.feedRunningElsewhere"
   | "form.timerRunningElsewhere"
+  | "form.sleepRunningNew"
+  | "form.feedRunningNew"
+  | "form.timerRunningNew"
   | "form.untouched"
+  | "form.untouchedPast"
   | "form.pauseTooLong"
   | "log.otherRunning"
   | "log.entryGone"
@@ -756,7 +760,11 @@ const PT: Record<MessageKey, string> = {
   "form.sleepRunningElsewhere": "Já há um sono a decorrer. Pode retomar este quando esse terminar.",
   "form.feedRunningElsewhere": "Já há uma amamentação a decorrer. Pode retomar esta quando essa terminar.",
   "form.timerRunningElsewhere": "Já há outro deste tipo a decorrer. Pode retomar este quando esse terminar.",
+  "form.sleepRunningNew": "Há um sono a decorrer. Aqui fica outro que já terminou.",
+  "form.feedRunningNew": "Há uma amamentação a decorrer. Aqui fica outra que já terminou.",
+  "form.timerRunningNew": "Há um deste tipo a decorrer. Aqui fica outro que já terminou.",
   "form.untouched": "Muda uma hora para registar o que já passou, ou toca em Iniciar.",
+  "form.untouchedPast": "Muda uma hora para registar o que já passou.",
   "form.pauseTooLong": "A pausa não pode ser mais longa do que o tempo todo.",
   "log.otherRunning": "Já há outro a decorrer. Pare-o primeiro.",
   "log.entryGone": "Este registo já não existe.",
@@ -1209,7 +1217,11 @@ const EN: Record<MessageKey, string> = {
   "form.sleepRunningElsewhere": "Another sleep is running. You can resume this one once it ends.",
   "form.feedRunningElsewhere": "Another feed is running. You can resume this one once it ends.",
   "form.timerRunningElsewhere": "Another one of this type is running. You can resume this one once it ends.",
+  "form.sleepRunningNew": "A sleep is running. This logs another that has ended.",
+  "form.feedRunningNew": "A feed is running. This logs another that has ended.",
+  "form.timerRunningNew": "One of this type is running. This logs another that has ended.",
   "form.untouched": "Change a time to log one that already happened, or tap Start.",
+  "form.untouchedPast": "Change a time to log one that already happened.",
   "form.pauseTooLong": "The pause can't be longer than the whole time.",
   "log.otherRunning": "Another one is already running. Stop it first.",
   "log.entryGone": "This entry no longer exists.",

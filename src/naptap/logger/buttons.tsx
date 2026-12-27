@@ -28,7 +28,7 @@ export function ResumeButton({
 }
 
 /**
- * Says why a control in the dock is off (another timer of its kind is running), right above it.
+ * Says why a control in the dock is off, or missing on a new entry: another timer of its kind is running.
  * It only tells, like the overlap note it borrows its look from.
  */
 export function DockNote({ text }: { text: string }) {

@@ -53,7 +53,8 @@
   overflow: hidden;
 }
 
-.naptap-home > :not(.sky-stars) {
+/* The + and its sheet place themselves. */
+.naptap-home > :not(.sky-stars, .naptap-fab, .naptap-sheet, .naptap-sheet-bg) {
   position: relative;
   z-index: 1;
 }
@@ -162,7 +163,8 @@ button.naptap-avatar {
   /* The tab bar is absolute. This margin ends the scroller above it, with a gap, so the last
      row (Ver o dia todo) scrolls fully clear of it. */
   margin-bottom: calc(var(--naptap-space-84) + var(--naptap-safe));
-  padding: 0 var(--naptap-space-16) var(--naptap-space-16);
+  /* The + floats over the last 86px of the scroller; the foot lets the last row scroll clear of it. */
+  padding: 0 var(--naptap-space-16) calc(var(--naptap-space-84) + var(--naptap-space-12));
   scrollbar-width: none;
 }
 

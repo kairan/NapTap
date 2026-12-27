@@ -42,6 +42,7 @@ export function startSleep(state: LogState, now: Date, sleepKind?: SleepKind): C
   return changed({ ...state, entries: [...state.entries, entry] });
 }
 
+/** A sleep that already happened, as typed. One running now does not stop it: it is another sleep. */
 export function createCompletedSleep(
   state: LogState,
   startedAt: string,
@@ -50,7 +51,6 @@ export function createCompletedSleep(
   note = "",
   sleepKind?: SleepKind,
 ): Change {
-  if (openSleep(state)) return refused("log.otherRunning");
   if (!isStoredNote(note)) return refused("log.invalid");
   const problem = typedSpanProblem(startedAt, endedAt, now);
   if (problem) return refused(problem);

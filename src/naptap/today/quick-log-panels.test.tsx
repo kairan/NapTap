@@ -607,3 +607,62 @@ test("an untimed type whose only entries are kept timers opens its panel, with w
     root.unmount();
   });
 });
+
+test("Escape on the + sheet closes the sheet and leaves the panel under it open", async () => {
+  const { container, root } = await renderSky(emptyState());
+  await openDiaperPanel(container);
+  const panel = () => container.querySelector(".naptap-diaper-panel");
+  assert.ok(panel());
+  await act(async () => {
+    (container.querySelector("button.naptap-fab") as HTMLElement).click();
+  });
+  const escape = () =>
+    act(async () => {
+      window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+    });
+  await escape();
+  assert.ok(container.querySelector(".naptap-sheet") === null);
+  assert.ok(panel());
+  await escape();
+  assert.ok(panel() === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+// The kinds' tile colours were Dia's alone, and the tiles had no fill on Hoje.
+test("every tile of the + sheet has its fill on Hoje", async () => {
+  const { container, root } = await renderSky(emptyState());
+  await act(async () => {
+    (container.querySelector("button.naptap-fab") as HTMLElement).click();
+  });
+  const tiles = [...container.querySelectorAll(".naptap-add-card")];
+  assert.equal(tiles.length, 6);
+  for (const tile of tiles) {
+    assert.notEqual(getComputedStyle(tile).getPropertyValue("--bg").trim(), "", tile.className);
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the + sheet on Hoje seals the page, and closing it gives the page and the focus back", async () => {
+  const { container, root } = await renderSky(emptyState());
+  const fab = container.querySelector("button.naptap-fab") as HTMLElement;
+  for (const close of ["Escape", "scrim"]) {
+    await act(async () => {
+      fab.click();
+    });
+    assert.ok(container.querySelector(".naptap-scroll")?.hasAttribute("inert"), close);
+    assert.ok(container.querySelector("nav.naptap-nav")?.hasAttribute("inert"), close);
+    await act(async () => {
+      if (close === "scrim") (container.querySelector(".naptap-sheet-bg") as HTMLElement).click();
+      else window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    assert.equal(container.querySelectorAll("[inert]").length, 0, close);
+    assert.equal(document.activeElement, fab, close);
+  }
+  await act(async () => {
+    root.unmount();
+  });
+});

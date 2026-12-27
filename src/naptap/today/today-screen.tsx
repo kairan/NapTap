@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { startOfDay } from "@/naptap/domain/time.ts";
 import { babyInitial } from "@/naptap/domain/baby-initial.ts";
 import { dayJournal } from "@/naptap/domain/journal-layout.ts";
@@ -23,6 +23,7 @@ import { nextSleepWindow, wakeBandMinutes, wakeWindowHint } from "@/naptap/domai
 import { bedtime } from "@/naptap/domain/bedtime.ts";
 import { napAllowance, napTotal } from "@/naptap/domain/nap-total.ts";
 import { dueReminderItems, orbReminderStates } from "@/naptap/reminders/reminder-view.ts";
+import { AddSheet } from "@/naptap/ui/add-sheet.tsx";
 import { useDismissedReminders } from "@/reminders/dismissed.ts";
 import { remindersEnabled } from "@/reminders/flag.ts";
 import { useRemindersState } from "@/reminders/reminders-context.tsx";
@@ -96,12 +97,14 @@ export function TodayScreen({
   const priorHealth = latestHealthAtOrBefore(store, nowDate);
   const opensForm = (type: EventType) =>
     !type.timed && !hasCustomEntryAtOrBefore(store, type.id, nowDate);
+  const [addOpen, setAddOpen] = useState(false);
   const panels = useQuickPanels({
     onQuickLog,
     onOpenLogger,
     hasPriorMedicine: priorMedicine !== null,
     hasPriorHealth: priorHealth !== null,
     opensForm,
+    covered: addOpen,
   });
   const { openPanel, panelIds } = panels;
 
@@ -122,7 +125,7 @@ export function TodayScreen({
   }
 
   return (
-    <div className="naptap-home">
+    <div className={`naptap-home${addOpen ? " is-open-sheet" : ""}`}>
       <StarField />
 
       <TodayHeader
@@ -257,6 +260,14 @@ export function TodayScreen({
           onSeeDay={onSeeDay}
         />
       </div>
+
+      <AddSheet
+        locale={locale}
+        eventTypes={store.eventTypes}
+        open={addOpen}
+        setOpen={setAddOpen}
+        onOpenLogger={onOpenLogger}
+      />
     </div>
   );
 }

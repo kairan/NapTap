@@ -18,14 +18,6 @@ export function feedNoun(locale: Locale, count: number): string {
   return t(locale, count === 1 ? "journal.feedNoun" : "journal.feedsNoun");
 }
 
-export function registerOrbLabel(locale: Locale, kind: "sleep" | "breast") {
-  return t(locale, `orb.${kind}`);
-}
-
-export function registerTitleLabel(locale: Locale, kind: "diaper" | "medicine" | "health") {
-  return t(locale, `${kind}.title`);
-}
-
 export function monthLabel(day: Date, locale: Locale): string {
   return day
     .toLocaleDateString(locale === "pt" ? "pt-PT" : "en", { month: "short" })

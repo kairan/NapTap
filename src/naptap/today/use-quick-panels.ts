@@ -16,6 +16,8 @@ type QuickPanelsInput = {
   hasPriorHealth: boolean;
   // An instant type with an earlier entry opens a panel to repeat it; with none, its form.
   opensForm: (type: EventType) => boolean;
+  // A sheet is over the panels: Escape is the sheet's, and leaves the panel under it open.
+  covered: boolean;
 };
 
 export function useQuickPanels({
@@ -24,6 +26,7 @@ export function useQuickPanels({
   hasPriorMedicine,
   hasPriorHealth,
   opensForm,
+  covered,
 }: QuickPanelsInput) {
   const panelIds = {
     sleep: useId(),
@@ -43,13 +46,13 @@ export function useQuickPanels({
   const customTypeId = openPanel?.startsWith("custom:") ? openPanel.slice("custom:".length) : null;
 
   useEffect(() => {
-    if (openPanel === null) return;
+    if (openPanel === null || covered) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpenPanel(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [openPanel]);
+  }, [openPanel, covered]);
 
   function togglePanel(panel: QuickPanel) {
     setOpenPanel((open) => (open === panel ? null : panel));
