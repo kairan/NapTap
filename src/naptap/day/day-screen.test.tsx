@@ -886,10 +886,11 @@ test("a sleep block draws what its height allows and always names all of it", as
 
   // 3h 25min is tall: the name and the duration take a line each, the times a third.
   const long = block("long");
-  assert.equal(long.querySelector(".naptap-sleep-name")?.textContent, "Noite");
+  assert.equal(long.querySelector(".naptap-sleep-name")?.textContent, "Sono");
+  assert.equal(long.querySelector(".naptap-sleep-tag")?.textContent, "Noite");
   assert.equal(long.querySelector(".naptap-sleep-duration")?.textContent, "3h 25min");
   assert.equal(long.querySelector(":scope > span")?.textContent, "01:00 – 04:25");
-  assert.equal(long.getAttribute("aria-label"), "Noite, 01:00 – 04:25, 3h 25min");
+  assert.equal(long.getAttribute("aria-label"), "Sono, Noite, 01:00 – 04:25, 3h 25min");
 
   // 1h 12min has two lines of room: the times leave the block but stay in its name.
   const mid = block("mid");

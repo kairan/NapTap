@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { goneTitle, removeEntryQuestion, sleepEntryTitle } from "./event-title.ts";
+import { goneTitle, removeEntryQuestion, sleepEntryTitle, taggedSleepTitle } from "./event-title.ts";
 import type { BreastEntry, CustomEntry, EventType, MedicineEntry, SleepEntry } from "./types.ts";
 
 function at(hour: number, minute = 0): string {
@@ -25,6 +25,13 @@ test("an open sleep is asleep, and a finished one is a nap or a night", () => {
 test("the parent's choice of nap or night outranks the start hour", () => {
   assert.equal(sleepEntryTitle(false, from(at(20), "nap"), "pt"), "Soneca");
   assert.equal(sleepEntryTitle(false, from(at(13), "night"), "en"), "Night");
+});
+
+test("beside its tag a night is called Sono, so the row does not say Noite twice", () => {
+  assert.equal(taggedSleepTitle({ kind: "night", running: false }, "pt"), "Sono");
+  assert.equal(taggedSleepTitle({ kind: "night", running: false }, "en"), "Sleep");
+  assert.equal(taggedSleepTitle({ kind: "nap", running: false }, "pt"), "Soneca");
+  assert.equal(taggedSleepTitle({ kind: "night", running: true }, "pt"), "A dormir");
 });
 
 test("the delete question names the entry and its time in both locales", () => {

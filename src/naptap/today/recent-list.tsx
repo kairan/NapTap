@@ -36,7 +36,15 @@ export function RecentList({
               ) : (
                 <span className="naptap-item-title">{item.title}</span>
               )}
-              <small className="naptap-tabular">{item.when}</small>
+              <small className="naptap-tabular">
+                {item.when}
+                {item.length ? (
+                  <>
+                    {" · "}
+                    <b className="naptap-item-length">{item.length}</b>
+                  </>
+                ) : null}
+              </small>
             </span>
             {item.value ? (
               <span className="naptap-item-value">

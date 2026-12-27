@@ -16,6 +16,17 @@ export function sleepEntryTitle(
   return t(locale, sleepKindOf(entry) === "nap" ? "journal.nap" : "journal.night");
 }
 
+/**
+ * A sleep's name where its Dia, Noite or Ativo tag stands beside it: the tag already says the night,
+ * so the name says Sono. Without the tag, `sleepEntryTitle` keeps Noite.
+ */
+export function taggedSleepTitle(
+  sleep: { kind: "nap" | "night"; running: boolean },
+  locale: Locale,
+): string {
+  if (sleep.running) return t(locale, "state.sleeping");
+  return t(locale, sleep.kind === "nap" ? "journal.nap" : "orb.sleep");
+}
 
 function removeWhat(
   entry: LogEntry,

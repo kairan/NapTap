@@ -7,6 +7,7 @@ import type {
   JournalEventRow,
   JournalSleepBlock,
 } from "@/naptap/domain/journal-layout.ts";
+import { taggedSleepTitle } from "@/naptap/domain/event-title.ts";
 import { formatClock, formatSummaryDuration } from "@/naptap/domain/time.ts";
 import type { LogEntry, EventType, Locale } from "@/naptap/domain/types.ts";
 import type { DayNextSleep } from "@/naptap/domain/wake-window.ts";
@@ -94,6 +95,7 @@ export function SleepBlock({
   // Name and duration take a line each; the times need a third, so they only show
   // where the block has the room. They stay in the accessible name either way.
   const roomy = height >= SLEEP_THREE_LINES_PX;
+  const look = { kind: block.kind, running: block.open };
   return (
     <button
       type="button"
@@ -124,8 +126,8 @@ export function SleepBlock({
           <span className="naptap-sleep-name">{sleepBlockLabel(entries, block, locale)}</span>
         ) : (
           <span className="naptap-sleep-head">
-            <span className="naptap-sleep-name">{sleepBlockLabel(entries, block, locale)}</span>
-            <SleepTag look={{ kind: block.kind, running: block.open }} locale={locale} />
+            <span className="naptap-sleep-name">{taggedSleepTitle(look, locale)}</span>
+            <SleepTag look={look} locale={locale} />
           </span>
         )}
         {short && length > 0 ? <span aria-hidden="true">·</span> : null}

@@ -38,7 +38,7 @@ function Recent({ scenario, rows = 4 }: { scenario: DesignScenario; rows?: numbe
 export function RecentCard() {
   return (
     <ComponentCard id="recent">
-      <State label="Instants and spans" note="Newest first; a diaper shows what it held">
+      <State label="Instants and spans" note="Newest first; a finished span says how long it lasted beside its times, a diaper what it held">
         <Recent scenario="idle" />
       </State>
       <State label="Sleep running" note="Em curso, seconds, round stop button">

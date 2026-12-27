@@ -64,3 +64,30 @@ test("a paused feed can still be ended, but nothing in it runs", () => {
   assert.deepEqual(items(state)[0]?.stop?.action, { type: "end-feed" });
   assert.equal(items(state)[0]?.stop?.running, false);
 });
+
+test("a finished row says how long it lasted beside its times, a running one counts at the row's end", () => {
+  const at = (hour: number, minute = 0, second = 0) => new Date(2026, 8, 28, hour, minute, second).toISOString();
+  const state: ReturnType<typeof emptyState> = {
+    ...emptyState(),
+    entries: [
+      { id: "night", kind: "sleep", startedAt: new Date(2026, 8, 27, 18, 35).toISOString(), endedAt: at(6, 12), sleepKind: "night", note: "" },
+      {
+        id: "feed",
+        kind: "breast",
+        startedAt: at(13, 3),
+        endedAt: at(13, 10),
+        runs: [{ side: "right", startedAt: at(13, 3), endedAt: at(13, 4, 32) }],
+        note: "",
+      },
+      { id: "nap", kind: "sleep", startedAt: at(14), endedAt: null, sleepKind: "nap", note: "" },
+    ],
+  };
+  assert.deepEqual(
+    items(state).map(({ title, when, length, value }) => ({ title, when, length, value })),
+    [
+      { title: "A dormir", when: "14:00 – Em curso", length: "", value: "1h" },
+      { title: "Amamentação · D", when: "13:03 – 13:10", length: "1min 32 s", value: "" },
+      { title: "Sono", when: "18:35 – 06:12", length: "11h 37min", value: "" },
+    ],
+  );
+});

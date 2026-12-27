@@ -1,6 +1,7 @@
 import { feedPhase } from "@/naptap/domain/feed-phase.ts";
 import { colorClass } from "@/naptap/ui/event-color.ts";
-import { eventRowTitle, sleepEntryTitle } from "@/naptap/domain/event-title.ts";
+import { eventRowTitle, taggedSleepTitle } from "@/naptap/domain/event-title.ts";
+import { isRunning, isTimed } from "@/naptap/domain/entry-span.ts";
 import type { DayJournal, JournalEventKind } from "@/naptap/domain/journal-layout.ts";
 import { t } from "@/naptap/i18n.ts";
 import { openBreast } from "@/naptap/domain/log/breast.ts";
@@ -10,6 +11,7 @@ import { formatDuration, formatSummaryDuration } from "@/naptap/domain/time.ts";
 import type {
   ActivityKind,
   DiaperCondition,
+  LogEntry,
   LogState,
   EventIcon,
   Locale,
@@ -33,6 +35,9 @@ export type RecentItem = {
   // A sleep's kind and whether it runs, for its glyph and its Dia, Noite or Ativo tag; null for
   // every other row.
   sleep: SleepLook | null;
+  // How long a finished row lasted, written beside its times; "" while it runs and for an instant.
+  length: string;
+  // At the row's end: a running timer's count, or what an instant holds.
   value: string;
   // What a diaper held, drawn beside its value; null for every other row.
   condition: DiaperCondition | null;
@@ -40,6 +45,11 @@ export type RecentItem = {
   // `running` is false on a paused feed: its stop button does not pulse.
   stop: { action: QuickAction; label: string; orb: string; running: boolean } | null;
 };
+
+function placeValue(entry: LogEntry | undefined, value: string): Pick<RecentItem, "length" | "value"> {
+  const finished = entry !== undefined && isTimed(entry) && !isRunning(entry);
+  return finished ? { length: value, value: "" } : { length: "", value };
+}
 
 // Today's list holds every row of the day, newest first; the page scrolls when it is longer than
 // the screen. `rowValues` holds the value label of each home row, by entry id.
@@ -67,6 +77,11 @@ export function recentItems(
       kind: entry?.kind === "sleep" ? sleepKindOf(entry) : block.kind,
       running: block.open,
     };
+    const value = carriedOver
+      ? block.open
+        ? formatDuration(wholeMs, locale)
+        : formatSummaryDuration(wholeMs)
+      : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale);
     items.push({
       id: block.id,
       minute: block.startMinute,
@@ -77,22 +92,13 @@ export function recentItems(
         entry,
         locale,
       ),
-      title:
-        entry?.kind === "sleep"
-          ? sleepEntryTitle(block.open, entry, locale)
-          : block.kind === "nap"
-            ? t(locale, "journal.nap")
-            : t(locale, "journal.night"),
+      title: taggedSleepTitle(sleep, locale),
       kind: "sleep",
       color: "",
       glyph: { kind: "sleep", sleep },
       sleep,
       condition: null,
-      value: carriedOver
-        ? block.open
-          ? formatDuration(wholeMs, locale)
-          : formatSummaryDuration(wholeMs)
-        : recentValueLabel(entry, rowValues.get(block.id) ?? "", nowDate, locale),
+      ...placeValue(entry, value),
       stop:
         block.id === runningSleepId
           ? { action: { type: "stop-sleep" }, label: t(locale, "action.woke"), orb: "sleep", running: true }
@@ -113,7 +119,7 @@ export function recentItems(
       color: kind === "custom" ? colorClass(type) : "",
       glyph: kind === "custom" ? { kind: "custom", icon: type?.icon ?? "star" } : { kind },
       sleep: null,
-      value: recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale),
+      ...placeValue(entry, recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale)),
       condition: entry?.kind === "diaper" ? entry.condition : null,
       stop:
         openFeed && row.id === openFeed.id

@@ -843,6 +843,11 @@ button.naptap-item-stop {
   opacity: 1;
 }
 
+.naptap-item-length {
+  font-weight: var(--naptap-weight-semibold);
+  white-space: nowrap;
+}
+
 .sky.sky-night .naptap-item-grow small {
   color: var(--naptap-indigo-93);
 }
