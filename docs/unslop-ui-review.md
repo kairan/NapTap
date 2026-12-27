@@ -57,7 +57,7 @@ While awake or asleep, the arc's meta line says **última amamentação há 33mi
 - Before: `Última amamentação · D   há 33min` over **Esquerdo** / **Direito próximo lado**
 - After: **Esquerdo** / **Direito próximo lado**
 - Where: `today/breast-panel.tsx` (the `lastFeed` paragraph), `i18n.ts` `panel.lastFeed`; `lastFeed` comes from `lastRunLabel` in `domain/view.ts`.
-- Owner's call: while a feed runs, the card hides its last-feed line (`showLastFeed` in `today/sky-arc.tsx`) and the panel line then shows the feed before the running one. If that is wanted, keep the line only while feeding instead of cutting it.
+- Owner's call: while a feed runs, the card hides its last-feed line (`showLastFeed` in `today/current-state.tsx`) and the panel line then shows the feed before the running one. If that is wanted, keep the line only while feeding instead of cutting it.
 
 ### 3. The repeat buttons repeat the line above them (U14, U6)
 
@@ -101,7 +101,7 @@ A logger page whose entry or event type was removed elsewhere keeps the page and
 
 ## Kept on purpose
 
-- **The state word (ACORDADO HÁ, A DORMIR) is small uppercase over the number** (U1, `today/today.css:293`, `today/sky-arc.tsx`). It looks like an eyebrow but it is the state, rendered from `nowState`, and it is the `role="status"` that speaks. `DESIGN.md` Principle 4 puts the state into words.
+- **The state word (ACORDADO HÁ, A DORMIR) is small uppercase over the number** (U1, `today/today.css:293`, `today/current-state.tsx`). It looks like an eyebrow but it is the state, rendered from `nowState`, and it is the `role="status"` that speaks. `DESIGN.md` Principle 4 puts the state into words.
 - **The HOJE pill on Dia** (U1 by the counter, U9 by shape, `day/day.css:395`, `day/day-header.tsx:28`). It renders only when the chosen day is today, so it passes the real-state test.
 - **The track's hour labels and the wheels' two-digit numbers** (U2, `day/journal-track.tsx:73`, `logger/drum.tsx:17`). They are clock readings in real order, not decoration. The two hits in `day/day-screen.test.tsx` are a test.
 - **"Muda uma hora para registar o que já passou, ou toca em Iniciar."** (U4, `i18n.ts` `form.untouched`). It names a visible button, but it is the reason Guardar refuses on an untouched new sleep (craft finding 6), and `DESIGN.md` says a control is never off without one.

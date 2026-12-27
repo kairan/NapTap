@@ -179,19 +179,22 @@ test("Soneca total reads the length as Dia's summary does, and the count in word
   assert.deepEqual(napTotalText({ count: 0, ms: 0 }, "en"), { value: "0min", detail: "0 naps" });
 });
 
-test("Entrada sono noturno is a window, never one predicted minute", () => {
-  const window = (startMs: number, endMs: number) =>
-    bedtimeText({ kind: "window", startMs, endMs, napRunning: false, past: false }, "pt");
-  assert.equal(window(at(19, 10).getTime(), at(19, 55).getTime()), "19:10 – 19:55");
-  // Min equal to max in Rotina: one minute, said as "por volta das".
-  assert.equal(window(at(19, 10).getTime(), at(19, 10).getTime()), "por volta das 19:10");
-  assert.equal(
-    bedtimeText({ kind: "window", startMs: at(16).getTime(), endMs: at(16, 45).getTime(), napRunning: false, past: true }, "pt"),
-    "Terminou às 16:45",
-  );
-  assert.equal(bedtimeText({ kind: "started" }, "pt"), "Já começou");
-  assert.equal(bedtimeText({ kind: "no-nap" }, "pt"), "Sem soneca");
-  assert.equal(bedtimeText({ kind: "needs-birth-date" }, "pt"), "—");
+test("Entrada sono noturno is an hour that says it is a forecast, with its window", () => {
+  const forecast = (from: number, to: number, past = false) =>
+    ({ kind: "forecast", startMs: at(19, 25).getTime(), window: { startMs: from, endMs: to }, past }) as const;
+  const open = forecast(at(19, 5).getTime(), at(19, 50).getTime());
+  assert.deepEqual(bedtimeText(open, "pt"), { value: "19:25", note: "Previsão · 19:05 – 19:50" });
+  assert.deepEqual(bedtimeText(open, "en"), { value: "19:25", note: "Forecast · 19:05 – 19:50" });
+  // Min equal to max in Rotina, or an age with no window: the hour says it all.
+  assert.deepEqual(bedtimeText(forecast(at(19, 25).getTime(), at(19, 25).getTime()), "pt"), { value: "19:25", note: "Previsão" });
+  assert.deepEqual(bedtimeText({ ...open, window: null }, "pt"), { value: "19:25", note: "Previsão" });
+  assert.deepEqual(bedtimeText(forecast(at(18, 0).getTime(), at(18, 45).getTime(), true), "pt"), {
+    value: "19:25",
+    note: "Previsão · a janela terminou às 18:45",
+  });
+  assert.deepEqual(bedtimeText({ kind: "started" }, "pt"), { value: "Já começou", note: null });
+  assert.deepEqual(bedtimeText({ kind: "no-wake" }, "pt"), { value: "—", note: "Registe o sono da noite" });
+  assert.deepEqual(bedtimeText({ kind: "needs-birth-date" }, "pt"), { value: "—", note: null });
 });
 
 test("the line under Soneca total says what is left, and the minimum when the naps are under it", () => {

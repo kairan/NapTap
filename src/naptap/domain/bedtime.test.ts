@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { bedtime } from "./bedtime.ts";
+import { dayPlan } from "./day-plan.ts";
+import { routineFor } from "./routine.ts";
 import type { LogEntry, SleepKind } from "./types.ts";
 
 const d = (month: number, day: number, hour = 0, minute = 0) => new Date(2026, month, day, hour, minute);
@@ -16,130 +18,66 @@ function sleep(id: string, start: Date, end: Date | null, sleepKind?: SleepKind)
   };
 }
 
-// Five months on 2026-09-28: the reference wake window is 2h – 2h45.
-const BIRTH = "2026-04-28";
+// Eight months on 2026-12-27.
+const BIRTH = "2026-04-22";
+const night = sleep("n", d(11, 26, 18, 35), d(11, 27, 6, 12), "night");
+const nap = sleep("a", d(11, 27, 9, 2), d(11, 27, 10, 30), "nap");
 
-test("the window runs from the end of today's last nap plus the wake window", () => {
-  const entries = [
-    sleep("a", d(8, 28, 9, 0), d(8, 28, 10, 0), "nap"),
-    sleep("b", d(8, 28, 14, 0), d(8, 28, 15, 30), "nap"),
-  ];
-  assert.deepEqual(bedtime(entries, BIRTH, [], d(8, 28, 16)), {
-    kind: "window",
-    startMs: d(8, 28, 17, 30).getTime(),
-    endMs: d(8, 28, 18, 15).getTime(),
-    napRunning: false,
-    past: false,
-  });
+test("with a nap still due, the night is counted from after it, not from the last nap logged", () => {
+  const result = bedtime([night, nap], BIRTH, [], d(11, 27, 14, 12));
+  assert.ok(result.kind === "forecast");
+  // One wake window after the 10:30 wake had gone by at 14:00, with a nap still to come.
+  assert.ok(result.startMs > d(11, 27, 17, 0).getTime());
+  assert.equal(result.past, false);
 });
 
-test("a nap that runs late pushes the window later: while it runs it counts as ending now", () => {
-  const entries = [sleep("r", d(8, 28, 16, 42), null, "nap")];
-  const at = (hour: number, minute: number) => bedtime(entries, BIRTH, [], d(8, 28, hour, minute));
-  assert.deepEqual(at(17, 0), {
-    kind: "window",
-    startMs: d(8, 28, 19, 0).getTime(),
-    endMs: d(8, 28, 19, 45).getTime(),
-    napRunning: true,
-    past: false,
-  });
-  const later = at(17, 30);
-  assert.equal(later.kind === "window" && later.startMs, d(8, 28, 19, 30).getTime());
+test("it is the hour and the window Rotina's plan gives, at any moment and with the parent's figures", () => {
+  const own = [{ fromMonth: 8, wakeWindow: { min: 180, max: 200 } }];
+  for (const adjustments of [[], own]) {
+    for (const hour of [7, 9, 10, 12, 14, 16, 18]) {
+      const now = d(11, 27, hour, 30);
+      const routine = routineFor(BIRTH, adjustments, now);
+      assert.ok(routine);
+      const plan = dayPlan([night, nap], routine, now);
+      const result = bedtime([night, nap], BIRTH, adjustments, now);
+      assert.ok(plan.kind === "plan" && result.kind === "forecast", `${hour}:30`);
+      assert.equal(result.startMs, plan.night.startMs);
+      assert.deepEqual(result.window, plan.night.window);
+    }
+  }
 });
 
-test("the parent's own wake window for the age moves it", () => {
-  const entries = [sleep("a", d(8, 28, 14, 0), d(8, 28, 15, 0), "nap")];
-  const result = bedtime(entries, BIRTH, [{ fromMonth: 5, wakeWindow: { min: 180, max: 200 } }], d(8, 28, 16));
-  assert.deepEqual(result, {
-    kind: "window",
-    startMs: d(8, 28, 18, 0).getTime(),
-    endMs: d(8, 28, 18, 20).getTime(),
-    napRunning: false,
-    past: false,
-  });
+test("once the window has gone by with no night started, it says so and the hour is not behind the clock", () => {
+  const second = sleep("b", d(11, 27, 14, 0), d(11, 27, 15, 30), "nap");
+  const now = d(11, 27, 19, 32);
+  const result = bedtime([night, nap, second], BIRTH, [], now);
+  assert.ok(result.kind === "forecast");
+  assert.equal(result.past, true);
+  assert.ok(result.startMs >= now.getTime());
 });
 
-test("an unmarked sleep is a nap or the night as its page shows it: by its start hour", () => {
-  const unmarked = [sleep("u", d(8, 28, 13, 0), d(8, 28, 14, 0))];
-  const result = bedtime(unmarked, BIRTH, [], d(8, 28, 15));
-  assert.equal(result.kind === "window" && result.startMs, d(8, 28, 16, 0).getTime());
-  // Picked as the night on its page, the same sleep is the night that has started.
-  const picked = [sleep("p", d(8, 28, 13, 0), null, "night")];
-  assert.deepEqual(bedtime([sleep("a", d(8, 28, 9, 0), d(8, 28, 10, 0)), ...picked], BIRTH, [], d(8, 28, 15)), {
-    kind: "started",
-  });
+test("a night sleep begun this evening means the night has started, and so does a waking in it", () => {
+  const tonight = sleep("t", d(11, 27, 18, 40), null, "night");
+  assert.deepEqual(bedtime([night, nap, tonight], BIRTH, [], d(11, 27, 20)), { kind: "started" });
+  assert.deepEqual(bedtime([night, nap, tonight], BIRTH, [], d(11, 28, 2)), { kind: "started" });
+  const woke = sleep("t", d(11, 27, 18, 40), d(11, 28, 2, 50), "night");
+  assert.deepEqual(bedtime([night, nap, woke], BIRTH, [], d(11, 28, 3)), { kind: "started" });
 });
 
-test("yesterday's naps do not count", () => {
-  const entries = [sleep("y", d(8, 27, 15, 0), d(8, 27, 16, 0), "nap")];
-  assert.deepEqual(bedtime(entries, BIRTH, [], d(8, 28, 9)), { kind: "no-nap" });
+test("with no night logged there is no hour to count the day from, naps or not", () => {
+  assert.deepEqual(bedtime([], BIRTH, [], d(11, 27, 14)), { kind: "no-wake" });
+  assert.deepEqual(bedtime([nap], BIRTH, [], d(11, 27, 14)), { kind: "no-wake" });
+  // A nap running now is not the night.
+  assert.deepEqual(bedtime([sleep("r", d(11, 27, 13), null, "nap")], BIRTH, [], d(11, 27, 14)), { kind: "no-wake" });
 });
 
-test("a sleep marked as the night after the last nap means the night has started", () => {
-  const entries = [
-    sleep("a", d(8, 28, 14, 0), d(8, 28, 15, 0), "nap"),
-    sleep("n", d(8, 28, 19, 10), null, "night"),
-  ];
-  assert.deepEqual(bedtime(entries, BIRTH, [], d(8, 28, 20)), { kind: "started" });
-  // Last night, which began before today's naps, is not tonight's.
-  const lastNight = [sleep("l", d(8, 27, 20, 0), d(8, 28, 6, 0), "night"), entries[0]];
-  assert.equal(bedtime(lastNight, BIRTH, [], d(8, 28, 16)).kind, "window");
+test("from 13 months, with no naps in the reference, there is an hour and no window", () => {
+  const result = bedtime([night], "2025-06-01", [], d(11, 27, 14));
+  assert.ok(result.kind === "forecast");
+  assert.ok(result.window === null);
+  assert.equal(result.past, false);
 });
 
 test("without a birth date there is no routine to count from", () => {
-  const entries = [sleep("a", d(8, 28, 14, 0), d(8, 28, 15, 0), "nap")];
-  assert.deepEqual(bedtime(entries, null, [], d(8, 28, 16)), { kind: "needs-birth-date" });
-});
-
-test("the window is real time from the nap's end on the day the clocks go back (Europe/Lisbon)", () => {
-  // The nap ends at 00:30 on 2026-10-25; 2h later the clocks read 01:30 the second time.
-  const end = d(9, 25, 0, 30);
-  const entries = [sleep("a", d(9, 25, 0, 5), end, "nap")];
-  const result = bedtime(entries, "2026-05-25", [], d(9, 25, 0, 40));
-  assert.equal(result.kind === "window" && result.startMs - end.getTime(), 2 * 3_600_000);
-});
-
-test("overlapping naps: the window counts from the later wake, not the later start", () => {
-  const entries = [
-    sleep("a", d(8, 28, 10, 0), d(8, 28, 12, 0), "nap"),
-    sleep("b", d(8, 28, 11, 0), d(8, 28, 11, 30), "nap"),
-  ];
-  const result = bedtime(entries, BIRTH, [], d(8, 28, 13));
-  assert.equal(result.kind === "window" && result.startMs, d(8, 28, 14, 0).getTime());
-});
-
-test("a marked nap across midnight counts on the day it ends", () => {
-  const entries = [sleep("x", d(8, 27, 23, 30), d(8, 28, 0, 30), "nap")];
-  const result = bedtime(entries, BIRTH, [], d(8, 28, 1));
-  assert.equal(result.kind === "window" && result.startMs, d(8, 28, 2, 30).getTime());
-});
-
-test("once the window has gone by with no night started, it says so", () => {
-  const entries = [sleep("a", d(8, 28, 13, 0), d(8, 28, 14, 0), "nap")];
-  const inside = bedtime(entries, BIRTH, [], d(8, 28, 16, 30));
-  assert.equal(inside.kind === "window" && inside.past, false);
-  const gone = bedtime(entries, BIRTH, [], d(8, 28, 18, 0));
-  assert.equal(gone.kind === "window" && gone.past, true);
-});
-
-test("a night saved overlapping the last nap has not started until the nap's end", () => {
-  const entries = [
-    sleep("a", d(8, 28, 14, 0), d(8, 28, 16, 0), "nap"),
-    sleep("n", d(8, 28, 14, 30), d(8, 28, 22, 0), "night"),
-  ];
-  assert.equal(bedtime(entries, BIRTH, [], d(8, 28, 17)).kind, "window");
-});
-
-test("a running nap wins over a finished one whose stored end is still ahead of the clock", () => {
-  const entries = [
-    sleep("a", d(8, 28, 10, 0), d(8, 28, 12, 0), "nap"),
-    sleep("b", d(8, 28, 11, 0), null, "nap"),
-  ];
-  assert.deepEqual(bedtime(entries, BIRTH, [], d(8, 28, 11, 30)), {
-    kind: "window",
-    startMs: d(8, 28, 13, 30).getTime(),
-    endMs: d(8, 28, 14, 15).getTime(),
-    napRunning: true,
-    past: false,
-  });
+  assert.deepEqual(bedtime([night, nap], null, [], d(11, 27, 14)), { kind: "needs-birth-date" });
 });

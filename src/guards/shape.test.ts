@@ -40,7 +40,7 @@ const CROWDED_ON_PURPOSE = new Map<string, string>();
 // Names #143 and #148 retired, in file and folder names and in code, and the forms the server
 // move left behind (the store was BackupStore, the tabs "inicio" and "dia", the copy keys under
 // sky.*, emptiedLog an alias of clearLog). "Sky" alone stays: it is the
-// background that follows the hour (SkyTheme, sky-arc.tsx, and the few CSS classes that paint it, ADR 0011).
+// background that follows the hour (SkyTheme, sky-redirects.ts, and the few CSS classes that paint it, ADR 0011).
 const RETIRED_PATH_PART =
   /^(inicio-|dia-)|^sky-(app|shell|form|drum|logger|nav|[\w-]+-(screen|dialog|switch))(\.|$)|daybook/;
 const RETIRED_PATH_ON_PURPOSE = new Map<string, string>();
@@ -124,13 +124,13 @@ test("the retired-name checks catch the old names and pass the live ones (#150)"
   for (const path of ["src/naptap/logger/sky-edit-screen.tsx", "src/daybook/shell.tsx", "src/lib/daybook-redirects.ts", "src/naptap/sky-app.tsx", "src/naptap/inicio-screen.tsx"]) {
     assert.ok(retiredPath(path), path);
   }
-  for (const path of ["src/naptap/today/sky-arc.tsx", "src/naptap/ui/sky-form-link.tsx", "src/naptap/ui/sky-drum-body.tsx", "src/app/sky-redirects.ts", "src/naptap/day/dial.tsx"]) {
+  for (const path of ["src/naptap/ui/sky-form-link.tsx", "src/naptap/ui/sky-drum-body.tsx", "src/app/sky-redirects.ts", "src/naptap/day/dial.tsx"]) {
     assert.ok(!retiredPath(path), path);
   }
   for (const code of ["export function SkyShell() {}", "export function SkyApp() {}", "export function DiaScreen() {}", "type DiaScreenProps = {};", "const x = useDaybook();", "type T = DaybookState;", "export function SkyFooScreen() {}", "let s: BackupStore;", "export const emptiedLog = clearLog;", 'type Tab = "inicio" | "today";', 'changeTab("dia");', 't(locale, "sky.newType")', 't(locale, "sky.medicine.amount")']) {
     assert.equal(retiredNames("x.tsx", code).length, 1, code);
   }
-  for (const code of ["type T = SkyTheme;", "skyAppearance(now);", "<SkyArc />", "<Dialog />", "<DiaperPanel />", "// The app was called Daybook; useDaybook read this key.", " * DaybookProvider was the old name.", "        {/* SkyBabyDialog kept this close control. */}", 'type Tab = "today" | "day";', 'const s: ServerStore = getStore();', 't(locale, "sky.theme.dawn")', 'const x = "dial";']) {
+  for (const code of ["type T = SkyTheme;", "skyAppearance(now);", "<SkyBackground />", "<Dialog />", "<DiaperPanel />", "// The app was called Daybook; useDaybook read this key.", " * DaybookProvider was the old name.", "        {/* SkyBabyDialog kept this close control. */}", 'type Tab = "today" | "day";', 'const s: ServerStore = getStore();', 't(locale, "sky.theme.dawn")', 'const x = "dial";']) {
     assert.deepEqual(retiredNames("x.tsx", code), [], code);
   }
   for (const path of ["src/naptap/day/day-screen.tsx", "src/backup/use-cloud-copy.ts", "src/naptap/ui/use-modal-focus.ts", "use-x.ts"]) {

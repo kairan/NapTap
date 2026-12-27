@@ -5,7 +5,7 @@ date: 2026-11-09
 
 # One stylesheet per screen, and one class prefix
 
-**Decision.** Each screen folder has its own stylesheet (`today/today.css`, `day/day.css`, `logger/logger.css`, `event-type/event-type.css`, `routine/routine.css`, `account/account.css`). Widgets that more than one screen uses go in `ui/ui.css`. The root, the skies and the nav go in `shell.css`, and the high-contrast overrides in `contrast.css`. Every class starts with `naptap-` followed by a word, not a code: `naptap-edit-save`, not `sky-ed-save`. The one exception is the classes that paint the sky itself (`.sky` and the four skies, `sky-stars`, `sky-sun`, the `sky-arc-*` of Hoje's arc, and the `sky-theme-*` picker on Conta), which keep `sky-` because that is what the glossary means by Sky.
+**Decision.** Each screen folder has its own stylesheet (`today/today.css`, `day/day.css`, `logger/logger.css`, `event-type/event-type.css`, `routine/routine.css`, `account/account.css`). Widgets that more than one screen uses go in `ui/ui.css`. The root, the skies and the nav go in `shell.css`, and the high-contrast overrides in `contrast.css`. Every class starts with `naptap-` followed by a word, not a code: `naptap-edit-save`, not `sky-ed-save`. The one exception is the classes that paint the sky itself (`.sky` and the four skies, `sky-stars`, `sky-sun`, and the `sky-theme-*` picker on Conta), which keep `sky-` because that is what the glossary means by Sky.
 
 ## Context
 

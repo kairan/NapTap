@@ -175,7 +175,7 @@ test("awake after completed sleep shows live state, typical hint, and Sono start
   // The minutes sit beside the live region, not in it, so they change without a word.
   assert.doesNotMatch(status.textContent ?? "", /\d/);
   assert.match(container.querySelector(".naptap-center")?.textContent ?? "", /\d/);
-  // The typical time awake lives on the arc, not in a card of its own.
+  // The typical time awake lives on the day bar, not in a card of its own.
   assert.ok(container.querySelector('[data-testid="sky-hint"]') === null);
   assert.ok(container.querySelector(".sky-nowcard") === null);
   const countBefore = getStore().entries.length;
@@ -451,7 +451,7 @@ test("/sky opens on Início", async () => {
   const current = container.querySelector('nav button[aria-current="page"]');
   assert.ok(current);
   assert.equal(current.textContent?.trim(), "Hoje");
-  assert.ok(container.querySelector(".sky-arc"));
+  assert.ok(container.querySelector(".naptap-day-bar"));
   await act(async () => {
     root.unmount();
   });
@@ -738,7 +738,7 @@ test("the orb row turns a vertical wheel into sideways scroll and marks hidden e
   });
 });
 
-test("the arc shows the typical band when awake, and not while asleep", async () => {
+test("the day bar shows the typical band when awake, and not while asleep", async () => {
   const awake = {
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
@@ -759,6 +759,93 @@ test("the arc shows the typical band when awake, and not while asleep", async ()
   assert.ok(s.container.querySelector('[data-testid="sky-wake-band"]') === null);
   await act(async () => {
     s.root.unmount();
+  });
+});
+
+test("the day bar draws today's sleeps from 0h to 24h, the running one marked, and the sun at now", async () => {
+  // Now is 12:00, half way along the bar.
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    entries: [
+      sleepEntry("night", new Date(2026, 8, 27, 21, 0, 0), new Date(2026, 8, 28, 6, 0, 0)),
+      sleepEntry("nap", new Date(2026, 8, 28, 10, 48, 0), null),
+    ],
+  });
+  const bar = container.querySelector(".naptap-day-bar");
+  const sleeps = [...container.querySelectorAll<HTMLElement>(".naptap-day-bar-sleep")].map((block) => ({
+    left: block.style.left,
+    width: block.style.width,
+    running: block.hasAttribute("data-running"),
+  }));
+  assert.deepEqual(sleeps, [
+    { left: "0%", width: "25%", running: false },
+    { left: "45%", width: "5%", running: true },
+  ]);
+  assert.equal(container.querySelector<HTMLElement>(".sky-sun")?.style.left, "50%");
+  // With no typical band to describe, the bar has no words, so a screen reader skips it.
+  assert.equal(bar?.getAttribute("aria-hidden"), "true");
+  assert.ok(bar?.getAttribute("role") === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the day bar draws a timed event on the line and an instant as a dot, in the activity's colour", async () => {
+  const iso = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute, 0).toISOString();
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    eventTypes: [{ id: "walk", name: "Passeio", icon: "walk", color: "sky", timed: true }],
+    entries: [
+      { id: "feed", kind: "breast", startedAt: iso(6), endedAt: iso(7, 12), runs: [{ side: "left", startedAt: iso(6), endedAt: iso(7, 12) }], note: "" },
+      { id: "diaper", kind: "diaper", at: iso(3, 36), condition: "wet", note: "" },
+      { id: "walk-1", kind: "custom", mode: "timer", typeId: "walk", startedAt: iso(10, 48), endedAt: null, note: "" },
+    ],
+  });
+  const marks = (selector: string) =>
+    [...container.querySelectorAll<HTMLElement>(selector)].map((mark) => ({
+      kind: mark.dataset.kind,
+      left: mark.style.left,
+      width: mark.style.width,
+      sky: mark.classList.contains("naptap-color-sky"),
+      running: mark.hasAttribute("data-running"),
+    }));
+  assert.deepEqual(marks(".naptap-day-bar-dot"), [{ kind: "diaper", left: "15%", width: "", sky: false, running: false }]);
+  assert.deepEqual(
+    marks(".naptap-day-bar-timed").sort((a, b) => a.left.localeCompare(b.left)),
+    [
+      { kind: "breast", left: "25%", width: "5%", sky: false, running: false },
+      { kind: "custom", left: "45%", width: "5%", sky: true, running: true },
+    ],
+  );
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("the line under the minutes joins its two parts, and drops the dot with only one", async () => {
+  const nap = sleepEntry("nap", new Date(2026, 8, 28, 9, 0, 0), new Date(2026, 8, 28, 10, 30, 0));
+  const alone = await renderSky({ ...emptyState(), entries: [nap] });
+  assert.equal(alone.container.querySelector(".naptap-center-meta")?.textContent, "desde as 10:30");
+  await act(async () => {
+    alone.root.unmount();
+  });
+  const feed: LogEntry = {
+    id: "feed",
+    kind: "breast",
+    startedAt: new Date(2026, 8, 28, 11, 0, 0).toISOString(),
+    endedAt: new Date(2026, 8, 28, 11, 10, 0).toISOString(),
+    runs: [
+      { side: "left", startedAt: new Date(2026, 8, 28, 11, 0, 0).toISOString(), endedAt: new Date(2026, 8, 28, 11, 10, 0).toISOString() },
+    ],
+    note: "",
+  };
+  const both = await renderSky({ ...emptyState(), entries: [nap, feed] });
+  assert.match(
+    both.container.querySelector(".naptap-center-meta")?.textContent ?? "",
+    /^desde as 10:30 · última amamentação há \S+$/,
+  );
+  await act(async () => {
+    both.root.unmount();
   });
 });
 
@@ -832,7 +919,7 @@ test("a recent medicine row names the drug, not the generic title", async () => 
   });
 });
 
-test("the arc is still described when the typical band falls after midnight", async () => {
+test("the day bar is still described when the typical band falls after midnight", async () => {
   // Now is 23:30 and the baby woke at 22:30, so the 1h 45min – 2h 15min band starts at 00:15
   // tomorrow: nothing to draw today, but the sentence is still there for a screen reader.
   const late = new Date(2026, 8, 28, 23, 30, 0).getTime();
@@ -846,7 +933,7 @@ test("the arc is still described when the typical band falls after midnight", as
   );
   await openInicio(container);
   assert.ok(container.querySelector('[data-testid="sky-wake-band"]') === null);
-  const stage = container.querySelector(".sky-arc-stage");
+  const stage = container.querySelector(".naptap-day-bar");
   assert.equal(stage?.getAttribute("role"), "img");
   assert.match(stage?.getAttribute("aria-label") ?? "", /Acordado há 1h, antes do típico/);
   await act(async () => {
@@ -854,7 +941,7 @@ test("the arc is still described when the typical band falls after midnight", as
   });
 });
 
-test("the arc describes the typical band and says where awake time sits, with no clock time", async () => {
+test("the day bar describes the typical band and says where awake time sits, with no clock time", async () => {
   const baby = { name: "Isaac", birthDate: "2026-04-28" };
   const awakeSince = (hour: number, minute: number) => ({
     ...emptyState(),
@@ -869,7 +956,7 @@ test("the arc describes the typical band and says where awake time sits, with no
   ];
   for (const { woke, label } of cases) {
     const { container, root } = await renderSky(awakeSince(woke[0], woke[1]));
-    const stage = container.querySelector(".sky-arc-stage");
+    const stage = container.querySelector(".naptap-day-bar");
     assert.ok(stage);
     assert.equal(stage.getAttribute("role"), "img");
     assert.equal(stage.getAttribute("aria-label"), label);
@@ -882,7 +969,7 @@ test("the arc describes the typical band and says where awake time sits, with no
 
   const en = await renderSky({ ...awakeSince(10, 0), locale: "en" });
   assert.equal(
-    en.container.querySelector(".sky-arc-stage")?.getAttribute("aria-label"),
+    en.container.querySelector(".naptap-day-bar")?.getAttribute("aria-label"),
     "Awake for 2h, within the typical 2h – 2h 45min.",
   );
   await act(async () => {
@@ -1398,10 +1485,10 @@ test("Hoje's cards add up the naps and give the night's window; rows say Dia, No
   // Five months: 2h30 – 3h30 of naps. Under the minimum, the card says so and what is left.
   assert.match(naps, /Mín\. 2h 30min · sobra 1h 6min/);
   assert.equal(container.querySelector('[data-testid="nap-total"]')?.getAttribute("data-place"), "under");
-  // The running nap counts as ending now (12:00), plus 2h – 2h45 for five months.
+  // The night of Rotina's plan, said to be a forecast.
   const night = container.querySelector('[data-testid="bedtime"]')?.textContent ?? "";
   assert.match(night, /Entrada sono noturno/);
-  assert.match(night, /14:00 – 14:45/);
+  assert.match(night, /\d{2}:\d{2}Previsão · \d{2}:\d{2} – \d{2}:\d{2}$/);
   const tags = [...container.querySelectorAll(".naptap-item .naptap-sleep-tag")].map((node) =>
     node.textContent?.trim(),
   );

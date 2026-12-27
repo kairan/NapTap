@@ -28,13 +28,13 @@ import { useDismissedReminders } from "@/reminders/dismissed.ts";
 import { remindersEnabled } from "@/reminders/flag.ts";
 import { useRemindersState } from "@/reminders/reminders-context.tsx";
 import { BreastPanel } from "./breast-panel.tsx";
+import { CurrentState } from "./current-state.tsx";
 import { CustomPanel } from "./custom-panel.tsx";
 import { DueRemindersCard } from "./due-reminders-card.tsx";
 import { DiaperPanel, HealthPanel, MedicinePanel } from "./instant-panels.tsx";
 import { QuickOrbs } from "./quick-orbs.tsx";
 import { RecentList } from "./recent-list.tsx";
 import { recentItems, type RecentItem } from "./recent-items.ts";
-import { SkyArc } from "./sky-arc.tsx";
 import { SleepCards } from "./sleep-cards.tsx";
 import { SleepPanel } from "./sleep-panel.tsx";
 import { StarField } from "./star-field.tsx";
@@ -138,9 +138,10 @@ export function TodayScreen({
       />
 
       <div className="naptap-scroll">
-        <SkyArc
+        <CurrentState
           locale={locale}
           journal={journal}
+          eventTypes={store.eventTypes}
           hint={hint}
           wakeBand={wakeBand}
           nextSleep={nextSleep}

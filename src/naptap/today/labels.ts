@@ -31,7 +31,7 @@ export function stateKicker(state: NowState, locale: Locale): string {
   return stateHeading(state, locale);
 }
 
-// Where time awake sits against the typical band. The arc draws the typical band ahead of the sun,
+// Where time awake sits against the typical band. The day bar draws the typical band,
 // and this describes it for a screen reader. It never names a clock time or counts down.
 const GAUGE_KEY = {
   before: "hint.gaugeBefore",
@@ -140,26 +140,31 @@ export function napAllowanceText(allowance: NapAllowance, locale: Locale): strin
 }
 
 /**
- * Entrada sono noturno's figure: a window, never one predicted minute: a
- * range is honest, a minute is a guess. A window under a minute (min equal to max in Rotina) says "por volta das".
+ * Entrada sono noturno's figure and the line under it. The hour is the plan's, so the line always
+ * says it is a forecast, with the window it may move in (ADR 0013).
  */
-export function bedtimeText(bedtime: Bedtime, locale: Locale): string {
+export function bedtimeText(bedtime: Bedtime, locale: Locale): { value: string; note: string | null } {
   switch (bedtime.kind) {
-    case "window": {
-      // Gone by with the baby still awake: when it ended, not a time already behind the parent,
-      // as Próximo sono says it.
-      if (bedtime.past) return fill(t(locale, "today.bedtimePast"), { time: formatClock(new Date(bedtime.endMs)) });
-      const from = formatClock(new Date(bedtime.startMs));
-      if (bedtime.endMs - bedtime.startMs < 60_000) {
-        return fill(t(locale, "today.bedtimeAround"), { time: from });
+    case "forecast": {
+      const { startMs, window, past } = bedtime;
+      const value = formatClock(new Date(startMs));
+      // A window under a minute (min equal to max in Rotina) is the hour above it.
+      if (window === null || window.endMs - window.startMs < 60_000) {
+        return { value, note: t(locale, "today.bedtimeForecast") };
       }
-      return `${from} – ${formatClock(new Date(bedtime.endMs))}`;
+      const to = formatClock(new Date(window.endMs));
+      return {
+        value,
+        note: past
+          ? fill(t(locale, "today.bedtimeForecastPast"), { time: to })
+          : fill(t(locale, "today.bedtimeForecastWindow"), { from: formatClock(new Date(window.startMs)), to }),
+      };
     }
     case "started":
-      return t(locale, "today.bedtimeStarted");
-    case "no-nap":
-      return t(locale, "today.bedtimeNoNap");
+      return { value: t(locale, "today.bedtimeStarted"), note: null };
+    case "no-wake":
+      return { value: t(locale, "today.bedtimeNone"), note: t(locale, "today.bedtimeNoWake") };
     case "needs-birth-date":
-      return t(locale, "today.bedtimeNoAge");
+      return { value: t(locale, "today.bedtimeNone"), note: null };
   }
 }

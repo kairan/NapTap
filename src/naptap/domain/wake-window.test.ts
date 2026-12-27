@@ -123,7 +123,7 @@ test("awakeBeforeSleepMs measures from the previous finished sleep to the open o
   assert.ok(awakeBeforeSleepMs([entries[1]], "2026-09-28T11:12:00.000Z") === null);
 });
 
-test("the typical band lands on the arc from when the baby woke, and is cut to the day", () => {
+test("the typical band lands on the day bar from when the baby woke, and is cut to the day", () => {
   const hour = 60 * 60 * 1000;
   const hint = {
     kind: "hint" as const,
