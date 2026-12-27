@@ -10,10 +10,12 @@ set -uo pipefail
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 git remote get-url origin >/dev/null 2>&1 || exit 0
 
-# Never wait for a password or a host key.
+# Never wait for a password or a host key. GIT_SSH_COMMAND beats core.sshCommand, so build on it.
+# The refspec is spelled out: a single-branch clone would otherwise leave origin/main where it was.
+ssh_command=${GIT_SSH_COMMAND:-$(git config core.sshCommand || echo ssh)}
 fetched=1
-GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes -o ConnectTimeout=5" \
-  git fetch --quiet origin main >/dev/null 2>&1 || fetched=0
+GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_command -o BatchMode=yes -o ConnectTimeout=5" \
+  git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main >/dev/null 2>&1 || fetched=0
 
 if [ "$fetched" = 0 ]; then
   echo "Could not fetch origin/main, so this checkout may be behind it. Run \`git fetch origin\` before new work."

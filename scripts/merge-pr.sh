@@ -139,8 +139,20 @@ git fetch --quiet origin main
 if git merge-base --is-ancestor "$merge_sha" origin/main; then
   echo "merge-pr: done. PR #$pr landed on origin/main as ${merge_sha:0:7}."
   # CI runs only now, and nobody else looks at it: the caller is usually an agent about to stop.
-  echo "merge-pr: next, watch CI on main to the end, in the background, and report the result. A red run is a bug the gate missed:"
-  echo "  gh run watch --exit-status \"\$(gh run list --workflow ci.yml --commit $merge_sha --json databaseId --jq '.[0].databaseId')\""
+  # GitHub takes a few seconds to list the run, and `gh run watch` with no id fails.
+  run_id=""
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    run_id=$(gh run list --workflow ci.yml --commit "$merge_sha" --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null) || run_id=""
+    [ -z "$run_id" ] || break
+    sleep 5
+  done
+  if [ -n "$run_id" ]; then
+    echo "merge-pr: next, watch CI on main to the end, in the background, and report the result. A red run is a bug the gate missed:"
+    echo "  gh run watch $run_id --exit-status"
+  else
+    echo "merge-pr: GitHub has not listed the CI run on main yet. Find it, watch it to the end and report the result:"
+    echo "  gh run list --workflow ci.yml --commit $merge_sha"
+  fi
 else
   die "PR #$pr is MERGED as ${merge_sha:0:7} but that commit is not on origin/main. Investigate before continuing."
 fi

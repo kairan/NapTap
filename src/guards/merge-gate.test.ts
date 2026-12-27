@@ -57,5 +57,7 @@ test("the gate holds Lighthouse to the strict budget: it unsets the CI runner's 
 test("merge-pr.sh ends by asking for main's CI run on the merge commit", () => {
   const landed = merge.indexOf("landed on origin/main");
   assert.ok(landed > 0);
-  assert.match(merge.slice(landed), /gh run watch --exit-status .*--workflow ci\.yml --commit \$merge_sha/);
+  const after = merge.slice(landed);
+  assert.match(after, /run_id=\$\(gh run list --workflow ci\.yml --commit "\$merge_sha"/);
+  assert.match(after, /echo " {2}gh run watch \$run_id --exit-status"/);
 });

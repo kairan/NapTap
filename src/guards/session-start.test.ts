@@ -22,8 +22,9 @@ const git = (cwd: string, ...args: string[]) =>
 const commit = (cwd: string, message: string) =>
   git(cwd, "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", message);
 const start = (cwd: string) => {
-  const run = spawnSync("bash", [script], { cwd, env: { ...env, CLAUDE_PROJECT_DIR: cwd }, encoding: "utf8" });
-  assert.equal(run.status, 0);
+  // Run as settings.json runs it: the file itself, from wherever the session's shell is.
+  const run = spawnSync(script, [], { cwd: tmpdir(), env: { ...env, CLAUDE_PROJECT_DIR: cwd }, encoding: "utf8" });
+  assert.equal(run.status, 0, String(run.error ?? run.stderr));
   return run.stdout;
 };
 
@@ -48,6 +49,23 @@ test("a checkout behind origin/main says by how much, and is left where it was",
   git(clone, "checkout", "-q", "--detach");
   assert.match(start(clone), /\(a detached HEAD\) is 2 commit/);
   assert.equal(git(clone, "rev-parse", "HEAD"), before);
+});
+
+test("a single-branch clone of another branch still sees main move", () => {
+  const origin = join(dir, "origin");
+  git(origin, "branch", "feature");
+  git(dir, "clone", "-q", "--single-branch", "-b", "feature", "origin", "single");
+  commit(origin, "two");
+  assert.match(start(join(dir, "single")), /\(feature\) is 1 commit/);
+});
+
+test("the ssh command set in git config is kept", () => {
+  const clone = join(dir, "clone");
+  const log = join(dir, "ssh.log");
+  git(clone, "config", "core.sshCommand", `echo custom >> '${log}'; false`);
+  git(clone, "remote", "set-url", "origin", "ssh://git@example.invalid/x.git");
+  assert.match(start(clone), /Could not fetch/);
+  assert.match(readFileSync(log, "utf8"), /custom/);
 });
 
 test("a fetch that fails is said, and a repo with no origin is left alone", () => {
