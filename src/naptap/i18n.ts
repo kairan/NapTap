@@ -22,6 +22,7 @@ export type MessageKey =
   | "reminder.stateOnEmpty"
   | "reminder.stateOn"
   | "reminder.stateDenied"
+  | "reminder.stateUnknown"
   | "reminder.stateNeedsInstall"
   | "reminder.stateUnsupported"
   | "reminder.stateUnavailable"
@@ -476,6 +477,7 @@ const PT: Record<MessageKey, string> = {
   "reminder.stateOnEmpty": "Notificações ligadas. Escolha um tipo abaixo para definir um lembrete.",
   "reminder.stateOn": "Notificações ligadas neste telemóvel. Podem chegar alguns minutos depois da hora.",
   "reminder.stateDenied": "As notificações estão bloqueadas para o NapTap. Permita-as nas definições do telemóvel.",
+  "reminder.stateUnknown": "Não foi possível confirmar se as notificações estão ligadas neste telemóvel.",
   "reminder.stateNeedsInstall": "No iPhone, adicione o NapTap ao ecrã principal (Partilhar → Adicionar ao ecrã principal).",
   "reminder.stateUnsupported": "Este browser não envia notificações.",
   "reminder.stateUnavailable": "Os lembretes não estão disponíveis nesta versão.",
@@ -935,6 +937,7 @@ const EN: Record<MessageKey, string> = {
   "reminder.stateOnEmpty": "Notifications are on. Pick a type below to set a reminder.",
   "reminder.stateOn": "Notifications are on for this phone. They can arrive a few minutes late.",
   "reminder.stateDenied": "Notifications are blocked for NapTap. Allow them in your phone's settings.",
+  "reminder.stateUnknown": "Could not confirm whether notifications are on for this phone.",
   "reminder.stateNeedsInstall": "On iPhone, reminders need NapTap on the Home Screen (Share → Add to Home Screen).",
   "reminder.stateUnsupported": "This browser cannot send notifications.",
   "reminder.stateUnavailable": "Reminders are not available in this build.",
