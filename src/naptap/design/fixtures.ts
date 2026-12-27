@@ -8,6 +8,9 @@ import { homeRows } from "@/naptap/domain/view.ts";
 import { nextSleep, wakeBandMinutes, wakeWindowHint, type NextSleep, type WakeWindowHint } from "@/naptap/domain/wake-window.ts";
 import { recentItems, type RecentItem } from "@/naptap/today/recent-items.ts";
 import { bedtime, type Bedtime } from "@/naptap/domain/bedtime.ts";
+import { dayPlan } from "@/naptap/domain/day-plan.ts";
+import { routineFor } from "@/naptap/domain/routine.ts";
+import { nextSleepLine } from "@/naptap/today/labels.ts";
 import { napAllowance, napTotal, type NapAllowance } from "@/naptap/domain/nap-total.ts";
 
 // The board's one clock: Monday 28 September 2026 at 18:04, local time, the Isaac sample day
@@ -99,7 +102,8 @@ export type TodayView = {
   recent: RecentItem[];
   naps: { count: number; ms: number };
   allowance: NapAllowance | null;
-  bedtime: Bedtime;
+  /** Null while Plano de hoje stands in place of the cards. */
+  bedtime: Bedtime | null;
 };
 
 export function todayView(store: LogState, now: Date = DESIGN_NOW): TodayView {
@@ -114,15 +118,17 @@ export function todayView(store: LogState, now: Date = DESIGN_NOW): TodayView {
   );
   const recent = recentItems(store, journal, today, now, store.locale, rowValues);
   const naps = napTotal(store.entries, today, now);
+  const routine = routineFor(store.baby.birthDate, store.routine, now);
+  const plan = routine && dayPlan(store.entries, routine, now);
   return {
     journal,
     state,
     hint,
     wakeBand,
-    nextSleep: awake ? nextSleep(Date.parse(state.since), hint) : null,
+    nextSleep: nextSleepLine(awake ? nextSleep(Date.parse(state.since), hint) : null, plan),
     recent,
     naps,
     allowance: napAllowance(naps.ms, store.baby.birthDate, store.routine, now),
-    bedtime: bedtime(store.entries, store.baby.birthDate, store.routine, now),
+    bedtime: bedtime(store.entries, plan, now),
   };
 }

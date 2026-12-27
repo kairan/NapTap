@@ -49,11 +49,10 @@ export type PlannedNight = {
   /** The same clock time the baby woke today, tomorrow. */
   endMs: number;
   /**
-   * Counted from the end of the last nap. A sleep from `opensMs` on is the night, a little early or
-   * not; at `dueMs` the window has gone by, and `startMs` moves on with the clock. Null when no nap
-   * was logged or planned to count from, or the night has started.
+   * Counted from the end of the last nap: a sleep from `opensMs` on is the night, a little early or
+   * not. Null when no nap was logged or planned to count from, or the night has started.
    */
-  window: { opensMs: number; dueMs: number } | null;
+  window: { opensMs: number } | null;
   awakeBeforeMs: number;
 };
 
@@ -267,10 +266,7 @@ export function dayPlan(
     endMs: nextWakeMs,
     window:
       fromNap && !nightEntry
-        ? {
-            opensMs: cursor + Math.max(0, nextWindowMs - earlyMs),
-            dueMs: cursor + nextWindowMs,
-          }
+        ? { opensMs: cursor + Math.max(0, nextWindowMs - earlyMs) }
         : null,
     awakeBeforeMs: Math.max(0, nightStartMs - cursor),
   };

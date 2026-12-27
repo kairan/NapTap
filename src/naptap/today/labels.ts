@@ -11,6 +11,7 @@ import {
 import type { LogEntry, Locale } from "@/naptap/domain/types.ts";
 import type { NextSleep, WakeWindowHint } from "@/naptap/domain/wake-window.ts";
 import type { Bedtime } from "@/naptap/domain/bedtime.ts";
+import type { DayPlan } from "@/naptap/domain/day-plan.ts";
 import type { NapAllowance } from "@/naptap/domain/nap-total.ts";
 
 export function stateHeading(state: NowState, locale: Locale): string {
@@ -93,6 +94,19 @@ export function nextSleepText(next: NextSleep, locale: Locale): string {
   });
 }
 
+/**
+ * Whether Hoje keeps the next-sleep line. Where Plano de hoje counts the next sleep from the last
+ * one, it already names the hour, to the nearest five minutes, and the two would disagree by a
+ * minute or two. It does not where it plans no naps (from 13 months), nor can it say that the
+ * window has gone by: its hour just moves on with the clock. Once the night has begun there is no
+ * next sleep to wait for, nor through a waking in it.
+ */
+export function nextSleepLine(next: NextSleep | null, plan: DayPlan | null): NextSleep | null {
+  if (next === null || plan?.kind !== "plan") return next;
+  if (plan.night.started) return null;
+  return next.past || plan.night.window === null ? next : null;
+}
+
 /** Soneca total's figure: the length as Dia's summary writes it ("2h 45min"), and the count. */
 export function napTotalText(
   total: { count: number; ms: number },
@@ -123,22 +137,9 @@ export function napAllowanceText(allowance: NapAllowance, locale: Locale): strin
   }
 }
 
-/**
- * Entrada sono noturno's figure and the line under it. The hour is the plan's, so the line always
- * says it is a forecast (ADR 0013).
- */
+/** Entrada sono noturno's figure and the line under it, while no plan gives the hour. */
 export function bedtimeText(bedtime: Bedtime, locale: Locale): { value: string; note: string | null } {
   switch (bedtime.kind) {
-    case "forecast": {
-      const { startMs, pastMs } = bedtime;
-      return {
-        value: formatClock(new Date(startMs)),
-        note:
-          pastMs === null
-            ? t(locale, "today.bedtimeForecast")
-            : fill(t(locale, "today.bedtimeForecastPast"), { time: formatClock(new Date(pastMs)) }),
-      };
-    }
     case "started":
       return { value: t(locale, "today.bedtimeStarted"), note: null };
     case "no-wake":

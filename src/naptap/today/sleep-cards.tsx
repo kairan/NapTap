@@ -6,9 +6,8 @@ import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { bedtimeText, napAllowanceText, napTotalText } from "./labels.ts";
 
 /**
- * The two figures a parent weighs before waking the baby from a late nap: today's naps, and when
- * tonight's night sleep is due. They sit under the day bar; they only
- * inform, so neither is a button.
+ * Today's naps, and where the night stands, under the day bar while there is no Plano de hoje to
+ * hold both. They only inform, so neither is a button.
  */
 export function SleepCards({
   locale,
@@ -49,7 +48,7 @@ export function SleepCards({
         <span className="naptap-sleep-card-value naptap-tabular">
           <b>{night.value}</b>
         </span>
-        {night.note ? <span className="naptap-sleep-card-note naptap-tabular">{night.note}</span> : null}
+        {night.note ? <span className="naptap-sleep-card-note">{night.note}</span> : null}
       </div>
     </div>
   );

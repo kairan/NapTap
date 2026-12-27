@@ -37,7 +37,7 @@ export function CurrentState({
   wakeBand: { startMinute: number; endMinute: number } | null;
   nextSleep: NextSleep | null;
   state: NowState;
-  /** The nap total and the night's hour, under the day bar. */
+  /** The sleep cards, under the day bar, while there is no Plano de hoje. */
   cards?: ReactNode;
 }) {
   // The meta line is left out when it would be empty, so it does not keep its top margin.

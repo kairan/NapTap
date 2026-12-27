@@ -13,6 +13,7 @@ export const STYLESHEETS = [
   "src/naptap/ui/ui.css",
   "src/naptap/ui/sleep-kind.css",
   "src/naptap/ui/add-sheet.css",
+  "src/naptap/ui/day-plan.css",
   "src/naptap/today/today.css",
   "src/naptap/day/day.css",
   "src/naptap/logger/logger.css",

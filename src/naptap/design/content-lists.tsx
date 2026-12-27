@@ -57,8 +57,13 @@ export function RecentCard() {
   );
 }
 
-function Now({ scenario }: { scenario: DesignScenario }) {
-  const store = useScenario(scenario);
+/** `noNight` takes out every sleep up to noon, so there is no morning to count a plan from. */
+function Now({ scenario, noNight = false }: { scenario: DesignScenario; noNight?: boolean }) {
+  const full = useScenario(scenario);
+  const noonMs = new Date(DESIGN_NOW).setHours(12, 0, 0, 0);
+  const store = noNight
+    ? { ...full, entries: full.entries.filter((entry) => entry.kind !== "sleep" || Date.parse(entry.startedAt) >= noonMs) }
+    : full;
   const view = todayView(store);
   return (
     <div className="naptap-home naptap-design-now">
@@ -70,7 +75,11 @@ function Now({ scenario }: { scenario: DesignScenario }) {
         wakeBand={view.wakeBand}
         nextSleep={view.nextSleep}
         state={view.state}
-        cards={<SleepCards locale={store.locale} napTotal={view.naps} allowance={view.allowance} bedtime={view.bedtime} />}
+        cards={
+          view.bedtime ? (
+            <SleepCards locale={store.locale} napTotal={view.naps} allowance={view.allowance} bedtime={view.bedtime} />
+          ) : null
+        }
       />
     </div>
   );
@@ -79,8 +88,11 @@ function Now({ scenario }: { scenario: DesignScenario }) {
 export function StateCard() {
   return (
     <ComponentCard id="state">
-      <State label="Awake" note="Wake-window band on the day bar, Próximo sono">
+      <State label="Awake" note="Wake-window band on the day bar; Plano de hoje, below the circles, has the hours">
         <Now scenario="idle" />
+      </State>
+      <State label="Awake, with no plan" note="No night logged: the sleep cards, and Próximo sono">
+        <Now scenario="idle" noNight />
       </State>
       <State label="Asleep" note="The hint yields during a sleep">
         <Now scenario="sleeping" />
@@ -88,7 +100,7 @@ export function StateCard() {
       <State label="Feeding">
         <Now scenario="feeding" />
       </State>
-      <State label="Empty log" note="Nothing to say: only the day bar and the sun">
+      <State label="Empty log" note="No birth date either: the day bar, the sun, and cards with no hour">
         <Now scenario="empty" />
       </State>
     </ComponentCard>
@@ -98,12 +110,6 @@ export function StateCard() {
 const MIN = 60_000;
 
 // Each state's figures are written here rather than taken from the sample day, so every state shows.
-const FORECAST: Extract<Bedtime, { kind: "forecast" }> = {
-  kind: "forecast",
-  startMs: new Date(2026, 8, 28, 18, 25).getTime(),
-  pastMs: null,
-};
-
 export function SleepCardsCard() {
   const { locale } = useDesign();
   const range = { minMs: 150 * MIN, maxMs: 210 * MIN };
@@ -118,23 +124,17 @@ export function SleepCardsCard() {
   );
   return (
     <ComponentCard id="sleep-cards">
-      <State label="Inside the nap time" note="Sobra: what is left before its top">
-        {cards({ count: 2, ms: 165 * MIN }, { ...range, place: "inside", leftMs: 45 * MIN }, FORECAST)}
+      <State label="Night started" note="Past midnight, also through a waking">
+        {cards({ count: 0, ms: 0 }, { ...range, place: "under", leftMs: 210 * MIN }, { kind: "started" })}
       </State>
-      <State label="Under the minimum" note="Coral, and the line names the minimum">
-        {cards({ count: 3, ms: 142 * MIN }, { ...range, place: "under", leftMs: 68 * MIN }, FORECAST)}
+      <State label="No night logged" note="Nothing to count the day from. Under the minimum: coral, and the line names it">
+        {cards({ count: 3, ms: 142 * MIN }, { ...range, place: "under", leftMs: 68 * MIN }, { kind: "no-wake" })}
+      </State>
+      <State label="Inside the nap time" note="Sobra: what is left before its top">
+        {cards({ count: 2, ms: 165 * MIN }, { ...range, place: "inside", leftMs: 45 * MIN }, { kind: "no-wake" })}
       </State>
       <State label="Over the maximum">
-        {cards({ count: 4, ms: 225 * MIN }, { ...range, place: "over", leftMs: 0 }, FORECAST)}
-      </State>
-      <State label="Window gone by" note="Still awake: the hour moves on with the clock">
-        {cards({ count: 2, ms: 165 * MIN }, { ...range, place: "inside", leftMs: 45 * MIN }, { ...FORECAST, startMs: new Date(2026, 8, 28, 19, 5).getTime(), pastMs: FORECAST.startMs })}
-      </State>
-      <State label="Night started" note="A night sleep began after the last nap">
-        {cards({ count: 3, ms: 180 * MIN }, { ...range, place: "inside", leftMs: 30 * MIN }, { kind: "started" })}
-      </State>
-      <State label="No night logged" note="Nothing to count the day from, as in Rotina">
-        {cards({ count: 0, ms: 0 }, { ...range, place: "under", leftMs: 210 * MIN }, { kind: "no-wake" })}
+        {cards({ count: 4, ms: 225 * MIN }, { ...range, place: "over", leftMs: 0 }, { kind: "no-wake" })}
       </State>
       <State label="No birth date" note="No nap time and no hour">
         {cards({ count: 1, ms: 40 * MIN }, null, { kind: "needs-birth-date" })}

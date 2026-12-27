@@ -81,6 +81,7 @@ export type MessageKey =
   | "plan.title"
   | "plan.tried"
   | "plan.reset"
+  | "plan.try"
   | "plan.wake"
   | "plan.nap"
   | "plan.change"
@@ -413,8 +414,6 @@ export type MessageKey =
   | "today.napUnder"
   | "today.napOver"
   | "today.bedtime"
-  | "today.bedtimeForecast"
-  | "today.bedtimeForecastPast"
   | "today.bedtimeStarted"
   | "today.bedtimeNoWake"
   | "today.bedtimeNone"
@@ -536,6 +535,7 @@ const PT: Record<MessageKey, string> = {
   "plan.title": "Plano de hoje",
   "plan.tried": "Simulação",
   "plan.reset": "Repor",
+  "plan.try": "Simular",
   "plan.wake": "Despertar",
   "plan.nap": "{n}.ª soneca",
   "plan.change": "mudar para simular",
@@ -872,8 +872,6 @@ const PT: Record<MessageKey, string> = {
   "today.napUnder": "Mín. {min} · sobra {time}",
   "today.napOver": "Acima do máximo de {max}",
   "today.bedtime": "Entrada sono noturno",
-  "today.bedtimeForecast": "Previsão",
-  "today.bedtimeForecastPast": "Previsão · a janela terminou às {time}",
   "today.bedtimeStarted": "Já começou",
   "today.bedtimeNoWake": "Registe o sono da noite",
   "today.bedtimeNone": "—",
@@ -996,6 +994,7 @@ const EN: Record<MessageKey, string> = {
   "plan.title": "Today's plan",
   "plan.tried": "Trying out",
   "plan.reset": "Reset",
+  "plan.try": "Try it out",
   "plan.wake": "Wake-up",
   "plan.nap": "Nap {n}",
   "plan.change": "change it to try the day out",
@@ -1330,8 +1329,6 @@ const EN: Record<MessageKey, string> = {
   "today.napUnder": "Min. {min} · {time} left",
   "today.napOver": "Over the {max} maximum",
   "today.bedtime": "Night sleep from",
-  "today.bedtimeForecast": "Forecast",
-  "today.bedtimeForecastPast": "Forecast · the window ended at {time}",
   "today.bedtimeStarted": "Started",
   "today.bedtimeNoWake": "Log last night's sleep",
   "today.bedtimeNone": "—",

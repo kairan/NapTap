@@ -16,7 +16,7 @@ type PendingFocus = {
 };
 
 /**
- * The Lembretes card on Hoje, directly above the day's history list: shows reminders whose time
+ * The Lembretes card on Hoje, under the circles, above Plano de hoje and the log: shows reminders whose time
  * has already passed without a newer entry, with one-tap dismiss and tap-to-open its settings.
  * Renders nothing when no reminder is due.
  */

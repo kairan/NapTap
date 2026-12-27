@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { parseLog } from "@/naptap/storage/storage.ts";
-import { bedtime } from "./bedtime.ts";
+import { dayPlan } from "./day-plan.ts";
+import { routineFor } from "./routine.ts";
 import { napAllowance, napTotal } from "./nap-total.ts";
 import type { LogEntry, SleepKind } from "./types.ts";
 
@@ -104,7 +105,7 @@ test("no range without a birth date, or from 13 months, where the reference has 
 // The preview with a parent's real log: two naps the page showed as Soneca and a night, stored as
 // the phone writes them, with no `sleepKind` (none was tapped, the hour already showed it), read
 // back through the same parser as localStorage and the cloud copy.
-test("naps stored with no pick, as a real log holds them, count in both cards", () => {
+test("naps stored with no pick, as a real log holds them, count in the total and in the plan", () => {
   const stored = {
     version: 1,
     locale: "pt",
@@ -121,7 +122,9 @@ test("naps stored with no pick, as a real log holds them, count in both cards", 
   const now = new Date(2026, 10, 30, 18, 30);
   assert.deepEqual(napTotal(log.entries, new Date(2026, 10, 30), now), { count: 2, ms: 3 * 60 * MIN });
   // Seven months, up at 17:45 with 3h of naps: the night is next, 3h30 later.
-  const night = bedtime(log.entries, log.baby.birthDate, log.routine, now);
-  assert.ok(night.kind === "forecast");
-  assert.equal(night.startMs, new Date(2026, 10, 30, 21, 15).getTime());
+  const routine = routineFor(log.baby.birthDate, log.routine, now);
+  assert.ok(routine);
+  const plan = dayPlan(log.entries, routine, now);
+  assert.ok(plan.kind === "plan");
+  assert.equal(plan.night.startMs, new Date(2026, 10, 30, 21, 15).getTime());
 });

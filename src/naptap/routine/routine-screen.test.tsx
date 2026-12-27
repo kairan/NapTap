@@ -484,7 +484,10 @@ test("a longer nap moves the night, leaves the log alone, outlives the tab, and 
   assert.match(screen.textContent ?? "", /Simulação/);
   assert.deepEqual(getStore(), awake);
 
+  // Hoje shows the day as the log has it, not the one being tried.
   await click(buttonNamed(container, "Hoje"));
+  assert.equal(nightHour(container), "23:15");
+  assert.doesNotMatch(container.textContent ?? "", /Simulação/);
   screen = await openRoutine(container);
   assert.equal(nightHour(screen), "20:30");
 

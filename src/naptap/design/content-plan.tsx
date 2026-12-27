@@ -4,9 +4,11 @@ import { useState, type ReactNode } from "react";
 import { dayPlan, tryNap, type DaySimulation } from "@/naptap/domain/day-plan.ts";
 import { referenceAge, resolveAge } from "@/naptap/domain/routine.ts";
 import type { SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
-import { DayPlanCard } from "@/naptap/routine/day-plan-card.tsx";
+import { NapEditor } from "@/naptap/routine/nap-editor.tsx";
 import { RoutineFigures } from "@/naptap/routine/routine-figures.tsx";
 import { WakeWindowRows } from "@/naptap/routine/wake-window-rows.tsx";
+import { TodayPlan } from "@/naptap/today/today-plan.tsx";
+import { DayPlanCard } from "@/naptap/ui/day-plan-card.tsx";
 import { ComponentCard, State } from "./board-parts.tsx";
 import { useDesign } from "./design-log.tsx";
 
@@ -37,8 +39,27 @@ function Plan({ entries, now }: { entries: SleepEntry[]; now: Date }) {
         values={ROUTINE.values}
         now={now.getTime()}
         locale={locale}
-        onTry={(index, edit) => setSimulation((current) => tryNap(current, index, edit, now))}
+        editor={(nap, index, id) => (
+          <NapEditor
+            id={id}
+            nap={nap}
+            now={now.getTime()}
+            locale={locale}
+            onTry={(edit) => setSimulation((current) => tryNap(current, index, edit, now))}
+          />
+        )}
       />
+    </div>
+  );
+}
+
+function PlanOnToday({ entries, now }: { entries: SleepEntry[]; now: Date }) {
+  const { locale } = useDesign();
+  const plan = dayPlan(entries, ROUTINE, now);
+  if (plan.kind !== "plan") return null;
+  return (
+    <div className="naptap-design-fill">
+      <TodayPlan plan={plan} values={ROUTINE.values} now={now.getTime()} locale={locale} onTryDay={() => {}} />
     </div>
   );
 }
@@ -51,6 +72,9 @@ export function DayPlanCardStates() {
       </State>
       <State label="A nap done" note="Solid and as logged; the rest counts on from it">
         <Plan entries={[LAST_NIGHT, NAP_1]} now={at(11, 0)} />
+      </State>
+      <State label="On Hoje" note="Only shown: a nap still due has no pencil, and Simular opens Rotina">
+        <PlanOnToday entries={[LAST_NIGHT, NAP_1]} now={at(11, 0)} />
       </State>
       <State label="A nap running">
         <Plan entries={[LAST_NIGHT, NAP_1, sleep("plan-nap-open", at(13, 13), null, "nap")]} now={at(13, 50)} />

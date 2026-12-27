@@ -21,6 +21,8 @@ import type { EventType } from "@/naptap/domain/types.ts";
 import { ageLineLong, homeRows, lastCustomAgo, lastRunLabel } from "@/naptap/domain/view.ts";
 import { nextSleep, wakeBandMinutes, wakeWindowHint } from "@/naptap/domain/wake-window.ts";
 import { bedtime } from "@/naptap/domain/bedtime.ts";
+import { dayPlan } from "@/naptap/domain/day-plan.ts";
+import { routineFor } from "@/naptap/domain/routine.ts";
 import { napAllowance, napTotal } from "@/naptap/domain/nap-total.ts";
 import { dueReminderItems, orbReminderStates } from "@/naptap/reminders/reminder-view.ts";
 import { AddSheet } from "@/naptap/ui/add-sheet.tsx";
@@ -32,6 +34,7 @@ import { CurrentState } from "./current-state.tsx";
 import { CustomPanel } from "./custom-panel.tsx";
 import { DueRemindersCard } from "./due-reminders-card.tsx";
 import { DiaperPanel, HealthPanel, MedicinePanel } from "./instant-panels.tsx";
+import { nextSleepLine } from "./labels.ts";
 import { QuickOrbs } from "./quick-orbs.tsx";
 import { RecentList } from "./recent-list.tsx";
 import { recentItems, type RecentItem } from "./recent-items.ts";
@@ -39,6 +42,7 @@ import { SleepCards } from "./sleep-cards.tsx";
 import { SleepPanel } from "./sleep-panel.tsx";
 import { StarField } from "./star-field.tsx";
 import { TodayHeader } from "./today-header.tsx";
+import { TodayPlan } from "./today-plan.tsx";
 import { useQuickPanels } from "./use-quick-panels.ts";
 
 type TodayScreenProps = {
@@ -47,6 +51,8 @@ type TodayScreenProps = {
   onQuickLog: (action: QuickAction) => void;
   onEdit: (id: string) => void;
   onAvatar: () => void;
+  /** Opens Rotina, where the day can be tried out. */
+  onTryDay: () => void;
 };
 
 export function TodayScreen({
@@ -55,6 +61,7 @@ export function TodayScreen({
   onQuickLog,
   onEdit,
   onAvatar,
+  onTryDay,
 }: TodayScreenProps) {
   const { store, now, readNow } = useLog();
   const reminders = useRemindersState();
@@ -89,6 +96,10 @@ export function TodayScreen({
   const awake = hint.kind === "hint" && state.kind === "awake";
   const wakeBand = awake ? wakeBandMinutes(Date.parse(state.since), hint, today.getTime()) : null;
   const naps = napTotal(store.entries, today, nowDate);
+  const routine = routineFor(store.baby.birthDate, store.routine, nowDate);
+  const plan = routine ? dayPlan(store.entries, routine, nowDate) : null;
+  // Null while there is a plan, which holds both cards' figures.
+  const night = bedtime(store.entries, plan, nowDate);
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
   const priorHealth = latestHealthAtOrBefore(store, nowDate);
   const opensForm = (type: EventType) =>
@@ -140,15 +151,17 @@ export function TodayScreen({
           eventTypes={store.eventTypes}
           hint={hint}
           wakeBand={wakeBand}
-          nextSleep={awake ? nextSleep(Date.parse(state.since), hint) : null}
+          nextSleep={nextSleepLine(awake ? nextSleep(Date.parse(state.since), hint) : null, plan)}
           state={state}
           cards={
-            <SleepCards
-              locale={locale}
-              napTotal={naps}
-              allowance={napAllowance(naps.ms, store.baby.birthDate, store.routine, nowDate)}
-              bedtime={bedtime(store.entries, store.baby.birthDate, store.routine, nowDate)}
-            />
+            night === null ? null : (
+              <SleepCards
+                locale={locale}
+                napTotal={naps}
+                allowance={napAllowance(naps.ms, store.baby.birthDate, store.routine, nowDate)}
+                bedtime={night}
+              />
+            )
           }
         />
 
@@ -248,6 +261,16 @@ export function TodayScreen({
           onOpen={(target) => onOpenLogger({ mode: "reminders", target })}
           onDismiss={dismissReminder}
         />
+
+        {routine && plan?.kind === "plan" ? (
+          <TodayPlan
+            plan={plan}
+            values={routine.values}
+            now={nowDate.getTime()}
+            locale={locale}
+            onTryDay={onTryDay}
+          />
+        ) : null}
 
         <RecentList
           locale={locale}
