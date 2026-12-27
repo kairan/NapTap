@@ -24,9 +24,9 @@ test("the order check sees a sheet out of place", () => {
 });
 
 // ADR 0011: one prefix. A class is naptap-*, or paints the sky itself (the root, the four skies,
-// its stars, sun and arc, and the sky picker on Conta), or is a state (is-*, from-edge, to-edge)
+// its stars and sun, and the sky picker on Conta), or is a state (is-*, from-edge, to-edge)
 // or a motion piece from src/motion (log-*). After naptap- comes a word, not a two-letter code.
-const SKY_CLASS = /^sky(-(dawn|day|dusk|night|stars|sun)|-arc(-[a-z]+)*|-theme(-[a-z]+)*)?$/;
+const SKY_CLASS = /^sky(-(dawn|day|dusk|night|stars|sun)|-theme(-[a-z]+)*)?$/;
 const OTHER_CLASS = /^(naptap|is-[a-z-]+|from-edge|to-edge|log-[a-z-]+)$/;
 
 function stylesheetClasses(css: string): string[] {
@@ -55,7 +55,7 @@ test("the class check refuses the old prefix and the short codes", () => {
     badClasses(stylesheetClasses(".sky-ed-save { color: red } .naptap-wk .naptap-c-blue {} /* .sky-q */ .sky-glass {}")),
     ["sky-ed-save", "naptap-wk", "naptap-c-blue", "sky-glass"],
   );
-  assert.deepEqual(badClasses(stylesheetClasses(".sky.sky-dawn .naptap-edit-save.is-on, .sky-arc-track {}")), []);
+  assert.deepEqual(badClasses(stylesheetClasses(".sky.sky-dawn .naptap-edit-save.is-on, .sky-sun {}")), []);
 });
 
 // The same rule for the markup's own classes (Tailwind's utilities are not ours to name): a class

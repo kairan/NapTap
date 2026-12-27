@@ -65,9 +65,8 @@
     border-color: var(--naptap-white-a72);
   }
 
-  .sky .sky-arc-track,
-  .sky .sky-arc-horizon {
-    stroke: var(--naptap-white-a70);
+  .naptap-day-bar {
+    outline: 1px solid var(--naptap-white-a70);
   }
 
   /* Plano de hoje: the quiet words go to full strength and the path gets a firm line. */

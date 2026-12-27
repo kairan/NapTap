@@ -7,7 +7,7 @@ import { bedtimeText, napAllowanceText, napTotalText } from "./labels.ts";
 
 /**
  * The two figures a parent weighs before waking the baby from a late nap: today's naps, and when
- * tonight's night sleep is due. They sit at the foot of the arc, under the state; they only
+ * tonight's night sleep is due. They sit under the day bar; they only
  * inform, so neither is a button.
  */
 export function SleepCards({
@@ -23,6 +23,7 @@ export function SleepCards({
   bedtime: Bedtime;
 }) {
   const naps = napTotalText(napTotal, locale);
+  const night = bedtimeText(bedtime, locale);
   return (
     <div className="naptap-sleep-cards">
       <div
@@ -46,8 +47,9 @@ export function SleepCards({
           {t(locale, "today.bedtime")}
         </span>
         <span className="naptap-sleep-card-value naptap-tabular">
-          <b>{bedtimeText(bedtime, locale)}</b>
+          <b>{night.value}</b>
         </span>
+        {night.note ? <span className="naptap-sleep-card-note naptap-tabular">{night.note}</span> : null}
       </div>
     </div>
   );

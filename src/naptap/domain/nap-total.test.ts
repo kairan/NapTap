@@ -120,12 +120,11 @@ test("naps stored with no pick, as a real log holds them, count in both cards", 
   assert.ok(log.entries.every((entry) => entry.kind !== "sleep" || entry.sleepKind === undefined));
   const now = new Date(2026, 10, 30, 18, 30);
   assert.deepEqual(napTotal(log.entries, new Date(2026, 10, 30), now), { count: 2, ms: 3 * 60 * MIN });
-  // Seven months: 2h45 – 3h30 awake from 17:45.
-  assert.deepEqual(bedtime(log.entries, log.baby.birthDate, log.routine, now), {
-    kind: "window",
+  // Seven months, up at 17:45 with 3h of naps: the night is next, 2h45 – 3h30 later.
+  const night = bedtime(log.entries, log.baby.birthDate, log.routine, now);
+  assert.ok(night.kind === "forecast");
+  assert.deepEqual(night.window, {
     startMs: new Date(2026, 10, 30, 20, 30).getTime(),
     endMs: new Date(2026, 10, 30, 21, 15).getTime(),
-    napRunning: false,
-    past: false,
   });
 });

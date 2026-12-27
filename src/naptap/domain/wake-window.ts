@@ -79,8 +79,8 @@ export function nextSleepWindow(
   return { startMs: awakeSinceMs + hint.bandMinMs, endMs: awakeSinceMs + hint.bandMaxMs };
 }
 
-// The typical band as minutes of the day, for the arc: from when the baby woke, plus the band's
-// start and end. It is cut to the day the arc shows, and null when none of it falls on that day.
+// The typical band as minutes of the day, for Hoje's day bar: from when the baby woke, plus the band's
+// start and end. It is cut to the day the bar shows, and null when none of it falls on that day.
 export function wakeBandMinutes(
   awakeSinceMs: number,
   hint: Extract<WakeWindowHint, { kind: "hint" }>,

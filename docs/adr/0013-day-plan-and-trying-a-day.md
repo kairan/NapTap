@@ -13,7 +13,8 @@ The parent kept this plan in a spreadsheet: the wake-up hour, each nap's start a
 
 ## Consequences
 
-- **A planned hour is allowed here, and only here.** It comes in steps of five minutes, is drawn dashed, and the night's hour has its window beside it. Hoje keeps its windows.
+- **A planned hour is allowed here, and for the night on Hoje.** It comes in steps of five minutes, and the night's hour has its window beside it. Rotina draws what is planned dashed; Hoje says **Previsão**. The next sleep on Hoje and Dia keeps its window and no hour.
+- **Entrada sono noturno on Hoje is the plan's night** (changed 27 December 2026). It was a wake window after the last nap logged, as if no other were due: at 14:12, with one nap done, it said the night's window had ended at 13:45 while Rotina still planned a nap. `bedtime` now reads `dayPlan`, and the card shows its hour over **Previsão** and its window. With no night logged it asks for one, as Rotina does, where it used to count from the nap alone.
 - **The log wins.** A logged nap is shown as it was and the rest is counted on from it. A planned sleep whose hour has gone by moves on with the clock.
 - **How it counts.** The first time awake is the shortest for the age, and the others the middle of the range. A nap lasts the middle of the nap time divided by the nap count. The count is the one in the age's range that leaves a night closest to the reference.
 - **The count gives way to the night.** A nap whose hour has gone by is dropped when bed without it gives a night nearer the reference, and so is one that would begin with no more left until the wake-up hour than the age sleeps at night. Up to the most naps for the age, one more is planned when the night would run past the longest for the age; past that count, only when it would run more than 90 minutes past it. There are never more than ten, the most a routine can hold. A nap the parent gave a start still ahead always stays.

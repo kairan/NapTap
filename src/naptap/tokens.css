@@ -277,7 +277,6 @@
   --naptap-indigo-15-a45: rgba(10, 8, 30, 0.45);
   --naptap-indigo-15-a55: rgba(10, 8, 30, 0.55);
   --naptap-indigo-15b-a92: rgba(6, 8, 28, 0.92);
-  --naptap-indigo-16-a70: rgba(10, 8, 40, 0.7);
   --naptap-indigo-16b-a78: rgba(6, 12, 32, 0.78);
   --naptap-indigo-16b-a88: rgba(6, 12, 32, 0.88);
   --naptap-indigo-17-a60: rgba(14, 10, 40, 0.6);
@@ -449,8 +448,8 @@
   --naptap-edge-field-night: inset 0 0 0 1px var(--naptap-lavender-a18);
   --naptap-edge-selected-night: inset 0 0 0 1.5px var(--naptap-violet-93-a72);
   --naptap-edge-swatch: inset 0 0 0 1px var(--naptap-black-a12);
-  --naptap-glow-moon: 0 0 0 7px var(--naptap-indigo-86b-a07), 0 0 30px 8px var(--naptap-indigo-79-a22);
-  --naptap-glow-sun: 0 0 0 8px var(--naptap-amber-90-a16), 0 0 44px 14px var(--naptap-peach-85-a45);
+  --naptap-glow-moon: 0 0 0 3px var(--naptap-indigo-86b-a07), 0 0 10px 2px var(--naptap-indigo-79-a22);
+  --naptap-glow-sun: 0 0 0 3px var(--naptap-amber-90-a16), 0 0 10px 2px var(--naptap-peach-85-a45);
   --naptap-ring-alive-peak: 0 0 0 4px var(--naptap-white-a18);
   --naptap-ring-alive-peak-night: 0 0 0 3px var(--naptap-violet-93-a10);
   --naptap-ring-alive-rest: 0 0 0 0 var(--naptap-white-a00);
