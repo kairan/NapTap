@@ -414,8 +414,6 @@ export type MessageKey =
   | "today.napUnder"
   | "today.napOver"
   | "today.bedtime"
-  | "today.bedtimeForecast"
-  | "today.bedtimeForecastPast"
   | "today.bedtimeStarted"
   | "today.bedtimeNoWake"
   | "today.bedtimeNone"
@@ -874,8 +872,6 @@ const PT: Record<MessageKey, string> = {
   "today.napUnder": "Mín. {min} · sobra {time}",
   "today.napOver": "Acima do máximo de {max}",
   "today.bedtime": "Entrada sono noturno",
-  "today.bedtimeForecast": "Previsão",
-  "today.bedtimeForecastPast": "Previsão · a janela terminou às {time}",
   "today.bedtimeStarted": "Já começou",
   "today.bedtimeNoWake": "Registe o sono da noite",
   "today.bedtimeNone": "—",
@@ -1333,8 +1329,6 @@ const EN: Record<MessageKey, string> = {
   "today.napUnder": "Min. {min} · {time} left",
   "today.napOver": "Over the {max} maximum",
   "today.bedtime": "Night sleep from",
-  "today.bedtimeForecast": "Forecast",
-  "today.bedtimeForecastPast": "Forecast · the window ended at {time}",
   "today.bedtimeStarted": "Started",
   "today.bedtimeNoWake": "Log last night's sleep",
   "today.bedtimeNone": "—",

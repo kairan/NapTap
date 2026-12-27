@@ -148,6 +148,16 @@
   opacity: 0.9;
 }
 
+/* Simulação comes and goes as the wheels turn; with these margins the card under it does not move. */
+.naptap-plan-head .naptap-routine-badge {
+  margin-block: calc(-1 * var(--naptap-space-2));
+}
+
+/* On the bare day sky a white tint takes the badge's words under 4.5:1; the card's own glass holds. */
+.sky.sky-day .naptap-plan-head .naptap-routine-badge {
+  background: var(--naptap-glass-day-a50);
+}
+
 /* ---- The wheels under a nap still due (nap-editor.tsx) ---- */
 .naptap-plan-editor {
   padding: var(--naptap-space-4) 0 var(--naptap-space-8);

@@ -98,7 +98,8 @@ export function TodayScreen({
   const naps = napTotal(store.entries, today, nowDate);
   const routine = routineFor(store.baby.birthDate, store.routine, nowDate);
   const plan = routine ? dayPlan(store.entries, routine, nowDate) : null;
-  const planShown = plan?.kind === "plan";
+  // Null while there is a plan, which holds both cards' figures.
+  const night = bedtime(store.entries, plan, nowDate);
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
   const priorHealth = latestHealthAtOrBefore(store, nowDate);
   const opensForm = (type: EventType) =>
@@ -150,17 +151,15 @@ export function TodayScreen({
           eventTypes={store.eventTypes}
           hint={hint}
           wakeBand={wakeBand}
-          nextSleep={nextSleepLine(awake ? nextSleep(Date.parse(state.since), hint) : null, planShown)}
+          nextSleep={nextSleepLine(awake ? nextSleep(Date.parse(state.since), hint) : null, plan)}
           state={state}
           cards={
-            // The plan holds both figures. The cards stand in where there is none: at night, and with
-            // no birth date or no night logged, when they say what is missing.
-            planShown ? null : (
+            night === null ? null : (
               <SleepCards
                 locale={locale}
                 napTotal={naps}
                 allowance={napAllowance(naps.ms, store.baby.birthDate, store.routine, nowDate)}
-                bedtime={bedtime(store.entries, store.baby.birthDate, store.routine, nowDate)}
+                bedtime={night}
               />
             )
           }

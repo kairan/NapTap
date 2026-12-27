@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { sideLetter, t } from "@/naptap/i18n.ts";
+import { dayPlan } from "@/naptap/domain/day-plan.ts";
+import { routineFor } from "@/naptap/domain/routine.ts";
 import type { NowState } from "@/naptap/domain/now-state.ts";
 import { formatClock, formatDuration } from "@/naptap/domain/time.ts";
 import type { BreastEntry, CustomEntry, LogEntry, SleepEntry } from "@/naptap/domain/types.ts";
@@ -162,13 +164,33 @@ test("the next sleep is around an hour, or when its window ended once it has gon
   assert.equal(nextSleepText(gone, "en"), "The sleep window ended at 10:45");
 });
 
-test("beside Plano de hoje the next-sleep line only says that the window has gone by", () => {
+test("the next-sleep line goes where Plano de hoje names that hour, and stays where it does not", () => {
   const due = { atMs: at(12, 45).getTime(), past: false };
   const gone = { ...due, past: true };
-  assert.ok(nextSleepLine(due, true) === null);
-  assert.equal(nextSleepLine(gone, true), gone);
-  assert.equal(nextSleepLine(due, false), due);
-  assert.ok(nextSleepLine(null, true) === null);
+  const night = (ends: Date | null): SleepEntry => ({
+    id: "n",
+    kind: "sleep",
+    startedAt: iso(new Date(2026, 8, 27, 20)),
+    endedAt: ends && iso(ends),
+    sleepKind: "night",
+    note: "",
+  });
+  const planOf = (birthDate: string, entries: LogEntry[]) => {
+    const routine = routineFor(birthDate, [], at(11));
+    assert.ok(routine);
+    return dayPlan(entries, routine, at(11));
+  };
+  const napping = planOf("2026-01-20", [night(at(7))]);
+  assert.ok(napping.kind === "plan");
+  assert.ok(nextSleepLine(due, napping) === null);
+  assert.equal(nextSleepLine(gone, napping), gone);
+  // 14 months: the plan goes straight to the night, and says nothing of a sleep before it.
+  const noNaps = planOf("2025-07-20", [night(at(7))]);
+  assert.ok(noNaps.kind === "plan" && noNaps.naps.length === 0);
+  assert.equal(nextSleepLine(due, noNaps), due);
+  assert.equal(nextSleepLine(due, planOf("2026-01-20", [])), due);
+  assert.equal(nextSleepLine(due, null), due);
+  assert.ok(nextSleepLine(null, napping) === null);
 });
 
 test("Soneca total reads the length as Dia's summary does, and the count in words", () => {
@@ -177,14 +199,7 @@ test("Soneca total reads the length as Dia's summary does, and the count in word
   assert.deepEqual(napTotalText({ count: 0, ms: 0 }, "en"), { value: "0min", detail: "0 naps" });
 });
 
-test("Entrada sono noturno is an hour that says it is a forecast, and when its window has gone by", () => {
-  const due = { kind: "forecast", startMs: at(19, 25).getTime(), pastMs: null } as const;
-  assert.deepEqual(bedtimeText(due, "pt"), { value: "19:25", note: "Previsão" });
-  assert.deepEqual(bedtimeText(due, "en"), { value: "19:25", note: "Forecast" });
-  assert.deepEqual(bedtimeText({ ...due, pastMs: at(18, 45).getTime() }, "pt"), {
-    value: "19:25",
-    note: "Previsão · a janela terminou às 18:45",
-  });
+test("Entrada sono noturno says the night has begun, or what the plan is missing", () => {
   assert.deepEqual(bedtimeText({ kind: "started" }, "pt"), { value: "Já começou", note: null });
   assert.deepEqual(bedtimeText({ kind: "no-wake" }, "pt"), { value: "—", note: "Registe o sono da noite" });
   assert.deepEqual(bedtimeText({ kind: "needs-birth-date" }, "pt"), { value: "—", note: null });

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { DayPlan } from "@/naptap/domain/day-plan.ts";
 import type { RoutineValues } from "@/naptap/domain/routine.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
@@ -21,10 +22,11 @@ export function TodayPlan({
   locale: Locale;
   onTryDay: () => void;
 }) {
+  const titleId = useId();
   return (
-    <section className="naptap-account-group naptap-today-plan" aria-labelledby="today-plan">
+    <section className="naptap-account-group naptap-today-plan" aria-labelledby={titleId}>
       <div className="naptap-plan-head">
-        <h2 id="today-plan">{t(locale, "plan.title")}</h2>
+        <h2 id={titleId}>{t(locale, "plan.title")}</h2>
         <button type="button" className="naptap-plan-action" onClick={onTryDay}>
           {t(locale, "plan.try")}
         </button>

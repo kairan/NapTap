@@ -1010,7 +1010,14 @@ test("Hoje shows Plano de hoje in place of the cards and the next-sleep line; Si
   const plan = container.querySelector(".naptap-plan");
   assert.ok(plan);
   assert.match(plan.textContent ?? "", /12:001\.ª soneca/);
-  assert.match(plan.querySelector('[data-testid="plan-night"]')?.textContent ?? "", /^\d{2}:\d{2}$/);
+  // Three naps of 1h from 12:00, each followed by the 2h45 of the other windows.
+  assert.equal(plan.querySelector('[data-testid="plan-night"]')?.textContent, "23:15");
+  // Under the circles, which keep their place, and over the log.
+  const circles = container.querySelector(".naptap-quick");
+  const log = container.querySelector(".naptap-list");
+  assert.ok(circles && log);
+  assert.ok(circles.compareDocumentPosition(plan) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(plan.compareDocumentPosition(log) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
   // Only shown here: a day is tried out on Rotina.
   assert.equal(plan.querySelectorAll("button").length, 0);
   for (const id of ["nap-total", "bedtime", "next-sleep"]) {
@@ -1034,9 +1041,28 @@ test("past the window, Hoje says when it ended instead of a next sleep already g
     late.container.querySelector('[data-testid="next-sleep"]')?.textContent,
     "A janela de sono terminou às 10:00",
   );
+  assert.ok(late.container.querySelector(".naptap-plan"));
+  assert.ok(late.container.querySelector('[data-testid="nap-total"]') === null);
   await act(async () => {
     late.root.unmount();
   });
+});
+
+test("in the night and without a birth date the cards stand in for the plan", async () => {
+  const night = [sleepEntry("s1", new Date(2026, 8, 27, 20, 0, 0), null)];
+  const cases = [
+    { birthDate: "2026-04-28", at: new Date(2026, 8, 28, 2, 0, 0).getTime(), says: /Já começou$/ },
+    { birthDate: null, at: nowMs, says: /—$/ },
+  ];
+  for (const { birthDate, at, says } of cases) {
+    const { container, root } = await renderSky({ ...emptyState(), baby: { name: "Isaac", birthDate }, entries: night }, at);
+    assert.ok(container.querySelector(".naptap-plan") === null);
+    assert.ok(container.querySelector('[data-testid="nap-total"]'));
+    assert.match(container.querySelector('[data-testid="bedtime"]')?.textContent ?? "", says);
+    await act(async () => {
+      root.unmount();
+    });
+  }
 });
 
 test("there is no next sleep while asleep or without a birth date", async () => {

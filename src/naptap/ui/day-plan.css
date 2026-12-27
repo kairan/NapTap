@@ -5,17 +5,8 @@
   gap: var(--naptap-space-8);
 }
 
-/* The badge and the button come and go as the wheels turn. Their margins keep the heading's row as
-   tall as one without them, so the card under it does not move; the button's tap area is 44px. */
-.naptap-plan-head .naptap-routine-badge {
-  margin-block: calc(-1 * var(--naptap-space-2));
-}
-
-/* On the bare day sky a white tint takes the badge's words under 4.5:1; the card's own glass holds. */
-.sky.sky-day .naptap-plan-head .naptap-routine-badge {
-  background: var(--naptap-glass-day-a50);
-}
-
+/* Its margins keep the heading's row as tall as one without it, so the card under it does not move
+   when it comes and goes; the tap area is 44px. */
 .sky button.naptap-plan-action {
   min-width: 44px;
   min-height: 44px;

@@ -7,6 +7,7 @@ import type { SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
 import { NapEditor } from "@/naptap/routine/nap-editor.tsx";
 import { RoutineFigures } from "@/naptap/routine/routine-figures.tsx";
 import { WakeWindowRows } from "@/naptap/routine/wake-window-rows.tsx";
+import { TodayPlan } from "@/naptap/today/today-plan.tsx";
 import { DayPlanCard } from "@/naptap/ui/day-plan-card.tsx";
 import { ComponentCard, State } from "./board-parts.tsx";
 import { useDesign } from "./design-log.tsx";
@@ -26,7 +27,7 @@ const LAST_NIGHT = sleep("plan-last-night", at(17, 50, 27), at(6, 8), "night");
 const NAP_1 = sleep("plan-nap-1", at(8, 43), at(9, 58), "nap");
 const NAP_2 = sleep("plan-nap-2", at(13, 13), at(14, 28), "nap");
 
-function Plan({ entries, now, readOnly = false }: { entries: SleepEntry[]; now: Date; readOnly?: boolean }) {
+function Plan({ entries, now }: { entries: SleepEntry[]; now: Date }) {
   const { locale } = useDesign();
   const [simulation, setSimulation] = useState<DaySimulation | null>(null);
   const plan = dayPlan(entries, ROUTINE, now, simulation);
@@ -38,20 +39,27 @@ function Plan({ entries, now, readOnly = false }: { entries: SleepEntry[]; now: 
         values={ROUTINE.values}
         now={now.getTime()}
         locale={locale}
-        editor={
-          readOnly
-            ? undefined
-            : (nap, index, id) => (
-                <NapEditor
-                  id={id}
-                  nap={nap}
-                  now={now.getTime()}
-                  locale={locale}
-                  onTry={(edit) => setSimulation((current) => tryNap(current, index, edit, now))}
-                />
-              )
-        }
+        editor={(nap, index, id) => (
+          <NapEditor
+            id={id}
+            nap={nap}
+            now={now.getTime()}
+            locale={locale}
+            onTry={(edit) => setSimulation((current) => tryNap(current, index, edit, now))}
+          />
+        )}
       />
+    </div>
+  );
+}
+
+function PlanOnToday({ entries, now }: { entries: SleepEntry[]; now: Date }) {
+  const { locale } = useDesign();
+  const plan = dayPlan(entries, ROUTINE, now);
+  if (plan.kind !== "plan") return null;
+  return (
+    <div className="naptap-design-fill">
+      <TodayPlan plan={plan} values={ROUTINE.values} now={now.getTime()} locale={locale} onTryDay={() => {}} />
     </div>
   );
 }
@@ -65,8 +73,8 @@ export function DayPlanCardStates() {
       <State label="A nap done" note="Solid and as logged; the rest counts on from it">
         <Plan entries={[LAST_NIGHT, NAP_1]} now={at(11, 0)} />
       </State>
-      <State label="On Hoje" note="Only shown: a nap still due has no pencil and does not open">
-        <Plan entries={[LAST_NIGHT, NAP_1]} now={at(11, 0)} readOnly />
+      <State label="On Hoje" note="Only shown: a nap still due has no pencil, and Simular opens Rotina">
+        <PlanOnToday entries={[LAST_NIGHT, NAP_1]} now={at(11, 0)} />
       </State>
       <State label="A nap running">
         <Plan entries={[LAST_NIGHT, NAP_1, sleep("plan-nap-open", at(13, 13), null, "nap")]} now={at(13, 50)} />

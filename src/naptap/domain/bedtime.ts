@@ -1,23 +1,15 @@
-import { dayPlan } from "./day-plan.ts";
+import type { DayPlan } from "./day-plan.ts";
 import { sleepKindOf } from "./log/sleep.ts";
-import { routineFor, type RoutineAdjustment } from "./routine.ts";
 import { startOfDay } from "./time.ts";
 import type { LogEntry } from "./types.ts";
 
 /**
- * Entrada sono noturno: when tonight's night sleep is due to start.
- * - `forecast`: the night's hour in Rotina's Plano de hoje, with the naps still due counted in.
- *   `pastMs` is when the window after the last nap ended, once it has gone by with no night started;
- *   the hour then moves on with the clock, as in the plan.
+ * Entrada sono noturno, for when there is no Plano de hoje to give the night's hour:
  * - `started`: the night's sleep has begun, also while a waking in the night goes on.
  * - `no-wake`: no night sleep ended this morning, so the plan has no hour to count the day from.
  * - `needs-birth-date`: no routine without the baby's age.
  */
-export type Bedtime =
-  | { kind: "forecast"; startMs: number; pastMs: number | null }
-  | { kind: "started" }
-  | { kind: "no-wake" }
-  | { kind: "needs-birth-date" };
+export type Bedtime = { kind: "started" } | { kind: "no-wake" } | { kind: "needs-birth-date" };
 
 // Until this hour a baby awake with no morning logged is up in the night, not up for the day.
 const DAY_FROM_HOUR = 7;
@@ -45,23 +37,9 @@ function inTheNight(entries: readonly LogEntry[], now: Date): boolean {
   });
 }
 
-/** The plan as the log has it: a day tried out in Rotina stays there (ADR 0013). */
-export function bedtime(
-  entries: readonly LogEntry[],
-  birthDate: string | null,
-  adjustments: readonly RoutineAdjustment[],
-  now: Date,
-): Bedtime {
-  const routine = routineFor(birthDate, adjustments, now);
-  if (routine === null) return { kind: "needs-birth-date" };
-  const plan = dayPlan(entries, routine, now);
-  if (plan.kind === "no-wake") return { kind: inTheNight(entries, now) ? "started" : "no-wake" };
-  const { night } = plan;
-  if (night.started) return { kind: "started" };
-  const dueMs = night.window?.dueMs ?? null;
-  return {
-    kind: "forecast",
-    startMs: night.startMs,
-    pastMs: dueMs !== null && now.getTime() > dueMs ? dueMs : null,
-  };
+/** What stands in for the plan (null without a birth date), or null when there is one to show. */
+export function bedtime(entries: readonly LogEntry[], plan: DayPlan | null, now: Date): Bedtime | null {
+  if (plan === null) return { kind: "needs-birth-date" };
+  if (plan.kind === "plan") return null;
+  return { kind: inTheNight(entries, now) ? "started" : "no-wake" };
 }
