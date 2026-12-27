@@ -12,7 +12,8 @@ import {
 import type { Locale } from "@/naptap/domain/types.ts";
 import { Drum, useDrum, Wheel } from "@/naptap/logger/drum.tsx";
 
-function Wheels({
+/** The wheels of one figure: hours and minutes, or a count of naps. */
+export function Wheels({
   id,
   field,
   value,

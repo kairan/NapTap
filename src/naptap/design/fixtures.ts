@@ -5,7 +5,7 @@ import { sampleState } from "@/naptap/domain/sample.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import type { EventType, LogEntry, LogState, Locale, SkyTheme } from "@/naptap/domain/types.ts";
 import { homeRows } from "@/naptap/domain/view.ts";
-import { wakeBandMinutes, wakeWindowHint, nextSleepWindow, type WakeWindowHint } from "@/naptap/domain/wake-window.ts";
+import { nextSleep, wakeBandMinutes, wakeWindowHint, type NextSleep, type WakeWindowHint } from "@/naptap/domain/wake-window.ts";
 import { recentItems, type RecentItem } from "@/naptap/today/recent-items.ts";
 import { bedtime, type Bedtime } from "@/naptap/domain/bedtime.ts";
 import { napAllowance, napTotal, type NapAllowance } from "@/naptap/domain/nap-total.ts";
@@ -95,7 +95,7 @@ export type TodayView = {
   state: NowState;
   hint: WakeWindowHint;
   wakeBand: { startMinute: number; endMinute: number } | null;
-  nextSleep: { startMs: number; endMs: number; past: boolean } | null;
+  nextSleep: NextSleep | null;
   recent: RecentItem[];
   naps: { count: number; ms: number };
   allowance: NapAllowance | null;
@@ -109,10 +109,6 @@ export function todayView(store: LogState, now: Date = DESIGN_NOW): TodayView {
   const hint = wakeWindowHint(store.entries, store.baby.birthDate, now, store.routine);
   const awake = hint.kind === "hint" && state.kind === "awake";
   const wakeBand = awake ? wakeBandMinutes(Date.parse(state.since), hint, today.getTime()) : null;
-  const nextSleep =
-    hint.kind === "hint" && state.kind === "awake"
-      ? { ...nextSleepWindow(Date.parse(state.since), hint), past: hint.place === "after" }
-      : null;
   const rowValues = new Map(
     homeRows(store.entries, today, now, store.locale, store.eventTypes).map((row) => [row.id, row.valueLabel]),
   );
@@ -123,7 +119,7 @@ export function todayView(store: LogState, now: Date = DESIGN_NOW): TodayView {
     state,
     hint,
     wakeBand,
-    nextSleep,
+    nextSleep: awake ? nextSleep(Date.parse(state.since), hint) : null,
     recent,
     naps,
     allowance: napAllowance(naps.ms, store.baby.birthDate, store.routine, now),

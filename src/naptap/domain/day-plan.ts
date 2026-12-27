@@ -1,5 +1,12 @@
 import { sleepActiveMs, sleepKindFromStart, sleepKindOf } from "./log/sleep.ts";
-import { NAP_COUNT_MAX, routineFor, type ResolvedRoutine, type RoutineValues, type Span } from "./routine.ts";
+import {
+  NAP_COUNT_MAX,
+  routineFor,
+  wakeWindowMinutes,
+  type ResolvedRoutine,
+  type RoutineValues,
+  type Span,
+} from "./routine.ts";
 import { dayKey, startOfDay } from "./time.ts";
 import type { LogEntry, LogState, SleepEntry, SleepKind } from "./types.ts";
 
@@ -41,8 +48,12 @@ export type PlannedNight = {
   startMs: number;
   /** The same clock time the baby woke today, tomorrow. */
   endMs: number;
-  /** Null when no nap was logged or planned to count the window from, or the night has started. */
-  window: { startMs: number; endMs: number } | null;
+  /**
+   * Counted from the end of the last nap. A sleep from `opensMs` on is the night, a little early or
+   * not; at `dueMs` the window has gone by, and `startMs` moves on with the clock. Null when no nap
+   * was logged or planned to count from, or the night has started.
+   */
+  window: { opensMs: number; dueMs: number } | null;
   awakeBeforeMs: number;
 };
 
@@ -66,11 +77,6 @@ function planned(ms: number, floorMs: number): number {
   return rounded >= floorMs ? rounded : Math.ceil(floorMs / STEP_MS) * STEP_MS;
 }
 
-/** The first window of the day is the shortest; the ones after it take the middle of the range. */
-function windowMs(wakeWindow: Span, first: boolean): number {
-  return (first ? wakeWindow.min : middle(wakeWindow)) * MINUTE_MS;
-}
-
 const noonOf = (now: Date) => new Date(now).setHours(12, 0, 0, 0);
 
 /** The nap count in the age's range whose day leaves a night closest to the age's night sleep. */
@@ -80,7 +86,8 @@ export function plannedNapCount(values: RoutineValues): number {
   let best = values.napCount.min;
   let bestGap = Infinity;
   for (let count = values.napCount.min; count <= values.napCount.max; count += 1) {
-    const awake = values.wakeWindow.min + count * middle(values.wakeWindow);
+    const awake =
+      wakeWindowMinutes(values.wakeWindow, true) + count * wakeWindowMinutes(values.wakeWindow, false);
     const gap = Math.abs(awake - awakeTarget);
     if (gap < bestGap) {
       best = count;
@@ -116,6 +123,11 @@ function wokeAt(sleeps: SleepEntry[], now: Date): number | null {
     if (endMs >= morning && (wakeMs === null || endMs > wakeMs)) wakeMs = endMs;
   }
   return wakeMs;
+}
+
+/** Whether the baby awake since `sinceMs` is in the day's first window, counted as the plan does. */
+export function isFirstWindow(entries: readonly LogEntry[], sinceMs: number, now: Date): boolean {
+  return wokeAt(sleepsOf(entries, now.getTime()), now) === sinceMs;
 }
 
 /** The time awake logged since the night began: its pauses, and what lies between its stretches. */
@@ -190,7 +202,8 @@ export function dayPlan(
   // What the day still holds is weighed on a 24-hour day: the hour a clock change adds to the night
   // is not a reason for one more nap.
   const dayEndMs = wakeMs + DAY_MINUTES * MINUTE_MS;
-  const nextWindowMs = windowMs(values.wakeWindow, false);
+  const firstWindowMs = wakeWindowMinutes(values.wakeWindow, true) * MINUTE_MS;
+  const nextWindowMs = wakeWindowMinutes(values.wakeWindow, false) * MINUTE_MS;
   if (!nightEntry && napMs > 0) {
     const edits = simulation?.day === dayKey(now) ? simulation.naps : {};
     const offNight = (startMs: number) =>
@@ -199,7 +212,7 @@ export function dayPlan(
     while (naps.length < NAP_COUNT_MAX) {
       const edit = edits[naps.length];
       const floorMs = Math.max(cursor, nowMs);
-      const dueMs = cursor + windowMs(values.wakeWindow, naps.length === 0);
+      const dueMs = cursor + (naps.length === 0 ? firstWindowMs : nextWindowMs);
       const overdue = dueMs < nowMs;
       // A start tried before the nap ahead of it grew past it no longer holds. One the clock has
       // passed moves on with it, as any planned hour does, until the nap would be due anyway.
@@ -244,6 +257,10 @@ export function dayPlan(
         fromNap ? cursor + nextWindowMs : dayEndMs - middle(values.nightSleep) * MINUTE_MS,
         Math.max(cursor, nowMs),
       );
+  // How early bed may be and still be the night: as far apart as the reference's two windows for the
+  // age. Not the parent's own first window: a baby soon tired in the morning is not in the evening.
+  const { min, max } = routine.age.values.wakeWindow;
+  const earlyMs = (max - min) * MINUTE_MS;
   const night: PlannedNight = {
     started: nightEntry !== undefined,
     startMs: nightStartMs,
@@ -251,8 +268,8 @@ export function dayPlan(
     window:
       fromNap && !nightEntry
         ? {
-            startMs: roundStep(cursor + values.wakeWindow.min * MINUTE_MS),
-            endMs: roundStep(cursor + values.wakeWindow.max * MINUTE_MS),
+            opensMs: cursor + Math.max(0, nextWindowMs - earlyMs),
+            dueMs: cursor + nextWindowMs,
           }
         : null,
     awakeBeforeMs: Math.max(0, nightStartMs - cursor),
@@ -267,21 +284,6 @@ export function dayPlan(
     night,
     totals: { napMs: napTotalMs, nightMs, dayMs: napTotalMs + nightMs },
   };
-}
-
-/** The step a parent may put bedtime off by, as the plan suggests it. */
-export const LATER_STEP_MIN = 15;
-
-/**
- * Whether to suggest putting the night off a little: the day's naps are done, the night has not
- * begun, and its window has room for one more step. The app only suggests it. A sleep that
- * begins meanwhile is the night all the same.
- */
-export function nightCanWait(plan: Extract<DayPlan, { kind: "plan" }>, now: Date): boolean {
-  const { night, naps } = plan;
-  if (night.started || night.window === null || naps.some((nap) => nap.state !== "done")) return false;
-  const fromMs = Math.max(now.getTime(), night.window.startMs);
-  return fromMs + LATER_STEP_MIN * MINUTE_MS <= night.window.endMs;
 }
 
 export type NapEditProblem = "before-wake" | "past" | "empty" | "past-midnight";
@@ -316,8 +318,8 @@ export function tryNap(
 
 /**
  * What a sleep from `start` is when the parent has not said. No hour of the evening decides it: it
- * is a nap while the day still has one, up to the most for the age, and the night once the window
- * after the last nap opens, or once no more is left until the baby wakes than the age sleeps at
+ * is a nap while the day still has one, up to the most for the age, and the night from a little
+ * before the window after the last nap ends, or once no more is left until the baby wakes than the age sleeps at
  * night. A sleep that goes on with a night already begun is the night too.
  *
  * The start hour is asked only where there is nothing else to go by: before 07:00 until the first nap
@@ -334,9 +336,11 @@ export function newSleepKind(
   if (plan.kind !== "plan") return byHour;
   const startMs = start.getTime();
   const { nightSleep, wakeWindow } = routine.values;
-  // Asleep again this early goes on with the night, unless the baby has been up for a wake window:
+  // Asleep again this early goes on with the night, unless the baby has been up for a first window:
   // a newborn up at 05:30 naps at 06:00.
-  if (start.getHours() < DAY_FROM_HOUR && startMs < plan.wakeMs + wakeWindow.min * MINUTE_MS) return byHour;
+  if (start.getHours() < DAY_FROM_HOUR && startMs < plan.wakeMs + wakeWindowMinutes(wakeWindow, true) * MINUTE_MS) {
+    return byHour;
+  }
   if (plan.night.started) return "night";
   const leftMin = (plan.wakeMs - startMs) / MINUTE_MS + DAY_MINUTES;
   // Added to a past day that is short of naps, before a night already logged: it was one of them.
@@ -354,7 +358,7 @@ export function newSleepKind(
   if (leftMin <= middle(nightSleep)) return "night";
   if (plan.naps.some((nap) => nap.state !== "done")) return "nap";
   // With no nap to count from, the night opens when the longest one for the age would fit.
-  const opened = plan.night.window ? startMs >= plan.night.window.startMs : leftMin <= nightSleep.max;
+  const opened = plan.night.window ? startMs >= plan.night.window.opensMs : leftMin <= nightSleep.max;
   return opened ? "night" : "nap";
 }
 

@@ -1,7 +1,11 @@
 import type { Locale } from "./types.ts";
 import { startOfDay } from "./time.ts";
 
-/** A range in whole minutes, or a count of naps, from min to max. */
+/**
+ * A range in whole minutes, or a count of naps, from min to max. The wake window is the exception:
+ * two lengths kept in the shape it was first saved in. `min` is the day's first window, always the
+ * shortest, and `max` every other one (ADR 0010).
+ */
 export type Span = { min: number; max: number };
 
 export const ROUTINE_FIELDS = [
@@ -14,7 +18,7 @@ export const ROUTINE_FIELDS = [
 ] as const;
 export type RoutineField = (typeof ROUTINE_FIELDS)[number];
 
-/** Every age has a wake window and night figures; naps are null from 13 months, as in the sheet. */
+/** Every age has its wake windows and night figures; naps are null from 13 months, as in the sheet. */
 export type RoutineValues = {
   wakeWindow: Span;
   napCount: Span | null;
@@ -96,6 +100,15 @@ export function isCountField(field: RoutineField): boolean {
   return field === "napCount";
 }
 
+export type WakeWindowPart = keyof Span;
+/** The two wake windows, in the order the day has them. */
+export const WAKE_WINDOW_PARTS = ["min", "max"] as const satisfies readonly WakeWindowPart[];
+
+/** How long the baby is awake before the day's first sleep, or before any other, in minutes. */
+export function wakeWindowMinutes(wakeWindow: Span, first: boolean): number {
+  return first ? wakeWindow.min : wakeWindow.max;
+}
+
 /** Whole completed months since the birth date, or null without a valid one in the past. */
 export function ageInMonths(birthDate: string | null, now: Date): number | null {
   if (!birthDate) return null;
@@ -157,6 +170,11 @@ export function resolveAge(
   return { age: row, values, adjusted };
 }
 
+/** Whether the parent changed this one of the two wake windows: they are saved together. */
+export function wakeWindowAdjusted(routine: ResolvedRoutine, part: WakeWindowPart): boolean {
+  return routine.values.wakeWindow[part] !== routine.age.values.wakeWindow[part];
+}
+
 /** The routine for the baby's age today, or null while the birth date is missing. */
 export function routineFor(
   birthDate: string | null,
@@ -170,7 +188,7 @@ export function routineFor(
 
 /**
  * Why a span cannot be kept, or null when it can. Wheels give whole numbers, so only the order
- * and the bounds can be wrong. A wake window of zero would predict the next sleep for now.
+ * and the bounds can be wrong. A longest wake window of zero would predict the next sleep for now.
  */
 export function spanProblem(field: RoutineField, span: Span): "order" | "range" | null {
   const top = isCountField(field) ? NAP_COUNT_MAX : SPAN_MAX_MINUTES;
@@ -249,17 +267,18 @@ export function ageLabel(row: RoutineAge, locale: Locale): string {
 }
 
 /**
- * The first span of a draft that cannot be kept, in screen order, or null. The fields are the ones
- * the reference has a figure for at this age.
+ * The first of the parent's edits that cannot be kept, in screen order, or null. The fields are the
+ * ones the reference has a figure for at this age. A first window of zero is refused here and not in
+ * `spanProblem`: a log from when it was the low end of a range may hold one, and reads as it is.
  */
-export function routineDraftProblem(
+export function routineEditProblem(
   row: RoutineAge,
-  draft: Partial<Record<RoutineField, Span>>,
+  edits: Partial<Record<RoutineField, Span>>,
 ): { field: RoutineField; kind: "order" | "range" } | null {
   for (const field of ROUTINE_FIELDS) {
-    const span = draft[field];
+    const span = edits[field];
     if (row.values[field] === null || !span) continue;
-    const kind = spanProblem(field, span);
+    const kind = field === "wakeWindow" && span.min < 1 ? "range" : spanProblem(field, span);
     if (kind) return { field, kind };
   }
   return null;

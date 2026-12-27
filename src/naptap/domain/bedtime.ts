@@ -6,15 +6,15 @@ import type { LogEntry } from "./types.ts";
 
 /**
  * Entrada sono noturno: when tonight's night sleep is due to start.
- * - `forecast`: the night's hour in Rotina's Plano de hoje, with the naps still due counted in, and
- *   its window (null where the plan has none: the ages with no naps). `past` once the window has
- *   gone by and no night has started; the hour then moves on with the clock, as in the plan.
+ * - `forecast`: the night's hour in Rotina's Plano de hoje, with the naps still due counted in.
+ *   `pastMs` is when the window after the last nap ended, once it has gone by with no night started;
+ *   the hour then moves on with the clock, as in the plan.
  * - `started`: the night's sleep has begun, also while a waking in the night goes on.
  * - `no-wake`: no night sleep ended this morning, so the plan has no hour to count the day from.
  * - `needs-birth-date`: no routine without the baby's age.
  */
 export type Bedtime =
-  | { kind: "forecast"; startMs: number; window: { startMs: number; endMs: number } | null; past: boolean }
+  | { kind: "forecast"; startMs: number; pastMs: number | null }
   | { kind: "started" }
   | { kind: "no-wake" }
   | { kind: "needs-birth-date" };
@@ -58,10 +58,10 @@ export function bedtime(
   if (plan.kind === "no-wake") return { kind: inTheNight(entries, now) ? "started" : "no-wake" };
   const { night } = plan;
   if (night.started) return { kind: "started" };
+  const dueMs = night.window?.dueMs ?? null;
   return {
     kind: "forecast",
     startMs: night.startMs,
-    window: night.window,
-    past: night.window !== null && now.getTime() > night.window.endMs,
+    pastMs: dueMs !== null && now.getTime() > dueMs ? dueMs : null,
   };
 }

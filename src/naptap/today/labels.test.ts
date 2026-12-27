@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { sideLetter, t } from "@/naptap/i18n.ts";
 import type { NowState } from "@/naptap/domain/now-state.ts";
-import { formatClock, formatDuration, formatSummaryDuration } from "@/naptap/domain/time.ts";
+import { formatClock, formatDuration } from "@/naptap/domain/time.ts";
 import type { BreastEntry, CustomEntry, LogEntry, SleepEntry } from "@/naptap/domain/types.ts";
 import {
   bedtimeText,
@@ -51,22 +51,13 @@ test("stateKicker says how long awake, and is the heading otherwise", () => {
   assert.equal(stateKicker(feeding("right", false), "en"), stateHeading(feeding("right", false), "en"));
 });
 
-test("gaugeDescription fills the elapsed time and the band in the place's sentence", () => {
-  const hint = {
-    kind: "hint" as const,
-    elapsedMs: 90 * 60_000,
-    bandMinMs: 60 * 60_000,
-    bandMaxMs: 120 * 60_000,
-    place: "inside" as const,
-  };
+test("gaugeDescription fills the elapsed time and the window, inside it or past it", () => {
+  const hint = { kind: "hint" as const, elapsedMs: 90 * 60_000, windowMs: 120 * 60_000, past: false };
+  assert.equal(gaugeDescription(hint, "pt"), "Acordado há 1h 30min, dentro da janela de sono de 2h.");
   assert.equal(
-    gaugeDescription(hint, "pt"),
-    t("pt", "hint.gaugeInside")
-      .replace("{elapsed}", formatSummaryDuration(hint.elapsedMs))
-      .replace("{min}", formatSummaryDuration(hint.bandMinMs))
-      .replace("{max}", formatSummaryDuration(hint.bandMaxMs)),
+    gaugeDescription({ ...hint, elapsedMs: 150 * 60_000, past: true }, "en"),
+    "Awake for 2h 30min, past the 2h wake window.",
   );
-  assert.notEqual(gaugeDescription({ ...hint, place: "after" }, "pt"), gaugeDescription(hint, "pt"));
 });
 
 const sleep = (start: Date, end: Date | null): SleepEntry => ({
@@ -161,21 +152,11 @@ test("recentValueLabel falls back to the row's own value", () => {
   assert.equal(recentValueLabel(sleep(at(9), at(10)), "1h", at(12), "pt"), "1h");
 });
 
-test("the next sleep is a window, 'around' one time, or the end of a window gone by", () => {
-  const window = { startMs: at(12).getTime(), endMs: at(12, 45).getTime(), past: false };
-  assert.equal(nextSleepText(window, "pt"), "Próximo sono 12:00 – 12:45");
-  assert.equal(nextSleepText(window, "en"), "Next sleep 12:00 – 12:45");
-  const point = { startMs: at(15).getTime(), endMs: at(15).getTime(), past: false };
-  assert.equal(nextSleepText(point, "pt"), "Próximo sono por volta das 15:00");
-  assert.equal(nextSleepText(point, "en"), "Next sleep around 15:00");
-  // 2026-10-25 in Europe/Lisbon: 00:30 and 01:30 UTC both read 01:30. An hour apart is a window.
-  const repeated = {
-    startMs: Date.parse("2026-10-25T00:30:00Z"),
-    endMs: Date.parse("2026-10-25T01:30:00Z"),
-    past: false,
-  };
-  assert.match(nextSleepText(repeated, "pt"), /^Próximo sono \d{2}:\d{2} – \d{2}:\d{2}$/);
-  const gone = { startMs: at(10).getTime(), endMs: at(10, 45).getTime(), past: true };
+test("the next sleep is around an hour, or when its window ended once it has gone by", () => {
+  const due = { atMs: at(12, 45).getTime(), past: false };
+  assert.equal(nextSleepText(due, "pt"), "Próximo sono por volta das 12:45");
+  assert.equal(nextSleepText(due, "en"), "Next sleep around 12:45");
+  const gone = { atMs: at(10, 45).getTime(), past: true };
   assert.equal(nextSleepText(gone, "pt"), "A janela de sono terminou às 10:45");
   assert.equal(nextSleepText(gone, "en"), "The sleep window ended at 10:45");
 });
@@ -186,24 +167,14 @@ test("Soneca total reads the length as Dia's summary does, and the count in word
   assert.deepEqual(napTotalText({ count: 0, ms: 0 }, "en"), { value: "0min", detail: "0 naps" });
 });
 
-test("Entrada sono noturno is an hour that says it is a forecast, with its window", () => {
-  const forecast = (from: number, to: number, past = false) =>
-    ({ kind: "forecast", startMs: at(19, 25).getTime(), window: { startMs: from, endMs: to }, past }) as const;
-  const open = forecast(at(19, 5).getTime(), at(19, 50).getTime());
-  assert.deepEqual(bedtimeText(open, "pt"), { value: "19:25", note: "Previsão · 19:05 – 19:50" });
-  assert.deepEqual(bedtimeText(open, "en"), { value: "19:25", note: "Forecast · 19:05 – 19:50" });
-  // Min equal to max in Rotina, or an age with no window: the hour says it all.
-  assert.deepEqual(bedtimeText(forecast(at(19, 25).getTime(), at(19, 25).getTime()), "pt"), { value: "19:25", note: "Previsão" });
-  assert.deepEqual(bedtimeText({ ...open, window: null }, "pt"), { value: "19:25", note: "Previsão" });
-  assert.deepEqual(bedtimeText(forecast(at(18, 0).getTime(), at(18, 45).getTime(), true), "pt"), {
+test("Entrada sono noturno is an hour that says it is a forecast, and when its window has gone by", () => {
+  const due = { kind: "forecast", startMs: at(19, 25).getTime(), pastMs: null } as const;
+  assert.deepEqual(bedtimeText(due, "pt"), { value: "19:25", note: "Previsão" });
+  assert.deepEqual(bedtimeText(due, "en"), { value: "19:25", note: "Forecast" });
+  assert.deepEqual(bedtimeText({ ...due, pastMs: at(18, 45).getTime() }, "pt"), {
     value: "19:25",
     note: "Previsão · a janela terminou às 18:45",
   });
-  // The hour has moved on with the clock, so a window of one minute gone by is named too.
-  assert.equal(
-    bedtimeText(forecast(at(17, 30).getTime(), at(17, 30).getTime(), true), "pt").note,
-    "Previsão · a janela terminou às 17:30",
-  );
   assert.deepEqual(bedtimeText({ kind: "started" }, "pt"), { value: "Já começou", note: null });
   assert.deepEqual(bedtimeText({ kind: "no-wake" }, "pt"), { value: "—", note: "Registe o sono da noite" });
   assert.deepEqual(bedtimeText({ kind: "needs-birth-date" }, "pt"), { value: "—", note: null });

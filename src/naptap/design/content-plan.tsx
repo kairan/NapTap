@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { dayPlan, tryNap, type DaySimulation } from "@/naptap/domain/day-plan.ts";
 import { referenceAge, resolveAge } from "@/naptap/domain/routine.ts";
 import type { SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
 import { DayPlanCard } from "@/naptap/routine/day-plan-card.tsx";
+import { RoutineFigures } from "@/naptap/routine/routine-figures.tsx";
+import { WakeWindowRows } from "@/naptap/routine/wake-window-rows.tsx";
 import { ComponentCard, State } from "./board-parts.tsx";
 import { useDesign } from "./design-log.tsx";
 
@@ -53,7 +55,7 @@ export function DayPlanCardStates() {
       <State label="A nap running">
         <Plan entries={[LAST_NIGHT, NAP_1, sleep("plan-nap-open", at(13, 13), null, "nap")]} now={at(13, 50)} />
       </State>
-      <State label="Naps done" note="Suggests putting the night off, while its window has room">
+      <State label="Naps done" note="Only the night is due, one wake window after the last nap">
         <Plan entries={[LAST_NIGHT, NAP_1, NAP_2]} now={at(17, 20)} />
       </State>
       <State label="Night started">
@@ -61,6 +63,51 @@ export function DayPlanCardStates() {
           entries={[LAST_NIGHT, NAP_1, NAP_2, sleep("plan-night", at(17, 43), null, "night")]}
           now={at(18, 30)}
         />
+      </State>
+    </ComponentCard>
+  );
+}
+
+const FigureCard = ({ children }: { children: ReactNode }) => (
+  <div className="naptap-design-fill">
+    <div className="naptap-glass naptap-edit-card">{children}</div>
+  </div>
+);
+
+function WakeWindowForm() {
+  const { locale } = useDesign();
+  const reference = ROUTINE.values.wakeWindow;
+  const [wakeWindow, setWakeWindow] = useState({ ...reference, min: 150 });
+  return (
+    <WakeWindowRows
+      id="design-wake-window"
+      wakeWindow={wakeWindow}
+      reference={reference}
+      locale={locale}
+      onChange={setWakeWindow}
+    />
+  );
+}
+
+export function RoutineFiguresCard() {
+  const { locale } = useDesign();
+  const own = resolveAge(referenceAge(8), [{ fromMonth: 8, wakeWindow: { min: 150, max: 210 } }]);
+  return (
+    <ComponentCard id="routine-figures">
+      <State label="The reference">
+        <FigureCard>
+          <RoutineFigures routine={ROUTINE} locale={locale} />
+        </FigureCard>
+      </State>
+      <State label="First window adjusted" note="Each window has its own Ajustado">
+        <FigureCard>
+          <RoutineFigures routine={own} locale={locale} />
+        </FigureCard>
+      </State>
+      <State label="Being adjusted" note="Live: a length opens its wheels under the row">
+        <FigureCard>
+          <WakeWindowForm />
+        </FigureCard>
       </State>
     </ComponentCard>
   );

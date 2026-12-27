@@ -3,7 +3,7 @@ import type { DayJournal } from "@/naptap/domain/journal-layout.ts";
 import { formatClock } from "@/naptap/domain/time.ts";
 import type { LogEntry, EventType, Locale } from "@/naptap/domain/types.ts";
 import type { DayNextSleep } from "@/naptap/domain/wake-window.ts";
-import { AwakeGap, EventMark, NextSleepBand, SleepBlock, SpanBlock } from "./track-marks.tsx";
+import { AwakeGap, EventMark, NextSleepLine, SleepBlock, SpanBlock } from "./track-marks.tsx";
 import { CANVAS_TOP, HOUR_PX, nowScrollTop, placeEvents, placeSpans, y } from "./journal-placement.ts";
 
 // The day as a column of hours: sleeps and timed events on the left, instants on the right.
@@ -86,7 +86,7 @@ export function JournalTrack({
           />
         ) : null}
 
-        {nextSleep ? <NextSleepBand locale={locale} next={nextSleep} /> : null}
+        {nextSleep ? <NextSleepLine locale={locale} next={nextSleep} /> : null}
 
         {journal.awakeGaps.map((gap, index) => (
           <AwakeGap key={`gap-${index}`} locale={locale} gap={gap} />

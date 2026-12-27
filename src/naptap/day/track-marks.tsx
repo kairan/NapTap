@@ -25,26 +25,20 @@ import {
 } from "./journal-labels.ts";
 
 /**
- * The window the baby is due to sleep in, across the right of the track, with its times at the
- * right. The same window Hoje names; it says Hoje's line to a screen reader.
+ * When the baby is due to sleep, as a line across the right of the track with its hour under it. The
+ * same hour Hoje names; it says Hoje's line to a screen reader.
  */
-export function NextSleepBand({ locale, next }: { locale: Locale; next: DayNextSleep }) {
-  const top = y(next.startMinute);
-  const height = Math.max(2, y(next.endMinute) - top);
-  const from = formatClock(new Date(next.startMs));
-  const to = formatClock(new Date(next.endMs));
-  // From the instants: an hour-long window can read one clock time when the clocks go back.
-  const times = next.endMs - next.startMs < 60_000 ? from : `${from} – ${to}`;
+export function NextSleepLine({ locale, next }: { locale: Locale; next: DayNextSleep }) {
   return (
     <div
       className={`naptap-next-sleep${next.past ? " is-past" : ""}`}
-      style={{ top, height }}
+      style={{ top: y(next.minute) }}
       role="note"
       aria-label={nextSleepText(next, locale)}
       data-testid="sky-next-sleep"
     >
       <span aria-hidden="true">
-        {t(locale, "journal.nextSleep")} <b>{times}</b>
+        {t(locale, "journal.nextSleep")} <b>{formatClock(new Date(next.atMs))}</b>
       </span>
     </div>
   );

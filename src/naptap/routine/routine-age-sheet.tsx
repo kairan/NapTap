@@ -11,7 +11,7 @@ import {
   resolveAge,
   ROUTINE_FIELDS,
   routineDraft,
-  routineDraftProblem,
+  routineEditProblem,
   type RoutineAge,
   type RoutineField,
   type Span,
@@ -21,6 +21,7 @@ import { useLog } from "@/naptap/storage/store.tsx";
 import { DiscardQuestion, useCloseGuard } from "@/naptap/ui/discard-question.tsx";
 import { fieldLabel, problemLabel } from "./labels.ts";
 import { SpanRow } from "./span-row.tsx";
+import { WakeWindowRows } from "./wake-window-rows.tsx";
 
 function RoutineAgeForm({
   row,
@@ -64,7 +65,7 @@ function RoutineAgeForm({
   // stays open to say why.
   function save(): boolean {
     setProblem(null);
-    const found = routineDraftProblem(row, draft);
+    const found = routineEditProblem(row, edits);
     if (found) {
       setProblem(problemLabel(found, locale));
       return false;
@@ -121,6 +122,18 @@ function RoutineAgeForm({
             const span = draft[field];
             const reference = row.values[field];
             if (!span || !reference) return null;
+            if (field === "wakeWindow") {
+              return (
+                <WakeWindowRows
+                  key={field}
+                  id={`routine-${field}`}
+                  wakeWindow={span}
+                  reference={reference}
+                  locale={locale}
+                  onChange={(next) => change(field, next)}
+                />
+              );
+            }
             return (
               <SpanRow
                 key={field}

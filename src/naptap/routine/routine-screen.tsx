@@ -5,40 +5,19 @@ import { useState, type RefObject } from "react";
 import { fill, t } from "@/naptap/i18n.ts";
 import {
   ageLabel,
-  formatSpan,
   resolveAge,
-  ROUTINE_FIELDS,
   ROUTINE_REFERENCE,
   routineFor,
-  type ResolvedRoutine,
 } from "@/naptap/domain/routine.ts";
 import type { DaySimulation } from "@/naptap/domain/day-plan.ts";
-import type { Locale } from "@/naptap/domain/types.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { DayPlanSection } from "./day-plan-section.tsx";
-import { fieldLabel, ROUTINE_NOTES } from "./labels.ts";
+import { ROUTINE_NOTES, wakeWindowsText } from "./labels.ts";
 import { RoutineAgeSheet } from "./routine-age-sheet.tsx";
-
-function RoutineFigures({ routine, locale }: { routine: ResolvedRoutine; locale: Locale }) {
-  return (
-    <dl className="naptap-routine-figures">
-      {ROUTINE_FIELDS.filter((field) => routine.values[field] !== null).map((field) => (
-        <div key={field} className="naptap-edit-row">
-          <dt className="naptap-edit-label">{fieldLabel(field, locale)}</dt>
-          <dd className="naptap-edit-value naptap-tabular">
-            {routine.adjusted.has(field) ? (
-              <span className="naptap-routine-badge">{t(locale, "routine.adjusted")}</span>
-            ) : null}
-            {formatSpan(field, routine.values[field])}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+import { RoutineFigures } from "./routine-figures.tsx";
 
 /**
- * Rotina: the reference for each age, which the parent adjusts to their baby. Hoje's band and
+ * Rotina: the reference for each age, which the parent adjusts to their baby. Hoje's day bar and
  * next sleep read the figures for the baby's age today.
  */
 export function RoutineScreen({
@@ -114,8 +93,7 @@ export function RoutineScreen({
                   <span className="naptap-routine-age-text">
                     <b>{ageLabel(row, locale)}</b>
                     <small className="naptap-muted naptap-tabular">
-                      {fieldLabel("wakeWindow", locale)}{" "}
-                      {formatSpan("wakeWindow", resolved.values.wakeWindow)}
+                      {wakeWindowsText(resolved.values.wakeWindow, locale)}
                     </small>
                   </span>
                   {resolved.adjusted.size > 0 ? (

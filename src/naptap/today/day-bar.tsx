@@ -31,8 +31,8 @@ function BarEvent({ row, eventTypes }: { row: JournalEventRow; eventTypes: reado
 }
 
 /**
- * Today from 0h to 24h in one thin line: the sleeps, the feeds and timers, the typical stretch of
- * being awake ahead, and the sun (the moon in the night sky) at now. What has no length is a dot
+ * Today from 0h to 24h in one thin line: the sleeps, the feeds and timers, the wake window the baby
+ * is in, and the sun (the moon in the night sky) at now. What has no length is a dot
  * over the line.
  */
 export function DayBar({
@@ -43,9 +43,9 @@ export function DayBar({
 }: {
   journal: DayJournal;
   eventTypes: readonly EventType[];
-  /** The typical stretch of being awake for the baby's age. */
+  /** From when the baby woke to when the next sleep is due. */
   wakeBand: { startMinute: number; endMinute: number } | null;
-  /** Where time awake sits against that stretch, for a screen reader; null when nothing says it. */
+  /** Where time awake sits against that window, for a screen reader; null when nothing says it. */
   description: string | null;
 }) {
   return (
@@ -58,7 +58,7 @@ export function DayBar({
       ) : null}
       {wakeBand ? (
         <span
-          className="naptap-day-bar-typical"
+          className="naptap-day-bar-window"
           style={barSpan(wakeBand.startMinute, wakeBand.endMinute)}
           data-testid="sky-wake-band"
         />

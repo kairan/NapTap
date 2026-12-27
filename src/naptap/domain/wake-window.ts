@@ -1,7 +1,8 @@
 import { minuteOfDay } from "./journal-layout.ts";
 import { startOfDay } from "./time.ts";
 import { nowState } from "./now-state.ts";
-import { routineFor, type RoutineAdjustment } from "./routine.ts";
+import { isFirstWindow } from "./day-plan.ts";
+import { routineFor, wakeWindowMinutes, type RoutineAdjustment } from "./routine.ts";
 import type { LogEntry } from "./types.ts";
 
 export type WakeWindowHint =
@@ -10,9 +11,9 @@ export type WakeWindowHint =
   | {
       kind: "hint";
       elapsedMs: number;
-      bandMinMs: number;
-      bandMaxMs: number;
-      place: "before" | "inside" | "after";
+      /** How long this window is for the age: the day's first, or any other. */
+      windowMs: number;
+      past: boolean;
     };
 
 // How long the baby was awake before an open sleep: from the end of the sleep
@@ -32,8 +33,8 @@ export function awakeBeforeSleepMs(
   return prevEndMs === null ? null : startMs - prevEndMs;
 }
 
-// The band is the wake window for the baby's age: the reference, or the parent's own figures for
-// that age from Rotina.
+// The window is the one for the baby's age, the day's first or any other: the reference, or the
+// parent's own figures for that age from Rotina.
 export function wakeWindowHint(
   entries: readonly LogEntry[],
   birthDate: string | null,
@@ -55,32 +56,24 @@ export function wakeWindowHint(
     return { kind: "yield" };
   }
 
-  const elapsedMs = state.elapsedMs;
-  const bandMinMs = routine.values.wakeWindow.min * 60_000;
-  const bandMaxMs = routine.values.wakeWindow.max * 60_000;
-
-  let place: "before" | "inside" | "after";
-  if (elapsedMs < bandMinMs) {
-    place = "before";
-  } else if (elapsedMs > bandMaxMs) {
-    place = "after";
-  } else {
-    place = "inside";
-  }
-
-  return { kind: "hint", elapsedMs, bandMinMs, bandMaxMs, place };
+  const { elapsedMs } = state;
+  const first = isFirstWindow(entries, Date.parse(state.since), now);
+  const windowMs = wakeWindowMinutes(routine.values.wakeWindow, first) * 60_000;
+  return { kind: "hint", elapsedMs, windowMs, past: elapsedMs > windowMs };
 }
 
-/** When the next sleep is due: the time the baby woke plus the wake window, as clock instants. */
-export function nextSleepWindow(
+export type NextSleep = { atMs: number; past: boolean };
+
+/** When the next sleep is due: the hour the baby woke plus the wake window. */
+export function nextSleep(
   awakeSinceMs: number,
   hint: Extract<WakeWindowHint, { kind: "hint" }>,
-): { startMs: number; endMs: number } {
-  return { startMs: awakeSinceMs + hint.bandMinMs, endMs: awakeSinceMs + hint.bandMaxMs };
+): NextSleep {
+  return { atMs: awakeSinceMs + hint.windowMs, past: hint.past };
 }
 
-// The typical band as minutes of the day, for Hoje's day bar: from when the baby woke, plus the band's
-// start and end. It is cut to the day the bar shows, and null when none of it falls on that day.
+// The wake window as minutes of the day, for Hoje's day bar: from when the baby woke to when the next
+// sleep is due. It is cut to the day the bar shows, and null when none of it falls on that day.
 export function wakeBandMinutes(
   awakeSinceMs: number,
   hint: Extract<WakeWindowHint, { kind: "hint" }>,
@@ -90,25 +83,17 @@ export function wakeBandMinutes(
   // the end is not before the start. A band wholly inside the repeated hour's second pass is a
   // point on the track and draws nothing.
   const day = new Date(dayStartMs);
-  const startMinute = minuteOfDay(awakeSinceMs + hint.bandMinMs, day);
-  const endMinute = minuteOfDay(awakeSinceMs + hint.bandMaxMs, day);
+  const startMinute = minuteOfDay(awakeSinceMs, day);
+  const endMinute = minuteOfDay(awakeSinceMs + hint.windowMs, day);
   return endMinute > startMinute ? { startMinute, endMinute } : null;
 }
 
-/** The next sleep as Dia draws it: the window's instants, and its minutes on the day shown. */
-export type DayNextSleep = {
-  startMs: number;
-  endMs: number;
-  startMinute: number;
-  endMinute: number;
-  /** The window has gone by and the baby is still awake. */
-  past: boolean;
-};
+/** The next sleep as Dia draws it: the instant, and its minute on the day shown. */
+export type DayNextSleep = NextSleep & { minute: number };
 
 /**
- * The window Hoje names as Próximo sono, placed on `day`: only while the baby is awake and has a
- * routine for their age, and only when some of the window falls on that day. A window of one
- * minute is a point, not nothing.
+ * The hour Hoje names as Próximo sono, placed on `day`: only while the baby is awake and has a
+ * routine for their age, and only when it falls on that day.
  */
 export function nextSleepOnDay(
   entries: readonly LogEntry[],
@@ -121,15 +106,7 @@ export function nextSleepOnDay(
   if (state.kind !== "awake") return null;
   const hint = wakeWindowHint(entries, birthDate, now, adjustments);
   if (hint.kind !== "hint") return null;
-  const window = nextSleepWindow(Date.parse(state.since), hint);
-  const dayStartMs = startOfDay(day).getTime();
-  const nextDayStartMs = startOfDay(new Date(dayStartMs + 36 * 3_600_000)).getTime();
-  if (window.endMs < dayStartMs || window.startMs >= nextDayStartMs) return null;
-  const startMinute = minuteOfDay(window.startMs, day);
-  return {
-    ...window,
-    startMinute,
-    endMinute: Math.max(startMinute, minuteOfDay(window.endMs, day)),
-    past: hint.place === "after",
-  };
+  const next = nextSleep(Date.parse(state.since), hint);
+  if (startOfDay(new Date(next.atMs)).getTime() !== startOfDay(day).getTime()) return null;
+  return { ...next, minute: minuteOfDay(next.atMs, day) };
 }

@@ -4,6 +4,7 @@ import {
   referenceAgeFrom,
   resolveAge,
   routineDraft,
+  routineEditProblem,
   sameSpan,
   spanProblem,
   type RoutineAdjustment,
@@ -59,7 +60,7 @@ export function applyRoutineEdits(
   edits: Partial<Record<RoutineField, Span>>,
 ): Change {
   const row = referenceAgeFrom(fromMonth);
-  if (!row) return refused("log.invalid");
+  if (!row || routineEditProblem(row, edits)) return refused("log.invalid");
   return saveRoutineAge(state, fromMonth, { ...routineDraft(resolveAge(row, state.routine)), ...edits });
 }
 

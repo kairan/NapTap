@@ -9,7 +9,7 @@ import {
   formatSummaryDuration,
 } from "@/naptap/domain/time.ts";
 import type { LogEntry, Locale } from "@/naptap/domain/types.ts";
-import type { WakeWindowHint } from "@/naptap/domain/wake-window.ts";
+import type { NextSleep, WakeWindowHint } from "@/naptap/domain/wake-window.ts";
 import type { Bedtime } from "@/naptap/domain/bedtime.ts";
 import type { NapAllowance } from "@/naptap/domain/nap-total.ts";
 
@@ -31,22 +31,15 @@ export function stateKicker(state: NowState, locale: Locale): string {
   return stateHeading(state, locale);
 }
 
-// Where time awake sits against the typical band. The day bar draws the typical band,
-// and this describes it for a screen reader. It never names a clock time or counts down.
-const GAUGE_KEY = {
-  before: "hint.gaugeBefore",
-  inside: "hint.gaugeInside",
-  after: "hint.gaugeAfter",
-} as const;
-
+// Where time awake sits against the wake window. The day bar draws the window, and this describes it
+// for a screen reader. It never names a clock time or counts down.
 export function gaugeDescription(
   hint: Extract<WakeWindowHint, { kind: "hint" }>,
   locale: Locale,
 ): string {
-  return fill(t(locale, GAUGE_KEY[hint.place]), {
+  return fill(t(locale, hint.past ? "hint.gaugeAfter" : "hint.gaugeInside"), {
     elapsed: formatSummaryDuration(hint.elapsedMs),
-    min: formatSummaryDuration(hint.bandMinMs),
-    max: formatSummaryDuration(hint.bandMaxMs),
+    window: formatSummaryDuration(hint.windowMs),
   });
 }
 
@@ -90,23 +83,14 @@ export function recentValueLabel(
   return rowValue;
 }
 
-export type NextSleep = { startMs: number; endMs: number; past: boolean };
-
 /**
- * Hoje's next-sleep line. A window that has gone by says when it ended instead of naming a time
- * already behind the parent; a window of one minute (the 2-year row, or min equal to max) says
- * "around", so it never reads as an exact prediction.
+ * Hoje's next-sleep line. It says "around", so the hour never reads as an exact prediction, and once
+ * the window has gone by it says when that was instead of naming an hour already behind the parent.
  */
 export function nextSleepText(next: NextSleep, locale: Locale): string {
-  const from = formatClock(new Date(next.startMs));
-  const to = formatClock(new Date(next.endMs));
-  if (next.past) return fill(t(locale, "routine.nextSleepPast"), { time: to });
-  // From the instants, not the printed times: when the clocks go back, an hour-long window can
-  // start and end at the same clock reading, and it is still a window.
-  if (next.endMs - next.startMs < 60_000) {
-    return fill(t(locale, "routine.nextSleepAround"), { time: from });
-  }
-  return fill(t(locale, "routine.nextSleep"), { time: `${from} – ${to}` });
+  return fill(t(locale, next.past ? "routine.nextSleepPast" : "routine.nextSleep"), {
+    time: formatClock(new Date(next.atMs)),
+  });
 }
 
 /** Soneca total's figure: the length as Dia's summary writes it ("2h 45min"), and the count. */
@@ -141,21 +125,18 @@ export function napAllowanceText(allowance: NapAllowance, locale: Locale): strin
 
 /**
  * Entrada sono noturno's figure and the line under it. The hour is the plan's, so the line always
- * says it is a forecast, with the window it may move in (ADR 0013).
+ * says it is a forecast (ADR 0013).
  */
 export function bedtimeText(bedtime: Bedtime, locale: Locale): { value: string; note: string | null } {
   switch (bedtime.kind) {
     case "forecast": {
-      const { startMs, window, past } = bedtime;
-      const value = formatClock(new Date(startMs));
-      if (window === null) return { value, note: t(locale, "today.bedtimeForecast") };
-      const to = formatClock(new Date(window.endMs));
-      if (past) return { value, note: fill(t(locale, "today.bedtimeForecastPast"), { time: to }) };
-      // A window under a minute (min equal to max in Rotina) is the hour above it.
-      if (window.endMs - window.startMs < 60_000) return { value, note: t(locale, "today.bedtimeForecast") };
+      const { startMs, pastMs } = bedtime;
       return {
-        value,
-        note: fill(t(locale, "today.bedtimeForecastWindow"), { from: formatClock(new Date(window.startMs)), to }),
+        value: formatClock(new Date(startMs)),
+        note:
+          pastMs === null
+            ? t(locale, "today.bedtimeForecast")
+            : fill(t(locale, "today.bedtimeForecastPast"), { time: formatClock(new Date(pastMs)) }),
       };
     }
     case "started":

@@ -10,9 +10,11 @@ import {
   resolveAge,
   ROUTINE_REFERENCE,
   routineDraft,
-  routineDraftProblem,
+  routineEditProblem,
   routineFor,
   spanProblem,
+  WAKE_WINDOW_PARTS,
+  wakeWindowAdjusted,
 } from "./routine.ts";
 
 test("the reference covers every month from birth, in order, with no gap", () => {
@@ -56,6 +58,10 @@ test("the parent's figures replace only the fields they changed", () => {
   assert.deepEqual(resolved.values.wakeWindow, { min: 90, max: 135 });
   assert.deepEqual(resolved.values.nightSleep, row.values.nightSleep);
   assert.deepEqual([...resolved.adjusted], ["wakeWindow"]);
+  assert.deepEqual(WAKE_WINDOW_PARTS.map((part) => wakeWindowAdjusted(resolved, part)), [true, true]);
+  // The first window alone: the others are still the reference's.
+  const first = resolveAge(row, [{ fromMonth: 2, wakeWindow: { min: 60, max: 120 } }]);
+  assert.deepEqual(WAKE_WINDOW_PARTS.map((part) => wakeWindowAdjusted(first, part)), [true, false]);
 });
 
 test("a stored figure equal to the reference is not marked as adjusted", () => {
@@ -82,10 +88,19 @@ test("a span is refused out of order, at zero or past the wheels", () => {
 test("a draft names its first span that cannot be kept, in screen order", () => {
   const row = referenceAge(4);
   const draft = routineDraft(resolveAge(row, []));
-  assert.ok(routineDraftProblem(row, draft) === null);
+  assert.ok(routineEditProblem(row, draft) === null);
   draft.nightSleep = { min: 700, max: 600 };
   draft.napCount = { min: 5, max: 4 };
-  assert.deepEqual(routineDraftProblem(row, draft), { field: "napCount", kind: "order" });
+  assert.deepEqual(routineEditProblem(row, draft), { field: "napCount", kind: "order" });
+});
+
+test("a first window of zero is refused as an edit, and one already stored is kept", () => {
+  const row = referenceAge(4);
+  const stored = [{ fromMonth: 4, wakeWindow: { min: 0, max: 135 } }];
+  assert.deepEqual(routineEditProblem(row, { wakeWindow: { min: 0, max: 135 } }), { field: "wakeWindow", kind: "range" });
+  assert.ok(routineEditProblem(row, { wakeWindow: { min: 1, max: 135 } }) === null);
+  assert.ok(routineEditProblem(row, { nightSleep: { min: 0, max: 600 } }) === null);
+  assert.deepEqual(parseRoutine(stored), stored);
 });
 
 test("a draft leaves out the fields the age has no figure for", () => {
@@ -119,7 +134,7 @@ test("figures read the way the sheet writes them", () => {
   assert.equal(formatRoutineMinutes(45), "45min");
   assert.equal(formatRoutineMinutes(60), "1h");
   assert.equal(formatRoutineMinutes(75), "1h15");
-  assert.equal(formatSpan("wakeWindow", { min: 75, max: 120 }), "1h15 – 2h");
+  assert.equal(formatSpan("nightSleep", { min: 630, max: 720 }), "10h30 – 12h");
   assert.equal(formatSpan("napCount", { min: 2, max: 3 }), "2 – 3");
   assert.equal(formatSpan("nightFeedGap", { min: 360, max: 360 }), "6h");
   assert.equal(formatSpan("napCount", null), "—");

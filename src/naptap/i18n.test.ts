@@ -146,8 +146,6 @@ test("sky quick-form labels match Portuguese and English", () => {
 test("sky live state and action labels match Portuguese and English", () => {
   assert.equal(t("pt", "state.awake"), "Acordado");
   assert.equal(t("en", "state.awake"), "Awake");
-  assert.equal(t("pt", "hint.typical"), "típico");
-  assert.equal(t("en", "hint.typical"), "typical");
   assert.equal(t("pt", "action.sleep"), "Dormir agora");
   assert.equal(t("en", "action.sleep"), "Start sleep");
   assert.equal(t("pt", "state.lastFeed").replace("{time}", "2h"), "última amamentação há 2h");
