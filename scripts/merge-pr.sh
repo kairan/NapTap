@@ -138,6 +138,9 @@ merge_sha=$(field mergeCommit .mergeCommit.oid)
 git fetch --quiet origin main
 if git merge-base --is-ancestor "$merge_sha" origin/main; then
   echo "merge-pr: done. PR #$pr landed on origin/main as ${merge_sha:0:7}."
+  # CI runs only now, and nobody else looks at it: the caller is usually an agent about to stop.
+  echo "merge-pr: next, watch CI on main to the end, in the background, and report the result. A red run is a bug the gate missed:"
+  echo "  gh run watch --exit-status \"\$(gh run list --workflow ci.yml --commit $merge_sha --json databaseId --jq '.[0].databaseId')\""
 else
   die "PR #$pr is MERGED as ${merge_sha:0:7} but that commit is not on origin/main. Investigate before continuing."
 fi

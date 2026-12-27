@@ -53,3 +53,9 @@ test("the gate holds Lighthouse to the strict budget: it unsets the CI runner's 
   assert.ok(unset < gate.indexOf("pnpm run lighthouse\n"), "the unset must come before the Lighthouse step");
   assert.doesNotMatch(gate, /LIGHTHOUSE_SHARED_RUNNER=/, "the gate must never set the softer mode");
 });
+
+test("merge-pr.sh ends by asking for main's CI run on the merge commit", () => {
+  const landed = merge.indexOf("landed on origin/main");
+  assert.ok(landed > 0);
+  assert.match(merge.slice(landed), /gh run watch --exit-status .*--workflow ci\.yml --commit \$merge_sha/);
+});
