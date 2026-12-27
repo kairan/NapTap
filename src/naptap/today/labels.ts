@@ -85,7 +85,7 @@ export function recentValueLabel(
   if (entry.kind === "breast") {
     // The title already names the side; the mock shows only the time.
     const totals = sideTotals(entry, now);
-    return formatSummaryDuration(totals.left + totals.right);
+    return formatDuration(totals.left + totals.right, locale);
   }
   return rowValue;
 }

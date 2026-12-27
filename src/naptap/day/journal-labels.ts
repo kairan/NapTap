@@ -64,7 +64,11 @@ export function sleepAriaName(
   block: JournalSleepBlock,
   locale: Locale,
 ): string {
-  const label = sleepBlockLabel(entries, block, locale);
+  // A tall block draws "Sono" and its Noite tag, a short one "Noite" alone: the name holds both.
+  const label =
+    !block.open && block.kind === "night"
+      ? `${t(locale, "orb.sleep")}, ${t(locale, "journal.night")}`
+      : sleepBlockLabel(entries, block, locale);
   const start = new Date(block.startMs);
   const end = new Date(block.endMs);
   const spanMs = block.endMs - block.startMs;

@@ -874,6 +874,7 @@ test("a sleep block draws what its height allows and always names all of it", as
   const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute, 0);
   const entries = [
     sleepEntry("long", at(1, 0), at(4, 25)),
+    sleepEntry("short-night", at(5, 0), at(5, 26)),
     sleepEntry("mid", at(8, 0), at(9, 12)),
     sleepEntry("short", at(10, 0), at(10, 26)),
   ];
@@ -886,10 +887,11 @@ test("a sleep block draws what its height allows and always names all of it", as
 
   // 3h 25min is tall: the name and the duration take a line each, the times a third.
   const long = block("long");
-  assert.equal(long.querySelector(".naptap-sleep-name")?.textContent, "Noite");
+  assert.equal(long.querySelector(".naptap-sleep-name")?.textContent, "Sono");
+  assert.equal(long.querySelector(".naptap-sleep-tag")?.textContent, "Noite");
   assert.equal(long.querySelector(".naptap-sleep-duration")?.textContent, "3h 25min");
   assert.equal(long.querySelector(":scope > span")?.textContent, "01:00 – 04:25");
-  assert.equal(long.getAttribute("aria-label"), "Noite, 01:00 – 04:25, 3h 25min");
+  assert.equal(long.getAttribute("aria-label"), "Sono, Noite, 01:00 – 04:25, 3h 25min");
 
   // 1h 12min has two lines of room: the times leave the block but stay in its name.
   const mid = block("mid");
@@ -905,6 +907,12 @@ test("a sleep block draws what its height allows and always names all of it", as
   assert.equal(short.querySelector(".naptap-sleep-duration")?.textContent, "26min");
   assert.equal(short.querySelector('b > [aria-hidden="true"]')?.textContent, "·");
   assert.equal(short.getAttribute("aria-label"), "Soneca, 10:00 – 10:26, 26min");
+
+  // No room for the tag, so the name itself says the night.
+  const shortNight = block("short-night");
+  assert.equal(shortNight.querySelector(".naptap-sleep-name")?.textContent, "Noite");
+  assert.ok(shortNight.querySelector(".naptap-sleep-tag") === null);
+  assert.equal(shortNight.getAttribute("aria-label"), "Sono, Noite, 05:00 – 05:26, 26min");
 
   const name = getComputedStyle(short.querySelector(".naptap-sleep-name") as Element);
   assert.equal(name.textOverflow, "ellipsis");

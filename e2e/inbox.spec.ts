@@ -95,12 +95,12 @@ test("the assistant posts two entries with its key and the phone adds them", asy
   await page.getByText("Hoje", { exact: true }).click();
   const diaperRow = page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ });
   await expect(diaperRow).toHaveCount(1);
-  await expect(page.getByRole("button", { name: /^Amamentação · E \d{2}:\d{2} – \d{2}:\d{2} 15min$/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Amamentação · E \d{2}:\d{2} – \d{2}:\d{2} · 15min$/ })).toHaveCount(1);
 
   // They are in the log on this phone, not only on screen.
   await page.reload();
   await expect(page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: /^Amamentação · E \d{2}:\d{2} – \d{2}:\d{2} 15min$/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Amamentação · E \d{2}:\d{2} – \d{2}:\d{2} · 15min$/ })).toHaveCount(1);
 
   // Conta lists what the assistant sent, and the key is no longer shown.
   await page.getByRole("navigation").getByRole("button", { name: "Conta", exact: true }).click();

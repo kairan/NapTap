@@ -126,7 +126,14 @@ test("recentValueLabel counts a running timer and sums a finished feed", () => {
     ],
     note: "",
   };
-  assert.equal(recentValueLabel(feed, "x", now, "pt"), formatSummaryDuration(20 * 60_000));
+  assert.equal(recentValueLabel(feed, "x", now, "pt"), "20min");
+  // At the breast for 92 seconds of a seven-minute feed: the seconds stay, the pause does not.
+  const paused: BreastEntry = {
+    ...feed,
+    endedAt: iso(at(10, 7)),
+    runs: [{ side: "right", startedAt: iso(at(10)), endedAt: iso(new Date(at(10).getTime() + 92_000)) }],
+  };
+  assert.equal(recentValueLabel(paused, "x", now, "pt"), "1min 32 s");
 });
 
 test("recentValueLabel shows the active side of a running feed, and nothing when paused", () => {
