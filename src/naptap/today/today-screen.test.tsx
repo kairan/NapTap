@@ -545,16 +545,16 @@ test("the recent list shows every row of today, newest first", async () => {
   const clocks = [...container.querySelectorAll(".naptap-item small")].map((node) =>
     node.textContent?.trim(),
   );
-  // Each nap is timed, so each row reads start – end.
+  // Each nap is timed, so each row reads start – end and its length.
   assert.deepEqual(clocks, [
-    "11:00 – 11:30",
-    "09:30 – 10:00",
-    "08:00 – 08:30",
-    "06:30 – 07:00",
-    "05:00 – 05:30",
-    "03:30 – 04:00",
-    "02:00 – 02:30",
-    "00:30 – 01:00",
+    "11:00 – 11:30 · 30min",
+    "09:30 – 10:00 · 30min",
+    "08:00 – 08:30 · 30min",
+    "06:30 – 07:00 · 30min",
+    "05:00 – 05:30 · 30min",
+    "03:30 – 04:00 · 30min",
+    "02:00 – 02:30 · 30min",
+    "00:30 – 01:00 · 30min",
   ]);
   await act(async () => {
     root.unmount();
@@ -580,7 +580,7 @@ test("a timed row shows when it ended or that it is running, and an instant show
   const clocks = [...container.querySelectorAll(".naptap-item small")].map((node) =>
     node.textContent?.trim(),
   );
-  assert.deepEqual(clocks, ["11:00 – Em curso", "10:00", "08:00 – 09:15"]);
+  assert.deepEqual(clocks, ["11:00 – Em curso", "10:00", "08:00 – 09:15 · 1h 15min"]);
   await act(async () => {
     root.unmount();
   });
@@ -606,7 +606,7 @@ test("a timer that began yesterday evening keeps its real start in the list", as
   const clocks = [...container.querySelectorAll(".naptap-item small")].map((node) =>
     node.textContent?.trim(),
   );
-  assert.deepEqual(clocks, ["23:30 – 00:40"]);
+  assert.deepEqual(clocks, ["23:30 – 00:40 · 1h 10min"]);
   await act(async () => {
     root.unmount();
   });
@@ -865,7 +865,7 @@ test("a night that began yesterday keeps its real start and shows its whole leng
   assert.match(row.textContent ?? "", /22:00/);
   assert.doesNotMatch(row.textContent ?? "", /00:00/);
   // 22:00 to 07:00 is nine hours, not the seven that fall today.
-  assert.match(row.querySelector(".naptap-item-value")?.textContent ?? "", /^9h$/);
+  assert.match(row.querySelector(".naptap-item-length")?.textContent ?? "", /^9h$/);
   await act(async () => {
     root.unmount();
   });

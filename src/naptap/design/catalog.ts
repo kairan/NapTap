@@ -208,7 +208,7 @@ export const CATALOG = [
     id: "recent",
     section: "content",
     name: "Recent list",
-    when: "Today's rows, newest first: an instant shows its time, a timed row its span, and a running timer counts seconds with a round stop button. A tap on a row opens its logger.",
+    when: "Today's rows, newest first: an instant shows its time, a timed row its span, with its length once it ends, and a running timer counts seconds with a round stop button. A tap on a row opens its logger.",
     dont: "Add swipe actions or inline editing to a row.",
     source: ["src/naptap/today/recent-list.tsx", "src/naptap/today/recent-items.ts"],
   },

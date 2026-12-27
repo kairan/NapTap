@@ -60,6 +60,12 @@ test("sleepAriaName carries the label, the span and the length", () => {
   );
 });
 
+test("sleepAriaName of a finished night holds both names a block can draw", () => {
+  const night: JournalSleepBlock = { ...nap, kind: "night" };
+  assert.equal(sleepAriaName([], night, "pt"), "Sono, Noite, 10:00 – 11:00, 1h");
+  assert.equal(sleepAriaName([], night, "en"), "Sleep, Night, 10:00 – 11:00, 1h");
+});
+
 test("sleepAriaName of an open block says it is in progress", () => {
   const name = sleepAriaName([], { ...nap, open: true }, "pt");
   assert.equal(

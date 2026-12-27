@@ -7,6 +7,7 @@ import { PENDING_SIGN_IN_KEY } from "./pending-sign-in.ts";
 import { SignInForm } from "./sign-in-form.tsx";
 import type { SignInCodeResult, VerifySignInCodeResult } from "./actions.ts";
 import { useSignIn } from "./use-sign-in.ts";
+import { FlipTapScope } from "@/naptap/ui/flip-tap.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -35,7 +36,11 @@ function Host({ visible = true, signedIn = false }: { visible?: boolean; signedI
     refreshCalls += 1;
     return refreshImpl();
   }, signedIn);
-  return visible ? <SignInForm signIn={signIn} locale="pt" /> : null;
+  return visible ? (
+    <FlipTapScope>
+      <SignInForm signIn={signIn} locale="pt" />
+    </FlipTapScope>
+  ) : null;
 }
 
 beforeEach(() => {
@@ -51,6 +56,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await act(async () => root?.unmount());
   container.remove();
 });
@@ -295,4 +301,99 @@ test("if verify succeeds but the browser drops the session cookie, the form sett
 
   assert.ok(container.querySelector("#sky-cloud-email") !== null);
   assert.ok(container.querySelector('[role="alert"]')?.textContent?.includes("Peça um novo código"));
+});
+
+// Only Date is faked: Entrar and Voltar take each other's place, so the other tap inside a short
+// window is the bounce of a double tap. A test moves the clock past it, or stays inside it.
+function fakeClock(): (ms: number) => void {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  return (ms) => vi.setSystemTime(Date.now() + ms);
+}
+
+test("Voltar never becomes the email step's Entrar, and hands its focus to it", async () => {
+  const wait = fakeClock();
+  await renderHost();
+  await submitEmail("mae@b.co");
+  wait(1000);
+
+  const back = button("Voltar");
+  back.focus();
+  await act(async () => back.click());
+
+  // A browser submits the form of the button that was tapped as that button is after the tap was
+  // handled: were it reused, it would now be a submit button and send the email form.
+  assert.equal(back.isConnected, false);
+  assert.equal(back.type, "button");
+  assert.equal((container.querySelector("#sky-cloud-email") as HTMLInputElement).value, "mae@b.co");
+  assert.equal(document.activeElement === button("Entrar"), true);
+  assert.ok(localStorage.getItem(PENDING_SIGN_IN_KEY) === null);
+  assert.equal(actions.requestSignInCode.mock.calls.length, 1);
+});
+
+test("Enter held down on Voltar does not go on to press Entrar; a new press does", async () => {
+  const wait = fakeClock();
+  await renderHost();
+  await submitEmail("mae@b.co");
+  wait(1000);
+  await act(async () => button("Voltar").click());
+
+  // A browser presses the focused button for each keydown nobody cancelled.
+  const press = (key: string, repeat: boolean) =>
+    button("Entrar").dispatchEvent(new KeyboardEvent("keydown", { key, repeat, bubbles: true, cancelable: true }));
+  assert.equal(press("Enter", true), false);
+  assert.equal(press("Enter", false), true);
+  // Tab held down still moves on through the page.
+  assert.equal(press("Tab", true), true);
+});
+
+test("a code step another tab closes moves no focus, even after an earlier Voltar", async () => {
+  const wait = fakeClock();
+  await renderHost();
+  await submitEmail("mae@b.co");
+  wait(1000);
+  await act(async () => button("Voltar").click());
+  wait(1000);
+  await act(async () => button("Entrar").click());
+  assert.ok(container.querySelector("#sky-cloud-code") !== null);
+
+  const elsewhere = document.createElement("button");
+  document.body.appendChild(elsewhere);
+  elsewhere.focus();
+  await act(async () => {
+    window.dispatchEvent(new StorageEvent("storage", { key: PENDING_SIGN_IN_KEY, newValue: null }));
+  });
+  assert.ok(container.querySelector("#sky-cloud-email") !== null);
+  assert.equal(document.activeElement === elsewhere, true);
+  elsewhere.remove();
+});
+
+test("a double tap on Voltar goes back once and asks for no new code; a later Entrar does", async () => {
+  const wait = fakeClock();
+  await renderHost();
+  await submitEmail("mae@b.co");
+  wait(1000);
+
+  await act(async () => button("Voltar").click());
+  wait(150);
+  await act(async () => button("Entrar").click());
+  assert.ok(container.querySelector("#sky-cloud-email") !== null);
+  assert.equal(actions.requestSignInCode.mock.calls.length, 1);
+
+  wait(1000);
+  await act(async () => button("Entrar").click());
+  assert.ok(container.querySelector("#sky-cloud-code") !== null);
+  assert.equal(actions.requestSignInCode.mock.calls.length, 2);
+});
+
+test("a double tap on Entrar stays on the code step when the answer comes between the taps", async () => {
+  const wait = fakeClock();
+  await renderHost();
+  await submitEmail("mae@b.co");
+  wait(150);
+  await act(async () => button("Voltar").click());
+  assert.ok(container.querySelector("#sky-cloud-code") !== null);
+
+  wait(1000);
+  await act(async () => button("Voltar").click());
+  assert.ok(container.querySelector("#sky-cloud-email") !== null);
 });
