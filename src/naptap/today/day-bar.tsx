@@ -2,14 +2,19 @@ import type { DayJournal, JournalEventRow } from "@/naptap/domain/journal-layout
 import type { EventType } from "@/naptap/domain/types.ts";
 import { colorClass } from "@/naptap/ui/event-color.ts";
 
-/** Where a stretch of the day sits on the bar, which runs from midnight to midnight. */
-export function barSpan(startMinute: number, endMinute: number): { left: string; width: string } {
-  const start = Math.min(1440, Math.max(0, startMinute));
-  const end = Math.min(1440, Math.max(start, endMinute));
-  return { left: `${(start / 1440) * 100}%`, width: `${((end - start) / 1440) * 100}%` };
+const percent = (minute: number) => (Math.min(1440, Math.max(0, minute)) / 1440) * 100;
+
+/**
+ * Where a stretch of the day sits on the bar, which runs from midnight to midnight. It is held by
+ * its end: one too short to see is widened into the past, not under the sun at now.
+ */
+export function barSpan(startMinute: number, endMinute: number): { right: string; width: string } {
+  const start = percent(startMinute);
+  const end = Math.max(start, percent(endMinute));
+  return { right: `${100 - end}%`, width: `${end - start}%` };
 }
 
-const barPoint = (minute: number) => ({ left: barSpan(minute, minute).left });
+const barPoint = (minute: number) => ({ left: `${percent(minute)}%` });
 
 /** One logged event in its activity's colour: a timed one on the line, an instant as a dot over it. */
 function BarEvent({ row, eventTypes }: { row: JournalEventRow; eventTypes: readonly EventType[] }) {

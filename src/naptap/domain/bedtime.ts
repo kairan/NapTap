@@ -2,7 +2,7 @@ import { dayPlan } from "./day-plan.ts";
 import { sleepKindOf } from "./log/sleep.ts";
 import { routineFor, type RoutineAdjustment } from "./routine.ts";
 import { startOfDay } from "./time.ts";
-import type { LogEntry, SleepEntry } from "./types.ts";
+import type { LogEntry } from "./types.ts";
 
 /**
  * Entrada sono noturno: when tonight's night sleep is due to start.
@@ -22,20 +22,27 @@ export type Bedtime =
 // Until this hour a baby awake with no morning logged is up in the night, not up for the day.
 const DAY_FROM_HOUR = 7;
 
-/** Whether the night that began yesterday evening is still going: asleep in it, or up between stretches. */
+/**
+ * Asked where the plan has no morning to count from: whether that is because the baby is in the
+ * night's sleep, or up between two stretches of it. As in the plan, a sleep that began yesterday
+ * and ran past midnight is the night, whatever its kind.
+ */
 function inTheNight(entries: readonly LogEntry[], now: Date): boolean {
   const nowMs = now.getTime();
-  let last: SleepEntry | null = null;
-  for (const entry of entries) {
-    if (entry.kind !== "sleep" || Date.parse(entry.startedAt) > nowMs) continue;
-    if (last === null || Date.parse(entry.startedAt) > Date.parse(last.startedAt)) last = entry;
-  }
-  if (last === null) return false;
-  const today = startOfDay(now);
-  const night = sleepKindOf(last) === "night";
-  if (last.endedAt === null) return night || Date.parse(last.startedAt) < today.getTime();
-  const lastNoon = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1, 12).getTime();
-  return night && now.getHours() < DAY_FROM_HOUR && Date.parse(last.startedAt) >= lastNoon;
+  const todayMs = startOfDay(now).getTime();
+  const hour = now.getHours();
+  // The night there may be a waking in began after the last noon gone by.
+  const lastNoonMs = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (hour < 12 ? 1 : 0), 12).getTime();
+  const mayBeAWaking = hour < DAY_FROM_HOUR || hour >= 12;
+  return entries.some((entry) => {
+    if (entry.kind !== "sleep") return false;
+    const startMs = Date.parse(entry.startedAt);
+    if (startMs > nowMs) return false;
+    const night = sleepKindOf(entry) === "night";
+    const endMs = entry.endedAt === null ? Infinity : Date.parse(entry.endedAt);
+    if (endMs > nowMs) return night || startMs < todayMs;
+    return mayBeAWaking && startMs >= lastNoonMs && (night || (startMs < todayMs && endMs >= todayMs));
+  });
 }
 
 /** The plan as the log has it: a day tried out in Rotina stays there (ADR 0013). */

@@ -176,8 +176,8 @@ button.naptap-avatar {
   margin-top: var(--naptap-space-4);
 }
 
-/* Today from 0h to 24h. The side margins leave room for half the sun at either midnight, the top
-   one for the dots. */
+/* Today from 0h to 24h. The top margin leaves room for the dots; the right one, with the page's
+   own, for the sun at the end of the day. */
 .naptap-day-bar {
   position: relative;
   height: 8px;
@@ -249,12 +249,14 @@ button.naptap-avatar {
 
 .naptap-day-bar > [data-kind="health"] { background: var(--naptap-amber-91); }
 
+/* The sun leads the line: its left edge is now. Centred on now it hid the last half hour, and with
+   it a running feed. */
 .naptap-day-bar > .sky-sun {
   top: 50%;
   width: 14px;
   height: 14px;
   border-radius: var(--naptap-radius-round);
-  transform: translate(-50%, -50%);
+  transform: translateY(-50%);
   background: radial-gradient(circle, var(--naptap-amber-98) 0 40%, var(--naptap-amber-88b) 72%);
   box-shadow: var(--naptap-glow-sun);
 }

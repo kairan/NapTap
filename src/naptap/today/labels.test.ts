@@ -192,6 +192,11 @@ test("Entrada sono noturno is an hour that says it is a forecast, with its windo
     value: "19:25",
     note: "Previsão · a janela terminou às 18:45",
   });
+  // The hour has moved on with the clock, so a window of one minute gone by is named too.
+  assert.equal(
+    bedtimeText(forecast(at(17, 30).getTime(), at(17, 30).getTime(), true), "pt").note,
+    "Previsão · a janela terminou às 17:30",
+  );
   assert.deepEqual(bedtimeText({ kind: "started" }, "pt"), { value: "Já começou", note: null });
   assert.deepEqual(bedtimeText({ kind: "no-wake" }, "pt"), { value: "—", note: "Registe o sono da noite" });
   assert.deepEqual(bedtimeText({ kind: "needs-birth-date" }, "pt"), { value: "—", note: null });

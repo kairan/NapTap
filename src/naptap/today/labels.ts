@@ -148,16 +148,14 @@ export function bedtimeText(bedtime: Bedtime, locale: Locale): { value: string; 
     case "forecast": {
       const { startMs, window, past } = bedtime;
       const value = formatClock(new Date(startMs));
-      // A window under a minute (min equal to max in Rotina) is the hour above it.
-      if (window === null || window.endMs - window.startMs < 60_000) {
-        return { value, note: t(locale, "today.bedtimeForecast") };
-      }
+      if (window === null) return { value, note: t(locale, "today.bedtimeForecast") };
       const to = formatClock(new Date(window.endMs));
+      if (past) return { value, note: fill(t(locale, "today.bedtimeForecastPast"), { time: to }) };
+      // A window under a minute (min equal to max in Rotina) is the hour above it.
+      if (window.endMs - window.startMs < 60_000) return { value, note: t(locale, "today.bedtimeForecast") };
       return {
         value,
-        note: past
-          ? fill(t(locale, "today.bedtimeForecastPast"), { time: to })
-          : fill(t(locale, "today.bedtimeForecastWindow"), { from: formatClock(new Date(window.startMs)), to }),
+        note: fill(t(locale, "today.bedtimeForecastWindow"), { from: formatClock(new Date(window.startMs)), to }),
       };
     }
     case "started":

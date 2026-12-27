@@ -773,13 +773,13 @@ test("the day bar draws today's sleeps from 0h to 24h, the running one marked, a
   });
   const bar = container.querySelector(".naptap-day-bar");
   const sleeps = [...container.querySelectorAll<HTMLElement>(".naptap-day-bar-sleep")].map((block) => ({
-    left: block.style.left,
+    right: block.style.right,
     width: block.style.width,
     running: block.hasAttribute("data-running"),
   }));
   assert.deepEqual(sleeps, [
-    { left: "0%", width: "25%", running: false },
-    { left: "45%", width: "5%", running: true },
+    { right: "75%", width: "25%", running: false },
+    { right: "50%", width: "5%", running: true },
   ]);
   assert.equal(container.querySelector<HTMLElement>(".sky-sun")?.style.left, "50%");
   // With no typical band to describe, the bar has no words, so a screen reader skips it.
@@ -805,16 +805,17 @@ test("the day bar draws a timed event on the line and an instant as a dot, in th
     [...container.querySelectorAll<HTMLElement>(selector)].map((mark) => ({
       kind: mark.dataset.kind,
       left: mark.style.left,
+      right: mark.style.right,
       width: mark.style.width,
       sky: mark.classList.contains("naptap-color-sky"),
       running: mark.hasAttribute("data-running"),
     }));
-  assert.deepEqual(marks(".naptap-day-bar-dot"), [{ kind: "diaper", left: "15%", width: "", sky: false, running: false }]);
+  assert.deepEqual(marks(".naptap-day-bar-dot"), [{ kind: "diaper", left: "15%", right: "", width: "", sky: false, running: false }]);
   assert.deepEqual(
-    marks(".naptap-day-bar-timed").sort((a, b) => a.left.localeCompare(b.left)),
+    marks(".naptap-day-bar-timed").sort((a, b) => b.right.localeCompare(a.right)),
     [
-      { kind: "breast", left: "25%", width: "5%", sky: false, running: false },
-      { kind: "custom", left: "45%", width: "5%", sky: true, running: true },
+      { kind: "breast", left: "", right: "70%", width: "5%", sky: false, running: false },
+      { kind: "custom", left: "", right: "50%", width: "5%", sky: true, running: true },
     ],
   );
   await act(async () => {
