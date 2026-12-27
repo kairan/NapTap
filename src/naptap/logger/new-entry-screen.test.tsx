@@ -812,6 +812,20 @@ test("a second Guardar while the page slides out logs nothing more, on the page 
   }
 });
 
+test("Escape while a saved page slides out does not ask about unsaved changes", async () => {
+  const { container, getStore, unmount } = await renderSky();
+  await openForm(container, "sleep");
+  await type(container.querySelector("textarea"), "no carro");
+  await click(container.querySelector(".naptap-edit-save"));
+  assert.equal(getStore().entries.length, 1);
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
+  await act(async () => {
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape" }));
+  });
+  assert.ok(document.querySelector('[data-action="discard-confirm"]') === null);
+  await unmount();
+});
+
 test("a side tapped on a feed another tab just started does not switch that feed", async () => {
   const feed: LogEntry = {
     id: "b1",
@@ -840,12 +854,14 @@ test("Iniciar clears what Guardar refused, even when the phone cannot write", as
   await unmount();
 });
 
-test("an Iniciar the phone could not write leaves the new form open", async () => {
-  const { container, getStore, unmount } = await renderSky({}, true);
+test("an Iniciar the phone could not write leaves the new form open, even once another tab starts one", async () => {
+  const { container, getStore, fromAnotherTab, unmount } = await renderSky({}, true);
   await openForm(container, "sleep");
   await click(container.querySelector('[data-action="start-sleep"]'));
   assert.equal(getStore().entries.length, 0);
   assert.ok(container.querySelector('[data-action="start-sleep"]'));
+  await fromAnotherTab((state) => ({ ...state, entries: [runningSleep] }));
+  assert.equal(container.querySelector(".naptap-dock-note")?.textContent, t("pt", "form.sleepRunningNew"));
   await unmount();
 });
 

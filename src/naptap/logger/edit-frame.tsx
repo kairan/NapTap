@@ -80,10 +80,12 @@ export function EditFrame({
   const confirmDelete = confirm === "delete";
   const [removeFailed, setRemoveFailed] = useState(false);
   // The page slides out for a moment after a save, with Guardar still there (and the question's,
-  // over it): a second tap then would log a new entry twice.
+  // over it): a second tap then would log a new entry twice, and Escape would ask about changes
+  // that are already saved.
   const saved = useRef(false);
 
   function requestClose() {
+    if (saved.current) return;
     switch (backStep(confirm, dirty)) {
       case "dismiss":
         if (confirm === "other") return confirmRemoveOther?.onKeep();
