@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { dayJournal } from "@/naptap/domain/journal-layout.ts";
+import { homeRows } from "@/naptap/domain/view.ts";
 import { t } from "@/naptap/i18n.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { recentItems } from "./recent-items.ts";
@@ -11,7 +12,8 @@ const today = new Date(2026, 8, 28);
 
 function items(state: ReturnType<typeof emptyState>) {
   const journal = dayJournal(state.entries, today, now);
-  return recentItems(state, journal, today, now, "pt", new Map());
+  const values = homeRows(state.entries, today, now, "pt", state.eventTypes).map((row) => [row.id, row.valueLabel] as const);
+  return recentItems(state, journal, today, now, "pt", new Map(values));
 }
 
 test("a running sleep is listed with the action that wakes it", () => {
@@ -69,7 +71,11 @@ test("a finished row says how long it lasted beside its times, a running one cou
   const at = (hour: number, minute = 0, second = 0) => new Date(2026, 8, 28, hour, minute, second).toISOString();
   const state: ReturnType<typeof emptyState> = {
     ...emptyState(),
+    eventTypes: [{ id: "bath", name: "Banho", icon: "bath", timed: true }],
     entries: [
+      { id: "bath", kind: "custom", mode: "timer", typeId: "bath", startedAt: at(12), endedAt: at(12, 15), note: "" },
+      { id: "diaper", kind: "diaper", at: at(11), condition: "wet", note: "" },
+      { id: "morning", kind: "sleep", startedAt: at(9), endedAt: at(9, 26, 29), sleepKind: "nap", note: "" },
       { id: "night", kind: "sleep", startedAt: new Date(2026, 8, 27, 18, 35).toISOString(), endedAt: at(6, 12), sleepKind: "night", note: "" },
       {
         id: "feed",
@@ -87,7 +93,26 @@ test("a finished row says how long it lasted beside its times, a running one cou
     [
       { title: "A dormir", when: "14:00 – Em curso", length: "", value: "1h" },
       { title: "Amamentação · D", when: "13:03 – 13:10", length: "1min 32 s", value: "" },
+      { title: "Banho", when: "12:00 – 12:15", length: "15min", value: "" },
+      { title: "Fralda", when: "11:00", length: "", value: "Molhada" },
+      { title: "Soneca", when: "09:00 – 09:26", length: "26min 29 s", value: "" },
       { title: "Sono", when: "18:35 – 06:12", length: "11h 37min", value: "" },
     ],
   );
+});
+
+test("a short sleep over midnight keeps its seconds, as one inside the day does", () => {
+  const state: ReturnType<typeof emptyState> = {
+    ...emptyState(),
+    entries: [
+      {
+        id: "s",
+        kind: "sleep",
+        startedAt: new Date(2026, 8, 27, 23, 45).toISOString(),
+        endedAt: new Date(2026, 8, 28, 0, 15, 30).toISOString(),
+        note: "",
+      },
+    ],
+  };
+  assert.equal(items(state)[0]?.length, "30min 30 s");
 });
