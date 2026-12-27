@@ -210,6 +210,13 @@ export function reminderCardView(
         action: { kind: "on", label: t(locale, "reminder.turnOn"), primary: true, disabled: reminders.busy },
         problem,
       };
+    // Turning on keeps a subscription the phone already holds, so it is the way out either way.
+    case "unknown":
+      return {
+        description: t(locale, "reminder.stateUnknown"),
+        action: { kind: "on", label: t(locale, "reminder.turnOn"), primary: true, disabled: reminders.busy },
+        problem,
+      };
     case "on":
       return {
         description: t(locale, reminderCount === 0 ? "reminder.stateOnEmpty" : "reminder.stateOn"),

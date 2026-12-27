@@ -113,6 +113,15 @@ export function RemindersCard() {
           </DesignLog>
         </Phone>
       </State>
+      <State label="Status not confirmed" note="The push service did not answer at start: on or off is not known">
+        <Phone>
+          <DesignLog reminders={SAMPLE_REMINDERS}>
+            <RemindersTestProvider value={stateOf({ status: "unknown", sync: idle })}>
+              <RemindersScreen onClose={noop} />
+            </RemindersTestProvider>
+          </DesignLog>
+        </Phone>
+      </State>
       <State label="iPhone Safari tab" note="Needs home screen; list stays editable">
         <Phone>
           <DesignLog reminders={SAMPLE_REMINDERS}>

@@ -133,6 +133,11 @@ describe("reminderCardView", () => {
     assert.equal(offWithRules.action?.disabled, true);
     assert.match(offWithRules.description, /Nada chega/);
 
+    const unknown = reminderCardView({ status: "unknown", busy: false, failed: false, sync: idle }, 2, "pt");
+    assert.equal(unknown.action?.kind, "on");
+    assert.equal(unknown.action?.disabled, false);
+    assert.match(unknown.description, /confirmar/);
+
     const onEmpty = reminderCardView({ status: "on", busy: false, failed: false, sync: ok(null) }, 0, "pt");
     assert.equal(onEmpty.action?.kind, "off");
     assert.equal(onEmpty.action?.primary, false);

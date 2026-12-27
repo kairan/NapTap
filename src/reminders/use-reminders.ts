@@ -6,7 +6,7 @@ import { failedWith, idle, loading, ok, type Remote } from "@/naptap/domain/remo
 import { loadLog } from "@/naptap/storage/storage.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { withLock } from "../backup/lock.ts";
-import { currentSubscription, permission, pushSupport, subscribe, unsubscribe } from "./browser.ts";
+import { currentSubscription, permission, PushSilence, pushSupport, subscribe, unsubscribe } from "./browser.ts";
 import { deleteReminderDevice, putReminderList } from "./client.ts";
 import { ensureDeviceSecret, readDeviceSecret } from "./device.ts";
 import { remindersEnabled } from "./flag.ts";
@@ -21,6 +21,8 @@ export type ReminderStatus =
   | "unavailable"
   /** The parent blocked notifications for NapTap in the browser or the system. */
   | "denied"
+  /** The push service did not answer at start: they may be on or off. */
+  | "unknown"
   | "off"
   | "on";
 
@@ -49,28 +51,29 @@ function publicKey(): string | null {
   return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || null;
 }
 
-async function startingStatus(): Promise<ReminderStatus> {
+/** The status where the subscription does not matter; null where it decides. */
+function statusWithoutPush(): ReminderStatus | null {
   const support = pushSupport();
   if (support !== "supported") return support;
-  const key = publicKey();
-  if (!key) return "unavailable";
+  if (!publicKey()) return "unavailable";
   if (permission() === "denied") return "denied";
   if (permission() !== "granted" || !readDeviceSecret()) return "off";
-  try {
-    return (await currentSubscription(key)) ? "on" : "off";
-  } catch {
-    return "off";
-  }
+  return null;
 }
 
-function tellOtherTabs(): void {
-  try {
-    const channel = new BroadcastChannel(CHANNEL);
-    channel.postMessage("changed");
-    channel.close();
-  } catch {
-    // No channel: the other tabs read their status again when they are next shown.
-  }
+/** Reads the permission again: it can change while the push service takes its time. */
+function statusWith(subscription: unknown): ReminderStatus {
+  return statusWithoutPush() ?? (subscription ? "on" : "off");
+}
+
+/** Throws when the browser cannot say whether it holds a subscription. */
+async function startingStatus(): Promise<ReminderStatus> {
+  return statusWithoutPush() ?? statusWith(await currentSubscription(publicKey()!));
+}
+
+/** Whether a failed turn still says something true: what was asked can be asked again. */
+function stillFailed(turn: "on" | "off", status: ReminderStatus): boolean {
+  return turn === "off" ? status === "on" : status === "off" || status === "unknown";
 }
 
 /**
@@ -84,20 +87,49 @@ export function useReminders(): Reminders {
   const [sync, setSync] = useState<Remote<null, SyncProblem>>(idle);
   const [busy, setBusy] = useState(false);
   // For the status check, which must not overwrite what a turn on or off in this tab is setting:
-  // `working` while one runs, and `turns` counts them, so a check that started before one and
-  // ends after it is dropped.
+  // `working` while one runs (also what stops a second tap), and `turns` counts them and the
+  // checks, so a check that started before a turn or a newer check and ends after it is dropped.
   const working = useRef(false);
   const turns = useRef(0);
-  const [failed, setFailed] = useState(false);
+  const [failedTurn, setFailedTurn] = useState<"on" | "off" | null>(null);
+  // Dropped for good, not hidden: it must not come back when the status changes again later.
+  if (failedTurn !== null && !stillFailed(failedTurn, status)) setFailedTurn(null);
+  // The same for the last upload: a notice from before reminders went off says nothing once they are on.
+  if (status !== "on" && sync.kind !== "idle") setSync(idle);
   const [tick, setTick] = useState(0);
   // What the server last stored, so an unchanged list is not sent again.
   const sent = useRef<string | null>(null);
+  // An upload waiting for the lock. One is enough: it reads the log when its turn comes, and each
+  // can hold the lock for as long as the push service is given to answer.
+  const queued = useRef(false);
+  // An upload stood down for a turn on or off: the turn asks for it again when it ends.
+  const stoodDown = useRef(false);
+  const recheck = useRef(() => {});
+  // This tab's own channel: a message sent through it reaches the other tabs and not this one.
+  // Null where there is none: the other tabs read their status again when they are next shown.
+  const channel = useRef<BroadcastChannel | null>(null);
+
+  /** A turn that ran out of time can still happen: this tab and the others then read the status again. */
+  const recheckWhenDone = useCallback((error: unknown) => {
+    if (!(error instanceof PushSilence)) return;
+    const done = () => {
+      recheck.current();
+      channel.current?.postMessage("changed");
+    };
+    error.late.then(done, done);
+  }, []);
 
   // Reads the stored log under the lock, at send time: the log a moment ago may be stale.
   // Never subscribes: only turnOn does, so an upload that waited out a turnOff (in this tab or
   // another) finds no subscription and stands down instead of bringing it back.
   const upload = useCallback(async (): Promise<void> => {
-    await withLock(LOCK, async () => {
+    const send = async () => {
+      queued.current = false;
+      // A turn off is waiting for this lock: it goes first.
+      if (working.current) {
+        stoodDown.current = true;
+        return;
+      }
       const secret = readDeviceSecret();
       const key = publicKey();
       if (!secret || !key) {
@@ -108,7 +140,9 @@ export function useReminders(): Reminders {
       try {
         subscription = await currentSubscription(key);
       } catch {
-        subscription = null;
+        // No answer is not "no subscription": reminders stay on, and the list can be sent again.
+        setSync(failedWith("failed", retry));
+        return;
       }
       if (!subscription) {
         setStatus(permission() === "denied" ? "denied" : "off");
@@ -117,16 +151,33 @@ export function useReminders(): Reminders {
       const push = subscription.toJSON();
       const list = upcomingNotifications(loadLog().state, new Date());
       const signature = JSON.stringify([push.endpoint, list]);
-      if (signature === sent.current) return;
+      if (signature === sent.current) {
+        // The server has it: a notice left by a push service that did not answer goes.
+        setSync(ok(null));
+        return;
+      }
       setSync(loading);
       const answer = await putReminderList(secret, push, list);
       if (answer === "ok") {
         sent.current = signature;
         setSync(ok(null));
       } else {
-        setSync(failedWith(answer, () => setTick((n) => n + 1)));
+        setSync(failedWith(answer, retry));
       }
-    });
+    };
+    // The notice goes at the tap: the answer can take a while.
+    const retry = () => {
+      setSync(loading);
+      setTick((n) => n + 1);
+    };
+    if (queued.current) return;
+    queued.current = true;
+    try {
+      await withLock(LOCK, send);
+    } catch (error) {
+      queued.current = false;
+      throw error;
+    }
   }, []);
 
   // Read at start, and again when another tab turns reminders on or off, or when this tab is shown
@@ -137,32 +188,54 @@ export function useReminders(): Reminders {
     let live = true;
     const check = () => {
       if (working.current) return;
+      turns.current += 1;
       const started = turns.current;
-      void startingStatus().then((next) => {
-        if (live && !working.current && turns.current === started) setStatus(next);
-      });
+      const latest = () => live && !working.current && turns.current === started;
+      startingStatus().then(
+        (next) => {
+          if (latest()) setStatus(next);
+        },
+        (error: unknown) => {
+          // What this tab already knows stands.
+          if (latest()) setStatus((current) => (current === "on" || current === "off" ? current : "unknown"));
+          // The late answer is used as it is: asking again could run out of time again, for ever.
+          if (error instanceof PushSilence) {
+            error.late.then(
+              (subscription) => {
+                if (latest()) setStatus(statusWith(subscription));
+              },
+              () => {},
+            );
+          }
+        },
+      );
     };
+    recheck.current = check;
     check();
     const shown = () => {
       if (document.visibilityState === "visible") check();
     };
     document.addEventListener("visibilitychange", shown);
-    let channel: BroadcastChannel | null = null;
     try {
-      channel = new BroadcastChannel(CHANNEL);
-      channel.onmessage = check;
+      channel.current = new BroadcastChannel(CHANNEL);
+      channel.current.onmessage = check;
     } catch {
-      channel = null;
+      channel.current = null;
     }
     return () => {
       live = false;
+      recheck.current = () => {};
       document.removeEventListener("visibilitychange", shown);
-      channel?.close();
+      channel.current?.close();
+      channel.current = null;
     };
   }, [enabled]);
 
   useEffect(() => {
-    if (status !== "on") return;
+    if (status !== "on") {
+      sent.current = null;
+      return;
+    }
     const timer = window.setTimeout(() => void upload(), SETTLE_MS);
     return () => window.clearTimeout(timer);
   }, [status, store, tick, upload]);
@@ -184,10 +257,16 @@ export function useReminders(): Reminders {
     };
   }, [status]);
 
+  const endTurn = useCallback(() => {
+    working.current = false;
+    if (stoodDown.current) setTick((n) => n + 1);
+    stoodDown.current = false;
+  }, []);
+
   const turnOn = useCallback(async () => {
     const key = publicKey();
-    if (!key || busy) return;
-    setFailed(false);
+    if (!key || working.current) return;
+    setFailedTurn(null);
     setBusy(true);
     working.current = true;
     turns.current += 1;
@@ -198,25 +277,25 @@ export function useReminders(): Reminders {
         return;
       }
       if (!ensureDeviceSecret()) {
-        setFailed(true);
+        setFailedTurn("on");
         return;
       }
       await subscribe(key);
-      sent.current = null;
       // "on" starts the upload, as it does for a phone that opens with reminders on.
       setStatus("on");
-      tellOtherTabs();
-    } catch {
-      setFailed(true);
+      channel.current?.postMessage("changed");
+    } catch (error) {
+      setFailedTurn("on");
+      recheckWhenDone(error);
     } finally {
-      working.current = false;
+      endTurn();
       setBusy(false);
     }
-  }, [busy]);
+  }, [endTurn, recheckWhenDone]);
 
   const turnOff = useCallback(async () => {
-    if (busy) return;
-    setFailed(false);
+    if (working.current) return;
+    setFailedTurn(null);
     setBusy(true);
     working.current = true;
     turns.current += 1;
@@ -229,17 +308,16 @@ export function useReminders(): Reminders {
         const secret = readDeviceSecret();
         if (secret) await deleteReminderDevice(secret);
       });
-      sent.current = null;
-      setSync(idle);
       setStatus("off");
-      tellOtherTabs();
-    } catch {
-      setFailed(true);
+      channel.current?.postMessage("changed");
+    } catch (error) {
+      setFailedTurn("off");
+      recheckWhenDone(error);
     } finally {
-      working.current = false;
+      endTurn();
       setBusy(false);
     }
-  }, [busy]);
+  }, [endTurn, recheckWhenDone]);
 
-  return { status: enabled ? status : "unsupported", sync, busy, failed, turnOn, turnOff };
+  return { status: enabled ? status : "unsupported", sync, busy, failed: failedTurn !== null, turnOn, turnOff };
 }
