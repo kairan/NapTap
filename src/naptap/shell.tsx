@@ -169,6 +169,7 @@ export function AppShell() {
           onQuickLog={runQuickLog}
           onEdit={openEntry}
           onAvatar={() => setBabyOpen(true)}
+          onTryDay={() => changeTab("routine")}
         />
       );
     }

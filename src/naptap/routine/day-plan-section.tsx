@@ -5,7 +5,8 @@ import { dayPlan, tryNap, type DaySimulation } from "@/naptap/domain/day-plan.ts
 import type { ResolvedRoutine } from "@/naptap/domain/routine.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { t } from "@/naptap/i18n.ts";
-import { DayPlanCard } from "./day-plan-card.tsx";
+import { DayPlanCard } from "@/naptap/ui/day-plan-card.tsx";
+import { NapEditor } from "./nap-editor.tsx";
 
 /** Plano de hoje: the day's plan, or what is missing to draw one. */
 export function DayPlanSection({
@@ -32,7 +33,7 @@ export function DayPlanSection({
             <span className="naptap-routine-badge">{t(locale, "plan.tried")}</span>
             <button
               type="button"
-              className="naptap-plan-reset"
+              className="naptap-plan-action"
               onClick={() => {
                 onSimulate(() => null);
                 setResets(resets + 1);
@@ -50,7 +51,15 @@ export function DayPlanSection({
           values={routine.values}
           now={now}
           locale={locale}
-          onTry={(index, edit) => onSimulate((current) => tryNap(current, index, edit, new Date(now)))}
+          editor={(nap, index, id) => (
+            <NapEditor
+              id={id}
+              nap={nap}
+              now={now}
+              locale={locale}
+              onTry={(edit) => onSimulate((current) => tryNap(current, index, edit, new Date(now)))}
+            />
+          )}
         />
       ) : (
         <p className="naptap-glass naptap-routine-missing">{t(locale, "plan.noWake")}</p>

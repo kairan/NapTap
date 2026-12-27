@@ -39,6 +39,7 @@ function TodayInMemory({ withNav }: { withNav: boolean }) {
         }}
         onEdit={(entryId) => setLogger({ mode: "edit", entryId })}
         onAvatar={noop}
+        onTryDay={noop}
       />
       {withNav ? <TabBar current="today" /> : null}
     </>

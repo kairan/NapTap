@@ -403,6 +403,11 @@ button.naptap-avatar {
   color: var(--naptap-coral-90);
 }
 
+/* Plano de hoje, between the circles and the log. */
+.naptap-today-plan {
+  margin-top: var(--naptap-space-16);
+}
+
 /* The next sleep is the one line a parent plans by, so it is semibold. */
 .naptap-center-next {
   box-sizing: border-box;

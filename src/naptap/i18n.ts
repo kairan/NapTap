@@ -81,6 +81,7 @@ export type MessageKey =
   | "plan.title"
   | "plan.tried"
   | "plan.reset"
+  | "plan.try"
   | "plan.wake"
   | "plan.nap"
   | "plan.change"
@@ -536,6 +537,7 @@ const PT: Record<MessageKey, string> = {
   "plan.title": "Plano de hoje",
   "plan.tried": "Simulação",
   "plan.reset": "Repor",
+  "plan.try": "Simular",
   "plan.wake": "Despertar",
   "plan.nap": "{n}.ª soneca",
   "plan.change": "mudar para simular",
@@ -996,6 +998,7 @@ const EN: Record<MessageKey, string> = {
   "plan.title": "Today's plan",
   "plan.tried": "Trying out",
   "plan.reset": "Reset",
+  "plan.try": "Try it out",
   "plan.wake": "Wake-up",
   "plan.nap": "Nap {n}",
   "plan.change": "change it to try the day out",

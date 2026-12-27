@@ -9,6 +9,7 @@ import {
   gaugeDescription,
   napAllowanceText,
   napTotalText,
+  nextSleepLine,
   nextSleepText,
   recentValueLabel,
   stateHeading,
@@ -159,6 +160,15 @@ test("the next sleep is around an hour, or when its window ended once it has gon
   const gone = { atMs: at(10, 45).getTime(), past: true };
   assert.equal(nextSleepText(gone, "pt"), "A janela de sono terminou às 10:45");
   assert.equal(nextSleepText(gone, "en"), "The sleep window ended at 10:45");
+});
+
+test("beside Plano de hoje the next-sleep line only says that the window has gone by", () => {
+  const due = { atMs: at(12, 45).getTime(), past: false };
+  const gone = { ...due, past: true };
+  assert.ok(nextSleepLine(due, true) === null);
+  assert.equal(nextSleepLine(gone, true), gone);
+  assert.equal(nextSleepLine(due, false), due);
+  assert.ok(nextSleepLine(null, true) === null);
 });
 
 test("Soneca total reads the length as Dia's summary does, and the count in words", () => {

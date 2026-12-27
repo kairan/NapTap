@@ -978,33 +978,48 @@ test("the day bar describes the wake window and says where awake time sits, with
   });
 });
 
-test("the next sleep is an hour counted from the wake-up time, and follows Rotina's figures", async () => {
+test("with no plan, the next sleep is an hour counted from the end of the last one, and follows Rotina's figures", async () => {
   const baby = { name: "Isaac", birthDate: "2026-04-28" };
+  // A nap with no night logged: there is no hour to count a plan from.
   const entries = [
-    sleepEntry("s1", new Date(2026, 8, 28, 6, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
+    { ...sleepEntry("s1", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)), sleepKind: "nap" } as LogEntry,
   ];
-  const reference = await renderSky({ ...emptyState(), baby, entries });
-  assert.equal(
-    reference.container.querySelector('[data-testid="next-sleep"]')?.textContent,
-    "Próximo sono por volta das 12:00",
-  );
-  await act(async () => {
-    reference.root.unmount();
-  });
-
   const adjusted = await renderSky({
     ...emptyState(),
-    locale: "en",
     baby,
     routine: [{ fromMonth: 5, wakeWindow: { min: 135, max: 150 } }],
     entries,
   });
+  assert.ok(adjusted.container.querySelector(".naptap-plan") === null);
   assert.equal(
     adjusted.container.querySelector('[data-testid="next-sleep"]')?.textContent,
-    "Next sleep around 12:15",
+    "Próximo sono por volta das 13:30",
   );
   await act(async () => {
     adjusted.root.unmount();
+  });
+});
+
+test("Hoje shows Plano de hoje in place of the cards and the next-sleep line; Simular opens Rotina", async () => {
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    baby: { name: "Isaac", birthDate: "2026-04-28" },
+    // Now is 12:00 and the first window at five months is 2h, so the nap is due then.
+    entries: [sleepEntry("s1", new Date(2026, 8, 27, 20, 0, 0), new Date(2026, 8, 28, 10, 0, 0))],
+  });
+  const plan = container.querySelector(".naptap-plan");
+  assert.ok(plan);
+  assert.match(plan.textContent ?? "", /12:001\.ª soneca/);
+  assert.match(plan.querySelector('[data-testid="plan-night"]')?.textContent ?? "", /^\d{2}:\d{2}$/);
+  // Only shown here: a day is tried out on Rotina.
+  assert.equal(plan.querySelectorAll("button").length, 0);
+  for (const id of ["nap-total", "bedtime", "next-sleep"]) {
+    assert.ok(container.querySelector(`[data-testid="${id}"]`) === null, id);
+  }
+  await click(byText(container, "Simular"));
+  await vi.waitFor(() => assert.ok(container.querySelector('[data-testid="routine"]')));
+  await act(async () => {
+    root.unmount();
   });
 });
 
@@ -1456,7 +1471,7 @@ test("a name with replacement patterns is repeated as typed on the Registar de n
   });
 });
 
-test("Hoje's cards add up the naps and give the night's hour; rows say Dia, Noite or Ativo", async () => {
+test("with no night logged, Hoje's cards add up the naps and ask for it; rows say Dia or Ativo", async () => {
   const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute);
   const marked = (id: string, start: Date, end: Date | null, sleepKind: "nap" | "night"): LogEntry => ({
     id,
@@ -1467,7 +1482,6 @@ test("Hoje's cards add up the naps and give the night's hour; rows say Dia, Noit
     note: "",
   });
   const entries: LogEntry[] = [
-    marked("night", new Date(2026, 8, 27, 21, 0), at(6, 15), "night"),
     marked("nap-1", at(8, 43), at(9, 52), "nap"),
     // Unpicked: titled Soneca by its hour, the page shows Soneca, and it counts.
     sleepEntry("nap-2", at(10, 30), at(11, 0)),
@@ -1486,18 +1500,17 @@ test("Hoje's cards add up the naps and give the night's hour; rows say Dia, Noit
   // Five months: 2h30 – 3h30 of naps. Under the minimum, the card says so and what is left.
   assert.match(naps, /Mín\. 2h 30min · sobra 1h 6min/);
   assert.equal(container.querySelector('[data-testid="nap-total"]')?.getAttribute("data-place"), "under");
-  // The night of Rotina's plan, said to be a forecast.
   const night = container.querySelector('[data-testid="bedtime"]')?.textContent ?? "";
   assert.match(night, /Entrada sono noturno/);
-  assert.match(night, /\d{2}:\d{2}Previsão$/);
+  assert.match(night, /—Registe o sono da noite$/);
   const tags = [...container.querySelectorAll(".naptap-item .naptap-sleep-tag")].map((node) =>
     node.textContent?.trim(),
   );
-  assert.deepEqual(tags, ["Ativo", "Dia", "Dia", "Noite"]);
+  assert.deepEqual(tags, ["Ativo", "Dia", "Dia"]);
   const glyphs = [...container.querySelectorAll(".naptap-item .naptap-glyph-sleep")].map((node) =>
     ["is-nap", "is-night", "is-active"].filter((name) => node.classList.contains(name)).join(" "),
   );
-  assert.deepEqual(glyphs, ["is-nap is-active", "is-nap", "is-nap", "is-night"]);
+  assert.deepEqual(glyphs, ["is-nap is-active", "is-nap", "is-nap"]);
   await act(async () => {
     root.unmount();
   });

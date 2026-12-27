@@ -93,6 +93,15 @@ export function nextSleepText(next: NextSleep, locale: Locale): string {
   });
 }
 
+/**
+ * Whether Hoje keeps the next-sleep line. Plano de hoje already names the hour, to the nearest five
+ * minutes, so the two would disagree by a minute or two. What it cannot say is that the window has
+ * gone by: its hour just moves on with the clock.
+ */
+export function nextSleepLine(next: NextSleep | null, planShown: boolean): NextSleep | null {
+  return planShown && !next?.past ? null : next;
+}
+
 /** Soneca total's figure: the length as Dia's summary writes it ("2h 45min"), and the count. */
 export function napTotalText(
   total: { count: number; ms: number },
