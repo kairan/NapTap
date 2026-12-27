@@ -53,7 +53,7 @@ export function TypeCard() {
             key={token.name}
             token={token}
             style={{ lineHeight: v(token), maxWidth: "16em" }}
-            sample="Próximo sono 19:10 – 19:40, two lines at this leading."
+            sample="Próximo sono por volta das 19:10, two lines at this leading."
           />
         ))}
       </Group>

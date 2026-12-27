@@ -738,7 +738,7 @@ test("the orb row turns a vertical wheel into sideways scroll and marks hidden e
   });
 });
 
-test("the day bar shows the typical band when awake, and not while asleep", async () => {
+test("the day bar shows the wake window when awake, and not while asleep", async () => {
   const awake = {
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
@@ -782,7 +782,7 @@ test("the day bar draws today's sleeps from 0h to 24h, the running one marked, a
     { right: "50%", width: "5%", running: true },
   ]);
   assert.equal(container.querySelector<HTMLElement>(".sky-sun")?.style.left, "50%");
-  // With no typical band to describe, the bar has no words, so a screen reader skips it.
+  // With no wake window to describe, the bar has no words, so a screen reader skips it.
   assert.equal(bar?.getAttribute("aria-hidden"), "true");
   assert.ok(bar?.getAttribute("role") === null);
   await act(async () => {
@@ -920,15 +920,15 @@ test("a recent medicine row names the drug, not the generic title", async () => 
   });
 });
 
-test("the day bar is still described when the typical band falls after midnight", async () => {
-  // Now is 23:30 and the baby woke at 22:30, so the 1h 45min – 2h 15min band starts at 00:15
-  // tomorrow: nothing to draw today, but the sentence is still there for a screen reader.
-  const late = new Date(2026, 8, 28, 23, 30, 0).getTime();
+test("the day bar is still described when the wake window was over before today", async () => {
+  // Now is 00:30 and the baby woke at 20:00, so the 2h 45min window ended yesterday: nothing to
+  // draw today, but the sentence is still there for a screen reader.
+  const late = new Date(2026, 8, 29, 0, 30, 0).getTime();
   const { container, root } = await renderSky(
     {
       ...emptyState(),
       baby: { name: "Isaac", birthDate: "2026-04-28" },
-      entries: [sleepEntry("s1", new Date(2026, 8, 28, 21, 0, 0), new Date(2026, 8, 28, 22, 30, 0))],
+      entries: [sleepEntry("s1", new Date(2026, 8, 28, 18, 0, 0), new Date(2026, 8, 28, 20, 0, 0))],
     },
     late,
   );
@@ -936,24 +936,24 @@ test("the day bar is still described when the typical band falls after midnight"
   assert.ok(container.querySelector('[data-testid="sky-wake-band"]') === null);
   const stage = container.querySelector(".naptap-day-bar");
   assert.equal(stage?.getAttribute("role"), "img");
-  assert.match(stage?.getAttribute("aria-label") ?? "", /Acordado há 1h, antes do típico/);
+  assert.match(stage?.getAttribute("aria-label") ?? "", /Acordado há 4h 30min, para lá da janela de sono de 2h 45min/);
   await act(async () => {
     root.unmount();
   });
 });
 
-test("the day bar describes the typical band and says where awake time sits, with no clock time", async () => {
+test("the day bar describes the wake window and says where awake time sits, with no clock time", async () => {
   const baby = { name: "Isaac", birthDate: "2026-04-28" };
   const awakeSince = (hour: number, minute: number) => ({
     ...emptyState(),
     baby,
     entries: [sleepEntry("s1", new Date(2026, 8, 28, 6, 0, 0), new Date(2026, 8, 28, hour, minute, 0))],
   });
-  // Now is 12:00. The reference wake window at five months is 2h – 2h 45min.
+  // Now is 12:00, on the day's first window: 2h in the reference at five months.
   const cases = [
-    { woke: [10, 0], label: "Acordado há 2h, dentro do típico (2h – 2h 45min)." },
-    { woke: [10, 45], label: "Acordado há 1h 15min, antes do típico (2h – 2h 45min)." },
-    { woke: [8, 0], label: "Acordado há 4h, depois do típico (2h – 2h 45min)." },
+    { woke: [10, 0], label: "Acordado há 2h, dentro da janela de sono de 2h." },
+    { woke: [10, 45], label: "Acordado há 1h 15min, dentro da janela de sono de 2h." },
+    { woke: [8, 0], label: "Acordado há 4h, para lá da janela de sono de 2h." },
   ];
   for (const { woke, label } of cases) {
     const { container, root } = await renderSky(awakeSince(woke[0], woke[1]));
@@ -971,14 +971,14 @@ test("the day bar describes the typical band and says where awake time sits, wit
   const en = await renderSky({ ...awakeSince(10, 0), locale: "en" });
   assert.equal(
     en.container.querySelector(".naptap-day-bar")?.getAttribute("aria-label"),
-    "Awake for 2h, within the typical 2h – 2h 45min.",
+    "Awake for 2h, within the 2h wake window.",
   );
   await act(async () => {
     en.root.unmount();
   });
 });
 
-test("the next sleep is a clock window from the wake-up time, and follows Rotina's figures", async () => {
+test("the next sleep is an hour counted from the wake-up time, and follows Rotina's figures", async () => {
   const baby = { name: "Isaac", birthDate: "2026-04-28" };
   const entries = [
     sleepEntry("s1", new Date(2026, 8, 28, 6, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
@@ -986,7 +986,7 @@ test("the next sleep is a clock window from the wake-up time, and follows Rotina
   const reference = await renderSky({ ...emptyState(), baby, entries });
   assert.equal(
     reference.container.querySelector('[data-testid="next-sleep"]')?.textContent,
-    "Próximo sono 12:00 – 12:45",
+    "Próximo sono por volta das 12:00",
   );
   await act(async () => {
     reference.root.unmount();
@@ -996,12 +996,12 @@ test("the next sleep is a clock window from the wake-up time, and follows Rotina
     ...emptyState(),
     locale: "en",
     baby,
-    routine: [{ fromMonth: 5, wakeWindow: { min: 105, max: 150 } }],
+    routine: [{ fromMonth: 5, wakeWindow: { min: 135, max: 150 } }],
     entries,
   });
   assert.equal(
     adjusted.container.querySelector('[data-testid="next-sleep"]')?.textContent,
-    "Next sleep 11:45 – 12:30",
+    "Next sleep around 12:15",
   );
   await act(async () => {
     adjusted.root.unmount();
@@ -1009,7 +1009,7 @@ test("the next sleep is a clock window from the wake-up time, and follows Rotina
 });
 
 test("past the window, Hoje says when it ended instead of a next sleep already gone by", async () => {
-  // Now is 12:00; woke at 08:00; the five-month window is 2h – 2h45, so it ended at 10:45.
+  // Now is 12:00; woke at 08:00; the first window at five months is 2h, so it ended at 10:00.
   const late = await renderSky({
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
@@ -1017,7 +1017,7 @@ test("past the window, Hoje says when it ended instead of a next sleep already g
   });
   assert.equal(
     late.container.querySelector('[data-testid="next-sleep"]')?.textContent,
-    "A janela de sono terminou às 10:45",
+    "A janela de sono terminou às 10:00",
   );
   await act(async () => {
     late.root.unmount();
@@ -1456,7 +1456,7 @@ test("a name with replacement patterns is repeated as typed on the Registar de n
   });
 });
 
-test("Hoje's cards add up the naps and give the night's window; rows say Dia, Noite or Ativo", async () => {
+test("Hoje's cards add up the naps and give the night's hour; rows say Dia, Noite or Ativo", async () => {
   const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute);
   const marked = (id: string, start: Date, end: Date | null, sleepKind: "nap" | "night"): LogEntry => ({
     id,
@@ -1489,7 +1489,7 @@ test("Hoje's cards add up the naps and give the night's window; rows say Dia, No
   // The night of Rotina's plan, said to be a forecast.
   const night = container.querySelector('[data-testid="bedtime"]')?.textContent ?? "";
   assert.match(night, /Entrada sono noturno/);
-  assert.match(night, /\d{2}:\d{2}Previsão · \d{2}:\d{2} – \d{2}:\d{2}$/);
+  assert.match(night, /\d{2}:\d{2}Previsão$/);
   const tags = [...container.querySelectorAll(".naptap-item .naptap-sleep-tag")].map((node) =>
     node.textContent?.trim(),
   );

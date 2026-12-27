@@ -197,8 +197,8 @@ button.naptap-avatar {
   background: var(--naptap-white-a14);
 }
 
-/* The typical time awake for the baby's age: a pale band, under any sleep. */
-.naptap-day-bar-typical {
+/* The wake window, from when the baby woke to the next sleep: a pale band, under any sleep. */
+.naptap-day-bar-window {
   background: var(--naptap-white-a34);
 }
 

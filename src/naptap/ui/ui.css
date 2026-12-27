@@ -885,10 +885,6 @@ button.naptap-edit-chip {
   opacity: 0.92;
 }
 
-.naptap-routine-figures > .naptap-edit-row:first-child {
-  border-top: 0;
-}
-
 /* The baby's details (baby-sheet.tsx): Registar's sheet, above the nav, with the close
    beside the title instead of over the field. */
 .naptap-baby-bg {

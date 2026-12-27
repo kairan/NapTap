@@ -1,6 +1,11 @@
 import { fill, t, type MessageKey } from "@/naptap/i18n.ts";
-import type { NapEditProblem, PlannedNight } from "@/naptap/domain/day-plan.ts";
-import { formatRoutineMinutes, type RoutineField, type Span } from "@/naptap/domain/routine.ts";
+import type { NapEditProblem } from "@/naptap/domain/day-plan.ts";
+import {
+  formatRoutineMinutes,
+  type RoutineField,
+  type Span,
+  type WakeWindowPart,
+} from "@/naptap/domain/routine.ts";
 import { formatClock } from "@/naptap/domain/time.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 
@@ -13,9 +18,18 @@ const FIELD_LABEL: Record<RoutineField, MessageKey> = {
   nightFeedGap: "routine.field.nightFeedGap",
 };
 
+const WAKE_WINDOW_LABEL: Record<WakeWindowPart, MessageKey> = {
+  min: "routine.window.first",
+  max: "routine.window.others",
+};
+
 const PROBLEM: Record<"order" | "range", MessageKey> = {
   order: "routine.problem.order",
   range: "routine.problem.range",
+};
+const WAKE_WINDOW_PROBLEM: Record<"order" | "range", MessageKey> = {
+  order: "routine.problem.windowOrder",
+  range: "routine.problem.windowRange",
 };
 
 export const ROUTINE_NOTES: readonly MessageKey[] = [
@@ -32,28 +46,30 @@ export function fieldLabel(field: RoutineField, locale: Locale): string {
   return t(locale, FIELD_LABEL[field]);
 }
 
+/** Primeira janela, Outras janelas. */
+export function wakeWindowLabel(part: WakeWindowPart, locale: Locale): string {
+  return t(locale, WAKE_WINDOW_LABEL[part]);
+}
+
+/** Both windows in one line, for the list of ages. */
+export function wakeWindowsText(wakeWindow: Span, locale: Locale): string {
+  return fill(t(locale, "routine.windows"), {
+    first: formatRoutineMinutes(wakeWindow.min),
+    others: formatRoutineMinutes(wakeWindow.max),
+  });
+}
+
 export function problemLabel(
   problem: { field: RoutineField; kind: "order" | "range" },
   locale: Locale,
 ): string {
+  if (problem.field === "wakeWindow") return t(locale, WAKE_WINDOW_PROBLEM[problem.kind]);
   return fill(t(locale, PROBLEM[problem.kind]), { field: fieldLabel(problem.field, locale) });
 }
 
 export const clockText = (ms: number) => formatClock(new Date(ms));
 /** "1h15", as the figures under the plan write a length. */
 export const lengthText = (ms: number) => formatRoutineMinutes(Math.round(ms / 60_000));
-
-/** The night's window while it is due; once it has started, or with no nap to count from, its end. */
-export function nightNote(night: PlannedNight, locale: Locale): string {
-  if (night.window === null) return fill(t(locale, "plan.until"), { time: clockText(night.endMs) });
-  if (night.window.startMs === night.window.endMs) {
-    return fill(t(locale, "today.bedtimeAround"), { time: clockText(night.window.startMs) });
-  }
-  return fill(t(locale, "plan.between"), {
-    from: clockText(night.window.startMs),
-    to: clockText(night.window.endMs),
-  });
-}
 
 /** What is left before the most nap time for the age, or how far past it the naps go. */
 export function napLeftText(napMs: number, napTotal: Span | null, locale: Locale): string | null {

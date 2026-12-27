@@ -101,8 +101,7 @@ const MIN = 60_000;
 const FORECAST: Extract<Bedtime, { kind: "forecast" }> = {
   kind: "forecast",
   startMs: new Date(2026, 8, 28, 18, 25).getTime(),
-  window: { startMs: new Date(2026, 8, 28, 18, 0).getTime(), endMs: new Date(2026, 8, 28, 18, 45).getTime() },
-  past: false,
+  pastMs: null,
 };
 
 export function SleepCardsCard() {
@@ -129,7 +128,7 @@ export function SleepCardsCard() {
         {cards({ count: 4, ms: 225 * MIN }, { ...range, place: "over", leftMs: 0 }, FORECAST)}
       </State>
       <State label="Window gone by" note="Still awake: the hour moves on with the clock">
-        {cards({ count: 2, ms: 165 * MIN }, { ...range, place: "inside", leftMs: 45 * MIN }, { ...FORECAST, startMs: new Date(2026, 8, 28, 19, 5).getTime(), past: true })}
+        {cards({ count: 2, ms: 165 * MIN }, { ...range, place: "inside", leftMs: 45 * MIN }, { ...FORECAST, startMs: new Date(2026, 8, 28, 19, 5).getTime(), pastMs: FORECAST.startMs })}
       </State>
       <State label="Night started" note="A night sleep began after the last nap">
         {cards({ count: 3, ms: 180 * MIN }, { ...range, place: "inside", leftMs: 30 * MIN }, { kind: "started" })}
@@ -137,7 +136,7 @@ export function SleepCardsCard() {
       <State label="No night logged" note="Nothing to count the day from, as in Rotina">
         {cards({ count: 0, ms: 0 }, { ...range, place: "under", leftMs: 210 * MIN }, { kind: "no-wake" })}
       </State>
-      <State label="No birth date" note="No range and no window">
+      <State label="No birth date" note="No nap time and no hour">
         {cards({ count: 1, ms: 40 * MIN }, null, { kind: "needs-birth-date" })}
       </State>
     </ComponentCard>

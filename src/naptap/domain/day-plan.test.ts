@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, test } from "vitest";
 import {
   dayPlan,
+  isFirstWindow,
   napEditProblem,
-  nightCanWait,
   newSleepKind,
   plannedNapCount,
   tryNap,
@@ -48,12 +48,12 @@ test("from the morning's wake, the day is planned to the night in steps of five 
     plan.naps.map((nap) => [nap.state, clock(nap.startMs), clock(nap.endMs)]),
     [
       ["planned", "08:55", "10:10"],
-      ["planned", "13:20", "14:35"],
+      ["planned", "13:40", "14:55"],
     ],
   );
-  assert.equal(clock(plan.night.startMs), "17:45");
+  assert.equal(clock(plan.night.startMs), "18:25");
   assert.ok(plan.night.window);
-  assert.deepEqual([clock(plan.night.window.startMs), clock(plan.night.window.endMs)], ["17:20", "18:05"]);
+  assert.deepEqual([clock(plan.night.window.opensMs), clock(plan.night.window.dueMs)], ["17:40", "18:25"]);
 });
 
 test("the parent's sheet: 6:08, two naps of 1:15 and 17:43 give 2:30, 12:25 and 14:55", () => {
@@ -73,7 +73,7 @@ test("a logged nap is kept as it was, and the rest is counted from it", () => {
     plan.naps.map((nap) => [nap.state, clock(nap.startMs), clock(nap.endMs)]),
     [
       ["done", "08:43", "09:58"],
-      ["planned", "13:05", "14:20"],
+      ["planned", "13:30", "14:45"],
     ],
   );
 });
@@ -115,7 +115,7 @@ test("two short naps leave room for a third instead of a night in the afternoon"
   const short = [lastNight, sleep(at(8, 40), at(9, 10)), sleep(at(11, 30), at(12, 0))];
   const plan = planned(short, at(12, 5));
   assert.deepEqual(plan.naps.map((nap) => nap.state), ["done", "done", "planned"]);
-  assert.equal(clock(plan.night.startMs), "19:35");
+  assert.equal(clock(plan.night.startMs), "20:15");
 });
 
 test("a nap tried longer or later moves what comes after it, and only that", () => {
@@ -125,10 +125,10 @@ test("a nap tried longer or later moves what comes after it, and only that", () 
     plan.naps.map((nap) => [clock(nap.startMs), clock(nap.endMs), nap.tried]),
     [
       ["08:55", "10:40", true],
-      ["13:50", "15:05", false],
+      ["14:10", "15:25", false],
     ],
   );
-  assert.equal(clock(plan.night.startMs), "18:15");
+  assert.equal(clock(plan.night.startMs), "18:55");
   const both = tryNap(longer, 1, { startMs: at(14, 0).getTime() }, at(6, 30));
   const later = planned([lastNight], at(6, 30), 8, both);
   assert.equal(clock(later.naps[0].endMs), "10:40");
@@ -219,7 +219,7 @@ test("a night that ended before 05:00 is the wake-up once the day is on", () => 
 });
 
 test("figures at their extremes never plan more than ten naps, nor one before the baby wakes", () => {
-  const spans = [{ min: 0, max: 1 }, { min: 1439, max: 1439 }];
+  const spans = [{ min: 0, max: 1 }, { min: 1, max: 1439 }, { min: 1439, max: 1439 }];
   for (const wakeWindow of spans) {
     for (const napTotal of spans) {
       for (const napCount of [{ min: 0, max: 1 }, { min: 10, max: 10 }]) {
@@ -296,20 +296,48 @@ test("below the most naps for the age, one more is planned when the night would 
     sleep(at(12, 0), at(13, 0)),
     sleep(at(15, 0), lastEnd),
   ];
-  assert.equal(planned(day(at(15, 45)), at(16, 0), 4).naps.length, 4);
-  assert.equal(newSleepKind(day(at(15, 45)), months(4), at(17, 55)), "nap");
+  assert.equal(planned(day(at(15, 30)), at(15, 45), 4).naps.length, 4);
+  assert.equal(newSleepKind(day(at(15, 30)), months(4), at(17, 55)), "nap");
   assert.equal(planned(day(at(16, 50)), at(17, 0), 4).naps.length, 3);
   assert.equal(newSleepKind(day(at(16, 50)), months(4), at(19, 0)), "night");
 });
 
-test("putting the night off is suggested once the naps are done, while its window has room", () => {
-  const wait = (entries: LogEntry[], now: Date) => nightCanWait(planned(entries, now), now);
-  // The second nap ended at 14:28: the window runs from 17:15 to 18:00.
-  assert.ok(!wait([lastNight, nap1], at(11, 0)));
-  assert.ok(wait([lastNight, nap1, nap2], at(17, 30)));
-  assert.ok(wait([lastNight, nap1, nap2], at(17, 45)));
-  assert.ok(!wait([lastNight, nap1, nap2], at(17, 50)));
-  assert.ok(!wait([lastNight, nap1, nap2, sleep(at(17, 30), null, "night")], at(17, 35)));
+test("the day's first window is counted from the morning's wake, and from no other", () => {
+  const woke = (log: LogEntry[], since: Date, now: Date) => isFirstWindow(log, since.getTime(), now);
+  assert.ok(woke([lastNight], at(6, 8), at(7, 0)));
+  assert.ok(!woke([lastNight, nap1], at(9, 58), at(11, 0)));
+  // Up in the night, and with no night logged, there is no morning to be first in.
+  assert.ok(!woke([sleep(at(19, 0, 27), at(2, 0))], at(2, 0), at(2, 10)));
+  assert.ok(!woke([nap1], at(9, 58), at(11, 0)));
+  // As in the plan: up from 05:00, or earlier once 07:00 comes with no later sleep.
+  assert.ok(woke([sleep(at(19, 0, 27), at(5, 0))], at(5, 0), at(5, 30)));
+  assert.ok(!woke([sleep(at(19, 0, 27), at(4, 50))], at(4, 50), at(5, 30)));
+  assert.ok(woke([sleep(at(19, 0, 27), at(4, 50))], at(4, 50), at(7, 0)));
+  // Asleep again at 06:15 is the night going on, unless the parent said it was a nap.
+  assert.ok(woke([lastNight, sleep(at(6, 15), at(6, 50))], at(6, 50), at(7, 0)));
+  assert.ok(!woke([lastNight, sleep(at(6, 15), at(6, 50), "nap")], at(6, 50), at(7, 0)));
+});
+
+test("a short first window does not bring the evening forward, nor a long one hold it back", () => {
+  const kind = (wakeWindow: { min: number; max: number }, log: LogEntry[], start: Date) => {
+    const routine = months(8);
+    return newSleepKind(log, { ...routine, values: { ...routine.values, wakeWindow } }, start);
+  };
+  // Naps done at 13:15 and the night due at 16:45: at 14:20 it is one more nap.
+  const early = [lastNight, sleep(at(7, 10), at(8, 25)), sleep(at(12, 0), at(13, 15))];
+  assert.equal(kind({ min: 60, max: 210 }, early, at(14, 20)), "nap");
+  assert.equal(kind({ min: 60, max: 210 }, early, at(16, 0)), "night");
+  // Both windows 3h30, naps done at 14:28: bed at 17:40 is the night, a little early.
+  assert.equal(kind({ min: 210, max: 210 }, [lastNight, nap1, nap2], at(17, 40)), "night");
+});
+
+test("the first window sets the first nap alone, and the other one every sleep after it", () => {
+  const routine = months(8);
+  const values = { ...routine.values, wakeWindow: { min: 150, max: 210 } };
+  const plan = dayPlan([lastNight], { ...routine, values }, at(6, 30));
+  assert.ok(plan.kind === "plan");
+  assert.deepEqual(plan.naps.map((nap) => clock(nap.startMs)), ["08:40", "13:25"]);
+  assert.equal(clock(plan.night.startMs), "18:10");
 });
 
 describe("on the days the clocks change in Europe/Lisbon", () => {
@@ -338,7 +366,7 @@ describe("on the days the clocks change in Europe/Lisbon", () => {
       assert.equal(minutes(plan.night.endMs - plan.wakeMs), hours * 60);
       assert.equal(clock(plan.night.endMs), "06:08");
       assert.equal(plan.naps.length, 2);
-      assert.equal(clock(plan.night.startMs), "17:25");
+      assert.equal(clock(plan.night.startMs), "17:45");
       assert.equal(newSleepKind(log, months(8), on(17, 30)), "night");
     });
   }
@@ -403,13 +431,4 @@ test("a night counts unless it was over before the last nap began", () => {
   const inside = planned(log(at(18, 30), at(19, 0)), at(20, 30));
   assert.deepEqual([inside.night.started, clock(inside.night.startMs)], [true, "18:00"]);
   assert.ok(!planned(log(at(20, 10), at(20, 25)), at(20, 30)).night.started);
-});
-
-test("a window with no room for a step has no later bedtime to suggest", () => {
-  const routine = months(8);
-  const values = { ...routine.values, wakeWindow: { min: 180, max: 180 } };
-  const plan = dayPlan([lastNight, nap1, nap2], { ...routine, values }, at(15, 0));
-  assert.ok(plan.kind === "plan" && plan.night.window);
-  assert.equal(plan.night.window.startMs, plan.night.window.endMs);
-  assert.ok(!nightCanWait(plan, at(15, 0)));
 });

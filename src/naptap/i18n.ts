@@ -52,6 +52,9 @@ export type MessageKey =
   | "routine.adjust"
   | "routine.adjusted"
   | "routine.field.wakeWindow"
+  | "routine.window.first"
+  | "routine.window.others"
+  | "routine.windows"
   | "routine.field.napCount"
   | "routine.field.napTotal"
   | "routine.field.nightSleep"
@@ -65,6 +68,8 @@ export type MessageKey =
   | "routine.close"
   | "routine.problem.order"
   | "routine.problem.range"
+  | "routine.problem.windowOrder"
+  | "routine.problem.windowRange"
   | "routine.notes"
   | "routine.note1"
   | "routine.note2"
@@ -81,8 +86,6 @@ export type MessageKey =
   | "plan.change"
   | "plan.until"
   | "plan.awake"
-  | "plan.between"
-  | "plan.later"
   | "plan.now"
   | "plan.done"
   | "plan.due"
@@ -100,7 +103,6 @@ export type MessageKey =
   | "plan.problem.empty"
   | "plan.problem.past-midnight"
   | "routine.nextSleep"
-  | "routine.nextSleepAround"
   | "routine.nextSleepPast"
   | "cloud.routine.one"
   | "cloud.routine.other"
@@ -411,9 +413,7 @@ export type MessageKey =
   | "today.napUnder"
   | "today.napOver"
   | "today.bedtime"
-  | "today.bedtimeAround"
   | "today.bedtimeForecast"
-  | "today.bedtimeForecastWindow"
   | "today.bedtimeForecastPast"
   | "today.bedtimeStarted"
   | "today.bedtimeNoWake"
@@ -434,8 +434,6 @@ export type MessageKey =
   | "journal.feedMany"
   | "journal.feedNoun"
   | "journal.feedsNoun"
-  | "hint.typical"
-  | "hint.gaugeBefore"
   | "hint.gaugeInside"
   | "hint.gaugeAfter"
   | "orb.sleep"
@@ -508,7 +506,10 @@ const PT: Record<MessageKey, string> = {
   "routine.allAges": "Todas as idades",
   "routine.adjust": "Ajustar",
   "routine.adjusted": "Ajustado",
-  "routine.field.wakeWindow": "Tempo acordado",
+  "routine.field.wakeWindow": "Janela de sono (tempo acordado)",
+  "routine.window.first": "Primeira janela",
+  "routine.window.others": "Outras janelas",
+  "routine.windows": "Primeira janela {first} · outras {others}",
   "routine.field.napCount": "Sonecas",
   "routine.field.napTotal": "Tempo de sonecas",
   "routine.field.nightSleep": "Sono noturno",
@@ -522,6 +523,8 @@ const PT: Record<MessageKey, string> = {
   "routine.close": "Fechar",
   "routine.problem.order": "{field}: o mínimo não pode passar do máximo.",
   "routine.problem.range": "{field}: o máximo tem de ser maior que zero.",
+  "routine.problem.windowOrder": "A primeira janela não pode ser maior do que as outras.",
+  "routine.problem.windowRange": "As janelas de sono têm de ser maiores que zero.",
   "routine.notes": "Notas",
   "routine.note1": "Adormecer leva, em média, 15 a 20 minutos.",
   "routine.note2": "O dia começa entre as 6h00 e as 8h00: acorde o bebé até às 8h00, no máximo.",
@@ -538,8 +541,6 @@ const PT: Record<MessageKey, string> = {
   "plan.change": "mudar para simular",
   "plan.until": "até às {time}",
   "plan.awake": "{time} acordado",
-  "plan.between": "entre {from} e {to}",
-  "plan.later": "Ainda é cedo? Dentro desta janela, pode adiar {n} min de cada vez.",
   "plan.now": "Agora",
   "plan.done": "feita",
   "plan.due": "prevista",
@@ -556,8 +557,7 @@ const PT: Record<MessageKey, string> = {
   "plan.problem.past": "A soneca ainda não aconteceu: escolha uma hora a partir de agora.",
   "plan.problem.empty": "A soneca tem de durar pelo menos 1 minuto.",
   "plan.problem.past-midnight": "A soneca tem de acabar antes da meia-noite.",
-  "routine.nextSleep": "Próximo sono {time}",
-  "routine.nextSleepAround": "Próximo sono por volta das {time}",
+  "routine.nextSleep": "Próximo sono por volta das {time}",
   "routine.nextSleepPast": "A janela de sono terminou às {time}",
   "cloud.routine.one": "rotina ajustada em {n} idade",
   "cloud.routine.other": "rotina ajustada em {n} idades",
@@ -872,9 +872,7 @@ const PT: Record<MessageKey, string> = {
   "today.napUnder": "Mín. {min} · sobra {time}",
   "today.napOver": "Acima do máximo de {max}",
   "today.bedtime": "Entrada sono noturno",
-  "today.bedtimeAround": "por volta das {time}",
   "today.bedtimeForecast": "Previsão",
-  "today.bedtimeForecastWindow": "Previsão · {from} – {to}",
   "today.bedtimeForecastPast": "Previsão · a janela terminou às {time}",
   "today.bedtimeStarted": "Já começou",
   "today.bedtimeNoWake": "Registe o sono da noite",
@@ -895,10 +893,8 @@ const PT: Record<MessageKey, string> = {
   "journal.feedMany": "{n} amamentações",
   "journal.feedNoun": "amamentação",
   "journal.feedsNoun": "amamentações",
-  "hint.typical": "típico",
-  "hint.gaugeBefore": "Acordado há {elapsed}, antes do típico ({min} – {max}).",
-  "hint.gaugeInside": "Acordado há {elapsed}, dentro do típico ({min} – {max}).",
-  "hint.gaugeAfter": "Acordado há {elapsed}, depois do típico ({min} – {max}).",
+  "hint.gaugeInside": "Acordado há {elapsed}, dentro da janela de sono de {window}.",
+  "hint.gaugeAfter": "Acordado há {elapsed}, para lá da janela de sono de {window}.",
   "orb.sleep": "Sono",
   "orb.breast": "Amamentação",
   "orb.diaper": "Fralda",
@@ -970,7 +966,10 @@ const EN: Record<MessageKey, string> = {
   "routine.allAges": "Every age",
   "routine.adjust": "Adjust",
   "routine.adjusted": "Adjusted",
-  "routine.field.wakeWindow": "Time awake",
+  "routine.field.wakeWindow": "Wake window (time awake)",
+  "routine.window.first": "First window",
+  "routine.window.others": "Other windows",
+  "routine.windows": "First window {first} · others {others}",
   "routine.field.napCount": "Naps",
   "routine.field.napTotal": "Nap time",
   "routine.field.nightSleep": "Night sleep",
@@ -984,6 +983,8 @@ const EN: Record<MessageKey, string> = {
   "routine.close": "Close",
   "routine.problem.order": "{field}: the minimum cannot be above the maximum.",
   "routine.problem.range": "{field}: the maximum has to be above zero.",
+  "routine.problem.windowOrder": "The first window cannot be longer than the others.",
+  "routine.problem.windowRange": "The wake windows have to be above zero.",
   "routine.notes": "Notes",
   "routine.note1": "Falling asleep takes 15 to 20 minutes on average.",
   "routine.note2": "The day starts between 06:00 and 08:00: wake the baby by 08:00 at the latest.",
@@ -1000,8 +1001,6 @@ const EN: Record<MessageKey, string> = {
   "plan.change": "change it to try the day out",
   "plan.until": "until {time}",
   "plan.awake": "{time} awake",
-  "plan.between": "between {from} and {to}",
-  "plan.later": "Still early? Within this window, you can put it off {n} min at a time.",
   "plan.now": "Now",
   "plan.done": "done",
   "plan.due": "planned",
@@ -1018,8 +1017,7 @@ const EN: Record<MessageKey, string> = {
   "plan.problem.past": "This nap has not happened yet: pick a time from now on.",
   "plan.problem.empty": "The nap has to last at least 1 minute.",
   "plan.problem.past-midnight": "The nap has to end before midnight.",
-  "routine.nextSleep": "Next sleep {time}",
-  "routine.nextSleepAround": "Next sleep around {time}",
+  "routine.nextSleep": "Next sleep around {time}",
   "routine.nextSleepPast": "The sleep window ended at {time}",
   "cloud.routine.one": "routine adjusted for {n} age",
   "cloud.routine.other": "routine adjusted for {n} ages",
@@ -1332,9 +1330,7 @@ const EN: Record<MessageKey, string> = {
   "today.napUnder": "Min. {min} · {time} left",
   "today.napOver": "Over the {max} maximum",
   "today.bedtime": "Night sleep from",
-  "today.bedtimeAround": "around {time}",
   "today.bedtimeForecast": "Forecast",
-  "today.bedtimeForecastWindow": "Forecast · {from} – {to}",
   "today.bedtimeForecastPast": "Forecast · the window ended at {time}",
   "today.bedtimeStarted": "Started",
   "today.bedtimeNoWake": "Log last night's sleep",
@@ -1355,10 +1351,8 @@ const EN: Record<MessageKey, string> = {
   "journal.feedMany": "{n} feeds",
   "journal.feedNoun": "feed",
   "journal.feedsNoun": "feeds",
-  "hint.typical": "typical",
-  "hint.gaugeBefore": "Awake for {elapsed}, before the typical {min} – {max}.",
-  "hint.gaugeInside": "Awake for {elapsed}, within the typical {min} – {max}.",
-  "hint.gaugeAfter": "Awake for {elapsed}, past the typical {min} – {max}.",
+  "hint.gaugeInside": "Awake for {elapsed}, within the {window} wake window.",
+  "hint.gaugeAfter": "Awake for {elapsed}, past the {window} wake window.",
   "orb.sleep": "Sleep",
   "orb.breast": "Feed",
   "orb.diaper": "Diaper",

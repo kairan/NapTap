@@ -4,8 +4,8 @@ import type { DayJournal } from "@/naptap/domain/journal-layout.ts";
 import type { NowState } from "@/naptap/domain/now-state.ts";
 import { formatClock, formatLiveDuration } from "@/naptap/domain/time.ts";
 import type { EventType, Locale } from "@/naptap/domain/types.ts";
-import type { WakeWindowHint } from "@/naptap/domain/wake-window.ts";
-import { gaugeDescription, nextSleepText, stateKicker, type NextSleep } from "./labels.ts";
+import type { NextSleep, WakeWindowHint } from "@/naptap/domain/wake-window.ts";
+import { gaugeDescription, nextSleepText, stateKicker } from "./labels.ts";
 import { DayBar } from "./day-bar.tsx";
 
 function LiveDuration({ ms }: { ms: number }) {
@@ -37,7 +37,7 @@ export function CurrentState({
   wakeBand: { startMinute: number; endMinute: number } | null;
   nextSleep: NextSleep | null;
   state: NowState;
-  /** The nap total and the night's window, under the day bar. */
+  /** The nap total and the night's hour, under the day bar. */
   cards?: ReactNode;
 }) {
   // The meta line is left out when it would be empty, so it does not keep its top margin.

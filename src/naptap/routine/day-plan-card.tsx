@@ -2,19 +2,12 @@
 
 import { Pencil, Sun } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import {
-  LATER_STEP_MIN,
-  nightCanWait,
-  type DayPlan,
-  type NapEdit,
-  type PlannedNap,
-  type PlannedNight,
-} from "@/naptap/domain/day-plan.ts";
+import type { DayPlan, NapEdit, PlannedNap, PlannedNight } from "@/naptap/domain/day-plan.ts";
 import { formatSpan, type RoutineValues } from "@/naptap/domain/routine.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { fill, t } from "@/naptap/i18n.ts";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph.tsx";
-import { clockText, lengthText, napLeftText, nightNote } from "./labels.ts";
+import { clockText, lengthText, napLeftText } from "./labels.ts";
 import { NapEditor } from "./nap-editor.tsx";
 
 type State = PlannedNap["state"];
@@ -142,13 +135,11 @@ function Nap({
 function Night({
   night,
   nightMs,
-  canWait,
   now,
   locale,
 }: {
   night: PlannedNight;
   nightMs: number;
-  canWait: boolean;
   now: number;
   locale: Locale;
 }) {
@@ -165,10 +156,7 @@ function Night({
         <b className="naptap-plan-hour" data-testid="plan-night">
           {clockText(night.startMs)}
         </b>
-        <span className="naptap-plan-until">{nightNote(night, locale)}</span>
-        {canWait ? (
-          <span className="naptap-plan-later">{fill(t(locale, "plan.later"), { n: String(LATER_STEP_MIN) })}</span>
-        ) : null}
+        <span className="naptap-plan-until">{fill(t(locale, "plan.until"), { time: clockText(night.endMs) })}</span>
         <b className="naptap-plan-length">{lengthText(nightMs)}</b>
       </span>
     </li>
@@ -234,13 +222,7 @@ export function DayPlanCard({
           now={now}
           locale={locale}
         />
-        <Night
-          night={night}
-          nightMs={totals.nightMs}
-          canWait={nightCanWait(plan, new Date(now))}
-          now={now}
-          locale={locale}
-        />
+        <Night night={night} nightMs={totals.nightMs} now={now} locale={locale} />
       </ol>
       <dl className="naptap-plan-sums naptap-tabular">
         {values.napTotal ? (

@@ -112,6 +112,18 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await tab(page, "Rotina");
     await expect(page.locator(".naptap-routine, main").first()).toBeVisible();
   },
+  // The figures for the age, below the plan.
+  "routine-figures": async (page) => {
+    await tab(page, "Rotina");
+    await page.locator("#routine-now").evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+    await expect(page.locator(".naptap-routine-figures")).toBeInViewport();
+  },
+  "routine-adjust": async (page) => {
+    await tab(page, "Rotina");
+    await page.getByRole("button", { name: "Ajustar", exact: true }).click();
+    await page.getByRole("button", { name: /^Primeira janela/ }).click();
+    await expect(page.locator("#routine-wakeWindow-min-drum")).toBeVisible();
+  },
   "today-reminders": async (page) => {
     await stubPushOn(page);
     await page.evaluate((key) => {

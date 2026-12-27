@@ -19,7 +19,7 @@ import type { LoggerRoute } from "@/naptap/logger/logger-route.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import type { EventType } from "@/naptap/domain/types.ts";
 import { ageLineLong, homeRows, lastCustomAgo, lastRunLabel } from "@/naptap/domain/view.ts";
-import { nextSleepWindow, wakeBandMinutes, wakeWindowHint } from "@/naptap/domain/wake-window.ts";
+import { nextSleep, wakeBandMinutes, wakeWindowHint } from "@/naptap/domain/wake-window.ts";
 import { bedtime } from "@/naptap/domain/bedtime.ts";
 import { napAllowance, napTotal } from "@/naptap/domain/nap-total.ts";
 import { dueReminderItems, orbReminderStates } from "@/naptap/reminders/reminder-view.ts";
@@ -88,10 +88,6 @@ export function TodayScreen({
   const hint = wakeWindowHint(store.entries, store.baby.birthDate, nowDate, store.routine);
   const awake = hint.kind === "hint" && state.kind === "awake";
   const wakeBand = awake ? wakeBandMinutes(Date.parse(state.since), hint, today.getTime()) : null;
-  const nextSleep =
-    hint.kind === "hint" && state.kind === "awake"
-      ? { ...nextSleepWindow(Date.parse(state.since), hint), past: hint.place === "after" }
-      : null;
   const naps = napTotal(store.entries, today, nowDate);
   const priorMedicine = latestMedicineAtOrBefore(store, nowDate);
   const priorHealth = latestHealthAtOrBefore(store, nowDate);
@@ -144,7 +140,7 @@ export function TodayScreen({
           eventTypes={store.eventTypes}
           hint={hint}
           wakeBand={wakeBand}
-          nextSleep={nextSleep}
+          nextSleep={awake ? nextSleep(Date.parse(state.since), hint) : null}
           state={state}
           cards={
             <SleepCards

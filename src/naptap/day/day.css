@@ -741,7 +741,7 @@ button.naptap-live-stop {
   );
 }
 
-/* The window the baby is due to sleep in: a pale lavender band, times at the right. It starts at the
+/* When the baby is due to sleep: a lavender line, its hour under it at the right. It starts at the
    axis, so it never runs through the awake block or a sleep in the left column. */
 .naptap-next-sleep {
   position: absolute;
@@ -749,8 +749,6 @@ button.naptap-live-stop {
   right: 10px;
   box-sizing: border-box;
   border-top: 1.5px solid var(--naptap-violet-82-a55);
-  border-bottom: 1.5px solid var(--naptap-violet-82-a55);
-  background: var(--naptap-indigo-71-a14);
   pointer-events: none;
 }
 
@@ -769,10 +767,9 @@ button.naptap-live-stop {
   font-variant-numeric: tabular-nums;
 }
 
-/* Gone by and the baby still awake: the band stays, quieter, so the parent sees how late it is. */
+/* Gone by and the baby still awake: the line stays, quieter, so the parent sees how late it is. */
 .naptap-next-sleep.is-past {
-  border-style: dashed;
-  background: var(--naptap-indigo-71-a07);
+  border-top-style: dashed;
 }
 
 .naptap-next-sleep.is-past span {

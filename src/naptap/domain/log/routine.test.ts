@@ -60,6 +60,15 @@ test("edits from a sheet keep a field another tab saved since the sheet opened",
   ]);
 });
 
+test("a first window of zero is not saved, and one stored before does not stop another figure", () => {
+  const state = emptyState();
+  assert.equal(applyRoutineEdits(state, 4, { wakeWindow: { min: 0, max: 135 } }), state);
+  const old = { ...state, routine: [{ fromMonth: 4, wakeWindow: { min: 0, max: 135 } }] };
+  assert.deepEqual(applyRoutineEdits(old, 4, { nightSleep: { min: 540, max: 660 } }).routine, [
+    { fromMonth: 4, wakeWindow: { min: 0, max: 135 }, nightSleep: { min: 540, max: 660 } },
+  ]);
+});
+
 test("whether edits change anything is read from the figures, not from the state's identity", () => {
   const adjusted = saveRoutineAge(emptyState(), 4, { wakeWindow: { min: 105, max: 135 } });
   assert.equal(routineEditsChange(adjusted, 4, { wakeWindow: { min: 105, max: 135 } }), false);
