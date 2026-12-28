@@ -136,6 +136,19 @@ test("a sleep that ran to midnight is the night, also from the morning or ending
   assert.deepEqual(told(toMidnight, at(0, 0, 29), at(12, 0, 30)), ["00:00 wake"]);
 });
 
+test("no sleep is told on two days", () => {
+  const now = at(12, 0, 30);
+  assert.deepEqual(told([sleep(at(10, 0), at(1, 0, 29), "night")], at(0, 0, 27), now), []);
+  const early = [sleep(at(19, 0, 27), at(3, 0)), sleep(at(4, 0), at(1, 0, 29))];
+  assert.deepEqual(told(early, at(0, 0, 27), now), ["19:00 night 8h"]);
+  assert.deepEqual(told(early, at(0, 0), now), ["04:00 night 21h"]);
+});
+
+test("a sleep already going when the night ended leaves no wake-up to tell", () => {
+  const log = [sleep(at(20, 0, 27), at(6, 0), "night"), sleep(at(5, 0), at(1, 0, 29), "nap")];
+  assert.deepEqual(told(log, at(0, 0), at(12, 0, 30)), ["05:00 night 20h"]);
+});
+
 test("a night stretch over before the last nap began is told as a nap, not left out", () => {
   const log = [lastNight, sleep(at(14, 0), at(15, 0), "night"), sleep(at(16, 0), at(17, 0), "nap"), tonight];
   assert.deepEqual(told(log, at(0, 0), at(12, 0, 30)), [

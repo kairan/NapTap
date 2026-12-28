@@ -39,6 +39,7 @@ export function dayRoutine(entries: readonly LogEntry[], day: Date, now: Date): 
   if (dayStartMs > nowMs) return [];
   const noonMs = new Date(day).setHours(12, 0, 0, 0);
   const nextNoonMs = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 12).getTime();
+  const nextMidnightMs = dayEndMs(new Date(midnightMs));
   const endOf = (sleep: SleepEntry) => (sleep.endedAt === null ? nowMs : Date.parse(sleep.endedAt));
 
   const sleeps = sleepsOf(entries, nowMs);
@@ -56,10 +57,13 @@ export function dayRoutine(entries: readonly LogEntry[], day: Date, now: Date): 
     (sleep) => startOf(sleep) >= wakeMs && startOf(sleep) < midnightMs && !isNight(sleep),
   );
   const lastNap = dayNaps.at(-1);
+  // The small hours of the next day go on with this night, unless they ran to a midnight of their own.
+  const goesOn = (sleep: SleepEntry) =>
+    startOf(sleep) < midnightMs || (startOf(sleep) < nextNoonMs && endOf(sleep) < nextMidnightMs);
   const evening = sleeps.filter(
     (sleep) =>
       ranToMidnight(sleep) ||
-      (isNight(sleep) && startOf(sleep) >= Math.max(noonMs, wakeMs) && startOf(sleep) < nextNoonMs),
+      (isNight(sleep) && startOf(sleep) >= Math.max(noonMs, wakeMs) && goesOn(sleep)),
   );
   // As in the plan, a stretch that was over before the last nap began was not the night after all.
   // It was slept, though, so it is told as one of the naps.
@@ -101,7 +105,9 @@ export function dayRoutine(entries: readonly LogEntry[], day: Date, now: Date): 
     if (before) before.awakeMs = Math.max(0, step.startMs - asleepToMs);
     steps.push(step);
   };
-  if (woke) add({ kind: "wake", entryId: woke.entryId, startMs: woke.atMs, awakeMs: null });
+  // Another sleep already going when that one ended: the baby was not up then.
+  const asleepAtWake = slept.length > 0 && slept[0].startMs < wakeMs;
+  if (woke && !asleepAtWake) add({ kind: "wake", entryId: woke.entryId, startMs: woke.atMs, awakeMs: null });
   for (const step of slept) {
     add(step);
     asleepToMs = Math.max(asleepToMs, step.endMs);
