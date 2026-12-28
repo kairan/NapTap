@@ -5,10 +5,7 @@ import { sideLetter, t } from "@/naptap/i18n.ts";
 import { formatClock, formatSummaryDuration } from "@/naptap/domain/time.ts";
 import type { BreastEntry, LogEntry } from "@/naptap/domain/types.ts";
 import {
-  feedNoun,
   journalTitle,
-  napNoun,
-  nightSleepNoun,
   sleepAriaName,
   spanAriaName,
   spanFace,
@@ -17,16 +14,6 @@ import {
 } from "./journal-labels.ts";
 
 const at = (hour: number, minute = 0) => new Date(2026, 8, 28, hour, minute, 0);
-
-test("napNoun and feedNoun are singular for one", () => {
-  assert.equal(napNoun("pt", 1), "soneca");
-  assert.equal(napNoun("pt", 3), "sonecas");
-  assert.equal(napNoun("en", 0), "naps");
-  assert.equal(nightSleepNoun("pt", 1), "sono noturno");
-  assert.equal(nightSleepNoun("pt", 2), "sonos noturnos");
-  assert.equal(feedNoun("en", 1), "feed");
-  assert.equal(feedNoun("en", 0), "feeds");
-});
 
 test("weekdayNames follows the locale", () => {
   assert.equal(weekdayNames("pt")[0], "dom");

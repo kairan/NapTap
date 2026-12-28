@@ -112,6 +112,11 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await tab(page, "Dia");
     await expect(page.getByTestId("sky-track")).toBeVisible();
   },
+  "day-past": async (page) => {
+    await tab(page, "Dia");
+    await page.getByRole("button", { name: "sábado, 14 de novembro" }).click();
+    await expect(page.getByRole("region", { name: "Rotina do dia" })).toBeVisible();
+  },
   week: async (page) => {
     await tab(page, "Dia");
     await page.getByRole("button", { name: "Semana" }).first().click();

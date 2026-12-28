@@ -78,6 +78,16 @@
     background: var(--naptap-white-a72);
   }
 
+  /* Rotina do dia on Dia: the same, for the time awake and the line it is on. */
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) .naptap-day-routine-awake {
+    color: var(--naptap-white);
+  }
+
+  .naptap-day-routine-awake::before,
+  .naptap-day-routine-awake::after {
+    background: var(--naptap-white-a72);
+  }
+
   .naptap-plan-sleep .naptap-plan-line::before,
   .sky .naptap-plan-sleep .naptap-plan-block {
     border-color: var(--path-sleep);

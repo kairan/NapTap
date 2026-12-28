@@ -418,23 +418,24 @@
   display: none;
 }
 
-/* Fade whichever edge still hides days or filter chips (set by useSideScroll), so the row reads
+/* Fade whichever edge still hides days, steps or filter chips (set by useSideScroll), so the row reads
    as one that moves. */
-:is(.naptap-journal-week, .naptap-week-filters)[data-more-end] {
+:is(.naptap-journal-week, .naptap-day-routine-row, .naptap-week-filters)[data-more-end] {
   mask-image: linear-gradient(to right, var(--naptap-black) calc(100% - 20px), transparent);
 }
 
-:is(.naptap-journal-week, .naptap-week-filters)[data-more-start] {
+:is(.naptap-journal-week, .naptap-day-routine-row, .naptap-week-filters)[data-more-start] {
   mask-image: linear-gradient(to left, var(--naptap-black) calc(100% - 20px), transparent);
 }
 
-:is(.naptap-journal-week, .naptap-week-filters)[data-more-start][data-more-end] {
+:is(.naptap-journal-week, .naptap-day-routine-row, .naptap-week-filters)[data-more-start][data-more-end] {
   mask-image: linear-gradient(to right, transparent, var(--naptap-black) 20px, var(--naptap-black) calc(100% - 20px), transparent);
 }
 
 /* A mouse has no swipe: give it the thin scrollbar the orb row has (the wheel moves it too). */
 @media (hover: hover) and (pointer: fine) {
   .naptap-journal-week,
+  .naptap-day-routine-row,
   .naptap-week-filters {
     padding-bottom: var(--naptap-space-6);
     scrollbar-width: thin;
@@ -442,12 +443,14 @@
   }
 
   .naptap-journal-week::-webkit-scrollbar,
+  .naptap-day-routine-row::-webkit-scrollbar,
   .naptap-week-filters::-webkit-scrollbar {
     display: block;
     height: 6px;
   }
 
   .naptap-journal-week::-webkit-scrollbar-thumb,
+  .naptap-day-routine-row::-webkit-scrollbar-thumb,
   .naptap-week-filters::-webkit-scrollbar-thumb {
     border-radius: var(--naptap-radius-3);
     background: var(--naptap-white-a35);
@@ -522,82 +525,116 @@ button.naptap-journal-day {
   color: var(--naptap-violet-34);
 }
 
-.naptap-summary {
+/* How the day went, across the screen: each step has its hour, its glyph, its name and its length,
+   and the line to the next one says how long the baby was awake. */
+.naptap-day-routine {
+  flex-shrink: 0;
+  margin-top: var(--naptap-space-14);
+}
+
+.naptap-day-routine-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.naptap-day-routine-row::-webkit-scrollbar {
+  display: none;
+}
+
+.naptap-day-routine ol {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 0 var(--naptap-space-20);
+  list-style: none;
+}
+
+/* The step and the line after it share one cell, so the cell is as wide as the wider of the two and
+   a length never runs into the next step. */
+.naptap-day-routine li {
   display: grid;
-  /* Row one 4 + 3 + 3, so the day's total fits its duration on one line; row two 5 + 5. */
-  grid-template-columns: repeat(10, 1fr);
-  margin: var(--naptap-space-14) var(--naptap-space-20) 0;
-  padding: var(--naptap-space-11) 0;
-  border-top: 1px solid var(--naptap-white-a18);
-  border-bottom: 1px solid var(--naptap-white-a18);
+  flex: 1 0 auto;
+  min-width: 76px;
+  font-size: var(--naptap-fs-meta);
+  line-height: var(--naptap-leading-135);
 }
 
-.naptap-summary > div {
-  min-width: 0;
-  padding: 0 var(--naptap-space-12);
-  border-left: 1px solid var(--naptap-white-a18);
+/* The last step has no line after it, so it takes only its words. */
+.naptap-day-routine li:last-child {
+  flex-grow: 0;
+  min-width: 44px;
 }
 
-.naptap-summary > .naptap-summary-third {
-  grid-column: span 3;
-  padding-bottom: var(--naptap-space-11);
+.naptap-day-routine li > * {
+  grid-area: 1 / 1;
 }
 
-.naptap-summary > .naptap-summary-third:first-child {
-  grid-column: span 4;
-}
-
-/* The first figure of each row starts at the edge, with no divider before it. */
-.naptap-summary > div:first-child,
-.naptap-summary > .naptap-summary-half:nth-child(4) {
-  border-left: 0;
-  padding-left: 0;
-}
-
-.naptap-summary > .naptap-summary-half {
-  grid-column: span 5;
-  padding-top: var(--naptap-space-11);
-  border-top: 1px solid var(--naptap-white-a18);
-}
-
-.naptap-summary b {
-  display: block;
-  font-family: var(--naptap-font-display);
-  font-weight: var(--naptap-weight-medium);
-  font-size: var(--naptap-fs-stat);
-  line-height: var(--naptap-leading-110);
-  letter-spacing: var(--naptap-tracking-minus-1);
-  font-variant-numeric: tabular-nums;
+.naptap-day-routine-step {
+  display: grid;
+  width: 100%;
+  grid-auto-rows: max-content;
+  justify-items: start;
+  text-align: left;
   white-space: nowrap;
 }
 
-.naptap-summary span {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--naptap-space-5);
-  margin-top: var(--naptap-space-3);
-  font-size: var(--naptap-fs-meta);
-  color: var(--naptap-white);
-  white-space: normal;
-  line-height: var(--naptap-leading-120);
+.naptap-day-routine-step b {
+  font-size: var(--naptap-fs-callout);
+  font-weight: var(--naptap-weight-semibold);
 }
 
-.naptap-summary .naptap-dot {
-  width: 7px;
-  height: 7px;
+.naptap-day-routine-glyph {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  margin: var(--naptap-space-4) 0;
+  place-items: center;
+}
+
+.naptap-day-routine-glyph > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--naptap-amber-91);
+}
+
+.naptap-day-routine-now {
+  width: 12px;
+  height: 12px;
   border-radius: var(--naptap-radius-round);
-  background: var(--c);
-  flex-shrink: 0;
+  background: var(--naptap-now);
 }
 
-.sky.sky-night .naptap-summary,
-.sky.sky-night .naptap-summary > div,
-.sky.sky-night .naptap-summary > .naptap-summary-half {
-  border-color: var(--naptap-white-a12);
+.naptap-day-routine [data-step="now"] span {
+  color: var(--naptap-now);
 }
 
-.sky.sky-night .naptap-summary span {
-  color: var(--naptap-moon-a70);
+/* Level with the glyphs: under the hour's line and the glyph's own margin. */
+.naptap-day-routine-awake {
+  display: flex;
+  height: 24px;
+  align-items: center;
+  align-self: start;
+  gap: var(--naptap-space-3);
+  margin: calc(var(--naptap-fs-callout) * var(--naptap-leading-135) + var(--naptap-space-4)) 0 0 var(--naptap-space-24);
+  padding: 0 var(--naptap-space-3);
+  font-size: var(--naptap-fs-chip);
+  color: var(--naptap-white-a86);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.naptap-day-routine-awake::before,
+.naptap-day-routine-awake::after {
+  content: "";
+  min-width: 6px;
+  height: 2px;
+  flex: 1;
+  background: var(--naptap-white-a30);
+}
+
+.sky.sky-night .naptap-day-routine-awake {
+  color: var(--naptap-moon-a82);
 }
 
 .naptap-live {

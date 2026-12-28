@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { DayRoutine } from "@/naptap/day/day-routine.tsx";
 import { tryNap, type DaySimulation } from "@/naptap/domain/day-plan.ts";
+import { dayRoutine } from "@/naptap/domain/day-routine.ts";
 import { referenceAge, resolveAge } from "@/naptap/domain/routine.ts";
 import type { SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
 import { RoutineFigures } from "@/naptap/routine/routine-figures.tsx";
@@ -67,6 +69,40 @@ export function DayPlanCardStates() {
           entries={[LAST_NIGHT, NAP_1, NAP_2, sleep("plan-night", at(17, 43), null, "night")]}
           now={at(18, 30)}
         />
+      </State>
+    </ComponentCard>
+  );
+}
+
+const TONIGHT = sleep("plan-tonight", at(17, 43), at(6, 30, 29), "night");
+const SHORT_NAPS = [8, 10, 12, 14, 16].map((hour) => sleep(`plan-short-${hour}`, at(hour, 5), at(hour, 45), "nap"));
+
+function Routine({ entries, now = at(12, 0, 30) }: { entries: SleepEntry[]; now?: Date }) {
+  const { locale } = useDesign();
+  return (
+    <div className="naptap-journal naptap-design-fill">
+      <DayRoutine steps={dayRoutine(entries, at(0, 0), now)} locale={locale} onEdit={() => {}} />
+    </div>
+  );
+}
+
+export function DayRoutineCard() {
+  return (
+    <ComponentCard id="day-routine">
+      <State label="A past day" note="The night counts whole, up to when the baby woke the next morning">
+        <Routine entries={[LAST_NIGHT, NAP_1, NAP_2, TONIGHT]} />
+      </State>
+      <State label="Today, awake" note="It ends at now: what is still due is Plano de hoje's">
+        <Routine entries={[LAST_NIGHT, NAP_1]} now={at(11, 0)} />
+      </State>
+      <State label="Today, asleep" note="The running sleep is the last step, its length so far">
+        <Routine entries={[LAST_NIGHT, NAP_1, sleep("plan-nap-open", at(13, 13), null, "nap")]} now={at(13, 50)} />
+      </State>
+      <State label="No wake-up and no night logged" note="Only what is in the log">
+        <Routine entries={[NAP_1, NAP_2]} />
+      </State>
+      <State label="Many naps" note="It scrolls sideways, and the edge fades">
+        <Routine entries={[LAST_NIGHT, ...SHORT_NAPS, TONIGHT]} />
       </State>
     </ComponentCard>
   );

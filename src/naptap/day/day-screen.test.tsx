@@ -222,17 +222,6 @@ test("clicking a sleep block opens the sleep logger and hides nav", async () => 
     sleepEntry("sleep-click", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
   ];
   const { container, root } = await renderSky({ ...emptyState(), entries });
-  const summary = container.querySelector(".naptap-summary");
-  assert.deepEqual(summaryFigures(summary), [
-    ["1h", "sono no dia todo"],
-    ["1", "1h soneca"],
-    ["0", "0min sonos noturnos"],
-    ["0", "0min amamentações"],
-    ["0", "fraldas"],
-  ]);
-  assert.match(summary?.textContent ?? "", /0min amamentações/);
-  assert.match(summary?.textContent ?? "", /fraldas/);
-  assert.doesNotMatch(summary?.textContent ?? "", /A dormir/);
   const block = container.querySelector('[data-entry-id="sleep-click"]');
   assert.ok(block);
   assert.match(block.textContent ?? "", /Soneca/);
@@ -661,48 +650,49 @@ test("a feed past midnight counts only its part inside the day, as its clocks do
   });
 });
 
-// Each figure of the Dia summary as [number, caption].
-function summaryFigures(summary: Element | null | undefined): [string, string][] {
-  return Array.from(summary?.children ?? []).map((cell) => [
-    cell.querySelector("b")?.textContent ?? "",
-    cell.querySelector("span")?.textContent ?? "",
-  ]);
+// Each step of Rotina do dia as a parent reads it: hour, name, length and the time awake after it.
+function routineSteps(container: HTMLElement): string[] {
+  return [...container.querySelectorAll(".naptap-day-routine li")].map((step) =>
+    [...step.querySelectorAll(".naptap-day-routine-step > :is(b, span:not(.sr-only, .naptap-day-routine-glyph)), .naptap-day-routine-awake > [aria-hidden]")]
+      .map((part) => part.textContent)
+      .join(" "),
+  );
 }
 
-test("the summary shows the whole day's sleep, the nap count and last night's sleep", async () => {
-  const entries: LogEntry[] = [
-    sleepEntry("s1", new Date(2026, 8, 28, 10, 0, 0), new Date(2026, 8, 28, 11, 0, 0)),
-    sleepEntry("s2", new Date(2026, 8, 28, 13, 0, 0), new Date(2026, 8, 28, 14, 0, 0)),
-    // Last night: 21:00 to 06:00 is 9h of night sleep, of which 6h fall on this day.
-    sleepEntry("n", new Date(2026, 8, 27, 21, 0, 0), new Date(2026, 8, 28, 6, 0, 0), "night"),
-    {
-      id: "f1",
-      kind: "breast",
-      startedAt: new Date(2026, 8, 28, 9, 0, 0).toISOString(),
-      endedAt: new Date(2026, 8, 28, 9, 20, 0).toISOString(),
-      runs: [
-        {
-          side: "left",
-          startedAt: new Date(2026, 8, 28, 9, 0, 0).toISOString(),
-          endedAt: new Date(2026, 8, 28, 9, 20, 0).toISOString(),
-        },
-      ],
-      note: "",
-    },
-  ];
-  const { container, root } = await renderSky({ ...emptyState(), entries });
-  const summary = container.querySelector(".naptap-summary");
-  assert.ok(summary);
-  assert.deepEqual(summaryFigures(summary), [
-    ["8h", "sono no dia todo"],
-    ["2", "2h sonecas"],
-    ["1", "9h sono noturno"],
-    ["1", "20min amamentação"],
-    ["0", "fraldas"],
-  ]);
-  const feedCaption = summary.querySelector(".naptap-kind-breast span")?.textContent ?? "";
-  assert.match(feedCaption, /amamentação/);
-  assert.doesNotMatch(feedCaption, /1 amamentação/);
+const pressDay = (container: HTMLElement, name: string) =>
+  act(async () => {
+    const day = container.querySelector<HTMLElement>(`.naptap-journal-week [aria-label="${name}"]`);
+    assert.ok(day);
+    day.click();
+  });
+
+const twoDays: LogEntry[] = [
+  sleepEntry("nap-27", new Date(2026, 8, 27, 13, 0), new Date(2026, 8, 27, 14, 0), "nap"),
+  sleepEntry("night-27", new Date(2026, 8, 27, 21, 0), new Date(2026, 8, 28, 6, 0), "night"),
+  sleepEntry("nap-28", new Date(2026, 8, 28, 10, 0), new Date(2026, 8, 28, 11, 0), "nap"),
+];
+
+test("Dia says how the day shown went: today up to now, another day to its night", async () => {
+  const { container, root } = await renderSky({ ...emptyState(), entries: twoDays });
+  assert.deepEqual(routineSteps(container), ["06:00 Despertar 4h", "10:00 1.ª soneca 1h 4h", "15:00 Agora"]);
+  await pressDay(container, "domingo, 27 de setembro");
+  assert.deepEqual(routineSteps(container), ["13:00 1.ª soneca 1h 7h", "21:00 Noite 9h"]);
+  await pressDay(container, "sexta-feira, 25 de setembro");
+  assert.ok(container.querySelector(".naptap-day-routine") === null);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("a step of the day's routine opens its entry, and Agora opens nothing", async () => {
+  const { container, root } = await renderSky({ ...emptyState(), entries: twoDays });
+  const steps = [...container.querySelectorAll<HTMLElement>(".naptap-day-routine li")];
+  assert.deepEqual(steps.map((step) => step.querySelector("button") !== null), [true, true, false]);
+  await act(async () => {
+    steps[0].querySelector("button")?.click();
+  });
+  // The wake-up is the end of last night's sleep.
+  assert.match(container.querySelector(".naptap-edit")?.textContent ?? "", /21:00[^]*06:00/);
   await act(async () => {
     root.unmount();
   });

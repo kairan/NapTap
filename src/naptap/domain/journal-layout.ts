@@ -1,8 +1,7 @@
-import { sideTotals } from "./log/breast.ts";
 import { entryEndMs, entryStartMs } from "./entry-span.ts";
 import { dayKey, isSameDay, startOfDay } from "./time.ts";
 import type { BreastEntry, LogEntry, SleepKind } from "./types.ts";
-import { sleepActiveMs, sleepKindOf } from "./log/sleep.ts";
+import { sleepKindOf } from "./log/sleep.ts";
 
 
 export type JournalSleepBlock = {
@@ -40,22 +39,6 @@ export type JournalEventRow = {
   open?: boolean;
 };
 
-export type JournalTotals = {
-  /** All sleep inside the calendar day, naps and night alike, a running one counted up to now. */
-  sleepMs: number;
-  /** The journal's sleep blocks of the day that are naps (Soneca); a night sleep is not counted. */
-  napCount: number;
-  /** The time those naps hold inside the day, less their pauses. */
-  napMs: number;
-  /** The night sleeps (Sono noturno) of the night before the day (see `nightBounds`). */
-  nightSleepCount: number;
-  /** Their length, each whole, less its pause. */
-  nightSleepMs: number;
-  feedMs: number;
-  feedCount: number;
-  diaperCount: number;
-};
-
 export type JournalWeekDay = {
   key: string;
   sleepMs: number;
@@ -65,7 +48,6 @@ export type DayJournal = {
   sleepBlocks: JournalSleepBlock[];
   awakeGaps: JournalAwakeGap[];
   eventRows: JournalEventRow[];
-  totals: JournalTotals;
   week: JournalWeekDay[];
   now: { minute: number } | null;
 };
@@ -159,58 +141,6 @@ export function clipSleepBlock(
     },
     durationMs: endMs - startMs - pausedMs,
   };
-}
-
-/**
- * The night before a day is told apart by the naps around it, not by the clock: it runs from the
- * end of the last nap that started the day before to the start of the first nap of the day
- * itself. Where one of those days has no nap, its calendar edge stands in (the start of the day
- * before, the end of the day), so on a day without naps the evening's night sleep joins it.
- */
-export function nightBounds(
-  entries: readonly LogEntry[],
-  day: Date,
-  now: Date,
-): { fromMs: number; toMs: number } {
-  const dayStartMs = startOfDay(day).getTime();
-  const previous = new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1);
-  const previousStartMs = previous.getTime();
-  let fromMs = previousStartMs;
-  let lastNapStartMs = -Infinity;
-  let toMs = dayEndMs(day);
-  for (const entry of entries) {
-    if (entry.kind !== "sleep" || sleepKindOf(entry) !== "nap") continue;
-    const startMs = Date.parse(entry.startedAt);
-    if (startMs >= previousStartMs && startMs < dayStartMs && startMs > lastNapStartMs) {
-      lastNapStartMs = startMs;
-      fromMs = entryEndMs(entry, now);
-    }
-    if (startMs >= dayStartMs && startMs < toMs) toMs = startMs;
-  }
-  return { fromMs, toMs };
-}
-
-/**
- * Night sleep of the night before the day (`nightBounds`): the night sleeps that start inside it,
- * each counted whole, less its pause, a running one up to now. A sleep is night as its row is
- * titled: the parent's mark, or its start hour while it has none (`sleepKindOf`).
- */
-export function nightSleepForDay(
-  entries: readonly LogEntry[],
-  day: Date,
-  now: Date,
-): { count: number; ms: number } {
-  const { fromMs, toMs } = nightBounds(entries, day, now);
-  let count = 0;
-  let ms = 0;
-  for (const entry of entries) {
-    if (entry.kind !== "sleep" || sleepKindOf(entry) !== "night") continue;
-    const startMs = Date.parse(entry.startedAt);
-    if (startMs < fromMs || startMs >= toMs) continue;
-    count += 1;
-    ms += sleepActiveMs(entry, now);
-  }
-  return { count, ms };
 }
 
 function sleepMsForDay(entries: readonly LogEntry[], day: Date, now: Date): number {
@@ -422,52 +352,6 @@ function buildEventRows(
   return rows.map((item) => item.row);
 }
 
-function buildTotals(
-  entries: readonly LogEntry[],
-  day: Date,
-  now: Date,
-  sleepBlocks: readonly JournalSleepBlock[],
-): JournalTotals {
-  let sleepMs = 0;
-  let napMs = 0;
-  for (const entry of entries) {
-    if (entry.kind !== "sleep") continue;
-    const clipped = clipSleepBlock(entry, day, now);
-    if (!clipped) continue;
-    sleepMs += clipped.durationMs;
-    if (clipped.block.kind === "nap") napMs += clipped.durationMs;
-  }
-
-  let feedCount = 0;
-  let feedMs = 0;
-  for (const entry of entries) {
-    if (entry.kind !== "breast") continue;
-    if (!isSameDay(new Date(entry.startedAt), day)) continue;
-    feedCount += 1;
-    const totals = sideTotals(entry, now);
-    feedMs += totals.left + totals.right;
-  }
-
-  let diaperCount = 0;
-  for (const entry of entries) {
-    if (entry.kind !== "diaper") continue;
-    if (isSameDay(new Date(entry.at), day)) diaperCount += 1;
-  }
-
-  const night = nightSleepForDay(entries, day, now);
-
-  return {
-    sleepMs,
-    napCount: sleepBlocks.filter((block) => block.kind === "nap").length,
-    napMs,
-    nightSleepCount: night.count,
-    nightSleepMs: night.ms,
-    feedMs,
-    feedCount,
-    diaperCount,
-  };
-}
-
 // The strip scrolls, so it runs from the first logged day (or the selected one, if older) up to
 // today, at least a week, and no further back than this.
 const MAX_STRIP_DAYS = 120;
@@ -505,7 +389,6 @@ export function dayJournal(
   const sleepBlocks = buildSleepBlocks(entries, day, now);
   const awakeGaps = buildAwakeGaps(sleepBlocks, day, now);
   const eventRows = buildEventRows(entries, day, now);
-  const totals = buildTotals(entries, day, now, sleepBlocks);
   const week = buildWeek(entries, day, now);
   const nowMarker = isSameDay(day, now) ? { minute: minuteOfDay(now.getTime(), day) } : null;
 
@@ -513,7 +396,6 @@ export function dayJournal(
     sleepBlocks,
     awakeGaps,
     eventRows,
-    totals,
     week,
     now: nowMarker,
   };
