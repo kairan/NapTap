@@ -86,6 +86,15 @@ test("a sleep running is the last step, counted up to now", () => {
   assert.equal(told(inBed, at(0, 0), at(3, 0, 29)).at(-1), "17:43 night 9h17 running");
 });
 
+test("Agora is only there while the baby is awake for the day", () => {
+  // Asleep again before the day has begun: that sleep is on no step, and the baby is not up.
+  const backAsleep = [sleep(at(5, 30), at(6, 0), "nap"), sleep(at(6, 30), null)];
+  assert.deepEqual(told(backAsleep, at(0, 0), at(6, 50)), ["05:30 nap 30min"]);
+  // Up between two stretches of the night.
+  const waking = [lastNight, sleep(at(19, 0), at(22, 0), "night")];
+  assert.deepEqual(told(waking, at(0, 0), at(22, 30)), ["06:08 wake", "12h52", "19:00 night 3h"]);
+});
+
 test("a sleep with no kind that ran past midnight is the night, not one more nap", () => {
   const log = [sleep(at(8, 43), at(9, 58)), sleep(at(17, 50), at(6, 8, 29))];
   assert.deepEqual(told(log, at(0, 0), at(12, 0, 30)), ["08:43 nap 1h15", "7h52", "17:50 night 12h18"]);
@@ -139,6 +148,7 @@ test("a sleep that ran to midnight is the night, also from the morning or ending
 test("no sleep is told on two days", () => {
   const now = at(12, 0, 30);
   assert.deepEqual(told([sleep(at(10, 0), at(1, 0, 29), "night")], at(0, 0, 27), now), []);
+  assert.deepEqual(told([sleep(at(10, 0), at(0, 0, 29), "night")], at(0, 0, 27), now), []);
   const early = [sleep(at(19, 0, 27), at(3, 0)), sleep(at(4, 0), at(1, 0, 29))];
   assert.deepEqual(told(early, at(0, 0, 27), now), ["19:00 night 8h"]);
   assert.deepEqual(told(early, at(0, 0), now), ["04:00 night 21h"]);

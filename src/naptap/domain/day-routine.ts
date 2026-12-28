@@ -112,7 +112,9 @@ export function dayRoutine(entries: readonly LogEntry[], day: Date, now: Date): 
     add(step);
     asleepToMs = Math.max(asleepToMs, step.endMs);
   }
-  const awakeToday = nowMs < midnightMs && night.length === 0 && !slept.some((step) => step.running);
+  // Asked of the whole log: in the small hours the sleep running may be on no step.
+  const asleep = sleeps.some((sleep) => sleep.endedAt === null);
+  const awakeToday = nowMs < midnightMs && night.length === 0 && !asleep;
   if (steps.length > 0 && awakeToday) add({ kind: "now", startMs: nowMs, awakeMs: null });
   return steps;
 }
