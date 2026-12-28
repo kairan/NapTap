@@ -102,14 +102,14 @@ export function plannedNapCount(values: RoutineValues): number {
   return best;
 }
 
-function sleepsOf(entries: readonly LogEntry[], nowMs: number): SleepEntry[] {
+export function sleepsOf(entries: readonly LogEntry[], nowMs: number): SleepEntry[] {
   return entries
     .filter((entry): entry is SleepEntry => entry.kind === "sleep" && Date.parse(entry.startedAt) <= nowMs)
     .sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
 }
 
 /** The night sleep that ended this morning, and when: the day is counted from there. */
-function wokeFrom(sleeps: SleepEntry[], now: Date): { entryId: string; atMs: number } | null {
+export function wokeFrom(sleeps: SleepEntry[], now: Date): { entryId: string; atMs: number } | null {
   const nowMs = now.getTime();
   const today = startOfDay(now);
   const fromHour = now.getHours() >= DAY_FROM_HOUR ? 0 : MORNING_FROM_HOUR;
@@ -137,7 +137,7 @@ export function isFirstWindow(entries: readonly LogEntry[], sinceMs: number, now
 }
 
 /** The time awake logged since the night began: its pauses, and what lies between its stretches. */
-function awakeInNightMs(nightSleeps: readonly SleepEntry[], nowMs: number): number {
+export function awakeInNightMs(nightSleeps: readonly SleepEntry[], nowMs: number): number {
   let awakeMs = 0;
   let asleepToMs: number | null = null;
   for (const sleep of nightSleeps) {

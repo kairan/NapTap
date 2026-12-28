@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { DaySummary } from "@/naptap/day/day-summary.tsx";
 import { LiveCards } from "@/naptap/day/live-cards.tsx";
 import { liveSessions } from "@/naptap/day/live-sessions.ts";
 import { TimelineScreen } from "@/naptap/day/timeline-screen.tsx";
@@ -164,25 +163,6 @@ export function LiveCard() {
       </State>
       <State label="Feed paused" note="No side runs, so Terminar does not pulse">
         <Live scenario="feed-paused" />
-      </State>
-    </ComponentCard>
-  );
-}
-
-export function SummaryCard() {
-  const idle = useScenario("idle");
-  const empty = useScenario("empty");
-  return (
-    <ComponentCard id="summary">
-      <State label="A full day">
-        <div className="naptap-journal naptap-design-fill">
-          <DaySummary locale={idle.locale} totals={todayView(idle).journal.totals} />
-        </div>
-      </State>
-      <State label="Nothing logged">
-        <div className="naptap-journal naptap-design-fill">
-          <DaySummary locale={empty.locale} totals={todayView(empty).journal.totals} />
-        </div>
       </State>
     </ComponentCard>
   );

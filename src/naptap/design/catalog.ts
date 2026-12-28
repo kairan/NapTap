@@ -256,12 +256,13 @@ export const CATALOG = [
     source: ["src/naptap/day/live-cards.tsx", "src/naptap/day/live-sessions.ts"],
   },
   {
-    id: "summary",
+    id: "day-routine",
     section: "content",
-    name: "Day summary",
-    when: "The figures over Diário: the day's sleep, naps, Sono noturno, feeds and diapers, each with its activity dot. Three on the first row, two on the second.",
-    dont: "Add a chart or a goal; figures only.",
-    source: ["src/naptap/day/day-summary.tsx", "src/naptap/day/day.css"],
+    name: "Day routine",
+    label: "Rotina do dia",
+    when: "On Dia, between the days and the track: how the day shown went, as a path from the wake-up through each nap to the night that began that evening. Each step has its hour and its length, and the line between two says the time awake. Only the log is in it, so it reads the same with no birth date. Today ends at Agora, or at the sleep still running. A step opens its entry. A day with no sleep to tell draws nothing.",
+    dont: "Plan a sleep here (Plano de hoje does), stack it down the page (the track needs the height), or add up totals.",
+    source: ["src/naptap/day/day-routine.tsx", "src/naptap/domain/day-routine.ts", "src/naptap/day/day.css"],
   },
   {
     id: "filter-chip",

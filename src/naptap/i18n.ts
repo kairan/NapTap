@@ -322,6 +322,7 @@ export type MessageKey =
   | "date.today"
   | "date.yesterday"
   | "day.strip"
+  | "day.routine"
   | "dia.view.day"
   | "dia.view.week"
   | "eventType.new"
@@ -419,19 +420,11 @@ export type MessageKey =
   | "sleep.tag.nap"
   | "sleep.tag.night"
   | "sleep.tag.active"
-  | "summary.diapers"
   | "journal.awakeFor"
   | "journal.nextSleep"
   | "journal.add"
-  | "summary.sleepDay"
-  | "journal.nightSleepNoun"
-  | "journal.nightSleepsNoun"
-  | "journal.napNoun"
-  | "journal.napsNoun"
   | "journal.feedOne"
   | "journal.feedMany"
-  | "journal.feedNoun"
-  | "journal.feedsNoun"
   | "hint.gaugeInside"
   | "hint.gaugeAfter"
   | "orb.sleep"
@@ -779,6 +772,7 @@ const PT: Record<MessageKey, string> = {
   "date.today": "Hoje",
   "date.yesterday": "Ontem",
   "day.strip": "Dia",
+  "day.routine": "Rotina do dia",
   "dia.view.day": "Diário",
   "dia.view.week": "Semana",
   "eventType.new": "Novo tipo",
@@ -876,19 +870,11 @@ const PT: Record<MessageKey, string> = {
   "sleep.tag.nap": "Dia",
   "sleep.tag.night": "Noite",
   "sleep.tag.active": "Ativo",
-  "summary.diapers": "fraldas",
   "journal.awakeFor": "acordado há",
   "journal.nextSleep": "Próximo sono",
   "journal.add": "Registar",
-  "summary.sleepDay": "sono no dia todo",
-  "journal.nightSleepNoun": "sono noturno",
-  "journal.nightSleepsNoun": "sonos noturnos",
-  "journal.napNoun": "soneca",
-  "journal.napsNoun": "sonecas",
   "journal.feedOne": "1 amamentação",
   "journal.feedMany": "{n} amamentações",
-  "journal.feedNoun": "amamentação",
-  "journal.feedsNoun": "amamentações",
   "hint.gaugeInside": "Acordado há {elapsed}, dentro da janela de sono de {window}.",
   "hint.gaugeAfter": "Acordado há {elapsed}, para lá da janela de sono de {window}.",
   "orb.sleep": "Sono",
@@ -1235,6 +1221,7 @@ const EN: Record<MessageKey, string> = {
   "date.today": "Today",
   "date.yesterday": "Yesterday",
   "day.strip": "Day",
+  "day.routine": "The day's routine",
   "dia.view.day": "Journal",
   "dia.view.week": "Week",
   "eventType.new": "New type",
@@ -1332,19 +1319,11 @@ const EN: Record<MessageKey, string> = {
   "sleep.tag.nap": "Day",
   "sleep.tag.night": "Night",
   "sleep.tag.active": "Active",
-  "summary.diapers": "diapers",
   "journal.awakeFor": "awake for",
   "journal.nextSleep": "Next sleep",
   "journal.add": "Log",
-  "summary.sleepDay": "sleep all day",
-  "journal.nightSleepNoun": "night sleep",
-  "journal.nightSleepsNoun": "night sleeps",
-  "journal.napNoun": "nap",
-  "journal.napsNoun": "naps",
   "journal.feedOne": "1 feed",
   "journal.feedMany": "{n} feeds",
-  "journal.feedNoun": "feed",
-  "journal.feedsNoun": "feeds",
   "hint.gaugeInside": "Awake for {elapsed}, within the {window} wake window.",
   "hint.gaugeAfter": "Awake for {elapsed}, past the {window} wake window.",
   "orb.sleep": "Sleep",

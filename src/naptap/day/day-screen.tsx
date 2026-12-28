@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { dayKey, isSameDay } from "@/naptap/domain/time.ts";
 import { babyInitial } from "@/naptap/domain/baby-initial.ts";
 import { dayJournal } from "@/naptap/domain/journal-layout.ts";
+import { dayRoutine } from "@/naptap/domain/day-routine.ts";
 import type { LoggerRoute } from "@/naptap/logger/logger-route.ts";
 import { nowState } from "@/naptap/domain/now-state.ts";
 import { nextSleepOnDay } from "@/naptap/domain/wake-window.ts";
@@ -12,7 +13,7 @@ import { useLog } from "@/naptap/storage/store.tsx";
 import { AddSheet } from "@/naptap/ui/add-sheet.tsx";
 import { parseDayKey } from "@/naptap/domain/view.ts";
 import { DayHeader } from "./day-header.tsx";
-import { DaySummary } from "./day-summary.tsx";
+import { DayRoutine } from "./day-routine.tsx";
 import { journalTitle } from "./journal-labels.ts";
 import { JournalTrack } from "./journal-track.tsx";
 import { JournalWeek } from "./journal-week.tsx";
@@ -52,6 +53,11 @@ export function DayScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` is read when the log, the day or the minute changes
     [store.entries, activeKey, minute],
   );
+  const routine = useMemo(
+    () => dayRoutine(store.entries, parseDayKey(activeKey), new Date(now)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as the journal above
+    [store.entries, activeKey, minute],
+  );
   const state = nowState(store.entries, nowDate);
   const nextSleep = nextSleepOnDay(store.entries, store.baby.birthDate, store.routine, day, nowDate);
   const [chooserOpen, setChooserOpen] = useState(false);
@@ -72,7 +78,7 @@ export function DayScreen({
 
       <JournalWeek locale={locale} week={journal.week} activeKey={activeKey} onSelectDay={onSelectDay} />
 
-      <DaySummary locale={locale} totals={journal.totals} />
+      <DayRoutine key={activeKey} locale={locale} steps={routine} onEdit={onEdit} />
 
       <LiveCards locale={locale} lives={lives} onEdit={onEdit} onQuickLog={onQuickLog} />
 

@@ -6,18 +6,6 @@ import type { LogEntry, EventIcon, EventType, Locale } from "@/naptap/domain/typ
 import { colorClass } from "@/naptap/ui/event-color.ts";
 import { dateLine } from "@/naptap/domain/view.ts";
 
-export function napNoun(locale: Locale, count: number): string {
-  return t(locale, count === 1 ? "journal.napNoun" : "journal.napsNoun");
-}
-
-export function nightSleepNoun(locale: Locale, count: number): string {
-  return t(locale, count === 1 ? "journal.nightSleepNoun" : "journal.nightSleepsNoun");
-}
-
-export function feedNoun(locale: Locale, count: number): string {
-  return t(locale, count === 1 ? "journal.feedNoun" : "journal.feedsNoun");
-}
-
 export function monthLabel(day: Date, locale: Locale): string {
   return day
     .toLocaleDateString(locale === "pt" ? "pt-PT" : "en", { month: "short" })
