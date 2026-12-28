@@ -25,17 +25,25 @@ export function useSideScroll(itemCount: number) {
       const step = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
       row.scrollLeft = Math.max(0, Math.min(max, row.scrollLeft + step));
     };
-    mark();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(mark);
+    // The row, and each item: one can widen where it is (a time under an activity), which moves the
+    // edge but not the row.
+    const watch = () => {
+      observer?.observe(row);
+      for (const item of row.children) observer?.observe(item);
+      mark();
+    };
+    watch();
+    // An item can also be swapped for another with the count unchanged (a type, from another tab).
+    const swaps = new MutationObserver(watch);
+    swaps.observe(row, { childList: true });
     row.addEventListener("scroll", mark, { passive: true });
     row.addEventListener("wheel", onWheel, { passive: false });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(mark);
-    observer?.observe(row);
-    // An item can widen where it is (a time under an activity), which moves the edge but not the row.
-    for (const item of row.children) observer?.observe(item);
     return () => {
       row.removeEventListener("scroll", mark);
       row.removeEventListener("wheel", onWheel);
       observer?.disconnect();
+      swaps.disconnect();
     };
   }, [itemCount]);
   return ref;
