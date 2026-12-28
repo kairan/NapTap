@@ -674,7 +674,7 @@ const twoDays: LogEntry[] = [
 
 test("Dia says how the day shown went: today up to now, another day to its night", async () => {
   const { container, root } = await renderSky({ ...emptyState(), entries: twoDays });
-  assert.deepEqual(routineSteps(container), ["06:00 Despertar 4h", "10:00 1.ª soneca 1h 4h", "15:00 Agora"]);
+  assert.deepEqual(routineSteps(container), ["06:00 Despertou 4h", "10:00 1.ª soneca 1h 4h", "15:00 Agora"]);
   await pressDay(container, "domingo, 27 de setembro");
   assert.deepEqual(routineSteps(container), ["13:00 1.ª soneca 1h 7h", "21:00 Noite 9h"]);
   await pressDay(container, "sexta-feira, 25 de setembro");

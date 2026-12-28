@@ -361,7 +361,7 @@
   bottom: 8px;
 }
 
-/* A crop of Hoje: the circles, a panel and the first rows, without the screen around them. */
+/* A crop of Hoje: the tiles, a panel and the first rows, without the screen around them. */
 .naptap-home.naptap-design-crop {
   align-self: stretch;
   overflow: visible;

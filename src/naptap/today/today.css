@@ -21,16 +21,16 @@
   }
 }
 
-.sky.sky-day .naptap-circle-orb {
+.sky.sky-day .naptap-tile-icon {
   background: var(--naptap-indigo-27-a30);
 }
 
-.sky.sky-dawn .naptap-circle-orb,
-.sky.sky-dusk .naptap-circle-orb {
+.sky.sky-dawn .naptap-tile-icon,
+.sky.sky-dusk .naptap-tile-icon {
   background: var(--naptap-glass-dusk-a50);
 }
 
-.sky.sky-dawn .naptap-circle-orb {
+.sky.sky-dawn .naptap-tile-icon {
   background: var(--naptap-indigo-25-a46);
 }
 
@@ -403,7 +403,7 @@ button.naptap-avatar {
   color: var(--naptap-coral-90);
 }
 
-/* Plano de hoje, between the circles and the log. */
+/* Plano de hoje, between the tiles and the log. */
 .naptap-today-plan {
   margin-top: var(--naptap-space-16);
 }
@@ -422,13 +422,13 @@ button.naptap-avatar {
 }
 
 /* The orb whose panel is open keeps a steady ring; a running timer's ring breathes instead. */
-.naptap-circle[aria-expanded="true"] .naptap-circle-orb,
-.naptap-circle[data-running] .naptap-circle-orb {
+.naptap-tile[aria-expanded="true"] .naptap-tile-icon,
+.naptap-tile[data-running] .naptap-tile-icon {
   border-color: var(--naptap-white);
   box-shadow: var(--naptap-ring-breathe-in);
 }
 
-.naptap-circle[data-running] .naptap-circle-orb {
+.naptap-tile[data-running] .naptap-tile-icon {
   animation: naptap-ring-breathe var(--naptap-duration-2200) ease-in-out infinite;
 }
 
@@ -520,7 +520,7 @@ button.naptap-form-link {
   }
 }
 
-.naptap-circle {
+.naptap-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -534,16 +534,16 @@ button.naptap-form-link {
   background: none;
 }
 
-button.naptap-circle {
+button.naptap-tile {
   font-size: var(--naptap-fs-chip);
   line-height: var(--naptap-leading-115);
 }
 
-.sky:not(.sky-night) .naptap-circle {
+.sky:not(.sky-night) .naptap-tile {
   opacity: 1;
 }
 
-.naptap-circle-label {
+.naptap-tile-label {
   display: block;
   max-width: 100%;
   padding: var(--naptap-space-2) var(--naptap-space-5);
@@ -556,13 +556,25 @@ button.naptap-circle {
   font-weight: var(--naptap-weight-medium);
 }
 
-.sky.sky-night .naptap-circle-label {
+.sky.sky-night .naptap-tile-label {
   background: var(--naptap-indigo-14-a72);
   color: var(--naptap-indigo-94);
 }
 
+/* When it last happened, under its name. */
+.naptap-tile-time {
+  color: var(--naptap-white);
+  font-size: var(--naptap-fs-chip);
+  line-height: var(--naptap-leading-120);
+  white-space: nowrap;
+}
+
+.sky.sky-night .naptap-tile-time {
+  color: var(--naptap-indigo-94);
+}
+
 /* A dashed ring marks an orb that opens a form. Instant orbs stay solid. */
-.naptap-circle-form .naptap-circle-orb {
+.naptap-tile-form .naptap-tile-icon {
   border-style: dashed;
   border-width: 1.5px;
 }
@@ -619,15 +631,15 @@ button.naptap-circle {
 
 /* "Novo tipo" defines a kind of event rather than logging one: a plus in the orb, set apart
    from the loggers by a wider gap. */
-.naptap-circle-new {
+.naptap-tile-new {
   margin-inline-start: var(--naptap-space-12);
 }
 
-.naptap-circle-orb {
+.naptap-tile-icon {
   position: relative;
   width: 48px;
   height: 48px;
-  border-radius: var(--naptap-radius-round);
+  border-radius: var(--naptap-radius-16);
   display: grid;
   place-items: center;
   color: var(--c);
@@ -636,14 +648,14 @@ button.naptap-circle {
   backdrop-filter: var(--naptap-glass-filter);
 }
 
-.sky.sky-night .naptap-circle-orb {
+.sky.sky-night .naptap-tile-icon {
   background: var(--naptap-glass-night-a62);
   border-color: var(--naptap-white-a10);
   color: var(--naptap-indigo-80);
 }
 
 /* Corner bell on an orb that will notify on this phone: white light by day, dim moon at night. */
-.naptap-circle-bell {
+.naptap-tile-bell {
   position: absolute;
   top: -3px;
   right: -3px;
@@ -658,20 +670,20 @@ button.naptap-circle {
   pointer-events: none;
 }
 
-.sky.sky-night .naptap-circle-bell {
+.sky.sky-night .naptap-tile-bell {
   background: var(--naptap-indigo-22);
   color: var(--naptap-moon);
   border-color: var(--naptap-violet-93-a60);
 }
 
 /* Once the reminder has come due without a newer entry: red with a ringing bell, dimmed at night. */
-.naptap-circle-bell[data-state="due"] {
+.naptap-tile-bell[data-state="due"] {
   background: var(--naptap-coral-69);
   color: var(--naptap-white);
   border-color: var(--naptap-indigo-16b-a88);
 }
 
-.sky.sky-night .naptap-circle-bell[data-state="due"] {
+.sky.sky-night .naptap-tile-bell[data-state="due"] {
   background: var(--naptap-coral-28);
   color: var(--naptap-coral-90);
   border-color: var(--naptap-coral-69);
@@ -859,13 +871,13 @@ button.naptap-more {
 
 @media (prefers-reduced-motion: reduce) {
   .sky .naptap-day-bar > [data-running],
-  .sky .naptap-circle[data-running] .naptap-circle-orb {
+  .sky .naptap-tile[data-running] .naptap-tile-icon {
     animation: none !important;
     transition: none !important;
   }
 }
 
-.naptap-circle.log-press .log-press-visual {
+.naptap-tile.log-press .log-press-visual {
   flex-direction: column;
   align-items: center;
   gap: var(--naptap-space-4);

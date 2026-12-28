@@ -7,7 +7,7 @@ import type { ActivityKind, EventType, Locale } from "@/naptap/domain/types.ts";
 import { newOrEdit, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
 import { useModalFocus } from "./use-modal-focus.ts";
 
-/** What a kind's tile reads. Sono and Amamentação take the short name of their circle on Hoje. */
+/** What a kind's card reads. Sono and Amamentação take the short name of their tile on Hoje. */
 export function addTileLabel(locale: Locale, kind: ActivityKind): string {
   return t(locale, kind === "sleep" || kind === "breast" ? `orb.${kind}` : `${kind}.title`);
 }

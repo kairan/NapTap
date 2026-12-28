@@ -17,7 +17,7 @@ const noop = () => {};
 export function EmptyCard() {
   return (
     <ComponentCard id="empty">
-      <State label="Hoje, nothing logged" note="Live: tap a circle to log the first entry">
+      <State label="Hoje, nothing logged" note="Live: tap a tile to log the first entry">
         <LiveToday scenario="empty" />
       </State>
       <State label="Dia, nothing logged">

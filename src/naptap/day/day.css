@@ -592,12 +592,6 @@ button.naptap-journal-day {
   place-items: center;
 }
 
-.naptap-day-routine-glyph > svg {
-  width: 20px;
-  height: 20px;
-  color: var(--naptap-amber-91);
-}
-
 .naptap-day-routine-now {
   width: 12px;
   height: 12px;
@@ -1048,6 +1042,11 @@ button.naptap-span {
   flex: none;
   width: 12px;
   height: 12px;
+}
+
+/* The row glyph's 6px corner would make a box this small a circle. */
+.naptap-span-icon .naptap-glyph {
+  border-radius: var(--naptap-radius-3);
 }
 
 /* The name gives way first; the length is never cut. */

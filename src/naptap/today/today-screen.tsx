@@ -35,6 +35,7 @@ import { CustomPanel } from "./custom-panel.tsx";
 import { DueRemindersCard } from "./due-reminders-card.tsx";
 import { DiaperPanel, HealthPanel, MedicinePanel } from "./instant-panels.tsx";
 import { nextSleepLine } from "./labels.ts";
+import { orbTimes } from "./orb-times.ts";
 import { QuickOrbs } from "./quick-orbs.tsx";
 import { RecentList } from "./recent-list.tsx";
 import { recentItems, type RecentItem } from "./recent-items.ts";
@@ -178,6 +179,7 @@ export function TodayScreen({
             panelIds={panelIds}
             confirmKey={panels.confirmKey}
             reminded={reminded}
+            times={orbTimes(store.entries, nowDate, locale)}
             hasPriorMedicine={priorMedicine !== null}
             hasPriorHealth={priorHealth !== null}
             isTimerRunning={(typeId) => runningTimer(store, typeId) !== null}

@@ -1,12 +1,12 @@
 "use client";
 
-import { Pencil, Sun } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { DayPlan, NapEdit, PlannedNap, PlannedNight } from "@/naptap/domain/day-plan.ts";
 import { formatSpan, type RoutineValues } from "@/naptap/domain/routine.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { fill, t } from "@/naptap/i18n.ts";
-import { ActivityGlyph } from "@/naptap/ui/activity-glyph.tsx";
+import { ActivityGlyph, WakeGlyph } from "@/naptap/ui/activity-glyph.tsx";
 import { clockText, lengthText, napLeftText } from "./day-plan-labels.ts";
 import { NapEditor } from "./nap-editor.tsx";
 
@@ -220,7 +220,7 @@ export function DayPlanCard({
         <li className="naptap-plan-wake">
           <b className="naptap-plan-time">{clockText(plan.wakeMs)}</b>
           <span className="naptap-plan-track" aria-hidden="true">
-            <Sun />
+            <WakeGlyph />
           </span>
           <button type="button" className="naptap-plan-wake-open" onClick={() => onEdit(plan.wakeEntryId)}>
             {t(locale, "plan.wake")}

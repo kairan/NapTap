@@ -87,7 +87,7 @@ function Now({ scenario, noNight = false }: { scenario: DesignScenario; noNight?
 export function StateCard() {
   return (
     <ComponentCard id="state">
-      <State label="Awake" note="Wake-window band on the day bar; Plano de hoje, below the circles, has the hours">
+      <State label="Awake" note="Wake-window band on the day bar; Plano de hoje, below the tiles, has the hours">
         <Now scenario="idle" />
       </State>
       <State label="Awake, with no plan" note="No night logged: the sleep cards, and Próximo sono">

@@ -8,6 +8,7 @@ import { isAsleep } from "@/naptap/domain/now-state.ts";
 import { quickLog, type QuickAction } from "@/naptap/domain/quick-log.ts";
 import type { LogState } from "@/naptap/domain/types.ts";
 import { DiaperPanel } from "@/naptap/today/instant-panels.tsx";
+import { orbTimes } from "@/naptap/today/orb-times.ts";
 import { QuickOrbs } from "@/naptap/today/quick-orbs.tsx";
 import { RecentList } from "@/naptap/today/recent-list.tsx";
 import { SleepPanel } from "@/naptap/today/sleep-panel.tsx";
@@ -30,7 +31,7 @@ const PANEL_IDS = {
 const after = (state: LogState, action: QuickAction) => stateAfter(state, quickLog(state, action, DESIGN_NOW).change);
 
 /**
- * The top of Hoje for one log: the circles, the panel under them if one is open, and the first
+ * The top of Hoje for one log: the tiles, the panel under them if one is open, and the first
  * rows of the list. Each step of a flow is the log after the tap before it, run through the
  * app's own quickLog, so the frames are what the app shows.
  */
@@ -60,6 +61,7 @@ function TodayCrop({
           customTypeId={null}
           panelIds={PANEL_IDS}
           confirmKey={confirmKey}
+          times={orbTimes(store.entries, DESIGN_NOW, store.locale)}
           hasPriorMedicine
           hasPriorHealth
           isTimerRunning={(typeId) => runningTimer(store, typeId) !== null}
@@ -103,7 +105,7 @@ export function OneTapFlow() {
         <Step n={1} caption="Hoje at rest. The list's top row is the last thing logged.">
           <TodayCrop store={idle} />
         </Step>
-        <Step n={2} caption="A tap on Fralda opens its panel under the circles.">
+        <Step n={2} caption="A tap on Fralda opens its panel under the tiles.">
           <TodayCrop
             store={idle}
             open="diaper"
@@ -111,14 +113,14 @@ export function OneTapFlow() {
             panel={<DiaperPanel id={PANEL_IDS.diaper} locale={locale} onLog={noop} onOpenLogger={noop} />}
           />
         </Step>
-        <Step n={3} caption="Molhada logs and folds the panel. The circle flashes a check; no toast, no Desfazer.">
+        <Step n={3} caption="Molhada logs and folds the panel. The tile flashes a check; no toast, no Desfazer.">
           <TodayCrop store={logged} confirmKey="diaper" />
         </Step>
         <Step n={4} caption="The new row at the top is the confirmation. A wrong tap is fixed from that row's logger.">
           <TodayCrop store={logged} rows={4} />
         </Step>
       </Steps>
-      <State label="Try it" note="Hoje over a log in memory: tap the circles">
+      <State label="Try it" note="Hoje over a log in memory: tap the tiles">
         <LiveToday />
       </State>
     </ComponentCard>
@@ -137,7 +139,7 @@ export function TimerFlow() {
         <Step n={1} caption="Sono opens its panel: Dormir agora, and Mais detalhes for the full page.">
           <TodayCrop store={idle} open="sleep" rows={1} panel={sleepPanel(idle)} />
         </Step>
-        <Step n={2} caption="Dormir agora starts the sleep. The panel stays open on Acordou, the circle rings, and the list gains a running row.">
+        <Step n={2} caption="Dormir agora starts the sleep. The panel stays open on Acordou, the tile rings, and the list gains a running row.">
           <TodayCrop store={started} open="sleep" rows={1} panel={sleepPanel(started)} />
         </Step>
         <Step n={3} caption="Minutes later the row counts seconds and carries its round stop button, so the panel can be closed.">

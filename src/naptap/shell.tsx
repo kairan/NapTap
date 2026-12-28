@@ -75,7 +75,7 @@ export function AppShell() {
     };
   }, [locale]);
 
-  // A tap on a circle, a row or a tab should never wait for a download.
+  // A tap on a tile, a row or a tab should never wait for a download.
   useEffect(() => {
     const preload = () => Object.values(loaders).forEach((load) => void load());
     if (typeof requestIdleCallback === "function") {

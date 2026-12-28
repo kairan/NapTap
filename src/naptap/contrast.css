@@ -22,7 +22,7 @@
   }
 
   .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night)
-    :is(.naptap-circle-orb, .naptap-circle-bell, .naptap-week-chip, .naptap-instant, .naptap-journal-day, .sky-theme-opt, .naptap-edit-icon-btn, .naptap-avatar) {
+    :is(.naptap-tile-icon, .naptap-tile-bell, .naptap-week-chip, .naptap-instant, .naptap-journal-day, .sky-theme-opt, .naptap-edit-icon-btn, .naptap-avatar) {
     border-color: var(--naptap-white-a72);
   }
 
@@ -42,7 +42,7 @@
   .sky .naptap-reminders-list-title,
   .sky .naptap-due-title,
   .sky .naptap-edit-label,
-  .sky .naptap-circle {
+  .sky .naptap-tile {
     opacity: 1;
   }
 
@@ -56,7 +56,7 @@
     text-underline-offset: 3px;
   }
 
-  .sky .naptap-circle[data-running] .naptap-circle-orb {
+  .sky .naptap-tile[data-running] .naptap-tile-icon {
     animation-name: naptap-ring-breathe-firm;
   }
 

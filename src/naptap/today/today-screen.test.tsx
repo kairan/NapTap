@@ -157,7 +157,7 @@ function mainEl(container: ParentNode): HTMLElement {
   return main as HTMLElement;
 }
 
-test("awake after completed sleep shows live state, typical hint, and Sono starts sleep with no toast, from its circle", async () => {
+test("awake after completed sleep shows live state, typical hint, and Sono starts sleep with no toast, from its tile", async () => {
   const entries = [
     sleepEntry("sleep-morning", new Date(2026, 8, 28, 8, 0, 0), new Date(2026, 8, 28, 10, 0, 0)),
   ];
@@ -179,7 +179,7 @@ test("awake after completed sleep shows live state, typical hint, and Sono start
   assert.ok(container.querySelector('[data-testid="sky-hint"]') === null);
   assert.ok(container.querySelector(".sky-nowcard") === null);
   const countBefore = getStore().entries.length;
-  // Sono is a circle that opens its panel, and the panel starts the sleep.
+  // Sono is a tile that opens its panel, and the panel starts the sleep.
   await click(container.querySelector('[data-testid="sky-orb-sleep"]'));
   await click(byText(container, "Dormir agora"));
   assert.equal(getStore().entries.length, countBefore + 1);
@@ -353,7 +353,7 @@ test("a repeat label shows a name that holds replacement patterns", async () => 
     "Registar de novo · Febre$&",
   );
   const customOrb = [...container.querySelectorAll("button")].find(
-    (button) => button.querySelector(".naptap-circle-label")?.textContent === "Banho$'",
+    (button) => button.querySelector(".naptap-tile-label")?.textContent === "Banho$'",
   );
   await click(customOrb ?? null);
   assert.equal(
@@ -430,7 +430,7 @@ test("orb names match the visible labels, and form orbs open a dialog", async ()
   const { container, root } = await renderSky(emptyState());
   await openInicio(container);
   assert.deepEqual(
-    [...container.querySelectorAll(".naptap-quick .naptap-circle-label")].map((label) =>
+    [...container.querySelectorAll(".naptap-quick .naptap-tile-label")].map((label) =>
       label.textContent?.trim(),
     ),
     ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde", "Novo tipo"],
@@ -1012,11 +1012,11 @@ test("Hoje shows Plano de hoje in place of the cards and the next-sleep line", a
   assert.match(plan.textContent ?? "", /12:001\.ª soneca/);
   // Three naps of 1h from 12:00, each followed by the 2h45 of the other windows.
   assert.equal(plan.querySelector('[data-testid="plan-night"]')?.textContent, "23:15");
-  // Under the circles, which keep their place, and over the log.
-  const circles = container.querySelector(".naptap-quick");
+  // Under the tiles, which keep their place, and over the log.
+  const tiles = container.querySelector(".naptap-quick");
   const log = container.querySelector(".naptap-list");
-  assert.ok(circles && log);
-  assert.ok(circles.compareDocumentPosition(plan) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(tiles && log);
+  assert.ok(tiles.compareDocumentPosition(plan) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
   assert.ok(plan.compareDocumentPosition(log) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
   for (const id of ["nap-total", "bedtime", "next-sleep"]) {
     assert.ok(container.querySelector(`[data-testid="${id}"]`) === null, id);
@@ -1081,7 +1081,7 @@ test("there is no next sleep while asleep or without a birth date", async () => 
   });
 });
 
-test("there is no state card, and Sono and Mamada lead the circles", async () => {
+test("there is no state card, and Sono and Mamada lead the tiles", async () => {
   const { container, root } = await renderSky({
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
@@ -1092,8 +1092,8 @@ test("there is no state card, and Sono and Mamada lead the circles", async () =>
   await openInicio(container);
   assert.ok(container.querySelector(".sky-nowcard") === null);
   assert.ok(container.querySelector('[data-testid="sky-card-hide"]') === null);
-  const orbs = [...container.querySelectorAll(".naptap-quick .naptap-circle")]
-    .map((orb) => orb.querySelector(".naptap-circle-label")?.textContent)
+  const orbs = [...container.querySelectorAll(".naptap-quick .naptap-tile")]
+    .map((orb) => orb.querySelector(".naptap-tile-label")?.textContent)
     .slice(0, 5);
   assert.deepEqual(orbs, ["Sono", "Amamentação", "Fralda", "Remédio", "Saúde"]);
   await act(async () => {
@@ -1154,7 +1154,7 @@ test("the Mamada orb opens a panel that starts the suggested side and then ends 
   await openInicio(container);
   const orb = () => container.querySelector('[data-testid="sky-orb-breast"]');
   const panel = () => container.querySelector('[data-testid="sky-breast-panel"]');
-  assert.equal(orb()?.querySelector(".naptap-circle-label")?.textContent, "Amamentação");
+  assert.equal(orb()?.querySelector(".naptap-tile-label")?.textContent, "Amamentação");
   await click(orb());
   assert.equal(getStore().entries.length, 1);
   assert.ok(panel());
@@ -1477,7 +1477,8 @@ test("a name with replacement patterns is repeated as typed on the Registar de n
     ],
   });
   await openInicio(container);
-  await click(byText(container, name));
+  const label = [...container.querySelectorAll(".naptap-tile-label")].find((item) => item.textContent === name);
+  await click(label?.closest("button") ?? null);
   const repeat = container.querySelector('[data-testid="sky-custom-confirm"]');
   assert.equal(
     repeat?.textContent?.trim(),

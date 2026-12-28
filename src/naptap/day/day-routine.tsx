@@ -1,20 +1,19 @@
 "use client";
 
-import { Sun } from "lucide-react";
 import { useLayoutEffect, type ReactNode } from "react";
 import type { RoutineStep } from "@/naptap/domain/day-routine.ts";
 import { formatRoutineMinutes } from "@/naptap/domain/routine.ts";
 import { formatClock } from "@/naptap/domain/time.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { fill, t } from "@/naptap/i18n.ts";
-import { ActivityGlyph } from "@/naptap/ui/activity-glyph.tsx";
+import { ActivityGlyph, WakeGlyph } from "@/naptap/ui/activity-glyph.tsx";
 import { useSideScroll } from "@/naptap/ui/use-side-scroll.ts";
 
 // Cut to the minute, not rounded, so a nap reads the same here as on its block in the track below.
 const lengthText = (ms: number) => formatRoutineMinutes(Math.floor(ms / 60_000));
 
 function Glyph({ step }: { step: RoutineStep }) {
-  if (step.kind === "wake") return <Sun aria-hidden="true" />;
+  if (step.kind === "wake") return <WakeGlyph />;
   if (step.kind === "now") return <i className="naptap-day-routine-now" aria-hidden="true" />;
   return <ActivityGlyph kind="sleep" sleep={{ kind: step.kind, running: step.running }} size="row" />;
 }

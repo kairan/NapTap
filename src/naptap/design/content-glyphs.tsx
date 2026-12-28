@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ICON_LABEL } from "@/naptap/event-type/event-type-draft.ts";
 import { t } from "@/naptap/i18n.ts";
 import { EVENT_COLORS, EVENT_ICONS, type ActivityKind, type EventColor, type EventIcon } from "@/naptap/domain/types.ts";
-import { ActivityGlyph, EVENT_ICON } from "@/naptap/ui/activity-glyph";
+import { ActivityGlyph, EVENT_ICON, WakeGlyph } from "@/naptap/ui/activity-glyph";
 import { DiaperConditionIcons } from "@/naptap/ui/diaper-icons.tsx";
 import { SleepTag } from "@/naptap/ui/sleep-tag.tsx";
 import type { SleepLook } from "@/naptap/ui/activity-glyph";
@@ -19,15 +19,19 @@ export function GlyphCard() {
   const { locale } = useDesign();
   return (
     <ComponentCard id="glyph" wide>
-      <Group title="Built-in activities: circle and row sizes">
+      <Group title="Built-in activities: tile and row sizes">
         <div className="naptap-design-row">
           {KINDS.map((kind) => (
             <span key={kind} className="naptap-design-inline">
-              <ActivityGlyph kind={kind} size="circle" />
+              <ActivityGlyph kind={kind} size="tile" />
               <ActivityGlyph kind={kind} size="row" />
               {t(locale, `orb.${kind}`)}
             </span>
           ))}
+          <span className="naptap-design-inline">
+            <WakeGlyph />
+            {t(locale, "plan.wake")}
+          </span>
         </div>
       </Group>
       <Group title="What a diaper held (beside the word, never instead of it)">
@@ -44,7 +48,7 @@ export function GlyphCard() {
         <div className="naptap-design-icons">
           {EVENT_ICONS.map((icon) => (
             <span key={icon} className="naptap-design-icon">
-              <ActivityGlyph kind="custom" icon={icon} size="circle" />
+              <ActivityGlyph kind="custom" icon={icon} size="tile" />
               <span className="naptap-design-token">{t(locale, ICON_LABEL[icon])}</span>
             </span>
           ))}
@@ -68,7 +72,7 @@ export function SleepKindCard() {
       {SLEEP_LOOKS.map(({ look, label, note }) => (
         <State key={label} label={label} note={note}>
           <span className="naptap-design-inline">
-            <ActivityGlyph kind="sleep" sleep={look} size="circle" />
+            <ActivityGlyph kind="sleep" sleep={look} size="tile" />
             <ActivityGlyph kind="sleep" sleep={look} size="row" />
             <SleepTag look={look} locale={locale} />
           </span>

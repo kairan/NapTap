@@ -190,16 +190,17 @@ describe("Hoje reminders integration", () => {
     const sleepOrb = onView.container.querySelector('[data-testid="sky-orb-sleep"]');
     const breastOrb = onView.container.querySelector('[data-testid="sky-orb-breast"]');
     assert.equal(sleepOrb?.getAttribute("data-reminded"), "due");
-    assert.equal(sleepOrb?.querySelector(".naptap-circle-bell")?.getAttribute("data-state"), "due");
+    assert.equal(sleepOrb?.querySelector(".naptap-tile-bell")?.getAttribute("data-state"), "due");
     assert.equal(breastOrb?.hasAttribute("data-reminded"), false);
 
     // Accessible descriptions use aria-describedby pointing to visually hidden spans.
-    const sleepDescId = sleepOrb?.getAttribute("aria-describedby");
-    assert.ok(sleepDescId);
-    assert.equal(onView.container.querySelector(`#${CSS.escape(sleepDescId)}`)?.textContent, "Lembrete pendente");
+    const description = (sleepOrb?.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => onView.container.querySelector(`#${CSS.escape(id)}`)?.textContent);
+    assert.deepEqual(description, ["Lembrete pendente", "há 1h"]);
     assert.ok(breastOrb?.getAttribute("aria-describedby") === null);
 
-    const bells = [...onView.container.querySelectorAll(".naptap-circle-bell")];
+    const bells = [...onView.container.querySelectorAll(".naptap-tile-bell")];
     assert.equal(bells.length, 2, "sleep + custom bath");
     assert.equal(bells[1]?.getAttribute("data-state"), "armed", "bath at 19:00 is armed");
 
@@ -223,7 +224,7 @@ describe("Hoje reminders integration", () => {
       state: { entries, reminders: remindersList },
       reminders: { status: "off", sync: idle },
     });
-    assert.equal(offView.container.querySelectorAll(".naptap-circle-bell").length, 0);
+    assert.equal(offView.container.querySelectorAll(".naptap-tile-bell").length, 0);
     assert.ok(offView.container.querySelector('[data-testid="naptap-due-reminders"]') === null);
     await offView.unmount();
   });

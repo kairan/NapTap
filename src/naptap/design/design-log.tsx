@@ -70,7 +70,7 @@ function MemoryLog({ initial, failSaves, children }: { initial: LogState; failSa
   return <LogTestProvider value={api}>{children}</LogTestProvider>;
 }
 
-/** What the shell does with a circle's tap (shell.tsx, runQuickLog), against the board's clock. */
+/** What the shell does with a tile's tap (shell.tsx, runQuickLog), against the board's clock. */
 export function runQuickLog(commit: LogApi["commit"], action: QuickAction): "medicine" | "health" | null {
   const opened: { kind: "medicine" | "health" | null } = { kind: null };
   commit((state, at) => {

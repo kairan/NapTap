@@ -11,7 +11,7 @@ import { createContext, useContext, useRef, type ReactNode } from "react";
 export const FLIP_TAP_WINDOW_MS = 600;
 
 /**
- * Called with the control tapped (the circle, the button's slot) and the tap it would make there
+ * Called with the control tapped (the tile, the button's slot) and the tap it would make there
  * (`stop`, `start-side-left`); answers whether the tap goes through, and records it for the next.
  */
 export type FlipTapGuard = (control: string, tap: string) => boolean;

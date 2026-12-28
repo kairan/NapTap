@@ -285,7 +285,7 @@ test("a chosen colour is saved with the type and tints the page, Início and Dia
   const [saved] = getStore().eventTypes;
   assert.equal(saved.color, "green");
   await waitForClose();
-  assert.ok(container.querySelector("button.naptap-circle.naptap-kind-custom.naptap-color-green"));
+  assert.ok(container.querySelector("button.naptap-tile.naptap-kind-custom.naptap-color-green"));
   await unmount();
 });
 
