@@ -22,7 +22,7 @@ import { AppShell } from "@/naptap/shell";
 import { commitState } from "@/naptap/storage/commit.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
-import { DayPlanCard } from "@/naptap/ui/day-plan-card.tsx";
+import { DayPlanCard } from "./day-plan-card.tsx";
 import { NapEditor } from "./nap-editor.tsx";
 
 const at = (hour: number, minute = 0, day = 28) => new Date(2026, 8, day, hour, minute);

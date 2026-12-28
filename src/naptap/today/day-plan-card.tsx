@@ -6,7 +6,7 @@ import type { DayPlan, PlannedNap, PlannedNight } from "@/naptap/domain/day-plan
 import { formatSpan, type RoutineValues } from "@/naptap/domain/routine.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { fill, t } from "@/naptap/i18n.ts";
-import { ActivityGlyph } from "./activity-glyph.tsx";
+import { ActivityGlyph } from "@/naptap/ui/activity-glyph.tsx";
 import { clockText, lengthText, napLeftText } from "./day-plan-labels.ts";
 
 type State = PlannedNap["state"];

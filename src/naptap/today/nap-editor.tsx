@@ -10,7 +10,7 @@ import { startOfDay } from "@/naptap/domain/time.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { t } from "@/naptap/i18n.ts";
 import { Drum, useDrum, Wheel, WheelSep } from "@/naptap/logger/drum.tsx";
-import { clockText, lengthText, napProblemText } from "@/naptap/ui/day-plan-labels.ts";
+import { clockText, lengthText, napProblemText } from "./day-plan-labels.ts";
 
 const MINUTE_MS = 60_000;
 

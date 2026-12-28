@@ -6,11 +6,13 @@ import { dayPlan, tryNap, type DaySimulation } from "@/naptap/domain/day-plan.ts
 import type { ResolvedRoutine } from "@/naptap/domain/routine.ts";
 import type { LogEntry, Locale } from "@/naptap/domain/types.ts";
 import { t } from "@/naptap/i18n.ts";
-import { DayPlanCard } from "@/naptap/ui/day-plan-card.tsx";
+import { DayPlanCard } from "./day-plan-card.tsx";
 
 /** The wheels stay out of Hoje's first download; the shell fetches them once the browser is idle. */
 export const loadNapEditor = () => import("./nap-editor.tsx").then((m) => m.NapEditor);
-const NapEditor = dynamic(loadNapEditor);
+// next/dynamic waits inside a boundary of its own only when it is given something to show meanwhile.
+// Without one the first tap would hide the whole app until the wheels arrive.
+const NapEditor = dynamic(loadNapEditor, { loading: () => null });
 
 /**
  * Plano de hoje: the day as the log has it, with what the parent is trying out on top (ADR 0013).
