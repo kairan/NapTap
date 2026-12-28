@@ -15,14 +15,12 @@ import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vitest";
 import { act, useRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { dayPlan, type PlannedNap } from "@/naptap/domain/day-plan.ts";
-import { referenceAge, resolveAge } from "@/naptap/domain/routine.ts";
+import type { PlannedNap } from "@/naptap/domain/day-plan.ts";
 import type { LogState, SleepEntry, SleepKind } from "@/naptap/domain/types.ts";
 import { AppShell } from "@/naptap/shell";
 import { commitState } from "@/naptap/storage/commit.ts";
 import { emptyState } from "@/naptap/storage/storage.ts";
 import { LogTestProvider, type LogApi } from "@/naptap/storage/store.tsx";
-import { DayPlanCard } from "./day-plan-card.tsx";
 import { NapEditor } from "./nap-editor.tsx";
 
 const at = (hour: number, minute = 0, day = 28) => new Date(2026, 8, day, hour, minute);
@@ -228,34 +226,15 @@ test("a nap still running at the minute it is due to end keeps the one Agora", a
   assert.equal(container.querySelectorAll(".naptap-plan-now").length, 1);
 });
 
-test("the nap is brought to the top once its wheels are there, not when it is tapped", async () => {
-  const routine = resolveAge(referenceAge(5), []);
-  const plan = dayPlan([night], routine, at(12));
-  if (plan.kind !== "plan") assert.fail(plan.kind);
-  // The wheels' code arrives late, as on a tap before the browser has fetched it.
-  const card = (arrived: boolean, now: number) => (
-    <DayPlanCard
-      plan={plan}
-      values={routine.values}
-      now={now}
-      locale="pt"
-      onEdit={() => assert.fail("nothing logged was tapped")}
-      editor={({ nap: first, id, ref }) =>
-        arrived ? <NapEditor ref={ref} id={id} nap={first} now={now} locale="pt" onTry={refuseTry} /> : null
-      }
-    />
-  );
-  const { root, container } = await render(card(false, noon));
-  const row = napBlocks(container)[0]?.closest("li");
+test("a nap that opens its wheels is brought to the top, and not again as they turn", async () => {
+  const { container } = await openApp(withLog(night, nap));
+  const row = napBlocks(container)[1]?.closest("li");
   assert.ok(row);
   const scrolled = vi.fn();
   row.scrollIntoView = scrolled;
-  await click(napBlocks(container)[0]);
-  assert.equal(scrolled.mock.calls.length, 0);
-  await act(async () => root.render(card(true, noon)));
+  await click(napBlocks(container)[1]);
   assert.equal(scrolled.mock.calls.length, 1);
-  // Not again as the clock redraws them: the parent may have scrolled away.
-  await act(async () => root.render(card(true, noon + 1000)));
+  await pick("plan-nap-2-length", "minute", 30);
   assert.equal(scrolled.mock.calls.length, 1);
 });
 

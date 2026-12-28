@@ -1,30 +1,16 @@
 "use client";
 
 import { Pencil, Sun } from "lucide-react";
-import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
-import type { DayPlan, PlannedNap, PlannedNight } from "@/naptap/domain/day-plan.ts";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { DayPlan, NapEdit, PlannedNap, PlannedNight } from "@/naptap/domain/day-plan.ts";
 import { formatSpan, type RoutineValues } from "@/naptap/domain/routine.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { fill, t } from "@/naptap/i18n.ts";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph.tsx";
 import { clockText, lengthText, napLeftText } from "./day-plan-labels.ts";
+import { NapEditor } from "./nap-editor.tsx";
 
 type State = PlannedNap["state"];
-/**
- * The wheels that open under a nap still due. Their root wears `id`, which the nap's button names,
- * and `ref`.
- */
-type NapEditorSlot = (slot: { nap: PlannedNap; index: number; id: string; ref: Ref<HTMLDivElement> }) => ReactNode;
-
-/**
- * The wheels push the night down the page, and the night is what the parent turns them to see: bring
- * the nap to the top, so both are on screen. It is the wheels' ref, not an effect of the tap: their
- * code may arrive after it, and until they are there the page may be too short to scroll that far.
- */
-function bringNapUp(wheels: HTMLElement | null) {
-  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  wheels?.closest("li")?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
-}
 
 /** How much of a stretch has gone by, 0 to 1. */
 function passed(fromMs: number, toMs: number, now: number): number {
@@ -95,7 +81,7 @@ function Nap({
   open,
   onToggle,
   onEdit,
-  editor,
+  onTry,
 }: {
   nap: PlannedNap;
   index: number;
@@ -104,13 +90,21 @@ function Nap({
   open: boolean;
   onToggle: () => void;
   onEdit: (id: string) => void;
-  editor: NapEditorSlot;
+  onTry: (edit: NapEdit) => void;
 }) {
   const { entryId } = nap;
   const running = nap.state === "running";
   const planned = nap.state === "planned";
   const n = index + 1;
   const editorId = `plan-nap-${n}`;
+  const row = useRef<HTMLLIElement>(null);
+  // The wheels push the night down the page, and the night is what the parent turns them to see:
+  // bring the nap to the top, so both are on screen.
+  useEffect(() => {
+    if (!open) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    row.current?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
+  }, [open]);
   const body: ReactNode = (
     <>
       <span className="naptap-plan-name">{fill(t(locale, "plan.nap"), { n: String(n) })}</span>
@@ -120,7 +114,7 @@ function Nap({
     </>
   );
   return (
-    <li className="naptap-plan-sleep" data-state={nap.state}>
+    <li ref={row} className="naptap-plan-sleep" data-state={nap.state}>
       <span className="naptap-plan-time">
         <b>{clockText(nap.startMs)}</b>
         {running ? <Now locale={locale} /> : null}
@@ -140,7 +134,7 @@ function Nap({
             {body}
             <Opens message="plan.change" locale={locale} />
           </button>
-          {open ? editor({ nap, index, id: editorId, ref: bringNapUp }) : null}
+          {open ? <NapEditor id={editorId} nap={nap} now={now} locale={locale} onTry={onTry} /> : null}
         </div>
       ) : (
         <button type="button" className="naptap-plan-block" onClick={() => onEdit(entryId)}>
@@ -208,14 +202,15 @@ export function DayPlanCard({
   now,
   locale,
   onEdit,
-  editor,
+  onTry,
 }: {
   plan: Extract<DayPlan, { kind: "plan" }>;
   values: RoutineValues;
   now: number;
   locale: Locale;
   onEdit: (id: string) => void;
-  editor: NapEditorSlot;
+  /** A nap tried with another start or length, by its place in the day. */
+  onTry: (index: number, edit: NapEdit) => void;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const { naps, night, totals } = plan;
@@ -252,7 +247,7 @@ export function DayPlanCard({
             open={open === index}
             onToggle={() => setOpen(open === index ? null : index)}
             onEdit={onEdit}
-            editor={editor}
+            onTry={(edit) => onTry(index, edit)}
           />,
         ])}
         <Awake

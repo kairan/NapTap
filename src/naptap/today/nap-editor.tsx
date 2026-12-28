@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type Ref } from "react";
+import { useState } from "react";
 import {
   napEditProblem,
   type NapEdit,
@@ -61,14 +61,12 @@ export function NapEditor({
   now,
   locale,
   onTry,
-  ref,
 }: {
   id: string;
   nap: PlannedNap;
   now: number;
   locale: Locale;
   onTry: (edit: NapEdit) => void;
-  ref?: Ref<HTMLDivElement>;
 }) {
   const [startOpen, toggleStart] = useDrum(`${id}-start`);
   const [lengthOpen, toggleLength] = useDrum(`${id}-length`, true);
@@ -96,7 +94,7 @@ export function NapEditor({
   }
 
   return (
-    <div ref={ref} className="naptap-plan-editor" id={id}>
+    <div className="naptap-plan-editor" id={id}>
       <Chip
         id={`${id}-length`}
         label={t(locale, "plan.length")}

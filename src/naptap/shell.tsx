@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import { skyAppearance } from "@/naptap/domain/appearance.ts";
 import type { DaySimulation } from "@/naptap/domain/day-plan.ts";
 import { quickLog, type QuickAction, type QuickLogResult } from "@/naptap/domain/quick-log.ts";
-import { loadNapEditor } from "@/naptap/today/today-plan.tsx";
 import { TodayScreen } from "@/naptap/today/today-screen";
 import { t } from "./i18n.ts";
 import { DayViewSwitch, type DayView } from "@/naptap/day/view-switch";
@@ -30,7 +29,6 @@ const loaders = {
   baby: () => import("@/naptap/account/baby-sheet").then((m) => m.BabySheet),
   routine: () => import("@/naptap/routine/routine-screen").then((m) => m.RoutineScreen),
   reminders: () => import("@/naptap/reminders/reminders-screen").then((m) => m.RemindersScreen),
-  napEditor: loadNapEditor,
 };
 const AccountScreen = dynamic(loaders.account);
 const DayScreen = dynamic(loaders.dia);
