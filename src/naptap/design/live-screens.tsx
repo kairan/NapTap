@@ -20,7 +20,7 @@ import { TabBar } from "./navigation.tsx";
 const noop = () => {};
 
 /**
- * Hoje as the app draws it, against the board's log in memory: circles log, panels open, rows
+ * Hoje as the app draws it, against the board's log in memory: tiles log, panels open, rows
  * open their logger, and the tab bar sits over it. Nothing reaches the parent's own log.
  */
 function TodayInMemory({ withNav }: { withNav: boolean }) {

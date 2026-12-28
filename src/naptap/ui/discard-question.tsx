@@ -7,7 +7,7 @@ import type { Locale } from "@/naptap/domain/types.ts";
 
 // The X turns into the question and a second close turns it back, so the bounce of a double tap
 // (or a held Escape) would undo the first. A close this soon after the question opened is that
-// bounce and is ignored, as on a timer circle (AGENTS.md, "A control that flips in place").
+// bounce and is ignored, as on a timer tile (AGENTS.md, "A control that flips in place").
 export const QUESTION_TAP_WINDOW_MS = 600;
 
 /**

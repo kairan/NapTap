@@ -52,6 +52,29 @@ test("the tab bar and what clears it add the home indicator's height", () => {
   assert.match(rule(".naptap-dock-inset"), /padding-bottom: calc\(92px \+ var\(--naptap-safe\)\)/);
 });
 
+test("every activity icon sits on a rounded square, never a circle", () => {
+  const boxes = [".naptap-tile-icon", ".naptap-item-icon", ".naptap-live-icon", ".naptap-edit-icon", ".naptap-reminders-row-tile", ".naptap-glyph-row", ".naptap-glyph-tile"];
+  for (const box of boxes) {
+    const body = rule(box);
+    const px = (side: string) => {
+      const [, size, unit] = body.match(new RegExp(`(?:^|\\n)\\s*${side}: ([\\d.]+)(px|rem);`)) ?? [];
+      assert.ok(size, `${box} ${side}`);
+      return Number(size) * (unit === "rem" ? 16 : 1);
+    };
+    // A radius of half the side, 50% or a pill draws a circle.
+    assert.equal(px("width"), px("height"), box);
+    assert.ok(px("border-radius") < px("width") * 0.4, box);
+  }
+});
+
+test("a sleep's glyph draws no box of its own on a tile", () => {
+  // Its tint names three classes, so it beats the rules that clear every other glyph on a tile.
+  const [, tiles = "", body = ""] =
+    css.match(/\n\.naptap :is\(([^)]*)\) \.naptap-glyph-sleep:is\(\.is-nap, \.is-night\) \{\n([\s\S]*?)\n\}/) ?? [];
+  assert.match(body, /background: transparent;/);
+  assert.deepEqual(tiles.split(", ").sort(), [".naptap-edit-icon", ".naptap-item-icon", ".naptap-live-icon"]);
+});
+
 test("the week strip draws no sun or moon on the hour numbers", () => {
   // They sat between the hour labels and ran into them; the shaded night already says which
   // half of the day is which.

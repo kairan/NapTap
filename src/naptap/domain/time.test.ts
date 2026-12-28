@@ -4,6 +4,7 @@ import {
   ageParts,
   dateLine,
   formatAgo,
+  formatShortAgo,
   formatClock,
   formatClockAtMinute,
   formatColumnDuration,
@@ -33,6 +34,14 @@ test("ageParts returns 5 months and 6 days for the spec example", () => {
 
 test("weekOfLife returns 23 for the spec example", () => {
   assert.equal(weekOfLife(birthDate, today), 23);
+});
+
+test("formatShortAgo joins hours and minutes, and turns to days after 24h", () => {
+  const ago = (minutes: number) => formatShortAgo(minutes * 60_000, "pt");
+  assert.deepEqual([0.5, 1, 59, 60, 65, 1439, 1440, 1500].map(ago), [
+    "há <1min", "há 1min", "há 59min", "há 1h", "há 1h05", "há 23h59", "há 1d", "há 1d 1h",
+  ]);
+  assert.equal(formatShortAgo(65 * 60_000, "en"), "1h05 ago");
 });
 
 test("formatAgo says how far ahead a moment later than the clock is, never just now", () => {

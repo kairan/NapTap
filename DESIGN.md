@@ -94,9 +94,9 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.radius-16}"
     height: "46px"
-  activity-circle:
+  activity-tile:
     backgroundColor: "{colors.glass-a26}"
-    rounded: "{rounded.radius-round}"
+    rounded: "{rounded.radius-16}"
     size: "48px"
   glass-card:
     backgroundColor: "{colors.glass-a26}"

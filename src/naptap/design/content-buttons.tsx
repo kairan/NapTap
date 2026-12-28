@@ -8,13 +8,14 @@ import { sideLetter, t } from "@/naptap/i18n.ts";
 import type { OrbReminderState } from "@/naptap/reminders/reminder-view.ts";
 import { SleepKindRow } from "@/naptap/logger/sleep-kind-row.tsx";
 import { TodayHeader } from "@/naptap/today/today-header.tsx";
+import { orbTimes } from "@/naptap/today/orb-times.ts";
 import { QuickOrbs } from "@/naptap/today/quick-orbs.tsx";
 import { DiaperConditionIcons } from "@/naptap/ui/diaper-icons.tsx";
 import type { DiaperCondition, SleepKind } from "@/naptap/domain/types.ts";
 import { ComponentCard, State } from "./board-parts.tsx";
 import { useDesign } from "./design-log.tsx";
 import { ageLineLong } from "@/naptap/domain/view.ts";
-import { DESIGN_NOW, DESIGN_TYPES } from "./fixtures.ts";
+import { DESIGN_NOW, DESIGN_TYPES, designState } from "./fixtures.ts";
 
 const noop = () => {};
 
@@ -186,15 +187,23 @@ function Orbs({
   confirmKey = null,
   running = [],
   reminded,
+  empty = false,
 }: {
   asleep?: boolean;
   feeding?: boolean;
   open?: "sleep" | "breast" | "diaper" | null;
   confirmKey?: string | null;
   running?: string[];
+  empty?: boolean;
   reminded?: ReadonlyMap<string, OrbReminderState>;
 }) {
   const { locale } = useDesign();
+  const entries = [
+    ...designState(empty ? "empty" : "idle").entries,
+    ...(asleep ? designState("sleeping").entries : []),
+    ...(feeding ? designState("feeding").entries : []),
+    ...(running.length > 0 ? designState("timer").entries : []),
+  ];
   return (
     <div className="naptap-design-fill">
       <QuickOrbs
@@ -206,6 +215,7 @@ function Orbs({
         customTypeId={null}
         panelIds={PANEL_IDS}
         confirmKey={confirmKey}
+        times={orbTimes(entries, DESIGN_NOW, locale)}
         reminded={reminded}
         hasPriorMedicine
         hasPriorHealth
@@ -230,8 +240,11 @@ const REMINDED_DEMO: ReadonlyMap<string, OrbReminderState> = new Map([
 export function OrbCard() {
   return (
     <ComponentCard id="orb" wide>
-      <State label="Idle" note="Built-ins, three custom types (two coloured), Novo tipo">
+      <State label="Idle" note="When each last happened, under its name; Passeio was never logged">
         <Orbs />
+      </State>
+      <State label="Nothing logged" note="Names alone">
+        <Orbs empty />
       </State>
       <State label="Sleep running" note="data-running: the ring breathes">
         <Orbs asleep />

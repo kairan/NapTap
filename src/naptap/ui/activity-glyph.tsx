@@ -98,11 +98,11 @@ export const EVENT_ICON: Record<EventIcon, LucideIcon> = {
 export type SleepLook = { kind: SleepKind; running: boolean };
 
 type ActivityGlyphProps = {
-  size: "circle" | "row";
+  size: "tile" | "row";
 } & (
   | { kind: Exclude<ActivityKind, "sleep"> }
   // A sleep entry passes its look: a nap is a lavender moon, the night a blue moon with a star,
-  // a running one a brighter lavender with a dot. Without one (the Sono circle) it is the activity.
+  // a running one a brighter lavender with a dot. Without one (Sono on Hoje) it is the activity.
   | { kind: "sleep"; sleep?: SleepLook }
   | { kind: "custom"; icon: EventIcon }
 );
@@ -123,10 +123,19 @@ export function ActivityGlyph(props: ActivityGlyphProps) {
         "naptap-glyph",
         tone,
         sleepLookClass(look),
-        props.size === "circle" ? "naptap-glyph-circle" : "naptap-glyph-row",
+        props.size === "tile" ? "naptap-glyph-tile" : "naptap-glyph-row",
       )}
     >
       <Icon aria-hidden="true" />
+    </span>
+  );
+}
+
+/** The hour the baby woke, on Plano de hoje and on Dia: a sun, on a tile like the sleeps after it. */
+export function WakeGlyph() {
+  return (
+    <span className="naptap-glyph naptap-glyph-wake naptap-glyph-row">
+      <Sun aria-hidden="true" />
     </span>
   );
 }

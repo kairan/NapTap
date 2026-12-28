@@ -174,13 +174,13 @@
   flex-shrink: 0;
 }
 
-.naptap-glyph-circle {
+.naptap-glyph-tile {
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: var(--naptap-radius-pill);
+  border-radius: var(--naptap-radius-14);
 }
 
-.naptap-glyph-circle svg {
+.naptap-glyph-tile svg {
   width: 1.25rem;
   height: 1.25rem;
 }
@@ -393,7 +393,7 @@
   box-shadow: var(--naptap-edge-selected-night);
 }
 
-.naptap-circle-orb .naptap-glyph,
+.naptap-tile-icon .naptap-glyph,
 .naptap-item-icon .naptap-glyph,
 .naptap-instant-icon .naptap-glyph,
 .naptap-live-icon .naptap-glyph,
@@ -402,8 +402,8 @@
   color: var(--c);
 }
 
-.naptap-circle-orb .naptap-glyph,
-.naptap-circle-orb .naptap-glyph svg {
+.naptap-tile-icon .naptap-glyph,
+.naptap-tile-icon .naptap-glyph svg {
   width: 20px;
   height: 20px;
 }

@@ -413,7 +413,7 @@
   --naptap-ring-width: 5px;
 
   /* ---- Radius ---------------------------------------------------------------------------------- */
-  /* Round for orbs and avatars, pill for chips and tabs; the px steps grow with the size of the
+  /* Round for avatars, icon buttons and dots, pill for chips and tabs; the px steps grow with the size of the
      box they round. */
   --naptap-radius-2: 2px;
   --naptap-radius-3: 3px;

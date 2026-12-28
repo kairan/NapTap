@@ -138,6 +138,12 @@ function byText(container: ParentNode, text: string): Element | null {
   );
 }
 
+/** An activity on Hoje by its name alone: the time under it is a description. */
+function tileNamed(container: ParentNode, name: string): Element | null {
+  const label = [...container.querySelectorAll(".naptap-tile-label")].find((item) => item.textContent === name);
+  return label?.closest("button") ?? null;
+}
+
 function byLabel(container: ParentNode, label: string): Element | null {
   return container.querySelector(`button[aria-label="${label}"]`);
 }
@@ -512,7 +518,7 @@ test("a type without Montante has no amount field", async () => {
 
 test("a timed custom orb opens a panel that starts and stops it, and stays open", async () => {
   const { container, getStore, unmount } = await renderSky({ eventTypes: [bath] });
-  const orb = () => byText(container, "Banho");
+  const orb = () => tileNamed(container, "Banho");
   const panel = () => container.querySelector('[data-testid="sky-custom-panel"]');
   assert.ok(panel() === null);
   await click(orb());
@@ -604,7 +610,7 @@ test("while a timed custom entry runs, Mais detalhes opens its edit page", async
   await unmount();
 });
 
-test("with two timed types, only the open one's circle points at the panel", async () => {
+test("with two timed types, only the open one's tile points at the panel", async () => {
   const walk: EventType = { id: "t3", name: "Passeio", icon: "star", timed: true };
   const { container, unmount } = await renderSky({ eventTypes: [bath, walk] });
   await click(byText(container, "Banho"));

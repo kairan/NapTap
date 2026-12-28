@@ -212,13 +212,24 @@ export function formatAgo(ms: number, locale: Locale): string {
   return locale === "pt" ? `há ${span}` : `${span} ago`;
 }
 
-/** "21min", "3h 21min", "3h", "2d 4h", "2d" from whole minutes. */
-function agoSpan(totalMinutes: number): string {
+/**
+ * `formatAgo` for a column about 60px wide, under an activity on Hoje: the hours and minutes are
+ * joined as Plano de hoje writes a length ("há 3h21"). Only for a moment that has passed.
+ */
+export function formatShortAgo(ms: number, locale: Locale): string {
+  const totalMinutes = Math.floor(Math.max(0, ms) / 60_000);
+  const span = totalMinutes < 1 ? "<1min" : agoSpan(totalMinutes, true);
+  return locale === "pt" ? `há ${span}` : `${span} ago`;
+}
+
+/** "21min", "3h 21min" (joined: "3h21"), "3h", "2d 4h", "2d" from whole minutes. */
+function agoSpan(totalMinutes: number, joined = false): string {
   if (totalMinutes < 60) return `${totalMinutes}min`;
   const totalHours = Math.floor(totalMinutes / 60);
   if (totalHours < 24) {
     const minutes = totalMinutes % 60;
-    return minutes > 0 ? `${totalHours}h ${minutes}min` : `${totalHours}h`;
+    if (minutes === 0) return `${totalHours}h`;
+    return joined ? `${totalHours}h${String(minutes).padStart(2, "0")}` : `${totalHours}h ${minutes}min`;
   }
   const days = Math.floor(totalHours / 24);
   const hours = totalHours % 24;

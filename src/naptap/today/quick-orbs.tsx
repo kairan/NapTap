@@ -13,13 +13,30 @@ import type { QuickPanel } from "./use-quick-panels.ts";
 function ReminderBadge({ state }: { state: OrbReminderState | undefined }) {
   if (!state) return null;
   return (
-    <span className="naptap-circle-bell" data-state={state} aria-hidden="true">
+    <span className="naptap-tile-bell" data-state={state} aria-hidden="true">
       {state === "due" ? (
         <BellRing size={11} strokeWidth={2.4} />
       ) : (
         <Bell size={10} strokeWidth={2.4} fill="currentColor" />
       )}
     </span>
+  );
+}
+
+/**
+ * An activity's name, and under it when it last happened. The time describes the button instead of
+ * naming it, so the name stays what the parent reads and does not change every minute.
+ */
+function OrbLabel({ name, time, timeId }: { name: string; time?: string; timeId?: string }) {
+  return (
+    <>
+      <span className="naptap-tile-label">{name}</span>
+      {time ? (
+        <span id={timeId} className="naptap-tile-time naptap-tabular" aria-hidden="true">
+          {time}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -33,6 +50,7 @@ export function QuickOrbs({
   panelIds,
   confirmKey,
   reminded,
+  times,
   hasPriorMedicine,
   hasPriorHealth,
   isTimerRunning,
@@ -61,6 +79,8 @@ export function QuickOrbs({
   confirmKey: string | null;
   /** Target keys (`sleep`, `medicine`, `type:<id>`) that will notify on this phone, and whether due. */
   reminded?: ReadonlyMap<string, OrbReminderState>;
+  /** When each activity last happened (`orbTimes`), by the same keys. */
+  times: ReadonlyMap<string, string>;
   hasPriorMedicine: boolean;
   hasPriorHealth: boolean;
   isTimerRunning: (typeId: string) => boolean;
@@ -76,9 +96,15 @@ export function QuickOrbs({
   const armedId = `${descId}-armed`;
   const dueId = `${descId}-due`;
   const stateOf = (key: string) => reminded?.get(key);
-  const describedBy = (key: string) => {
+  // `slot` and not the key: a type's id is stored text, and a space in it would split the list.
+  const timeId = (slot: string) => `${descId}-time-${slot}`;
+  const describedBy = (key: string, slot = key) => {
     const state = stateOf(key);
-    return state === "due" ? dueId : state === "armed" ? armedId : undefined;
+    const ids = [
+      state === "due" ? dueId : state === "armed" ? armedId : null,
+      times.has(key) ? timeId(slot) : null,
+    ].filter((id) => id !== null);
+    return ids.length > 0 ? ids.join(" ") : undefined;
   };
   const hasReminded = (reminded?.size ?? 0) > 0;
   return (
@@ -94,7 +120,7 @@ export function QuickOrbs({
         </>
       ) : null}
       <LogButton
-        className="naptap-circle naptap-kind-sleep"
+        className="naptap-tile naptap-kind-sleep"
         data-testid="sky-orb-sleep"
         data-reminded={stateOf("sleep")}
         running={asleep}
@@ -104,16 +130,16 @@ export function QuickOrbs({
         aria-describedby={describedBy("sleep")}
         onClick={() => onTogglePanel("sleep")}
       >
-        <span className="naptap-circle-orb">
+        <span className="naptap-tile-icon">
           <ActivityGlyph kind="sleep" size="row" />
           <ReminderBadge state={stateOf("sleep")} />
           <ConfirmPop show={confirmKey === "sleep"} />
         </span>
-        <span className="naptap-circle-label">{t(locale, "orb.sleep")}</span>
+        <OrbLabel name={t(locale, "orb.sleep")} time={times.get("sleep")} timeId={timeId("sleep")} />
       </LogButton>
       <LogButton
         type="button"
-        className="naptap-circle naptap-kind-breast"
+        className="naptap-tile naptap-kind-breast"
         data-testid="sky-orb-breast"
         data-reminded={stateOf("breast")}
         running={feeding}
@@ -123,15 +149,15 @@ export function QuickOrbs({
         aria-describedby={describedBy("breast")}
         onClick={() => onTogglePanel("breast")}
       >
-        <span className="naptap-circle-orb">
+        <span className="naptap-tile-icon">
           <ActivityGlyph kind="breast" size="row" />
           <ReminderBadge state={stateOf("breast")} />
           <ConfirmPop show={confirmKey === "breast"} />
         </span>
-        <span className="naptap-circle-label">{t(locale, "orb.breast")}</span>
+        <OrbLabel name={t(locale, "orb.breast")} time={times.get("breast")} timeId={timeId("breast")} />
       </LogButton>
       <LogButton
-        className="naptap-circle naptap-kind-diaper"
+        className="naptap-tile naptap-kind-diaper"
         data-testid="sky-orb-diaper"
         data-reminded={stateOf("diaper")}
         aria-expanded={openPanel === "diaper"}
@@ -140,15 +166,15 @@ export function QuickOrbs({
         aria-describedby={describedBy("diaper")}
         onClick={() => onTogglePanel("diaper")}
       >
-        <span className="naptap-circle-orb">
+        <span className="naptap-tile-icon">
           <ActivityGlyph kind="diaper" size="row" />
           <ReminderBadge state={stateOf("diaper")} />
           <ConfirmPop show={confirmKey === "diaper"} />
         </span>
-        <span className="naptap-circle-label">{t(locale, "orb.diaper")}</span>
+        <OrbLabel name={t(locale, "orb.diaper")} time={times.get("diaper")} timeId={timeId("diaper")} />
       </LogButton>
       <LogButton
-        className="naptap-circle naptap-kind-medicine"
+        className="naptap-tile naptap-kind-medicine"
         data-testid="sky-orb-medicine"
         data-reminded={stateOf("medicine")}
         aria-expanded={hasPriorMedicine ? openPanel === "medicine" : undefined}
@@ -157,15 +183,15 @@ export function QuickOrbs({
         aria-describedby={describedBy("medicine")}
         onClick={onMedicine}
       >
-        <span className="naptap-circle-orb">
+        <span className="naptap-tile-icon">
           <ActivityGlyph kind="medicine" size="row" />
           <ReminderBadge state={stateOf("medicine")} />
           <ConfirmPop show={confirmKey === "medicine"} />
         </span>
-        <span className="naptap-circle-label">{t(locale, "orb.medicine")}</span>
+        <OrbLabel name={t(locale, "orb.medicine")} time={times.get("medicine")} timeId={timeId("medicine")} />
       </LogButton>
       <LogButton
-        className="naptap-circle naptap-kind-health"
+        className="naptap-tile naptap-kind-health"
         data-testid="sky-orb-health"
         data-reminded={stateOf("health")}
         aria-expanded={hasPriorHealth ? openPanel === "health" : undefined}
@@ -175,19 +201,20 @@ export function QuickOrbs({
         aria-describedby={describedBy("health")}
         onClick={onHealth}
       >
-        <span className="naptap-circle-orb">
+        <span className="naptap-tile-icon">
           <ActivityGlyph kind="health" size="row" />
           <ReminderBadge state={stateOf("health")} />
           <ConfirmPop show={confirmKey === "health"} />
         </span>
-        <span className="naptap-circle-label">{t(locale, "orb.health")}</span>
+        <OrbLabel name={t(locale, "orb.health")} time={times.get("health")} timeId={timeId("health")} />
       </LogButton>
-      {eventTypes.map((type) => {
+      {eventTypes.map((type, index) => {
         const key = `type:${type.id}`;
+        const slot = `type-${index}`;
         return (
           <LogButton
             key={type.id}
-            className={`naptap-circle naptap-kind-custom${colorClass(type)}`}
+            className={`naptap-tile naptap-kind-custom${colorClass(type)}`}
             data-reminded={stateOf(key)}
             running={Boolean(type.timed && isTimerRunning(type.id))}
             alive={false}
@@ -196,27 +223,27 @@ export function QuickOrbs({
             aria-controls={
               !opensForm(type) && customTypeId === type.id ? panelIds.custom : undefined
             }
-            aria-describedby={describedBy(key)}
+            aria-describedby={describedBy(key, slot)}
             onClick={() => onCustom(type)}
           >
-            <span className="naptap-circle-orb">
+            <span className="naptap-tile-icon">
               <ActivityGlyph kind="custom" icon={type.icon} size="row" />
               <ReminderBadge state={stateOf(key)} />
               <ConfirmPop show={confirmKey === `custom:${type.id}`} />
             </span>
-            <span className="naptap-circle-label">{type.name}</span>
+            <OrbLabel name={type.name} time={times.get(key)} timeId={timeId(slot)} />
           </LogButton>
         );
       })}
       <LogButton
-        className="naptap-circle naptap-circle-form naptap-circle-new naptap-kind-custom"
+        className="naptap-tile naptap-tile-form naptap-tile-new naptap-kind-custom"
         aria-haspopup="dialog"
         onClick={onNewType}
       >
-        <span className="naptap-circle-orb">
+        <span className="naptap-tile-icon">
           <Plus aria-hidden="true" size={21} strokeWidth={2} />
         </span>
-        <span className="naptap-circle-label">{t(locale, "eventType.new")}</span>
+        <OrbLabel name={t(locale, "eventType.new")} />
       </LogButton>
     </div>
   );

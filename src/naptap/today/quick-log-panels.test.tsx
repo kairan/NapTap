@@ -517,8 +517,8 @@ test("an instant custom type with an earlier entry opens a repeat panel, and Reg
     entries: [prior],
   });
   await openInicio(container);
-  const orb = [...container.querySelectorAll(".naptap-quick .naptap-circle")].find(
-    (o) => o.querySelector(".naptap-circle-label")?.textContent === "Biberão",
+  const orb = [...container.querySelectorAll(".naptap-quick .naptap-tile")].find(
+    (o) => o.querySelector(".naptap-tile-label")?.textContent === "Biberão",
   ) as HTMLElement;
   await act(async () => {
     orb.click();
@@ -556,8 +556,8 @@ test("an instant custom type with no entry yet opens its form, and a timed one s
   });
   await openInicio(container);
   const orbFor = (name: string) =>
-    [...container.querySelectorAll(".naptap-quick .naptap-circle")].find(
-      (o) => o.querySelector(".naptap-circle-label")?.textContent === name,
+    [...container.querySelectorAll(".naptap-quick .naptap-tile")].find(
+      (o) => o.querySelector(".naptap-tile-label")?.textContent === name,
     ) as HTMLElement;
   await act(async () => {
     orbFor("Banho").click();
@@ -593,8 +593,8 @@ test("an untimed type whose only entries are kept timers opens its panel, with w
     entries: [ended],
   });
   await openInicio(container);
-  const orb = [...container.querySelectorAll(".naptap-quick .naptap-circle")].find(
-    (o) => o.querySelector(".naptap-circle-label")?.textContent === "Biberão",
+  const orb = [...container.querySelectorAll(".naptap-quick .naptap-tile")].find(
+    (o) => o.querySelector(".naptap-tile-label")?.textContent === "Biberão",
   ) as HTMLElement;
   await act(async () => {
     orb.click();
