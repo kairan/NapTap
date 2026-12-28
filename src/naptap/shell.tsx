@@ -62,6 +62,7 @@ export function AppShell() {
   const [sheet, setSheet] = useState<Sheet>({ phase: "closed" });
   const [babyOpen, setBabyOpen] = useState(false);
   const [filter, setFilter] = useState("all");
+  // Held here, over the tabs and the logger, so that leaving Hoje does not lose the day being tried.
   const [simulation, setSimulation] = useState<DaySimulation | null>(null);
   const [pinnedDay, setPinnedDay] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -169,7 +170,8 @@ export function AppShell() {
           onQuickLog={runQuickLog}
           onEdit={openEntry}
           onAvatar={() => setBabyOpen(true)}
-          onTryDay={() => changeTab("routine")}
+          simulation={simulation}
+          onSimulate={setSimulation}
         />
       );
     }
@@ -199,12 +201,7 @@ export function AppShell() {
     }
     if (tab === "routine") {
       return (
-        <RoutineScreen
-          onOpenBaby={() => setBabyOpen(true)}
-          container={mainRef}
-          simulation={simulation}
-          onSimulate={setSimulation}
-        />
+        <RoutineScreen onOpenBaby={() => setBabyOpen(true)} container={mainRef} />
       );
     }
     return <AccountScreen onOpenBaby={() => setBabyOpen(true)} />;

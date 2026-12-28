@@ -78,6 +78,23 @@ test("a logged nap is kept as it was, and the rest is counted from it", () => {
   );
 });
 
+test("each row names the sleep in the log it is, and none while it is still due", () => {
+  const morning = planned([lastNight, nap1], at(11, 0));
+  assert.equal(morning.wakeEntryId, lastNight.id);
+  assert.deepEqual(morning.naps.map((nap) => nap.entryId), [nap1.id, null]);
+  assert.ok(morning.night.entryId === null);
+  // The wake-up is the last stretch of the night, and tonight is its first.
+  const early = sleep(at(20, 0, 27), at(3, 0), "night");
+  const late = sleep(at(3, 30), at(6, 8), "night");
+  const openNap = sleep(at(13, 13), null, "nap");
+  const running = planned([early, late, nap1, openNap], at(13, 50));
+  assert.equal(running.wakeEntryId, late.id);
+  assert.deepEqual(running.naps.map((nap) => nap.entryId), [nap1.id, openNap.id]);
+  const first = sleep(at(18, 0), at(20, 0), "night");
+  const second = sleep(at(20, 30), null, "night");
+  assert.equal(planned([lastNight, nap1, nap2, first, second], at(21, 0)).night.entryId, first.id);
+});
+
 test("a running nap that outlasts its length, and a nap that is late, move with the clock", () => {
   const long = planned([lastNight, nap1, sleep(at(13, 13), null)], at(15, 1));
   assert.deepEqual([long.naps[1].state, clock(long.naps[1].endMs)], ["running", "15:05"]);

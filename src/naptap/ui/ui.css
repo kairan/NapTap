@@ -987,3 +987,14 @@ span.naptap-diaper-icons svg {
 .naptap-item-value .naptap-diaper-icons {
   color: var(--c);
 }
+
+/* A word beside a name that says its state: Ajustado, Simulação. */
+.naptap-badge {
+  padding: var(--naptap-space-2) var(--naptap-space-8);
+  border-radius: var(--naptap-radius-pill);
+  background: var(--naptap-white-a16);
+  font-size: var(--naptap-fs-chip);
+  font-weight: var(--naptap-weight-semibold);
+  letter-spacing: var(--naptap-tracking-4);
+  text-transform: uppercase;
+}

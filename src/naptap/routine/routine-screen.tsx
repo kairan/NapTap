@@ -9,27 +9,20 @@ import {
   ROUTINE_REFERENCE,
   routineFor,
 } from "@/naptap/domain/routine.ts";
-import type { DaySimulation } from "@/naptap/domain/day-plan.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
-import { DayPlanSection } from "./day-plan-section.tsx";
 import { ROUTINE_NOTES, wakeWindowsText } from "./labels.ts";
 import { RoutineAgeSheet } from "./routine-age-sheet.tsx";
 import { RoutineFigures } from "./routine-figures.tsx";
 
 /**
- * Rotina: the reference for each age, which the parent adjusts to their baby. Hoje's day bar and
- * next sleep read the figures for the baby's age today.
+ * Rotina: the reference for each age, which the parent adjusts to their baby. Hoje's day bar,
+ * next sleep and Plano de hoje read the figures for the baby's age today.
  */
 export function RoutineScreen({
   onOpenBaby,
   container,
-  simulation,
-  onSimulate,
 }: {
   onOpenBaby: () => void;
-  /** The day the parent is trying out. The shell holds it, so a look at Hoje does not lose it. */
-  simulation: DaySimulation | null;
-  onSimulate: (change: (current: DaySimulation | null) => DaySimulation | null) => void;
   container: RefObject<HTMLElement | null>;
 }) {
   const { store, now } = useLog();
@@ -46,10 +39,6 @@ export function RoutineScreen({
         <Info aria-hidden="true" />
         <span>{t(locale, "routine.disclaimer")}</span>
       </p>
-
-      {current ? (
-        <DayPlanSection routine={current} simulation={simulation} onSimulate={onSimulate} />
-      ) : null}
 
       {current ? (
         <section className="naptap-account-group" aria-labelledby="routine-now">
@@ -97,7 +86,7 @@ export function RoutineScreen({
                     </small>
                   </span>
                   {resolved.adjusted.size > 0 ? (
-                    <span className="naptap-routine-badge">{t(locale, "routine.adjusted")}</span>
+                    <span className="naptap-badge">{t(locale, "routine.adjusted")}</span>
                   ) : null}
                   <ChevronRight aria-hidden="true" />
                 </button>

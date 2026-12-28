@@ -1000,7 +1000,7 @@ test("with no plan, the next sleep is an hour counted from the end of the last o
   });
 });
 
-test("Hoje shows Plano de hoje in place of the cards and the next-sleep line; Simular opens Rotina", async () => {
+test("Hoje shows Plano de hoje in place of the cards and the next-sleep line", async () => {
   const { container, root } = await renderSky({
     ...emptyState(),
     baby: { name: "Isaac", birthDate: "2026-04-28" },
@@ -1018,13 +1018,9 @@ test("Hoje shows Plano de hoje in place of the cards and the next-sleep line; Si
   assert.ok(circles && log);
   assert.ok(circles.compareDocumentPosition(plan) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
   assert.ok(plan.compareDocumentPosition(log) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
-  // Only shown here: a day is tried out on Rotina.
-  assert.equal(plan.querySelectorAll("button").length, 0);
   for (const id of ["nap-total", "bedtime", "next-sleep"]) {
     assert.ok(container.querySelector(`[data-testid="${id}"]`) === null, id);
   }
-  await click(byText(container, "Simular"));
-  await vi.waitFor(() => assert.ok(container.querySelector('[data-testid="routine"]')));
   await act(async () => {
     root.unmount();
   });

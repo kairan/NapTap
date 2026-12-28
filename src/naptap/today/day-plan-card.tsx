@@ -2,16 +2,15 @@
 
 import { Pencil, Sun } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { DayPlan, PlannedNap, PlannedNight } from "@/naptap/domain/day-plan.ts";
+import type { DayPlan, NapEdit, PlannedNap, PlannedNight } from "@/naptap/domain/day-plan.ts";
 import { formatSpan, type RoutineValues } from "@/naptap/domain/routine.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { fill, t } from "@/naptap/i18n.ts";
-import { ActivityGlyph } from "./activity-glyph.tsx";
+import { ActivityGlyph } from "@/naptap/ui/activity-glyph.tsx";
 import { clockText, lengthText, napLeftText } from "./day-plan-labels.ts";
+import { NapEditor } from "./nap-editor.tsx";
 
 type State = PlannedNap["state"];
-/** The wheels that open under a nap still due. They wear `id`, which the nap's button names. */
-type NapEditorSlot = (nap: PlannedNap, index: number, id: string) => ReactNode;
 
 /** How much of a stretch has gone by, 0 to 1. */
 function passed(fromMs: number, toMs: number, now: number): number {
@@ -64,6 +63,16 @@ function Awake({
   );
 }
 
+/** The pencil on a row that opens, and what a tap on it does, for a screen reader. */
+function Opens({ message, locale }: { message: "plan.change" | "plan.edit"; locale: Locale }) {
+  return (
+    <>
+      <Pencil aria-hidden="true" />
+      <span className="sr-only">{t(locale, message)}</span>
+    </>
+  );
+}
+
 function Nap({
   nap,
   index,
@@ -71,7 +80,8 @@ function Nap({
   locale,
   open,
   onToggle,
-  editor,
+  onEdit,
+  onTry,
 }: {
   nap: PlannedNap;
   index: number;
@@ -79,8 +89,10 @@ function Nap({
   locale: Locale;
   open: boolean;
   onToggle: () => void;
-  editor: NapEditorSlot | undefined;
+  onEdit: (id: string) => void;
+  onTry: (edit: NapEdit) => void;
 }) {
+  const { entryId } = nap;
   const running = nap.state === "running";
   const planned = nap.state === "planned";
   const n = index + 1;
@@ -110,7 +122,7 @@ function Nap({
       <span className="naptap-plan-track" aria-hidden="true">
         <Line at={nap.state === "done" ? 1 : passed(nap.startMs, nap.endMs, now)} isNow={running} />
       </span>
-      {planned && editor ? (
+      {entryId === null ? (
         <div className="naptap-plan-tryable">
           <button
             type="button"
@@ -120,13 +132,15 @@ function Nap({
             onClick={onToggle}
           >
             {body}
-            <Pencil aria-hidden="true" />
-            <span className="sr-only">{t(locale, "plan.change")}</span>
+            <Opens message="plan.change" locale={locale} />
           </button>
-          {open ? editor(nap, index, editorId) : null}
+          {open ? <NapEditor id={editorId} nap={nap} now={now} locale={locale} onTry={onTry} /> : null}
         </div>
       ) : (
-        <span className="naptap-plan-block">{body}</span>
+        <button type="button" className="naptap-plan-block" onClick={() => onEdit(entryId)}>
+          {body}
+          <Opens message="plan.edit" locale={locale} />
+        </button>
       )}
     </li>
   );
@@ -138,12 +152,26 @@ function Night({
   nightMs,
   now,
   locale,
+  onEdit,
 }: {
   night: PlannedNight;
   nightMs: number;
   now: number;
   locale: Locale;
+  onEdit: (id: string) => void;
 }) {
+  const { entryId } = night;
+  const body: ReactNode = (
+    <>
+      <span className="naptap-plan-name">{t(locale, "sleep.kind.night")}</span>
+      {night.started ? null : <span className="sr-only">{t(locale, "plan.dueNight")}</span>}
+      <b className="naptap-plan-hour" data-testid="plan-night">
+        {clockText(night.startMs)}
+      </b>
+      <span className="naptap-plan-until">{fill(t(locale, "plan.until"), { time: clockText(night.endMs) })}</span>
+      <b className="naptap-plan-length">{lengthText(nightMs)}</b>
+    </>
+  );
   return (
     <li className="naptap-plan-sleep naptap-plan-night" data-state={night.started ? "running" : "planned"}>
       <span className="naptap-plan-time">{night.started ? <Now locale={locale} /> : null}</span>
@@ -151,36 +179,38 @@ function Night({
         <ActivityGlyph kind="sleep" sleep={{ kind: "night", running: false }} size="row" />
         <Line at={passed(night.startMs, night.endMs, now)} isNow={night.started} />
       </span>
-      <span className="naptap-plan-block">
-        <span className="naptap-plan-name">{t(locale, "sleep.kind.night")}</span>
-        {night.started ? null : <span className="sr-only">{t(locale, "plan.dueNight")}</span>}
-        <b className="naptap-plan-hour" data-testid="plan-night">
-          {clockText(night.startMs)}
-        </b>
-        <span className="naptap-plan-until">{fill(t(locale, "plan.until"), { time: clockText(night.endMs) })}</span>
-        <b className="naptap-plan-length">{lengthText(nightMs)}</b>
-      </span>
+      {entryId === null ? (
+        <span className="naptap-plan-block">{body}</span>
+      ) : (
+        <button type="button" className="naptap-plan-block" onClick={() => onEdit(entryId)}>
+          {body}
+          <Opens message="plan.edit" locale={locale} />
+        </button>
+      )}
     </li>
   );
 }
 
 /**
- * Today as a path from waking to the night, with now on it. On Rotina a nap still due opens its
- * wheels, so the parent can try a longer or a later one and read what it does to the night. Hoje
- * gives no `editor` and only shows the day; the wheels stay out of its first download.
+ * Today as a path from waking to the night, with now on it. What is logged (the wake-up, a nap, a
+ * night begun) opens its entry. A nap still due opens its wheels, so the parent can try a longer or
+ * a later one and read what it does to the night.
  */
 export function DayPlanCard({
   plan,
   values,
   now,
   locale,
-  editor,
+  onEdit,
+  onTry,
 }: {
   plan: Extract<DayPlan, { kind: "plan" }>;
   values: RoutineValues;
   now: number;
   locale: Locale;
-  editor?: NapEditorSlot;
+  onEdit: (id: string) => void;
+  /** A nap tried with another start or length, by its place in the day. */
+  onTry: (index: number, edit: NapEdit) => void;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const { naps, night, totals } = plan;
@@ -192,7 +222,10 @@ export function DayPlanCard({
           <span className="naptap-plan-track" aria-hidden="true">
             <Sun />
           </span>
-          <span>{t(locale, "plan.wake")}</span>
+          <button type="button" className="naptap-plan-wake-open" onClick={() => onEdit(plan.wakeEntryId)}>
+            {t(locale, "plan.wake")}
+            <Opens message="plan.edit" locale={locale} />
+          </button>
         </li>
         {/* Keyed by place: a nap being tried changes its start, and must keep its open wheels. */}
         {naps.flatMap((nap, index) => [
@@ -213,7 +246,8 @@ export function DayPlanCard({
             locale={locale}
             open={open === index}
             onToggle={() => setOpen(open === index ? null : index)}
-            editor={editor}
+            onEdit={onEdit}
+            onTry={(edit) => onTry(index, edit)}
           />,
         ])}
         <Awake
@@ -224,7 +258,7 @@ export function DayPlanCard({
           now={now}
           locale={locale}
         />
-        <Night night={night} nightMs={totals.nightMs} now={now} locale={locale} />
+        <Night night={night} nightMs={totals.nightMs} now={now} locale={locale} onEdit={onEdit} />
       </ol>
       <dl className="naptap-plan-sums naptap-tabular">
         {values.napTotal ? (

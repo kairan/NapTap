@@ -21,7 +21,7 @@ export function RoutineFigures({ routine, locale }: { routine: ResolvedRoutine; 
             <span className="naptap-edit-label">{wakeWindowLabel(part, locale)}</span>
             <span className="naptap-edit-value naptap-tabular">
               {wakeWindowAdjusted(routine, part) ? (
-                <span className="naptap-routine-badge">{t(locale, "routine.adjusted")}</span>
+                <span className="naptap-badge">{t(locale, "routine.adjusted")}</span>
               ) : null}
               {formatRoutineMinutes(routine.values.wakeWindow[part])}
             </span>
@@ -33,7 +33,7 @@ export function RoutineFigures({ routine, locale }: { routine: ResolvedRoutine; 
           <dt className="naptap-edit-label">{fieldLabel(field, locale)}</dt>
           <dd className="naptap-edit-value naptap-tabular">
             {routine.adjusted.has(field) ? (
-              <span className="naptap-routine-badge">{t(locale, "routine.adjusted")}</span>
+              <span className="naptap-badge">{t(locale, "routine.adjusted")}</span>
             ) : null}
             {formatSpan(field, routine.values[field])}
           </dd>

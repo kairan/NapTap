@@ -21,7 +21,7 @@ import type { EventType } from "@/naptap/domain/types.ts";
 import { ageLineLong, homeRows, lastCustomAgo, lastRunLabel } from "@/naptap/domain/view.ts";
 import { nextSleep, wakeBandMinutes, wakeWindowHint } from "@/naptap/domain/wake-window.ts";
 import { bedtime } from "@/naptap/domain/bedtime.ts";
-import { dayPlan } from "@/naptap/domain/day-plan.ts";
+import { dayPlan, type DaySimulation } from "@/naptap/domain/day-plan.ts";
 import { routineFor } from "@/naptap/domain/routine.ts";
 import { napAllowance, napTotal } from "@/naptap/domain/nap-total.ts";
 import { dueReminderItems, orbReminderStates } from "@/naptap/reminders/reminder-view.ts";
@@ -51,8 +51,9 @@ type TodayScreenProps = {
   onQuickLog: (action: QuickAction) => void;
   onEdit: (id: string) => void;
   onAvatar: () => void;
-  /** Opens Rotina, where the day can be tried out. */
-  onTryDay: () => void;
+  /** The day being tried out on Plano de hoje. The rest of Hoje reads the log alone. */
+  simulation: DaySimulation | null;
+  onSimulate: (change: (current: DaySimulation | null) => DaySimulation | null) => void;
 };
 
 export function TodayScreen({
@@ -61,7 +62,8 @@ export function TodayScreen({
   onQuickLog,
   onEdit,
   onAvatar,
-  onTryDay,
+  simulation,
+  onSimulate,
 }: TodayScreenProps) {
   const { store, now, readNow } = useLog();
   const reminders = useRemindersState();
@@ -262,13 +264,15 @@ export function TodayScreen({
           onDismiss={dismissReminder}
         />
 
-        {routine && plan?.kind === "plan" ? (
+        {routine ? (
           <TodayPlan
-            plan={plan}
-            values={routine.values}
-            now={nowDate.getTime()}
+            entries={store.entries}
+            routine={routine}
+            simulation={simulation}
+            now={nowDate}
             locale={locale}
-            onTryDay={onTryDay}
+            onSimulate={onSimulate}
+            onEdit={onEdit}
           />
         ) : null}
 

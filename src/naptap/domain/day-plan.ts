@@ -26,13 +26,15 @@ const LONG_NIGHT_SLACK_MIN = 90;
 /** What the parent tried for a nap still due: when it starts, how long it lasts, or both. */
 export type NapEdit = { startMs?: number; lengthMs?: number };
 /**
- * The day the parent is trying out, by nap (0 is the day's first). It is not part of the log: Hoje
- * and the cloud copy never read it. Only naps still due follow it.
+ * The day the parent is trying out, by nap (0 is the day's first). It is not part of the log: only
+ * Plano de hoje reads it, never the cloud copy or the reminders. Only naps still due follow it.
  */
 export type DaySimulation = { day: string; naps: Readonly<Record<number, NapEdit>> };
 
 export type PlannedNap = {
   state: "done" | "running" | "planned";
+  /** The sleep in the log this nap is, or null while it is still due. */
+  entryId: string | null;
   startMs: number;
   /** For a running nap, when it is due to end. */
   endMs: number;
@@ -45,6 +47,8 @@ export type PlannedNap = {
 
 export type PlannedNight = {
   started: boolean;
+  /** The night's first stretch in the log, whose start is `startMs`, or null while it is still due. */
+  entryId: string | null;
   startMs: number;
   /** The same clock time the baby woke today, tomorrow. */
   endMs: number;
@@ -62,6 +66,8 @@ export type DayPlan =
   | {
       kind: "plan";
       wakeMs: number;
+      /** The night sleep in the log that ended at `wakeMs`. */
+      wakeEntryId: string;
       naps: PlannedNap[];
       night: PlannedNight;
       totals: { napMs: number; nightMs: number; dayMs: number };
@@ -102,13 +108,14 @@ function sleepsOf(entries: readonly LogEntry[], nowMs: number): SleepEntry[] {
     .sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
 }
 
-function wokeAt(sleeps: SleepEntry[], now: Date): number | null {
+/** The night sleep that ended this morning, and when: the day is counted from there. */
+function wokeFrom(sleeps: SleepEntry[], now: Date): { entryId: string; atMs: number } | null {
   const nowMs = now.getTime();
   const today = startOfDay(now);
   const fromHour = now.getHours() >= DAY_FROM_HOUR ? 0 : MORNING_FROM_HOUR;
   const morning = new Date(today).setHours(fromHour, 0, 0, 0);
   const noon = noonOf(now);
-  let wakeMs: number | null = null;
+  let woke: { entryId: string; atMs: number } | null = null;
   for (const sleep of sleeps) {
     const startMs = Date.parse(sleep.startedAt);
     // Whatever began yesterday and ended this morning was the night, also one that began before
@@ -119,14 +126,14 @@ function wokeAt(sleeps: SleepEntry[], now: Date): number | null {
     if (sleep.endedAt === null) return null;
     const endMs = Date.parse(sleep.endedAt);
     if (endMs > nowMs) return null;
-    if (endMs >= morning && (wakeMs === null || endMs > wakeMs)) wakeMs = endMs;
+    if (endMs >= morning && (woke === null || endMs > woke.atMs)) woke = { entryId: sleep.id, atMs: endMs };
   }
-  return wakeMs;
+  return woke;
 }
 
 /** Whether the baby awake since `sinceMs` is in the day's first window, counted as the plan does. */
 export function isFirstWindow(entries: readonly LogEntry[], sinceMs: number, now: Date): boolean {
-  return wokeAt(sleepsOf(entries, now.getTime()), now) === sinceMs;
+  return wokeFrom(sleepsOf(entries, now.getTime()), now)?.atMs === sinceMs;
 }
 
 /** The time awake logged since the night began: its pauses, and what lies between its stretches. */
@@ -155,8 +162,9 @@ export function dayPlan(
   const { values } = routine;
   const nowMs = now.getTime();
   const sleeps = sleepsOf(entries, nowMs);
-  const wakeMs = wokeAt(sleeps, now);
-  if (wakeMs === null) return { kind: "no-wake" };
+  const woke = wokeFrom(sleeps, now);
+  if (woke === null) return { kind: "no-wake" };
+  const wakeMs = woke.atMs;
 
   const target = plannedNapCount(values);
   const napMs =
@@ -175,6 +183,7 @@ export function dayPlan(
       sleep.endedAt === null ? planned(startMs + pausedMs + napMs, nowMs) : Date.parse(sleep.endedAt);
     naps.push({
       state: running ? "running" : "done",
+      entryId: sleep.id,
       startMs,
       endMs,
       sleepMs: running ? endMs - startMs - pausedMs : sleepActiveMs(sleep, now),
@@ -237,6 +246,7 @@ export function dayPlan(
       if (!wanted) break;
       naps.push({
         state: "planned",
+        entryId: null,
         startMs,
         endMs,
         sleepMs,
@@ -262,6 +272,7 @@ export function dayPlan(
   const earlyMs = (max - min) * MINUTE_MS;
   const night: PlannedNight = {
     started: nightEntry !== undefined,
+    entryId: nightEntry?.id ?? null,
     startMs: nightStartMs,
     endMs: nextWakeMs,
     window:
@@ -276,6 +287,7 @@ export function dayPlan(
   return {
     kind: "plan",
     wakeMs,
+    wakeEntryId: woke.entryId,
     naps,
     night,
     totals: { napMs: napTotalMs, nightMs, dayMs: napTotalMs + nightMs },

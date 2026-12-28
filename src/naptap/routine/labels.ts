@@ -1,5 +1,4 @@
 import { fill, t, type MessageKey } from "@/naptap/i18n.ts";
-import type { NapEditProblem } from "@/naptap/domain/day-plan.ts";
 import {
   formatRoutineMinutes,
   type RoutineField,
@@ -7,7 +6,6 @@ import {
   type WakeWindowPart,
 } from "@/naptap/domain/routine.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
-import { clockText } from "@/naptap/ui/day-plan-labels.ts";
 
 const FIELD_LABEL: Record<RoutineField, MessageKey> = {
   wakeWindow: "routine.field.wakeWindow",
@@ -65,8 +63,4 @@ export function problemLabel(
 ): string {
   if (problem.field === "wakeWindow") return t(locale, WAKE_WINDOW_PROBLEM[problem.kind]);
   return fill(t(locale, PROBLEM[problem.kind]), { field: fieldLabel(problem.field, locale) });
-}
-
-export function napProblemText(problem: NapEditProblem, wokeMs: number, locale: Locale): string {
-  return fill(t(locale, `plan.problem.${problem}`), { time: clockText(wokeMs) });
 }
