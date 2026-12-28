@@ -50,16 +50,6 @@
   font-weight: var(--naptap-weight-semibold);
 }
 
-.naptap-routine-badge {
-  padding: var(--naptap-space-2) var(--naptap-space-8);
-  border-radius: var(--naptap-radius-pill);
-  background: var(--naptap-white-a16);
-  font-size: var(--naptap-fs-chip);
-  font-weight: var(--naptap-weight-semibold);
-  letter-spacing: var(--naptap-tracking-4);
-  text-transform: uppercase;
-}
-
 .naptap-routine-missing {
   padding: var(--naptap-space-14);
 }
@@ -146,28 +136,4 @@
   background: none;
   font-weight: var(--naptap-weight-semibold);
   opacity: 0.9;
-}
-
-/* Simulação comes and goes as the wheels turn; with these margins the card under it does not move. */
-.naptap-plan-head .naptap-routine-badge {
-  margin-block: calc(-1 * var(--naptap-space-2));
-}
-
-/* On the bare day sky a white tint takes the badge's words under 4.5:1; the card's own glass holds. */
-.sky.sky-day .naptap-plan-head .naptap-routine-badge {
-  background: var(--naptap-glass-day-a50);
-}
-
-/* ---- The wheels under a nap still due (nap-editor.tsx) ---- */
-.naptap-plan-editor {
-  padding: var(--naptap-space-4) 0 var(--naptap-space-8);
-  white-space: normal;
-}
-
-.naptap-plan-field {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--naptap-space-4) 0 var(--naptap-space-12);
 }

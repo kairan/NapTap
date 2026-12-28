@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DayScreen } from "@/naptap/day/day-screen.tsx";
 import { DayViewSwitch } from "@/naptap/day/view-switch";
+import type { DaySimulation } from "@/naptap/domain/day-plan.ts";
 import { EditEntryScreen } from "@/naptap/logger/edit-entry-screen.tsx";
 import { newOrEdit, type LoggerRoute } from "@/naptap/logger/logger-route.ts";
 import { NewEntryScreen } from "@/naptap/logger/new-entry-screen.tsx";
@@ -25,6 +26,7 @@ const noop = () => {};
 function TodayInMemory({ withNav }: { withNav: boolean }) {
   const { commit } = useLog();
   const [logger, setLogger] = useState<LoggerRoute | null>(null);
+  const [simulation, setSimulation] = useState<DaySimulation | null>(null);
   const close = () => setLogger(null);
   if (logger?.mode === "edit") return <EditEntryScreen entryId={logger.entryId} onClose={close} />;
   if (logger?.mode === "new") return <NewEntryScreen target={logger.what} onClose={close} />;
@@ -39,7 +41,8 @@ function TodayInMemory({ withNav }: { withNav: boolean }) {
         }}
         onEdit={(entryId) => setLogger({ mode: "edit", entryId })}
         onAvatar={noop}
-        onTryDay={noop}
+        simulation={simulation}
+        onSimulate={setSimulation}
       />
       {withNav ? <TabBar current="today" /> : null}
     </>

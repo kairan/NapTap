@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import {
   napEditProblem,
   type NapEdit,
@@ -10,8 +10,7 @@ import { startOfDay } from "@/naptap/domain/time.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
 import { t } from "@/naptap/i18n.ts";
 import { Drum, useDrum, Wheel, WheelSep } from "@/naptap/logger/drum.tsx";
-import { clockText, lengthText } from "@/naptap/ui/day-plan-labels.ts";
-import { napProblemText } from "./labels.ts";
+import { clockText, lengthText, napProblemText } from "@/naptap/ui/day-plan-labels.ts";
 
 const MINUTE_MS = 60_000;
 
@@ -62,12 +61,14 @@ export function NapEditor({
   now,
   locale,
   onTry,
+  ref,
 }: {
   id: string;
   nap: PlannedNap;
   now: number;
   locale: Locale;
   onTry: (edit: NapEdit) => void;
+  ref?: Ref<HTMLDivElement>;
 }) {
   const [startOpen, toggleStart] = useDrum(`${id}-start`);
   const [lengthOpen, toggleLength] = useDrum(`${id}-length`, true);
@@ -95,7 +96,7 @@ export function NapEditor({
   }
 
   return (
-    <div className="naptap-plan-editor" id={id}>
+    <div ref={ref} className="naptap-plan-editor" id={id}>
       <Chip
         id={`${id}-length`}
         label={t(locale, "plan.length")}

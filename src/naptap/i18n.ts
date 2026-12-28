@@ -81,10 +81,10 @@ export type MessageKey =
   | "plan.title"
   | "plan.tried"
   | "plan.reset"
-  | "plan.try"
   | "plan.wake"
   | "plan.nap"
   | "plan.change"
+  | "plan.edit"
   | "plan.until"
   | "plan.awake"
   | "plan.now"
@@ -98,7 +98,6 @@ export type MessageKey =
   | "plan.reference"
   | "plan.start"
   | "plan.length"
-  | "plan.noWake"
   | "plan.problem.before-wake"
   | "plan.problem.past"
   | "plan.problem.empty"
@@ -535,10 +534,10 @@ const PT: Record<MessageKey, string> = {
   "plan.title": "Plano de hoje",
   "plan.tried": "Simulação",
   "plan.reset": "Repor",
-  "plan.try": "Simular",
   "plan.wake": "Despertar",
   "plan.nap": "{n}.ª soneca",
   "plan.change": "mudar para simular",
+  "plan.edit": "editar o registo",
   "plan.until": "até às {time}",
   "plan.awake": "{time} acordado",
   "plan.now": "Agora",
@@ -552,7 +551,6 @@ const PT: Record<MessageKey, string> = {
   "plan.reference": "ref. {value}",
   "plan.start": "Início",
   "plan.length": "Duração",
-  "plan.noWake": "O plano conta-se a partir da hora a que o bebé acorda. Registe o sono da noite para o ver.",
   "plan.problem.before-wake": "A soneca tem de começar depois das {time}, quando o bebé acorda.",
   "plan.problem.past": "A soneca ainda não aconteceu: escolha uma hora a partir de agora.",
   "plan.problem.empty": "A soneca tem de durar pelo menos 1 minuto.",
@@ -994,10 +992,10 @@ const EN: Record<MessageKey, string> = {
   "plan.title": "Today's plan",
   "plan.tried": "Trying out",
   "plan.reset": "Reset",
-  "plan.try": "Try it out",
   "plan.wake": "Wake-up",
   "plan.nap": "Nap {n}",
   "plan.change": "change it to try the day out",
+  "plan.edit": "edit the log",
   "plan.until": "until {time}",
   "plan.awake": "{time} awake",
   "plan.now": "Now",
@@ -1011,7 +1009,6 @@ const EN: Record<MessageKey, string> = {
   "plan.reference": "ref. {value}",
   "plan.start": "Start",
   "plan.length": "Length",
-  "plan.noWake": "The plan counts from when your baby wakes up. Log last night's sleep to see it.",
   "plan.problem.before-wake": "The nap has to start after {time}, when your baby wakes up.",
   "plan.problem.past": "This nap has not happened yet: pick a time from now on.",
   "plan.problem.empty": "The nap has to last at least 1 minute.",

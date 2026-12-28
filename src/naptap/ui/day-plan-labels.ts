@@ -1,4 +1,5 @@
 import { fill, t } from "@/naptap/i18n.ts";
+import type { NapEditProblem } from "@/naptap/domain/day-plan.ts";
 import { formatRoutineMinutes, type Span } from "@/naptap/domain/routine.ts";
 import { formatClock } from "@/naptap/domain/time.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
@@ -15,4 +16,9 @@ export function napLeftText(napMs: number, napTotal: Span | null, locale: Locale
   return leftMs > 0
     ? fill(t(locale, "plan.napLeft"), { time: lengthText(leftMs) })
     : fill(t(locale, "plan.napOver"), { time: lengthText(-leftMs) });
+}
+
+/** Why the plan did not take a nap's figures. `wokeMs` is when the baby wakes before that nap. */
+export function napProblemText(problem: NapEditProblem, wokeMs: number, locale: Locale): string {
+  return fill(t(locale, `plan.problem.${problem}`), { time: clockText(wokeMs) });
 }

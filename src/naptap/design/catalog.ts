@@ -234,9 +234,9 @@ export const CATALOG = [
     section: "content",
     name: "Day plan",
     label: "Plano de hoje",
-    when: "At the top of Rotina, under the guide note, and on Hoje between the circles and the log: today as a path from waking to the night, with now on it. What is logged is solid and exact; what is due is dashed and counted on from it with the figures for the age, in steps of five minutes. The first nap is due one Primeira janela after waking, and every other sleep one of the Outras janelas after the last. The night's hour is the largest figure. On Rotina a nap still due is a button: its wheels open under it, and each turn moves the night and the totals (Simulação, until Repor). Trying a day never writes the log. Hoje only shows the plan, and Simular opens Rotina.",
-    dont: "Count down to a sleep, make a logged sleep editable here (its row on Hoje opens the logger), or let a tried nap reach Hoje.",
-    source: ["src/naptap/ui/day-plan-card.tsx", "src/naptap/today/today-plan.tsx", "src/naptap/routine/nap-editor.tsx", "src/naptap/domain/day-plan.ts"],
+    when: "On Hoje, between the circles and the log: today as a path from waking to the night, with now on it. What is logged is solid and exact; what is due is dashed and counted on from it with the figures for the age, in steps of five minutes. The first nap is due one Primeira janela after waking, and every other sleep one of the Outras janelas after the last. The night's hour is the largest figure. A row with a pencil opens. What is logged (the wake-up, a nap, a night begun) opens its entry, as its row in the log does. A nap still due opens its wheels under it, and each turn moves the night and the totals (Simulação, until Repor). Trying a day never writes the log.",
+    dont: "Count down to a sleep, put a logged sleep's wheels in the card (its page has them, with Guardar), or let a tried nap reach the rest of Hoje.",
+    source: ["src/naptap/ui/day-plan-card.tsx", "src/naptap/today/today-plan.tsx", "src/naptap/today/nap-editor.tsx", "src/naptap/domain/day-plan.ts"],
   },
   {
     id: "routine-figures",

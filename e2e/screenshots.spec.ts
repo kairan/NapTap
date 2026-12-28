@@ -82,6 +82,15 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole("button", { name: "Sono", exact: true }).click();
     await expect(page.locator(".naptap-quick-panel, [class*='-panel']").first()).toBeVisible();
   },
+  // The sample day still has a nap due at 18:45.
+  "today-plan-wheels": async (page) => {
+    await page.getByRole("button", { name: /mudar para simular$/ }).click();
+    const minutes = page.locator("#plan-nap-3-length-minute");
+    await minutes.press("PageDown");
+    await expect(page.getByRole("button", { name: "Repor", exact: true })).toBeAttached();
+    // The wheel turns to 05 smoothly, also with motion reduced: 44px a number.
+    await expect.poll(() => minutes.evaluate((wheel) => wheel.scrollTop % (60 * 44))).toBe(5 * 44);
+  },
   "today-diaper-panel": async (page) => {
     await page.getByRole("button", { name: "Fralda", exact: true }).click();
     await expect(page.locator(".naptap-diaper-panel")).toBeVisible();
@@ -111,12 +120,6 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   routine: async (page) => {
     await tab(page, "Rotina");
     await expect(page.locator(".naptap-routine, main").first()).toBeVisible();
-  },
-  // The figures for the age, below the plan.
-  "routine-figures": async (page) => {
-    await tab(page, "Rotina");
-    await page.locator("#routine-now").evaluate((heading) => heading.scrollIntoView({ block: "start" }));
-    await expect(page.locator(".naptap-routine-figures")).toBeInViewport();
   },
   "routine-adjust": async (page) => {
     await tab(page, "Rotina");
