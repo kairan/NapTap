@@ -30,6 +30,8 @@ export function useSideScroll(itemCount: number) {
     row.addEventListener("wheel", onWheel, { passive: false });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(mark);
     observer?.observe(row);
+    // An item can widen where it is (a time under an activity), which moves the edge but not the row.
+    for (const item of row.children) observer?.observe(item);
     return () => {
       row.removeEventListener("scroll", mark);
       row.removeEventListener("wheel", onWheel);

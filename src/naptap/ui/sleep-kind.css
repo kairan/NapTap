@@ -39,7 +39,7 @@
 
 /* On a tile of its own the glyph draws no second box: it fills the tile, so its dot sits at the
    tile's corner. */
-.naptap :is(.naptap-item-icon, .naptap-live-icon) .naptap-glyph-sleep:is(.is-nap, .is-night) {
+.naptap :is(.naptap-item-icon, .naptap-live-icon, .naptap-edit-icon) .naptap-glyph-sleep:is(.is-nap, .is-night) {
   width: 100%;
   height: 100%;
   background: transparent;
@@ -49,6 +49,11 @@
 .naptap :is(.naptap-item-icon, .naptap-live-icon) .naptap-glyph-sleep.is-active::after {
   top: 0;
   right: 0;
+}
+
+.naptap .naptap-edit-icon .naptap-glyph-sleep.is-active::after {
+  top: 2px;
+  right: 2px;
 }
 
 @keyframes naptap-sleep-active {

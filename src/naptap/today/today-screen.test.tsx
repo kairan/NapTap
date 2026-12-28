@@ -738,6 +738,36 @@ test("the orb row turns a vertical wheel into sideways scroll and marks hidden e
   });
 });
 
+test("a tile that widens in place marks the edge it now hides", async () => {
+  const observers: { items: Element[]; resized: () => void }[] = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      items: Element[] = [];
+      constructor(readonly resized: () => void) {
+        observers.push(this);
+      }
+      observe(item: Element) {
+        this.items.push(item);
+      }
+      disconnect() {}
+    },
+  );
+  const { container, root } = await renderSky(emptyState());
+  const row = container.querySelector(".naptap-quick") as HTMLElement | null;
+  const tile = container.querySelector('[data-testid="sky-orb-breast"]');
+  assert.ok(row && tile);
+  assert.ok(!row.hasAttribute("data-more-end"));
+  Object.defineProperty(row, "scrollWidth", { configurable: true, value: 400 });
+  Object.defineProperty(row, "clientWidth", { configurable: true, value: 390 });
+  for (const observer of observers) if (observer.items.includes(tile)) observer.resized();
+  assert.ok(row.hasAttribute("data-more-end"));
+  await act(async () => {
+    root.unmount();
+  });
+  vi.unstubAllGlobals();
+});
+
 test("the day bar shows the wake window when awake, and not while asleep", async () => {
   const awake = {
     ...emptyState(),

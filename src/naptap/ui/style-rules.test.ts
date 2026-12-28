@@ -67,6 +67,14 @@ test("every activity icon sits on a rounded square, never a circle", () => {
   }
 });
 
+test("a sleep's glyph draws no box of its own on a tile", () => {
+  // Its tint names three classes, so it beats the rules that clear every other glyph on a tile.
+  const [, tiles = "", body = ""] =
+    css.match(/\n\.naptap :is\(([^)]*)\) \.naptap-glyph-sleep:is\(\.is-nap, \.is-night\) \{\n([\s\S]*?)\n\}/) ?? [];
+  assert.match(body, /background: transparent;/);
+  assert.deepEqual(tiles.split(", ").sort(), [".naptap-edit-icon", ".naptap-item-icon", ".naptap-live-icon"]);
+});
+
 test("the week strip draws no sun or moon on the hour numbers", () => {
   // They sat between the hour labels and ran into them; the shaded night already says which
   // half of the day is which.
