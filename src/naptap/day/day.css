@@ -550,8 +550,10 @@ button.naptap-journal-day {
   list-style: none;
 }
 
+/* The step and the line after it share one cell, so the cell is as wide as the wider of the two and
+   a length never runs into the next step. */
 .naptap-day-routine li {
-  position: relative;
+  display: grid;
   flex: 1 0 auto;
   min-width: 76px;
   font-size: var(--naptap-fs-meta);
@@ -562,6 +564,10 @@ button.naptap-journal-day {
 .naptap-day-routine li:last-child {
   flex-grow: 0;
   min-width: 44px;
+}
+
+.naptap-day-routine li > * {
+  grid-area: 1 / 1;
 }
 
 .naptap-day-routine-step {
@@ -605,15 +611,13 @@ button.naptap-journal-day {
 
 /* Level with the glyphs: under the hour's line and the glyph's own margin. */
 .naptap-day-routine-awake {
-  position: absolute;
-  top: calc(var(--naptap-fs-callout) * var(--naptap-leading-135) + var(--naptap-space-4));
-  right: 0;
-  left: 24px;
   display: flex;
   height: 24px;
   align-items: center;
-  gap: var(--naptap-space-4);
-  padding: 0 var(--naptap-space-4);
+  align-self: start;
+  gap: var(--naptap-space-3);
+  margin: calc(var(--naptap-fs-callout) * var(--naptap-leading-135) + var(--naptap-space-4)) 0 0 var(--naptap-space-24);
+  padding: 0 var(--naptap-space-3);
   font-size: var(--naptap-fs-chip);
   color: var(--naptap-white-a86);
   white-space: nowrap;

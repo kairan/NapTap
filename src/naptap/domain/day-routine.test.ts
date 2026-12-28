@@ -120,6 +120,53 @@ test("in the small hours today has not begun, and yesterday holds the night", ()
   assert.equal(told(log, at(0, 0), at(2, 10, 29)).at(-1), "19:00 night 7h");
 });
 
+test("a sleep that ran to midnight is the night, also from the morning or ending on the hour", () => {
+  // A morning nap nobody stopped, read the next day.
+  assert.deepEqual(told([lastNight, sleep(at(10, 0), null, "nap")], at(0, 0), at(8, 0, 29)), [
+    "06:08 wake",
+    "3h52",
+    "10:00 night 22h running",
+  ]);
+  for (const kind of ["nap", "night"] as const) {
+    const log = [sleep(at(10, 0), at(1, 0, 29), kind)];
+    assert.deepEqual(told(log, at(0, 0), at(12, 0, 30)), ["10:00 night 15h"], kind);
+  }
+  const toMidnight = [sleep(at(18, 0), at(0, 0, 29))];
+  assert.deepEqual(told(toMidnight, at(0, 0), at(12, 0, 30)), ["18:00 night 6h"]);
+  assert.deepEqual(told(toMidnight, at(0, 0, 29), at(12, 0, 30)), ["00:00 wake"]);
+});
+
+test("a night stretch over before the last nap began is told as a nap, not left out", () => {
+  const log = [lastNight, sleep(at(14, 0), at(15, 0), "night"), sleep(at(16, 0), at(17, 0), "nap"), tonight];
+  assert.deepEqual(told(log, at(0, 0), at(12, 0, 30)), [
+    "06:08 wake",
+    "7h52",
+    "14:00 nap 1h",
+    "1h",
+    "16:00 nap 1h",
+    "43min",
+    "17:43 night 12h47",
+  ]);
+});
+
+test("sleeps that overlap never go back in time, nor count time awake inside one", () => {
+  const now = at(12, 0, 30);
+  const napInNight = [lastNight, sleep(at(18, 0), at(6, 0, 29), "night"), sleep(at(19, 0), at(19, 30), "nap")];
+  assert.deepEqual(told(napInNight, at(0, 0), now), ["06:08 wake", "11h52", "18:00 night 12h", "0min", "19:00 nap 30min"]);
+  const naps = [sleep(at(9, 0), at(11, 0), "nap"), sleep(at(10, 0), at(10, 30), "nap"), sleep(at(12, 0), at(13, 0), "nap")];
+  assert.deepEqual(told(naps, at(0, 0), now), ["09:00 nap 2h", "0min", "10:00 nap 30min", "1h", "12:00 nap 1h"]);
+});
+
+test("a nap leaves out its pause, and the time awake is counted from its end", () => {
+  const log = [sleep(at(9, 0), at(10, 0), "nap", 15 * 60_000), sleep(at(12, 0), at(13, 0), "nap")];
+  assert.deepEqual(told(log, at(0, 0), at(12, 0, 30)), ["09:00 nap 45min", "2h", "12:00 nap 1h"]);
+});
+
+test("a day still to come has nothing to tell, whatever began the evening before", () => {
+  assert.deepEqual(told([lastNight, nap1], at(0, 0, 29), at(15, 0)), []);
+  assert.deepEqual(told([sleep(at(9, 0, 29), at(10, 0, 29), "nap")], at(0, 0, 29), at(15, 0)), []);
+});
+
 test("today wakes when Plano de hoje says it did", () => {
   const split = [sleep(at(19, 0, 27), at(2, 0)), sleep(at(2, 30), at(6, 8))];
   for (const now of [at(2, 10), at(5, 0), at(6, 30), at(11, 0)]) {

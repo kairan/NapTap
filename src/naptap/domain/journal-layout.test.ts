@@ -273,6 +273,15 @@ test("now marker on today only", () => {
   assert.ok(yesterday.now === null);
 });
 
+test("a sleep the parent marked keeps its kind, whatever hour it starts at", () => {
+  const entries = [
+    sleep("noon", d(2026, 8, 28, 12), d(2026, 8, 28, 12, 20), "night"),
+    sleep("late", d(2026, 8, 28, 22), d(2026, 8, 28, 22, 30), "nap"),
+  ];
+  const { sleepBlocks } = dayJournal(entries, d(2026, 8, 28), d(2026, 8, 29));
+  assert.deepEqual(sleepBlocks.map((block) => [block.id, block.kind]), [["noon", "night"], ["late", "nap"]]);
+});
+
 test("a day's sleep on the strip is the part of each sleep inside it", () => {
   const overnight = sleep("ov", d(2026, 8, 27, 23, 0), d(2026, 8, 28, 2, 0));
   const entries = [
@@ -432,10 +441,7 @@ test("today with no sleeps shows early toNow gap; past empty day has no gaps and
 test("a sleep's pause is left out of the day's sleep total but not off the bar", () => {
   const day = d(2026, 8, 28);
   const now = d(2026, 8, 28, 18);
-  const paused: LogEntry = {
-    ...(sleep("s", d(2026, 8, 28, 10), d(2026, 8, 28, 12)) as Extract<LogEntry, { kind: "sleep" }>),
-    pausedMs: 30 * 60_000,
-  };
+  const paused = sleep("s", d(2026, 8, 28, 10), d(2026, 8, 28, 12), undefined, 30 * 60_000);
   const journal = dayJournal([paused], day, now);
   assert.equal(sleptOn(journal.week, "2026-09-28"), 90 * 60_000);
   assert.equal(journal.sleepBlocks[0]?.startMinute, 600);

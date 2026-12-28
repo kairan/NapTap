@@ -89,8 +89,7 @@ export function DayRoutine({
   onEdit: (id: string) => void;
 }) {
   const rowRef = useSideScroll(steps.length);
-  const last = steps.at(-1);
-  const goesOn = last !== undefined && (last.kind === "now" || ("running" in last && last.running));
+  const goesOn = steps.some((step) => step.kind === "now" || ("running" in step && step.running));
   // More naps than fit: a day still going opens on now, any other on its wake-up.
   useLayoutEffect(() => {
     const row = rowRef.current;
