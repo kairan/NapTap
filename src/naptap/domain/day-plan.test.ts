@@ -231,6 +231,47 @@ test("a start tried earlier moves on with the clock, and a pause makes a running
   assert.deepEqual([clock(nap.endMs), minutes(nap.sleepMs)], ["14:55", 75]);
 });
 
+test("a running nap takes the length tried, and what comes after it follows", () => {
+  const open = sleep(at(13, 13), null);
+  const day = [lastNight, nap1, open];
+  const end = (now: Date, lengthMin: number, entries = day) => {
+    const nap = planned(entries, now, 8, tryNap(null, 1, { lengthMs: lengthMin * 60_000 }, now)).naps[1];
+    return [clock(nap.endMs), nap.tried];
+  };
+  const shorter = planned(day, at(13, 50), 8, tryNap(null, 1, { lengthMs: 45 * 60_000 }, at(13, 50)));
+  assert.deepEqual([shorter.naps[1].state, minutes(shorter.naps[1].sleepMs)], ["running", 45]);
+  assert.equal(clock(planned(day, at(13, 50)).night.startMs), "18:00");
+  assert.equal(clock(shorter.night.startMs), "17:30");
+  assert.deepEqual(end(at(13, 50), 45), ["13:58", true]);
+  assert.deepEqual(end(at(13, 50), 45, [lastNight, nap1, { ...open, pausedMs: 10 * 60_000 } as LogEntry]), ["14:08", true]);
+  // Still asleep past the length tried, it moves on with the clock; past its own, it is no trial.
+  assert.deepEqual(end(at(14, 1), 45), ["14:05", true]);
+  assert.deepEqual(end(at(14, 41), 45), ["14:45", false]);
+  assert.deepEqual(end(at(14, 41), 100), ["14:53", true]);
+});
+
+test("a start tried for a nap gives way once it is running, and a length once it is over", () => {
+  const edit = { startMs: at(14, 0).getTime(), lengthMs: 45 * 60_000 };
+  const tried = tryNap(null, 1, edit, at(11, 0));
+  const running = planned([lastNight, nap1, sleep(at(13, 13), null)], at(13, 20), 8, tried).naps[1];
+  assert.deepEqual([clock(running.startMs), clock(running.endMs), running.tried], ["13:13", "13:58", true]);
+  const over = planned([lastNight, nap1, nap2], at(15, 0), 8, tried).naps[1];
+  assert.deepEqual([clock(over.endMs), over.tried], ["14:28", false]);
+});
+
+test("a running nap cannot be tried as over already, empty or past midnight", () => {
+  const now = at(13, 50);
+  const paused = { ...sleep(at(13, 13), null), pausedMs: 10 * 60_000 } as LogEntry;
+  const nap = planned([lastNight, nap1, paused], now).naps[1];
+  const problem = (lengthMin: number) =>
+    napEditProblem(nap, { startMs: nap.startMs, lengthMs: lengthMin * 60_000 }, now);
+  assert.equal(problem(0), "empty");
+  assert.equal(problem(26), "ended");
+  assert.ok(problem(27) === null);
+  assert.ok(problem(10 * 60 + 37) === null);
+  assert.equal(problem(10 * 60 + 38), "past-midnight");
+});
+
 test("a night that ended before 05:00 is the wake-up once the day is on", () => {
   const early = [sleep(at(18, 30, 27), at(4, 50))];
   assert.equal(dayPlan(early, months(8), at(5, 30)).kind, "no-wake");

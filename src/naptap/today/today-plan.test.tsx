@@ -140,7 +140,7 @@ test("a nap already had opens its entry, and what is saved there moves the plan"
   assert.doesNotMatch(container.textContent ?? "", /Simulação/);
 });
 
-test("the wake-up, a nap running and a night begun open their entries; a night still due opens nothing", async () => {
+test("the wake-up and a night begun open their entries; a night still due opens nothing", async () => {
   const startShown = async (state: LogState, now: number, find: (screen: ParentNode) => Element | null | undefined) => {
     const { container } = await openApp(state, now);
     await click(find(container));
@@ -148,8 +148,6 @@ test("the wake-up, a nap running and a night begun open their entries; a night s
   };
   const wake = (screen: ParentNode) => screen.querySelector(".naptap-plan-wake-open");
   assert.equal(await startShown(awake, noon, wake), "20:00");
-  const running = sleep("open", at(11, 30), null, "nap");
-  assert.equal(await startShown(withLog(night, nap, running), noon, (screen) => napBlocks(screen)[1]), "11:30");
   const begun = sleep("tonight", at(19, 20), null, "night");
   assert.equal(await startShown(withLog(night, nap, begun), at(20).getTime(), nightBlock), "19:20");
 
@@ -178,6 +176,31 @@ test("a longer nap moves the night, leaves the log alone, outlives the screen, a
   await click(buttonNamed(container, "Repor"));
   assert.equal(nightHour(container), "20:15");
   assert.doesNotMatch(container.textContent ?? "", /Simulação/);
+});
+
+test("a running nap is tried longer or shorter with the log left alone, and a link opens its entry", async () => {
+  const start = withLog(night, nap, sleep("open", at(11, 30), null, "nap"));
+  const { container, log } = await openApp(start);
+  assert.equal(nightHour(container), "19:00");
+  await click(napBlocks(container)[1]);
+  assert.ok(document.getElementById("plan-nap-2-start") === null, "its start is in the log");
+  await pick("plan-nap-2-length", "minute", 30);
+  assert.equal(nightHour(container), "19:30");
+  assert.match(container.textContent ?? "", /Simulação/);
+
+  await pick("plan-nap-2-length", "hour", 0);
+  assert.equal(nightHour(container), "18:30");
+  // 15 minutes from 11:30 is before noon, and the baby is still asleep.
+  await pick("plan-nap-2-length", "minute", 15);
+  assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /ainda não acabou/);
+  assert.equal(nightHour(container), "18:30");
+  await click(buttonNamed(container, "Repor"));
+  assert.equal(nightHour(container), "19:00");
+  assert.equal(log(), start);
+
+  await click(napBlocks(container)[1]);
+  await click(buttonNamed(container, "Editar o registo"));
+  assert.equal(container.querySelector("#sleep-start-time")?.textContent, "11:30");
 });
 
 test("the rest of Hoje reads the log, not the day being tried", async () => {

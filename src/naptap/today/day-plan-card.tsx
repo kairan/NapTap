@@ -122,7 +122,7 @@ function Nap({
       <span className="naptap-plan-track" aria-hidden="true">
         <Line at={nap.state === "done" ? 1 : passed(nap.startMs, nap.endMs, now)} isNow={running} />
       </span>
-      {entryId === null ? (
+      {entryId === null || running ? (
         <div className="naptap-plan-tryable">
           <button
             type="button"
@@ -135,6 +135,11 @@ function Nap({
             <Opens message="plan.change" locale={locale} />
           </button>
           {open ? <NapEditor id={editorId} nap={nap} now={now} locale={locale} onTry={onTry} /> : null}
+          {open && entryId !== null ? (
+            <button type="button" className="naptap-form-link" onClick={() => onEdit(entryId)}>
+              {t(locale, "plan.openLog")}
+            </button>
+          ) : null}
         </div>
       ) : (
         <button type="button" className="naptap-plan-block" onClick={() => onEdit(entryId)}>
@@ -192,9 +197,9 @@ function Night({
 }
 
 /**
- * Today as a path from waking to the night, with now on it. What is logged (the wake-up, a nap, a
- * night begun) opens its entry. A nap still due opens its wheels, so the parent can try a longer or
- * a later one and read what it does to the night.
+ * Today as a path from waking to the night, with now on it. What is logged (the wake-up, a nap
+ * that is over, a night begun) opens its entry. A nap running or still due opens its wheels, so the
+ * parent can try a longer or a later one and read what it does to the night.
  */
 export function DayPlanCard({
   plan,

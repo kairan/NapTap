@@ -85,6 +85,7 @@ export type MessageKey =
   | "plan.nap"
   | "plan.change"
   | "plan.edit"
+  | "plan.openLog"
   | "plan.until"
   | "plan.awake"
   | "plan.now"
@@ -100,6 +101,7 @@ export type MessageKey =
   | "plan.length"
   | "plan.problem.before-wake"
   | "plan.problem.past"
+  | "plan.problem.ended"
   | "plan.problem.empty"
   | "plan.problem.past-midnight"
   | "routine.nextSleep"
@@ -531,6 +533,7 @@ const PT: Record<MessageKey, string> = {
   "plan.nap": "{n}.ª soneca",
   "plan.change": "mudar para simular",
   "plan.edit": "editar o registo",
+  "plan.openLog": "Editar o registo",
   "plan.until": "até às {time}",
   "plan.awake": "{time} acordado",
   "plan.now": "Agora",
@@ -546,6 +549,7 @@ const PT: Record<MessageKey, string> = {
   "plan.length": "Duração",
   "plan.problem.before-wake": "A soneca tem de começar depois das {time}, quando o bebé acorda.",
   "plan.problem.past": "A soneca ainda não aconteceu: escolha uma hora a partir de agora.",
+  "plan.problem.ended": "A soneca ainda não acabou: escolha uma duração que acabe a partir de agora.",
   "plan.problem.empty": "A soneca tem de durar pelo menos 1 minuto.",
   "plan.problem.past-midnight": "A soneca tem de acabar antes da meia-noite.",
   "routine.nextSleep": "Próximo sono por volta das {time}",
@@ -982,6 +986,7 @@ const EN: Record<MessageKey, string> = {
   "plan.nap": "Nap {n}",
   "plan.change": "change it to try the day out",
   "plan.edit": "edit the log",
+  "plan.openLog": "Edit the log",
   "plan.until": "until {time}",
   "plan.awake": "{time} awake",
   "plan.now": "Now",
@@ -997,6 +1002,7 @@ const EN: Record<MessageKey, string> = {
   "plan.length": "Length",
   "plan.problem.before-wake": "The nap has to start after {time}, when your baby wakes up.",
   "plan.problem.past": "This nap has not happened yet: pick a time from now on.",
+  "plan.problem.ended": "This nap is not over yet: pick a length that ends from now on.",
   "plan.problem.empty": "The nap has to last at least 1 minute.",
   "plan.problem.past-midnight": "The nap has to end before midnight.",
   "routine.nextSleep": "Next sleep around {time}",

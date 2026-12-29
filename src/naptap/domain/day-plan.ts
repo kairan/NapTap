@@ -23,11 +23,12 @@ const DAY_FROM_HOUR = 7;
 // otherwise send the baby to bed in the middle of the afternoon.
 const LONG_NIGHT_SLACK_MIN = 90;
 
-/** What the parent tried for a nap still due: when it starts, how long it lasts, or both. */
+/** What the parent tried for a nap: when it starts, while it is still due, and how long it lasts. */
 export type NapEdit = { startMs?: number; lengthMs?: number };
 /**
  * The day the parent is trying out, by nap (0 is the day's first). It is not part of the log: only
- * Plano de hoje reads it, never the cloud copy or the reminders. Only naps still due follow it.
+ * Plano de hoje reads it, never the cloud copy or the reminders. A nap still due follows it, and a
+ * running one follows its length; a nap that is over is as logged.
  */
 export type DaySimulation = { day: string; naps: Readonly<Record<number, NapEdit>> };
 
@@ -80,6 +81,16 @@ const roundStep = (ms: number) => Math.round(ms / STEP_MS) * STEP_MS;
 function planned(ms: number, floorMs: number): number {
   const rounded = roundStep(ms);
   return rounded >= floorMs ? rounded : Math.ceil(floorMs / STEP_MS) * STEP_MS;
+}
+
+/**
+ * When a running nap is due to end. An end tried is kept to the minute. One the clock has passed
+ * moves on with it, as any planned hour does, until the nap would be due to end anyway.
+ */
+function runningEnd(dueMs: number, triedMs: number | null, nowMs: number): { endMs: number; tried: boolean } {
+  if (triedMs !== null && triedMs >= nowMs) return { endMs: triedMs, tried: true };
+  const tried = triedMs !== null && dueMs >= nowMs;
+  return { endMs: planned(tried ? triedMs : dueMs, nowMs), tried };
 }
 
 const noonOf = (now: Date) => new Date(now).setHours(12, 0, 0, 0);
@@ -151,7 +162,8 @@ export function awakeInNightMs(nightSleeps: readonly SleepEntry[], nowMs: number
 /**
  * Today from when the baby woke: the naps logged, the ones still due, tonight's night sleep, and
  * what they add up to. What is logged is kept, and the rest is counted on from it with the figures
- * for the baby's age, so the plan moves as the day goes. A nap still due takes what the parent tried for it.
+ * for the baby's age, so the plan moves as the day goes. A nap not over yet takes what the parent tried
+ * for it.
  */
 export function dayPlan(
   entries: readonly LogEntry[],
@@ -172,6 +184,7 @@ export function dayPlan(
       ? Math.max(STEP_MS, roundStep((middle(values.napTotal) * MINUTE_MS) / target))
       : 0;
 
+  const edits = simulation?.day === dayKey(now) ? simulation.naps : {};
   const naps: PlannedNap[] = [];
   let cursor = wakeMs;
   for (const sleep of sleeps) {
@@ -179,8 +192,13 @@ export function dayPlan(
     if (startMs < wakeMs || sleepKindOf(sleep) !== "nap") continue;
     const running = sleep.endedAt === null;
     const pausedMs = sleep.pausedMs ?? 0;
-    const endMs =
-      sleep.endedAt === null ? planned(startMs + pausedMs + napMs, nowMs) : Date.parse(sleep.endedAt);
+    const asleepFromMs = startMs + pausedMs;
+    const triedLengthMs = edits[naps.length]?.lengthMs;
+    const triedEndMs = triedLengthMs === undefined ? null : asleepFromMs + triedLengthMs;
+    const { endMs, tried } =
+      sleep.endedAt === null
+        ? runningEnd(asleepFromMs + napMs, triedEndMs, nowMs)
+        : { endMs: Date.parse(sleep.endedAt), tried: false };
     naps.push({
       state: running ? "running" : "done",
       entryId: sleep.id,
@@ -188,7 +206,7 @@ export function dayPlan(
       endMs,
       sleepMs: running ? endMs - startMs - pausedMs : sleepActiveMs(sleep, now),
       awakeBeforeMs: Math.max(0, startMs - cursor),
-      tried: false,
+      tried,
     });
     cursor = Math.max(cursor, endMs);
   }
@@ -213,7 +231,6 @@ export function dayPlan(
   const firstWindowMs = wakeWindowMinutes(values.wakeWindow, true) * MINUTE_MS;
   const nextWindowMs = wakeWindowMinutes(values.wakeWindow, false) * MINUTE_MS;
   if (!nightEntry && napMs > 0) {
-    const edits = simulation?.day === dayKey(now) ? simulation.naps : {};
     const offNight = (startMs: number) =>
       Math.abs(dayEndMs - startMs - middle(values.nightSleep) * MINUTE_MS);
     const napCountMax = values.napCount?.max ?? 0;
@@ -294,9 +311,9 @@ export function dayPlan(
   };
 }
 
-export type NapEditProblem = "before-wake" | "past" | "empty" | "past-midnight";
+export type NapEditProblem = "before-wake" | "past" | "ended" | "empty" | "past-midnight";
 
-/** Why a nap still due cannot be tried like this, or null when it can. */
+/** Why a nap not over yet cannot be tried like this, or null when it can. A running one keeps its start. */
 export function napEditProblem(
   nap: PlannedNap,
   edit: Required<NapEdit>,
@@ -304,11 +321,18 @@ export function napEditProblem(
 ): NapEditProblem | null {
   const wokeMs = nap.startMs - nap.awakeBeforeMs;
   if (edit.lengthMs < MINUTE_MS) return "empty";
-  if (edit.startMs < wokeMs) return "before-wake";
-  if (edit.startMs < now.getTime()) return "past";
+  const running = nap.state === "running";
+  const pausedMs = nap.endMs - nap.startMs - nap.sleepMs;
+  const endMs = (running ? nap.startMs + pausedMs : edit.startMs) + edit.lengthMs;
+  if (running) {
+    if (endMs < now.getTime()) return "ended";
+  } else {
+    if (edit.startMs < wokeMs) return "before-wake";
+    if (edit.startMs < now.getTime()) return "past";
+  }
   const midnight = startOfDay(now);
   midnight.setDate(midnight.getDate() + 1);
-  if (edit.startMs + edit.lengthMs > midnight.getTime()) return "past-midnight";
+  if (endMs > midnight.getTime()) return "past-midnight";
   return null;
 }
 

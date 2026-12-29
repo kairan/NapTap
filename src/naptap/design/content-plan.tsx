@@ -26,6 +26,7 @@ const ROUTINE = resolveAge(referenceAge(8), []);
 const LAST_NIGHT = sleep("plan-last-night", at(17, 50, 27), at(6, 8), "night");
 const NAP_1 = sleep("plan-nap-1", at(8, 43), at(9, 58), "nap");
 const NAP_2 = sleep("plan-nap-2", at(13, 13), at(14, 28), "nap");
+const NAP_2_OPEN = sleep("plan-nap-open", at(13, 13), null, "nap");
 const SHORT_NAP_2 = tryNap(null, 1, { lengthMs: 45 * 60_000 }, at(11, 0));
 
 function Plan({ entries, now, tried = null }: { entries: SleepEntry[]; now: Date; tried?: DaySimulation | null }) {
@@ -58,8 +59,11 @@ export function DayPlanCardStates() {
       <State label="Trying a day" note="A nap tried shorter: Simulação until Repor, and the night comes forward">
         <Plan entries={[LAST_NIGHT, NAP_1]} now={at(11, 0)} tried={SHORT_NAP_2} />
       </State>
-      <State label="A nap running">
-        <Plan entries={[LAST_NIGHT, NAP_1, sleep("plan-nap-open", at(13, 13), null, "nap")]} now={at(13, 50)} />
+      <State label="A nap running" note="Live: tap it to try another length; its start is in the log, behind the link">
+        <Plan entries={[LAST_NIGHT, NAP_1, NAP_2_OPEN]} now={at(13, 50)} />
+      </State>
+      <State label="A nap running, tried shorter" note="It is due to end earlier, and the night comes forward">
+        <Plan entries={[LAST_NIGHT, NAP_1, NAP_2_OPEN]} now={at(13, 50)} tried={SHORT_NAP_2} />
       </State>
       <State label="Naps done" note="Only the night is due, one wake window after the last nap">
         <Plan entries={[LAST_NIGHT, NAP_1, NAP_2]} now={at(17, 20)} />
