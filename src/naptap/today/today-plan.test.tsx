@@ -203,6 +203,20 @@ test("a running nap is tried longer or shorter with the log left alone, and a li
   assert.equal(container.querySelector("#sleep-start-time")?.textContent, "11:30");
 });
 
+test("a nap that begins with its wheels open drops what they had refused, and keeps its length to try", async () => {
+  const { container } = await openApp(awake);
+  await click(napBlocks(container)[0]);
+  await pick("plan-nap-1-length", "hour", 0);
+  await pick("plan-nap-1-start", "hour", 6);
+  assert.ok(container.querySelector('[role="alert"]'));
+  await click(container.querySelector('[data-testid="sky-orb-sleep"]'));
+  await click(buttonNamed(container, "Dormir agora"));
+  await vi.waitFor(() => assert.ok(container.querySelector('.naptap-plan-sleep[data-state="running"]')));
+  assert.ok(container.querySelector('[role="alert"]') === null);
+  assert.ok(document.getElementById("plan-nap-1-start") === null);
+  assert.equal(document.getElementById("plan-nap-1-length")?.getAttribute("aria-expanded"), "true");
+});
+
 test("the rest of Hoje reads the log, not the day being tried", async () => {
   const { container } = await openApp(awake);
   const rest = () => [".naptap-current", ".naptap-list"].map((part) => container.querySelector(part)?.innerHTML);

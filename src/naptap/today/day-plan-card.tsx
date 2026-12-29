@@ -134,7 +134,10 @@ function Nap({
             {body}
             <Opens message="plan.change" locale={locale} />
           </button>
-          {open ? <NapEditor id={editorId} nap={nap} now={now} locale={locale} onTry={onTry} /> : null}
+          {/* Keyed by state: what the wheels refused for a nap still due says nothing of it once it runs. */}
+          {open ? (
+            <NapEditor key={nap.state} id={editorId} nap={nap} now={now} locale={locale} onTry={onTry} />
+          ) : null}
           {open && entryId !== null ? (
             <button type="button" className="naptap-form-link" onClick={() => onEdit(entryId)}>
               {t(locale, "plan.openLog")}
