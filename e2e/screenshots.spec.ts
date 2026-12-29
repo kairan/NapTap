@@ -91,6 +91,17 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     // The wheel turns to 05 smoothly, also with motion reduced: 44px a number.
     await expect.poll(() => minutes.evaluate((wheel) => wheel.scrollTop % (60 * 44))).toBe(5 * 44);
   },
+  // Asleep since 17:57, so the nap the sample day still had due is the running one.
+  "today-plan-running": async (page) => {
+    await page.evaluate((key) => {
+      const log = JSON.parse(localStorage.getItem(key) ?? "{}");
+      const nap = { id: "running", kind: "sleep", startedAt: "2026-11-15T17:57:00.000Z", endedAt: null, sleepKind: "nap", note: "" };
+      localStorage.setItem(key, JSON.stringify({ ...log, entries: [...log.entries, nap] }));
+    }, LOG_KEY);
+    await page.goto("/");
+    await page.locator('.naptap-plan-sleep[data-state="running"] .naptap-plan-block').click();
+    await expect(page.getByRole("button", { name: "Editar o registo", exact: true })).toBeVisible();
+  },
   "today-diaper-panel": async (page) => {
     await page.getByRole("button", { name: "Fralda", exact: true }).click();
     await expect(page.locator(".naptap-diaper-panel")).toBeVisible();

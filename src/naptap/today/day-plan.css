@@ -220,11 +220,11 @@
 }
 
 /* Running now: filled like a sleep already had, with the firm edge that one does not get. */
-[data-state="running"] > .naptap-plan-block {
+[data-state="running"] .naptap-plan-block {
   border-color: var(--path-sleep);
 }
 
-/* A row that opens: a logged sleep its entry, a nap still due its wheels. */
+/* A row that opens: its entry, or the wheels of a nap not over yet. */
 button.naptap-plan-block {
   width: 100%;
   grid-template-columns: minmax(0, 1fr) auto 16px;
@@ -236,7 +236,7 @@ button.naptap-plan-block > svg {
   grid-column: 3;
 }
 
-/* ---- A nap still due, tried out ---- */
+/* ---- A nap not over yet, tried out ---- */
 .naptap-plan-sleep {
   scroll-margin-top: var(--naptap-space-12);
 }
@@ -261,6 +261,12 @@ button.naptap-plan-block > svg {
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--naptap-space-4) 0 var(--naptap-space-12);
+}
+
+/* Under the wheels of a running nap, level with their labels. */
+.naptap-plan-tryable > .naptap-form-link {
+  margin: 0 0 var(--naptap-space-8);
+  padding: 0 var(--naptap-space-12);
 }
 
 /* ---- The night ---- */

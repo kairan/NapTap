@@ -9,7 +9,8 @@ import { DayPlanCard } from "./day-plan-card.tsx";
 
 /**
  * Plano de hoje: the day as the log has it, with what the parent is trying out on top (ADR 0013).
- * A sleep already logged opens its page; a nap still due opens its wheels, which never write the log.
+ * A nap running or still due opens its wheels, which never write the log; any other sleep in the log
+ * opens its page.
  */
 export function TodayPlan({
   entries,

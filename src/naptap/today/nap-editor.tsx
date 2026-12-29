@@ -52,8 +52,9 @@ function Chip({
 }
 
 /**
- * The wheels under a nap still due. Each turn moves the plan at once, so the parent sees the night
- * follow; a time the nap cannot take leaves the plan as it was and says why.
+ * The wheels under a nap not over yet. Each turn moves the plan at once, so the parent sees the night
+ * follow; a time the nap cannot take leaves the plan as it was and says why. A running nap has only
+ * its length to try: its start is in the log.
  */
 export function NapEditor({
   id,
@@ -79,6 +80,7 @@ export function NapEditor({
   const problem = held ? napEditProblem(nap, { ...inPlan, ...refused }, new Date(now)) : null;
   if (held && problem === null) setRefused({});
   const shown = problem ? { ...inPlan, ...refused } : inPlan;
+  const startsLater = nap.state === "planned";
   const start = new Date(shown.startMs);
   const minutes = Math.round(shown.lengthMs / MINUTE_MS);
 
@@ -122,14 +124,16 @@ export function NapEditor({
           />
         </Drum>
       ) : null}
-      <Chip
-        id={`${id}-start`}
-        label={t(locale, "plan.start")}
-        shown={clockText(shown.startMs)}
-        open={startOpen}
-        onToggle={toggleStart}
-      />
-      {startOpen ? (
+      {startsLater ? (
+        <Chip
+          id={`${id}-start`}
+          label={t(locale, "plan.start")}
+          shown={clockText(shown.startMs)}
+          open={startOpen}
+          onToggle={toggleStart}
+        />
+      ) : null}
+      {startsLater && startOpen ? (
         <Drum id={`${id}-start-drum`}>
           <Wheel
             id={`${id}-start-hour`}
