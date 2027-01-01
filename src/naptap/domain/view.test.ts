@@ -469,7 +469,8 @@ test("homeRows name a custom event with its type and the week strip marks it", (
   assert.equal(row.typeId, typeId);
   assert.equal(row.nameLabel, "Banho");
   assert.equal(row.timeLabel, "15:10");
-  assert.equal(row.valueLabel, "quente");
+  // Its note is the list's own line (recent-items.ts), not the row's value.
+  assert.equal(row.valueLabel, "");
   const strip = timelineDays(state.entries, at, "all", null, "pt", state.eventTypes)[0];
   assert.equal(strip.marks.length, 1);
   assert.equal(strip.marks[0]?.kind, "custom");
@@ -480,7 +481,7 @@ test("homeRows name a custom event with its type and the week strip marks it", (
   assert.equal(shown.marks.length, 1);
 });
 
-test("a custom row names its amount once: in the title, with the note or duration as the value", () => {
+test("a custom row names its amount once: in the title, and not in the value", () => {
   const at = new Date(2026, 8, 28, 15, 10, 0);
   const withType = addEventType(emptyState(), { name: "Biberão", icon: "bottle", amount: true });
   const typeId = withType.eventTypes[0]?.id;
@@ -491,7 +492,7 @@ test("a custom row names its amount once: in the title, with the note or duratio
     at,
   );
   const row = homeRows(state.entries, at, at, "pt", state.eventTypes)[0];
-  assert.equal(row.valueLabel, "morno");
+  assert.equal(row.valueLabel, "");
   assert.equal(eventRowTitle(state.entries[0], "custom", typeId, "pt", state.eventTypes), "Biberão · 120 ml");
 });
 

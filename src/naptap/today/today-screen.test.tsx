@@ -561,6 +561,25 @@ test("the recent list shows every row of today, newest first", async () => {
   });
 });
 
+test("a row with a note shows it under its times, and a row with none has no empty line", async () => {
+  const nap = sleepEntry("noted", new Date(2026, 8, 28, 9, 0, 0), new Date(2026, 8, 28, 10, 0, 0));
+  const { container, root } = await renderSky({
+    ...emptyState(),
+    entries: [
+      { ...nap, note: "ao colo\nA" },
+      sleepEntry("plain", new Date(2026, 8, 28, 11, 0, 0), new Date(2026, 8, 28, 11, 30, 0)),
+    ],
+  });
+  await openInicio(container);
+  const notes = [...container.querySelectorAll(".naptap-item")].map(
+    (row) => row.querySelector(".naptap-item-note")?.textContent ?? null,
+  );
+  assert.deepEqual(notes, [null, "ao colo\nA"]);
+  await act(async () => {
+    root.unmount();
+  });
+});
+
 test("a timed row shows when it ended or that it is running, and an instant shows its time", async () => {
   const { container, root } = await renderSky({
     ...emptyState(),

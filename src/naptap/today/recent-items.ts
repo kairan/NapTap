@@ -41,6 +41,8 @@ export type RecentItem = {
   value: string;
   // What a diaper held, drawn beside its value; null for every other row.
   condition: DiaperCondition | null;
+  // As typed, line breaks and all; "" when there is none. The list shows its first three lines.
+  note: string;
   // The quick action that ends this row, for a timer that is still running.
   // `running` is false on a paused feed: its stop button does not pulse.
   stop: { action: QuickAction; label: string; orb: string; running: boolean } | null;
@@ -94,6 +96,7 @@ export function recentItems(
       glyph: { kind: "sleep", sleep },
       sleep,
       condition: null,
+      note: entry?.note ?? "",
       ...placeValue(entry, value),
       stop:
         block.id === runningSleepId
@@ -117,6 +120,7 @@ export function recentItems(
       sleep: null,
       ...placeValue(entry, recentValueLabel(entry, rowValues.get(row.id) ?? "", nowDate, locale)),
       condition: entry?.kind === "diaper" ? entry.condition : null,
+      note: entry?.note ?? "",
       stop:
         openFeed && row.id === openFeed.id
           ? {

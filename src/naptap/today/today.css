@@ -826,6 +826,23 @@ button.naptap-item-stop {
   white-space: nowrap;
 }
 
+/* The line breaks are the parent's own; the rest of a longer note is on the entry's page. */
+.naptap-item-note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  margin-top: var(--naptap-space-2);
+  color: var(--naptap-white-a86);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.sky.sky-night .naptap-item-note {
+  color: var(--naptap-moon-a82);
+}
+
 .sky.sky-night .naptap-item-grow small {
   color: var(--naptap-indigo-93);
 }

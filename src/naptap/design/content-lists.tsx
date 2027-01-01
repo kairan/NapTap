@@ -24,12 +24,13 @@ function useScenario(scenario: DesignScenario): LogState {
   return designState(scenario, locale);
 }
 
-function Recent({ scenario, rows = 4 }: { scenario: DesignScenario; rows?: number }) {
+function Recent({ scenario, rows = 4, note }: { scenario: DesignScenario; rows?: number; note?: string }) {
   const store = useScenario(scenario);
   const { recent } = todayView(store);
+  const items = recent.slice(0, rows).map((item, index) => (note && index === 0 ? { ...item, note } : item));
   return (
     <div className="naptap-design-fill">
-      <RecentList locale={store.locale} items={recent.slice(0, rows)} onEdit={noop} onStop={noop} onSeeDay={noop} />
+      <RecentList locale={store.locale} items={items} onEdit={noop} onStop={noop} onSeeDay={noop} />
     </div>
   );
 }
@@ -39,6 +40,9 @@ export function RecentCard() {
     <ComponentCard id="recent">
       <State label="Instants and spans" note="Newest first; a finished span says how long it lasted beside its times, a diaper what it held">
         <Recent scenario="idle" />
+      </State>
+      <State label="With a note" note="As typed, cut after three lines; the entry's page has the rest">
+        <Recent scenario="idle" rows={2} note={"Adormeceu ao colo\nAcordou uma vez\nVoltou a dormir sozinho\nLuz apagada"} />
       </State>
       <State label="Sleep running" note="Em curso, seconds, round stop button">
         <Recent scenario="sleeping" rows={3} />
