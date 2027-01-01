@@ -48,6 +48,8 @@ export type PlannedNap = {
 
 export type PlannedNight = {
   started: boolean;
+  /** A stretch of it is running. False while the baby is up in a night already begun. */
+  asleep: boolean;
   /** The night's first stretch in the log, whose start is `startMs`, or null while it is still due. */
   entryId: string | null;
   startMs: number;
@@ -289,6 +291,7 @@ export function dayPlan(
   const earlyMs = (max - min) * MINUTE_MS;
   const night: PlannedNight = {
     started: nightEntry !== undefined,
+    asleep: nightSleeps.some((sleep) => sleep.endedAt === null),
     entryId: nightEntry?.id ?? null,
     startMs: nightStartMs,
     endMs: nextWakeMs,

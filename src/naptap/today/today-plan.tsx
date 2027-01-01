@@ -10,7 +10,7 @@ import { DayPlanCard } from "./day-plan-card.tsx";
 /**
  * Plano de hoje: the day as the log has it, with what the parent is trying out on top (ADR 0013).
  * A nap running or still due opens its wheels, which never write the log; any other sleep in the log
- * opens its page.
+ * opens its page. The sleep running now can be stopped here too.
  */
 export function TodayPlan({
   entries,
@@ -20,6 +20,7 @@ export function TodayPlan({
   locale,
   onSimulate,
   onEdit,
+  onWake,
 }: {
   entries: readonly LogEntry[];
   routine: ResolvedRoutine;
@@ -28,6 +29,8 @@ export function TodayPlan({
   locale: Locale;
   onSimulate: (change: (current: DaySimulation | null) => DaySimulation | null) => void;
   onEdit: (id: string) => void;
+  /** Ends the sleep that is running, as its row in the log does. */
+  onWake: () => void;
 }) {
   const titleId = useId();
   // Repor closes the wheels too: what they still held was part of the trial.
@@ -62,6 +65,7 @@ export function TodayPlan({
         now={now.getTime()}
         locale={locale}
         onEdit={onEdit}
+        onWake={onWake}
         onTry={(index, edit) => onSimulate((current) => tryNap(current, index, edit, now))}
       />
     </section>

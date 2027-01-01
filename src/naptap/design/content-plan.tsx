@@ -42,6 +42,7 @@ function Plan({ entries, now, tried = null }: { entries: SleepEntry[]; now: Date
         locale={locale}
         onSimulate={setSimulation}
         onEdit={() => {}}
+        onWake={() => {}}
       />
     </div>
   );
@@ -59,7 +60,7 @@ export function DayPlanCardStates() {
       <State label="Trying a day" note="A nap tried shorter: Simulação until Repor, and the night comes forward">
         <Plan entries={[LAST_NIGHT, NAP_1]} now={at(11, 0)} tried={SHORT_NAP_2} />
       </State>
-      <State label="A nap running" note="Live: tap it to try another length; its start is in the log, behind the link">
+      <State label="A nap running" note="It breathes as the Sono tile does, and its stop ends it. Live: tap the rest to try another length; its start is in the log, behind the link">
         <Plan entries={[LAST_NIGHT, NAP_1, NAP_2_OPEN]} now={at(13, 50)} />
       </State>
       <State label="A nap running, tried shorter" note="It is due to end earlier, and the night comes forward">
@@ -68,7 +69,13 @@ export function DayPlanCardStates() {
       <State label="Naps done" note="Only the night is due, one wake window after the last nap">
         <Plan entries={[LAST_NIGHT, NAP_1, NAP_2]} now={at(17, 20)} />
       </State>
-      <State label="Night started">
+      <State label="Awake in the night" note="Nothing runs, so it neither breathes nor stops; its pencil opens the first stretch">
+        <Plan
+          entries={[LAST_NIGHT, NAP_1, NAP_2, sleep("plan-night-first", at(17, 43), at(18, 15), "night")]}
+          now={at(18, 30)}
+        />
+      </State>
+      <State label="Night running" note="It breathes, and its stop ends it; the rest opens its entry">
         <Plan
           entries={[LAST_NIGHT, NAP_1, NAP_2, sleep("plan-night", at(17, 43), null, "night")]}
           now={at(18, 30)}

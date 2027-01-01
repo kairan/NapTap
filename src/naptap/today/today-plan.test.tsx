@@ -203,6 +203,49 @@ test("a running nap is tried longer or shorter with the log left alone, and a li
   assert.equal(container.querySelector("#sleep-start-time")?.textContent, "11:30");
 });
 
+test("the sleep running, nap or night, is stopped from its card, and a double tap opens nothing", async () => {
+  const tonight = sleep("open", at(19, 20), null, "night");
+  const cases = [
+    { state: withLog(night, nap, sleep("open", at(11, 30), null, "nap")), now: noon, row: (screen: ParentNode) => napBlocks(screen)[1] },
+    { state: withLog(night, nap, tonight), now: at(20).getTime(), row: nightBlock },
+  ];
+  for (const { state, now, row } of cases) {
+    const { container, log } = await openApp(state, now);
+    const stops = container.querySelectorAll('.naptap-plan [data-action="stop-timer"]');
+    assert.equal(stops.length, 1);
+    assert.equal(stops[0]?.getAttribute("aria-label"), "Acordou");
+    assert.ok(stops[0]?.parentElement?.contains(row(container) ?? null), "the stop is beside the running sleep");
+    assert.ok(row(container)?.querySelector("svg") === null, "the stop has the pencil's place");
+
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    await click(stops[0]);
+    const stopped = log().entries.find((entry) => entry.id === "open");
+    assert.equal(stopped?.kind === "sleep" ? stopped.endedAt : null, new Date(now).toISOString());
+    assert.ok(container.querySelector('.naptap-plan [data-action="stop-timer"]') === null);
+
+    clock.mockReturnValue(now + 120);
+    await click(row(container));
+    assert.ok(container.querySelector(".naptap-edit") === null, "the second tap of a double tap");
+    clock.mockReturnValue(now + 900);
+    await click(row(container));
+    assert.ok(container.querySelector(".naptap-edit"));
+    clock.mockRestore();
+  }
+});
+
+test("awake in a night already begun, the card has no stop; asleep again, its stop ends that stretch", async () => {
+  const first = sleep("first", at(19, 20), at(20), "night");
+  const awakeAgain = await openApp(withLog(night, nap, first), at(20, 10).getTime());
+  assert.ok(awakeAgain.container.querySelector(".naptap-plan-running") === null);
+  assert.ok(nightBlock(awakeAgain.container)?.querySelector("svg"), "its pencil is back");
+
+  const second = sleep("second", at(20, 30), null, "night");
+  const { container, log } = await openApp(withLog(night, nap, first, second), at(21).getTime());
+  await click(container.querySelector('.naptap-plan [data-action="stop-timer"]'));
+  const ends = log().entries.map((entry) => (entry.kind === "sleep" ? entry.endedAt : null));
+  assert.deepEqual(ends.slice(-2), [at(20).toISOString(), at(21).toISOString()]);
+});
+
 test("a nap that begins with its wheels open drops what they had refused, and keeps its length to try", async () => {
   const { container } = await openApp(awake);
   await click(napBlocks(container)[0]);
@@ -258,7 +301,7 @@ test("a nap still running at the minute it is due to end keeps the one Agora", a
   const { container } = await openApp(withLog(night, sleep("open", at(10, 30), null, "nap")));
   assert.equal(
     container.querySelector('.naptap-plan-sleep[data-state="running"] .naptap-plan-until')?.textContent,
-    "até às 12:00",
+    "até às 12:00 · 1h30",
   );
   assert.equal(container.querySelectorAll(".naptap-plan-now").length, 1);
 });

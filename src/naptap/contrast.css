@@ -56,7 +56,8 @@
     text-underline-offset: 3px;
   }
 
-  .sky .naptap-tile[data-running] .naptap-tile-icon {
+  .sky .naptap-tile[data-running] .naptap-tile-icon,
+  .sky .naptap-plan-running > button.naptap-plan-block {
     animation-name: naptap-ring-breathe-firm;
   }
 

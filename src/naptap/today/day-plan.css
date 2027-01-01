@@ -236,6 +236,37 @@ button.naptap-plan-block > svg {
   grid-column: 3;
 }
 
+/* ---- The sleep running now ---- */
+.naptap-plan-running {
+  position: relative;
+  min-width: 0;
+}
+
+/* It breathes as its tile does (today.css). The second column is the stop's, which lies on it. */
+.naptap-plan-running > button.naptap-plan-block {
+  grid-template-columns: minmax(0, 1fr) 40px;
+  border-color: var(--naptap-white);
+  box-shadow: var(--naptap-ring-breathe-in);
+  animation: naptap-ring-breathe var(--naptap-duration-2200) ease-in-out infinite;
+}
+
+.naptap-plan-running > button.naptap-item-stop {
+  position: absolute;
+  top: 50%;
+  right: var(--naptap-space-12);
+  transform: translateY(-50%);
+}
+
+.naptap-plan-until > .naptap-plan-length {
+  font-size: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky .naptap-plan-running > button.naptap-plan-block {
+    animation: none;
+  }
+}
+
 /* ---- A nap not over yet, tried out ---- */
 .naptap-plan-sleep {
   scroll-margin-top: var(--naptap-space-12);

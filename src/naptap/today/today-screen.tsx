@@ -129,7 +129,7 @@ export function TodayScreen({
   );
   const recent = recentItems(store, journal, today, nowDate, locale, rowValues);
 
-  function stopFromList(stop: NonNullable<RecentItem["stop"]>) {
+  function stopTimer(stop: Pick<NonNullable<RecentItem["stop"]>, "action" | "orb">) {
     panels.flashConfirm(stop.orb);
     onQuickLog(stop.action);
   }
@@ -275,6 +275,7 @@ export function TodayScreen({
             locale={locale}
             onSimulate={onSimulate}
             onEdit={onEdit}
+            onWake={() => stopTimer({ action: { type: "stop-sleep" }, orb: "sleep" })}
           />
         ) : null}
 
@@ -282,7 +283,7 @@ export function TodayScreen({
           locale={locale}
           items={recent}
           onEdit={onEdit}
-          onStop={stopFromList}
+          onStop={stopTimer}
           onSeeDay={onSeeDay}
         />
       </div>
