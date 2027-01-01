@@ -142,3 +142,32 @@ test("a log saved under the old key name is still there, under the new one", asy
   await expect(page.getByRole("button", { name: /^Fralda \d{2}:\d{2} Molhada$/ })).toHaveCount(1);
   expect(await storedKeys(page)).toEqual([LOG_KEY]);
 });
+
+// Only a browser works out which rule wins, and how tall a block is.
+test("the running night keeps its height when it is stopped, and a still white ring with motion off and more contrast", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce", contrast: "more" });
+  await page.clock.setFixedTime(new Date(2026, 8, 28, 20));
+  const sleep = (id: string, start: Date, end: Date | null) => ({
+    id, kind: "sleep", startedAt: start.toISOString(), endedAt: end?.toISOString() ?? null, sleepKind: "night", note: "",
+  });
+  const entries = [
+    sleep("last-night", new Date(2026, 8, 27, 20), new Date(2026, 8, 28, 7)),
+    sleep("tonight", new Date(2026, 8, 28, 19), null),
+  ];
+  await page.addInitScript(([key, log]) => localStorage.setItem(key, log), [
+    LOG_KEY,
+    JSON.stringify({ version: 1, baby: { name: "Isaac", birthDate: "2026-04-28" }, entries }),
+  ] as const);
+  await page.goto("/");
+
+  const night = page.locator(".naptap-plan-night .naptap-plan-block");
+  const stop = page.locator(".naptap-plan").getByRole("button", { name: "Acordou", exact: true });
+  await expect(stop).toBeVisible();
+  await expect(night).toHaveCSS("animation-name", "none");
+  await expect(night).toHaveCSS("border-top-color", "rgb(255, 255, 255)");
+  const running = (await night.boundingBox())?.height;
+
+  await stop.click();
+  await expect(stop).toHaveCount(0);
+  expect((await night.boundingBox())?.height).toBe(running);
+});

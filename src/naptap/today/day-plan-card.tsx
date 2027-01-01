@@ -289,7 +289,9 @@ export function DayPlanCard({
   const [open, setOpen] = useState<number | null>(null);
   const { naps, night, totals } = plan;
   const flipTap = useFlipTap();
-  // Once stopped, the row's own button is under the finger: a double tap on the stop must not open it.
+  // Once stopped, the sleep's own row is under the finger: a double tap on the stop must not open its
+  // entry. The wheels stay out of it: they open beside a stop that is still there, and the guard would
+  // drop a stop tapped right after them.
   const guarded = (row: string, tap: "open" | "stop", act: () => void) => () => {
     if (flipTap(`plan-${row}`, tap)) act();
   };
@@ -324,7 +326,7 @@ export function DayPlanCard({
             now={now}
             locale={locale}
             open={open === index}
-            onToggle={guarded(`nap-${index}`, "open", () => setOpen(open === index ? null : index))}
+            onToggle={() => setOpen(open === index ? null : index)}
             onEdit={(id) => guarded(`nap-${index}`, "open", () => onEdit(id))()}
             onTry={(edit) => onTry(index, edit)}
             onWake={guarded(`nap-${index}`, "stop", onWake)}

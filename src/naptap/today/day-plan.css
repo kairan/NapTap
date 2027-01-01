@@ -263,7 +263,7 @@ button.naptap-plan-block > svg {
 
 @media (prefers-reduced-motion: reduce) {
   .sky .naptap-plan-running > button.naptap-plan-block {
-    animation: none;
+    animation: none !important;
   }
 }
 
@@ -315,7 +315,7 @@ button.naptap-plan-block > svg {
   top: max(9px, var(--at) * 100%);
 }
 
-.naptap-plan-night > .naptap-plan-block {
+.naptap-plan-night .naptap-plan-block {
   padding-block: var(--naptap-space-8);
 }
 

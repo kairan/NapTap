@@ -233,6 +233,16 @@ test("the sleep running, nap or night, is stopped from its card, and a double ta
   }
 });
 
+test("a stop right after a tap on the running nap still stops it", async () => {
+  const { container, log } = await openApp(withLog(night, nap, sleep("open", at(11, 30), null, "nap")));
+  const clock = vi.spyOn(Date, "now").mockReturnValue(noon);
+  await click(napBlocks(container)[1]);
+  clock.mockReturnValue(noon + 200);
+  await click(container.querySelector('.naptap-plan [data-action="stop-timer"]'));
+  const stopped = log().entries.find((entry) => entry.id === "open");
+  assert.equal(stopped?.kind === "sleep" ? stopped.endedAt : null, new Date(noon).toISOString());
+});
+
 test("awake in a night already begun, the card has no stop; asleep again, its stop ends that stretch", async () => {
   const first = sleep("first", at(19, 20), at(20), "night");
   const awakeAgain = await openApp(withLog(night, nap, first), at(20, 10).getTime());

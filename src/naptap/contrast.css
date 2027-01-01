@@ -94,6 +94,11 @@
     border-color: var(--path-sleep);
   }
 
+  /* The running sleep's ring stays white, also where motion is off and nothing animates it. */
+  .sky .naptap-plan-running > button.naptap-plan-block {
+    border-color: var(--naptap-white);
+  }
+
   .naptap-plan-sums {
     border-color: var(--naptap-white-a72);
   }
