@@ -171,3 +171,16 @@ test("the running night keeps its height when it is stopped, and a still white r
   await expect(stop).toHaveCount(0);
   expect((await night.boundingBox())?.height).toBe(running);
 });
+
+// What keeps the app as it is (a form, a key shown once) is in src/version: nothing happens then,
+// and an e2e test has no condition to wait for.
+test("a new version loads when the parent comes back (ADR 0014)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
+  expect(await (await page.request.get("/version")).json()).toEqual({ version: "local" });
+  await page.route("**/version", (route) => route.fulfill({ json: { version: "new" } }));
+  const loaded = page.waitForEvent("load");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await loaded;
+  await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
+});
