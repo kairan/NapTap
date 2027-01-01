@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { act } from "react";
+import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, test, vi } from "vitest";
 import { withLock } from "@/backup/lock.ts";
+import { BACKUP_LOCK_NAME } from "@/backup/record.ts";
 import { INBOX_LOCK_NAME } from "@/inbox/record.ts";
 import { useNewVersion } from "./use-new-version.ts";
 import { RUNNING_VERSION } from "./version.ts";
@@ -44,7 +45,7 @@ beforeEach(async () => {
     vi.fn(
       () =>
         new Promise<Response>((resolve) => {
-          answer = (version) => resolve(new Response(version));
+          answer = (version) => resolve(Response.json({ version }));
         }),
     ),
   );
@@ -103,17 +104,49 @@ test("an answer that arrives after the app was hidden again does nothing", async
   assert.equal(reload.mock.calls.length, 0);
 });
 
-test("a pull under way ends first, and what it put on screen keeps the app", async () => {
-  let endPull = () => {};
-  const pull = withLock(INBOX_LOCK_NAME, () => new Promise<void>((resolve) => (endPull = resolve)));
+for (const name of [BACKUP_LOCK_NAME, INBOX_LOCK_NAME]) {
+  test(`a run under ${name} ends before the reload`, async () => {
+    let end = () => {};
+    const run = withLock(name, () => new Promise<void>((resolve) => (end = resolve)));
+    await show();
+    answer("new");
+    await settle();
+    assert.equal(reload.mock.calls.length, 0);
+
+    end();
+    await run;
+    await settle();
+    assert.equal(reload.mock.calls.length, 1);
+  });
+}
+
+test("a notice the pull sets as it ends keeps the app", async () => {
+  let land = () => {};
+  function Pulling() {
+    const [landed, setLanded] = useState(false);
+    useEffect(() => {
+      land = () => setLanded(true);
+    }, []);
+    return <App canReload={!landed} />;
+  }
+  await act(async () => root.render(<Pulling />));
+  let end = () => {};
+  const pull = withLock(INBOX_LOCK_NAME, async () => {
+    await new Promise<void>((resolve) => (end = resolve));
+    land();
+  });
   await show();
   answer("new");
   await settle();
-  assert.equal(reload.mock.calls.length, 0);
-
-  await render(false);
-  endPull();
-  await pull;
-  await settle();
+  // Drawn by React's own scheduler, as in the browser: act() would draw the notice at once.
+  const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  env.IS_REACT_ACT_ENVIRONMENT = false;
+  try {
+    end();
+    await pull;
+    for (let turn = 0; turn < 10; turn += 1) await new Promise((resolve) => setTimeout(resolve, 1));
+  } finally {
+    env.IS_REACT_ACT_ENVIRONMENT = true;
+  }
   assert.equal(reload.mock.calls.length, 0);
 });

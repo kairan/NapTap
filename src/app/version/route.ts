@@ -5,5 +5,5 @@ import { RUNNING_VERSION } from "@/version/version.ts";
 export const dynamic = "force-static";
 
 export function GET() {
-  return new Response(RUNNING_VERSION, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  return Response.json({ version: RUNNING_VERSION });
 }

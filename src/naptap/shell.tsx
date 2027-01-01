@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, Home, Moon, User } from "lucide-react";
-import { startOfDay } from "@/naptap/domain/time.ts";
+import { dayKey, startOfDay } from "@/naptap/domain/time.ts";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { skyAppearance } from "@/naptap/domain/appearance.ts";
@@ -16,8 +16,10 @@ import { FlipTapScope } from "@/naptap/ui/flip-tap.tsx";
 import { parseDayKey } from "@/naptap/domain/view.ts";
 import { LogMotionRoot } from "@/motion/root.tsx";
 import { SHEET_EXIT_MS } from "@/motion/timing.ts";
+import { useCloudCopyState } from "@/backup/cloud-copy-context.ts";
+import { useRemindersState } from "@/reminders/reminders-context.tsx";
 import { useAssistantInboxState } from "@/inbox/assistant-inbox.tsx";
-import { nothingToLose } from "@/version/version.ts";
+import { holdsAbove, nothingToLose } from "@/version/version.ts";
 import { useNewVersion } from "@/version/use-new-version.ts";
 
 // Only Início paints on arrival, so every other screen is its own chunk, fetched once the
@@ -71,16 +73,19 @@ export function AppShell() {
   const mainRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const assistant = useAssistantInboxState();
+  const cloud = useCloudCopyState();
+  const reminders = useRemindersState();
 
   useNewVersion(
     nothingToLose({
       tab,
-      pastDay: selectedDay !== null,
+      today: dayKey(new Date(now)),
+      daysRead: [selectedDay, pinnedDay],
+      dayTried: simulation?.day ?? null,
       formOpen: sheet.phase !== "closed" || babyOpen,
-      simulating: simulation !== null,
       saveError,
       recovered,
-      assistantNotice: (assistant?.landing ?? null) !== null,
+      heldAbove: holdsAbove({ assistant, cloud, reminders }),
     }),
   );
 

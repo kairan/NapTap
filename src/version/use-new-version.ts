@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { withLock } from "@/backup/lock.ts";
 import { BACKUP_LOCK_NAME } from "@/backup/record.ts";
 import { INBOX_LOCK_NAME } from "@/inbox/record.ts";
@@ -17,6 +17,10 @@ export function useNewVersion(canReload: boolean) {
   useLayoutEffect(() => {
     canReloadNow.current = canReload;
   });
+
+  // Set to learn when everything asked of React before it is on screen: its effect runs then.
+  const [drawn, setDrawn] = useState<{ done: () => void } | null>(null);
+  useEffect(() => drawn?.done(), [drawn]);
 
   useEffect(() => {
     let visit = 0;
@@ -35,8 +39,10 @@ export function useNewVersion(canReload: boolean) {
       // restore does, so the reload does not cut them or the notice of what the pull added.
       await withLock(BACKUP_LOCK_NAME, () =>
         withLock(INBOX_LOCK_NAME, async () => {
-          // The pull sets its notice just before it lets go of the lock: let it reach the screen.
-          await new Promise((resolve) => setTimeout(resolve, 0));
+          if (!undisturbed()) return;
+          // The pull sets its notice just before it lets go of the lock, so `canReload` may still
+          // be from before it.
+          await new Promise<void>((done) => setDrawn({ done }));
           if (undisturbed()) window.location.reload();
         }),
       );
