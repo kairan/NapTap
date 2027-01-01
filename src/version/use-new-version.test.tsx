@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, test, vi } from "vitest";
+import { withLock } from "@/backup/lock.ts";
+import { INBOX_LOCK_NAME } from "@/inbox/record.ts";
+import { useNewVersion } from "./use-new-version.ts";
+import { RUNNING_VERSION } from "./version.ts";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root;
+let reload: ReturnType<typeof vi.fn>;
+let visibility: "visible" | "hidden";
+let answer: (version: string) => void;
+
+function App({ canReload }: { canReload: boolean }) {
+  useNewVersion(canReload);
+  return null;
+}
+
+async function render(canReload: boolean) {
+  await act(async () => root.render(<App canReload={canReload} />));
+}
+
+async function settle() {
+  await act(async () => {
+    for (let turn = 0; turn < 5; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+async function show(state: "visible" | "hidden" = "visible") {
+  visibility = state;
+  await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+}
+
+beforeEach(async () => {
+  visibility = "visible";
+  reload = vi.fn();
+  vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+  vi.spyOn(window.location, "reload").mockImplementation(reload as () => void);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = (version) => resolve(new Response(version));
+        }),
+    ),
+  );
+  root = createRoot(document.createElement("div"));
+  await render(true);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+test("coming back to a new version loads it; opening the app does not ask", async () => {
+  assert.equal(vi.mocked(fetch).mock.calls.length, 0);
+  await show();
+  answer("new");
+  await settle();
+  assert.equal(reload.mock.calls.length, 1);
+});
+
+test("the same version stays", async () => {
+  await show();
+  answer(RUNNING_VERSION);
+  await settle();
+  assert.equal(reload.mock.calls.length, 0);
+});
+
+test("a touch before the answer keeps the app, and the next return loads the new version", async () => {
+  await show();
+  window.dispatchEvent(new Event("pointerdown"));
+  answer("new");
+  await settle();
+  assert.equal(reload.mock.calls.length, 0);
+
+  await show("hidden");
+  await show();
+  answer("new");
+  await settle();
+  assert.equal(reload.mock.calls.length, 1);
+});
+
+test("a form that opened while the question was out keeps the app", async () => {
+  await show();
+  await render(false);
+  answer("new");
+  await settle();
+  assert.equal(reload.mock.calls.length, 0);
+});
+
+test("an answer that arrives after the app was hidden again does nothing", async () => {
+  await show();
+  await show("hidden");
+  answer("new");
+  await settle();
+  assert.equal(reload.mock.calls.length, 0);
+});
+
+test("a pull under way ends first, and what it put on screen keeps the app", async () => {
+  let endPull = () => {};
+  const pull = withLock(INBOX_LOCK_NAME, () => new Promise<void>((resolve) => (endPull = resolve)));
+  await show();
+  answer("new");
+  await settle();
+  assert.equal(reload.mock.calls.length, 0);
+
+  await render(false);
+  endPull();
+  await pull;
+  await settle();
+  assert.equal(reload.mock.calls.length, 0);
+});

@@ -171,3 +171,31 @@ test("the running night keeps its height when it is stopped, and a still white r
   await expect(stop).toHaveCount(0);
   expect((await night.boundingBox())?.height).toBe(running);
 });
+
+test.describe("a new version (ADR 0014)", () => {
+  const comeBack = (page: Page) =>
+    page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+  test("loads when the parent comes back, and waits while a form is open", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
+    const live = await page.request.get("/version");
+    expect(live.status()).toBe(200);
+    expect(await live.text()).toBe("local");
+    await page.route("**/version", (route) => route.fulfill({ body: "new" }));
+
+    await page.locator(".naptap-top-link").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    const asked = page.waitForResponse("**/version");
+    await comeBack(page);
+    await asked;
+    await expect(page.getByRole("dialog")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    const loaded = page.waitForEvent("load");
+    await comeBack(page);
+    await loaded;
+    await expect(page.getByRole("button", { name: "Sono", exact: true })).toBeVisible();
+  });
+});
