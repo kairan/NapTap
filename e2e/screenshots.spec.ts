@@ -125,6 +125,23 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.locator(".naptap-scroll").evaluate((scroller) => scroller.scrollTo(0, scroller.scrollHeight));
     await expect(page.getByRole("button", { name: "Ver o dia todo" })).toBeInViewport();
   },
+  // A short note, one cut after three lines, and one long line beside a value.
+  "today-notes": async (page) => {
+    await page.evaluate((key) => {
+      const log = JSON.parse(localStorage.getItem(key) ?? "{}");
+      const notes = ["Adormeceu ao colo", "Adormeceu ao colo\nAcordou uma vez\nVoltou a dormir sozinho\nLuz apagada"];
+      const note = "Depois do banho, ainda no muda-fraldas, com a pele um pouco vermelha; creme aplicado e sem chorar desta vez.";
+      const diaper = { id: "noted", kind: "diaper", at: "2026-11-15T18:10:00.000Z", condition: "both", note };
+      let next = 0;
+      const entries = log.entries.toReversed().map((entry: { kind: string }) =>
+        entry.kind === "sleep" && next < notes.length ? { ...entry, note: notes[next++] } : entry,
+      );
+      localStorage.setItem(key, JSON.stringify({ ...log, entries: [...entries.toReversed(), diaper] }));
+    }, LOG_KEY);
+    await page.goto("/");
+    await page.locator(".naptap-item-note").first().waitFor();
+    await page.locator(".naptap-list").evaluate((list) => list.scrollIntoView({ block: "start" }));
+  },
   "edit-entry": async (page) => {
     await page.locator(".naptap-item-open").first().click();
     await expect(page.locator(".naptap-edit")).toBeVisible();

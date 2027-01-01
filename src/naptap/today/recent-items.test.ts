@@ -116,3 +116,27 @@ test("a short sleep over midnight keeps its seconds, as one inside the day does"
   };
   assert.equal(items(state)[0]?.length, "30min 30 s");
 });
+
+test("a row carries its entry's note as typed, and an instant's note is not its value too", () => {
+  const at = (hour: number) => new Date(2026, 8, 28, hour).toISOString();
+  const note = "ao colo\nA\nB\nC";
+  const state: ReturnType<typeof emptyState> = {
+    ...emptyState(),
+    eventTypes: [{ id: "walk", name: "Passeio", icon: "walk", timed: false }],
+    entries: [
+      { id: "walk", kind: "custom", mode: "instant", typeId: "walk", at: at(12), note },
+      { id: "diaper", kind: "diaper", at: at(11), condition: "wet", note },
+      { id: "nap", kind: "sleep", startedAt: at(9), endedAt: at(10), sleepKind: "nap", note },
+      { id: "plain", kind: "sleep", startedAt: at(7), endedAt: at(8), sleepKind: "nap", note: "" },
+    ],
+  };
+  assert.deepEqual(
+    items(state).map(({ id, value, note: shown }) => ({ id, value, shown })),
+    [
+      { id: "walk", value: "", shown: note },
+      { id: "diaper", value: "Molhada", shown: note },
+      { id: "nap", value: "", shown: note },
+      { id: "plain", value: "", shown: "" },
+    ],
+  );
+});

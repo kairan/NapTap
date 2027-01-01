@@ -457,7 +457,7 @@ function toHomeRow(
     typeId: entry.typeId,
     open: false,
     timeLabel: formatClock(start),
-    valueLabel: entry.note,
+    valueLabel: "",
     nameLabel,
   };
 }
