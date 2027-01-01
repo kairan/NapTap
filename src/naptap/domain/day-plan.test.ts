@@ -207,6 +207,15 @@ test("a sleep before the morning is out is not tonight's night", () => {
   assert.equal(clock(planned([lastNight, sleep(at(6, 50), at(7, 40))], at(8, 0)).wakeMs), "07:40");
 });
 
+test("a night begun is asleep only while a stretch of it runs", () => {
+  const asleep = (...night: LogEntry[]) => planned([lastNight, nap1, nap2, ...night], at(21, 0)).night.asleep;
+  const first = sleep(at(18, 0), at(20, 0), "night");
+  assert.equal(asleep(), false);
+  assert.equal(asleep(sleep(at(18, 0), null, "night")), true);
+  assert.equal(asleep(first), false);
+  assert.equal(asleep(first, sleep(at(20, 30), null, "night")), true);
+});
+
 test("the night starts with its first stretch, whatever wakings follow", () => {
   const plan = planned([lastNight, nap1, nap2, sleep(at(19, 0), at(21, 0)), sleep(at(21, 20), null)], at(21, 30));
   assert.ok(plan.night.started);

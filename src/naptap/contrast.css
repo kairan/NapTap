@@ -60,7 +60,8 @@
     text-underline-offset: 3px;
   }
 
-  .sky .naptap-tile[data-running] .naptap-tile-icon {
+  .sky .naptap-tile[data-running] .naptap-tile-icon,
+  .sky .naptap-plan-running > button.naptap-plan-block {
     animation-name: naptap-ring-breathe-firm;
   }
 
@@ -95,6 +96,11 @@
   .naptap-plan-sleep .naptap-plan-line::before,
   .sky .naptap-plan-sleep .naptap-plan-block {
     border-color: var(--path-sleep);
+  }
+
+  /* The running sleep's ring stays white, also where motion is off and nothing animates it. */
+  .sky .naptap-plan-running > button.naptap-plan-block {
+    border-color: var(--naptap-white);
   }
 
   .naptap-plan-sums {
