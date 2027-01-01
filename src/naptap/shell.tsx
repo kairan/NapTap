@@ -80,7 +80,8 @@ export function AppShell() {
     nothingToLose({
       tab,
       today: dayKey(new Date(now)),
-      daysRead: [selectedDay, pinnedDay],
+      dayView,
+      dayPicked: { day: selectedDay, week: pinnedDay },
       dayTried: simulation?.day ?? null,
       formOpen: sheet.phase !== "closed" || babyOpen,
       saveError,

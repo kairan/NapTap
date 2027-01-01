@@ -60,7 +60,8 @@ const PAST = "2026-09-27";
 const resting: OnScreen = {
   tab: "today",
   today: TODAY,
-  daysRead: [null, null],
+  dayView: "day",
+  dayPicked: { day: null, week: null },
   dayTried: null,
   formOpen: false,
   saveError: false,
@@ -83,11 +84,17 @@ test("anything a reload would lose keeps the app as it is", () => {
 
 test("a past day being read on Dia or on its week list stays; today picked by hand does not hold it", () => {
   const day: OnScreen = { ...resting, tab: "day" };
-  assert.equal(nothingToLose({ ...day, daysRead: [PAST, null] }), false);
-  assert.equal(nothingToLose({ ...day, daysRead: [null, PAST] }), false);
-  assert.equal(nothingToLose({ ...day, daysRead: [TODAY, null] }), true);
-  // The week list keeps its day while the parent is elsewhere, where nobody is reading it.
-  assert.equal(nothingToLose({ ...resting, daysRead: [null, PAST] }), true);
+  const week: OnScreen = { ...day, dayView: "week" };
+  assert.equal(nothingToLose({ ...day, dayPicked: { day: PAST, week: null } }), false);
+  assert.equal(nothingToLose({ ...week, dayPicked: { day: null, week: PAST } }), false);
+  assert.equal(nothingToLose({ ...day, dayPicked: { day: TODAY, week: null } }), true);
+});
+
+test("a past day left on a view that is not open does not hold it: nobody is reading it", () => {
+  const day: OnScreen = { ...resting, tab: "day" };
+  assert.equal(nothingToLose({ ...day, dayPicked: { day: null, week: PAST } }), true);
+  assert.equal(nothingToLose({ ...day, dayView: "week", dayPicked: { day: PAST, week: null } }), true);
+  assert.equal(nothingToLose({ ...resting, dayView: "week", dayPicked: { day: null, week: PAST } }), true);
 });
 
 test("a day being tried stays; one left from yesterday is already dropped", () => {

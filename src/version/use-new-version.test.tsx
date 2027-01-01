@@ -113,8 +113,10 @@ for (const name of [BACKUP_LOCK_NAME, INBOX_LOCK_NAME]) {
     await settle();
     assert.equal(reload.mock.calls.length, 0);
 
-    end();
-    await run;
+    await act(async () => {
+      end();
+      await run;
+    });
     await settle();
     assert.equal(reload.mock.calls.length, 1);
   });
@@ -148,5 +150,25 @@ test("a notice the pull sets as it ends keeps the app", async () => {
   } finally {
     env.IS_REACT_ACT_ENVIRONMENT = true;
   }
+  assert.equal(reload.mock.calls.length, 0);
+});
+
+test("an app that goes away while it waits to be drawn lets go of both locks", async () => {
+  let end = () => {};
+  const pull = withLock(INBOX_LOCK_NAME, () => new Promise<void>((resolve) => (end = resolve)));
+  await show();
+  answer("new");
+  await settle();
+  // act() holds the draw back until it ends, so the app is gone before its turn comes.
+  await act(async () => {
+    end();
+    await pull;
+    for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
+    root.unmount();
+  });
+  const free: string[] = [];
+  for (const name of [BACKUP_LOCK_NAME, INBOX_LOCK_NAME]) void withLock(name, async () => void free.push(name));
+  await settle();
+  assert.deepEqual(free, [BACKUP_LOCK_NAME, INBOX_LOCK_NAME]);
   assert.equal(reload.mock.calls.length, 0);
 });

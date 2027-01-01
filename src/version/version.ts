@@ -1,5 +1,6 @@
 import type { CloudCopy } from "@/backup/use-cloud-copy.ts";
 import type { AssistantInbox } from "@/inbox/use-assistant-inbox.ts";
+import type { DayView } from "@/naptap/day/view-switch.tsx";
 import type { Remote } from "@/naptap/domain/remote.ts";
 import type { Reminders } from "@/reminders/use-reminders.ts";
 
@@ -67,8 +68,10 @@ export type OnScreen = {
   tab: "today" | "day" | "routine" | "account";
   /** Today's day key. */
   today: string;
-  /** The days picked on Dia and on its week list, or null for today. */
-  daysRead: readonly (string | null)[];
+  /** Which of Dia's two views is open. */
+  dayView: DayView;
+  /** The day picked on each of them, or null for today. Each keeps its own while the other is open. */
+  dayPicked: Record<DayView, string | null>;
   /** The day being tried on Plano de hoje, or null. One from another day is dropped there. */
   dayTried: string | null;
   /** A logger page or the baby sheet is open. */
@@ -87,8 +90,8 @@ export type OnScreen = {
  */
 export function nothingToLose(screen: OnScreen): boolean {
   if (screen.tab !== "today" && screen.tab !== "day") return false;
-  const readingPastDay =
-    screen.tab === "day" && screen.daysRead.some((day) => day !== null && day !== screen.today);
+  const dayRead = screen.tab === "day" ? screen.dayPicked[screen.dayView] : null;
+  const readingPastDay = dayRead !== null && dayRead !== screen.today;
   return !(
     readingPastDay ||
     screen.dayTried === screen.today ||

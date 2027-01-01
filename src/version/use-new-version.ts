@@ -25,6 +25,7 @@ export function useNewVersion(canReload: boolean) {
   useEffect(() => {
     let visit = 0;
     let touched = false;
+    let stopWaiting = () => {};
 
     async function onVisibility() {
       visit += 1;
@@ -42,7 +43,10 @@ export function useNewVersion(canReload: boolean) {
           if (!undisturbed()) return;
           // The pull sets its notice just before it lets go of the lock, so `canReload` may still
           // be from before it.
-          await new Promise<void>((done) => setDrawn({ done }));
+          await new Promise<void>((done) => {
+            stopWaiting = done;
+            setDrawn({ done });
+          });
           if (undisturbed()) window.location.reload();
         }),
       );
@@ -57,6 +61,8 @@ export function useNewVersion(canReload: boolean) {
     window.addEventListener("keydown", onTouch, true);
     return () => {
       visit += 1;
+      // React drops a draw asked for by a screen that is gone, and the wait holds both locks.
+      stopWaiting();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pointerdown", onTouch, true);
       window.removeEventListener("keydown", onTouch, true);
