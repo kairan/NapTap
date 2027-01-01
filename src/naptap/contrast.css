@@ -51,6 +51,10 @@
     opacity: 0.85;
   }
 
+  .sky:is(.sky-dawn, .sky-day, .sky-dusk, .sky-night) .naptap-item-note {
+    color: var(--naptap-white);
+  }
+
   .sky .naptap-form-link {
     text-decoration: underline;
     text-underline-offset: 3px;
