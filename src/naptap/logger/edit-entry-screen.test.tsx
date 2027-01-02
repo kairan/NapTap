@@ -128,11 +128,15 @@ async function closeWheels() {
   if (done) await act(async () => done.click());
 }
 
+// jsdom clicks and types through inert; a parent cannot reach what an open sheet covers.
+async function reach(target: Element) {
+  if (target.closest("[inert]")) await closeWheels();
+  assert.ok(target.closest("[inert]") === null, "the target is under an open sheet");
+}
+
 async function click(target: Element | null) {
   assert.ok(target);
-  if (!target.closest(".naptap-pick-sheet")) await closeWheels();
-  // jsdom clicks through inert; a parent cannot tap what an open sheet covers.
-  assert.ok(target.closest("[inert]") === null, "the target is under an open sheet");
+  await reach(target);
   await act(async () => {
     (target as HTMLElement).click();
   });
@@ -147,6 +151,7 @@ async function openForm(container: ParentNode, kind: "sleep" | "breast") {
 
 async function type(target: Element | null, value: string) {
   assert.ok(target);
+  await reach(target);
   const proto =
     target instanceof dom.window.HTMLTextAreaElement
       ? dom.window.HTMLTextAreaElement.prototype
