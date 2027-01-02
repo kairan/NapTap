@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useModalFocus } from "./use-modal-focus.ts";
 
@@ -17,18 +17,21 @@ export function PickerSheet({
   name,
   title,
   done,
+  returnFocus,
   onClose,
   children,
 }: {
   name: string;
   title: string;
   done?: string;
+  /** Where focus goes on close, when what opened the sheet cannot take it back. */
+  returnFocus?: RefObject<HTMLElement | null>;
   onClose: () => void;
   children: ReactNode;
 }) {
   const titleId = `sky-pick-${name}-title`;
   const dialogRef = useRef<HTMLDivElement>(null);
-  useModalFocus(dialogRef, true);
+  useModalFocus(dialogRef, true, returnFocus);
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;

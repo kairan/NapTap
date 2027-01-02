@@ -201,11 +201,14 @@ function DailyTimeRow({
   onRemove: () => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  // Adicionar hora opens the sheet of a new row, and the fourth one disables that button.
+  const chipRef = useRef<HTMLButtonElement>(null);
   const { hour, minute } = parseClockParts(value);
   return (
     <>
       <div className="naptap-edit-row naptap-reminders-time-row">
         <button
+          ref={chipRef}
           type="button"
           id={id}
           className="naptap-edit-chip naptap-edit-time naptap-tabular naptap-reminders-time-chip"
@@ -227,7 +230,13 @@ function DailyTimeRow({
         </button>
       </div>
       {open ? (
-        <WheelSheet id={id} title={t(locale, "pick.time")} locale={locale} onClose={() => setOpen(false)}>
+        <WheelSheet
+          id={id}
+          title={t(locale, "pick.time")}
+          locale={locale}
+          returnFocus={chipRef}
+          onClose={() => setOpen(false)}
+        >
           <Wheel
             id={`${id}-hour`}
             label={t(locale, "pick.hour")}

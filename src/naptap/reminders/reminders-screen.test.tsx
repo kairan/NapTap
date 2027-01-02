@@ -144,6 +144,8 @@ async function renderView(options: {
 
 function click(el: Element | null) {
   assert.ok(el, "expected element to click");
+  // jsdom clicks through inert; a parent cannot tap what an open sheet covers.
+  assert.ok(el.closest("[inert]") === null, "the element is under an open sheet");
   return act(async () => {
     (el as HTMLElement).click();
   });
@@ -231,6 +233,7 @@ describe("ReminderTypeForm", () => {
     // Pick 0h 10min (below 15min minimum) and submit -> inline refusal under the interval row, page stays open.
     await wheelPick("reminder-after-duration-hour", 0);
     await wheelPick("reminder-after-duration-minute", 10);
+    await closeWheels();
     await click(view.container.querySelector('button[type="submit"]'));
     assert.match(
       view.container.querySelector(".naptap-reminders-inline-problem")?.textContent ?? "",
@@ -239,10 +242,11 @@ describe("ReminderTypeForm", () => {
     assert.equal(view.getStore().reminders.length, 0);
 
     // Fix to 48h 00min (valid max) and add two daily times.
+    await click(view.container.querySelector("#reminder-after-duration"));
     await wheelPick("reminder-after-duration-hour", 48);
     await wheelPick("reminder-after-duration-minute", 0);
-
     await closeWheels();
+
     await click(view.container.querySelector('[data-action="reminder-add-time"]'));
     await closeWheels();
     await click(view.container.querySelector('[data-action="reminder-add-time"]'));
@@ -287,8 +291,12 @@ describe("ReminderTypeForm", () => {
     assert.match(view.container.textContent ?? "", /Conta a partir do fim do último/);
 
     for (let i = 0; i < 4; i += 1) {
-      await click(view.container.querySelector('[data-action="reminder-add-time"]'));
+      const add = view.container.querySelector<HTMLButtonElement>('[data-action="reminder-add-time"]');
+      add?.focus();
+      await click(add);
       await closeWheels();
+      // On the new time, not on Adicionar hora: the fourth one disables it, and focus would be lost.
+      assert.equal(document.activeElement?.id, `reminder-time-${i + 1}`);
     }
     const addBtn = view.container.querySelector<HTMLButtonElement>('[data-action="reminder-add-time"]');
     assert.equal(addBtn?.disabled, true);
@@ -308,6 +316,7 @@ describe("ReminderTypeForm", () => {
     const failView = await renderView({ failWrites: true });
     await click(failView.container.querySelector('[data-reminder-target="diaper"]'));
     await click(failView.container.querySelector('[data-action="reminder-add-time"]'));
+    await closeWheels();
     await click(failView.container.querySelector('button[type="submit"]'));
     assert.match(failView.container.querySelector(".naptap-edit-dock [role='alert']")?.textContent ?? "", /Tenta outra vez/);
     await failView.unmount();

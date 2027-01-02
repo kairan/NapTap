@@ -122,8 +122,17 @@ function rowValue(container: ParentNode, label: string): string {
   return row.querySelector(".naptap-edit-value")?.textContent?.trim() ?? "";
 }
 
+// The wheels are on a sheet over the form, closed before anything under it can be tapped.
+async function closeWheels() {
+  const done = document.querySelector<HTMLElement>('.naptap-pick-sheet [data-action$="-done"]');
+  if (done) await act(async () => done.click());
+}
+
 async function click(target: Element | null) {
   assert.ok(target);
+  if (!target.closest(".naptap-pick-sheet")) await closeWheels();
+  // jsdom clicks through inert; a parent cannot tap what an open sheet covers.
+  assert.ok(target.closest("[inert]") === null, "the target is under an open sheet");
   await act(async () => {
     (target as HTMLElement).click();
   });
@@ -152,9 +161,7 @@ async function type(target: Element | null, value: string) {
 
 // The Sky stamp is a date and two 24 hour wheels on a sheet, not one datetime input.
 async function openDrum(container: ParentNode, chipId: string) {
-  // The wheels are on a sheet over the form: the one before is closed first, as a parent must.
-  const done = document.querySelector<HTMLElement>('.naptap-pick-sheet [data-action$="-done"]');
-  if (done) await act(async () => done.click());
+  await closeWheels();
   const chip = container.querySelector(`#${chipId}`) as HTMLElement | null;
   assert.ok(chip);
   if (chip.getAttribute("aria-expanded") !== "true") {
@@ -249,7 +256,10 @@ test("Voltar over the discard sheet dismisses it and keeps the form open", async
   await type(container.querySelector("textarea"), "changed");
   await click(container.querySelector('button[aria-label="Voltar"]'));
   assert.ok(container.querySelector('[data-action="discard-confirm"]'));
-  await click(container.querySelector('button[aria-label="Voltar"]'));
+  // Under the sheet, so not through click(): what the page does if its Voltar is reached anyway.
+  await act(async () => {
+    container.querySelector<HTMLElement>('button[aria-label="Voltar"]')?.click();
+  });
   assert.ok(container.querySelector('[data-action="discard-confirm"]') === null);
   assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.equal(container.querySelector("textarea")?.value, "changed");
@@ -869,6 +879,7 @@ test("a pause longer than the sleep is shown as typed, refused under its row, an
   assert.ok(container.querySelector('[data-testid="naptap-edit"]'));
   assert.deepEqual(getStore().entries, [sleep("s1", at(12))]);
   // A pause the sleep can hold takes the message away and saves.
+  await openDrum(container, "sleep-pause");
   await pickOnWheel(container, "sleep-pause-hour", 1);
   assert.equal(pauseAlertText(container), "");
   await click(button(container, "Guardar"));
@@ -914,6 +925,7 @@ test("a paused feed's pause past now is shown as typed, refused under its row, a
   assert.equal(container.querySelectorAll('[role="alert"]').length, 1);
   assert.equal(rowChip(container, "Pausa"), "45min");
   assert.deepEqual(getStore().entries, [paused]);
+  await openDrum(container, "breast-pause");
   await pickOnWheel(container, "breast-pause-minute", 20);
   assert.equal(pauseAlertText(container), "");
   await click(button(container, "Guardar"));
@@ -1474,6 +1486,7 @@ test("a sleep start or end in the future is refused with a message", async () =>
     const stored = getStore().entries[0];
     assert.equal(stored.kind === "sleep" && stored.endedAt, at(11));
   }
+  await openDrum(container, "sleep-end-time");
   await pickOnWheel(container, "sleep-end-hour", 11);
   assert.equal(alertText(container), "");
   await openDrum(container, "sleep-start-time");
