@@ -239,7 +239,7 @@ export function Wheel({
               aria-hidden="true"
               onClick={() => onChange(number)}
             >
-              <span>{pad2(number)}</span>
+              {pad2(number)}
             </div>
           );
         })}

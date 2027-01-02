@@ -272,12 +272,15 @@
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: color var(--naptap-duration-140) ease;
+  transition:
+    color var(--naptap-duration-140) ease,
+    font-size var(--naptap-duration-180) var(--naptap-ease-out-expo);
 }
 
-.naptap-wheel-item > span {
-  grid-column: 2;
-  transition: transform var(--naptap-duration-180) var(--naptap-ease-out-expo);
+/* Takes the track before the number, so the number needs no element of its own: a minute wheel
+   draws three hundred of them. */
+.naptap-wheel-item::before {
+  content: "";
 }
 
 .sky.sky-night .naptap-wheel-item {
@@ -287,10 +290,7 @@
 /* Under .sky, or the night sky's dimmer numbers above would win over the pick. */
 .sky .naptap-wheel-item.is-on {
   color: var(--naptap-white);
-}
-
-.naptap-wheel-item.is-on > span {
-  transform: scale(1.14);
+  font-size: var(--naptap-fs-display-sm);
 }
 
 /* The colon and the units lie over the wheels and let the thumb through. */
@@ -317,8 +317,7 @@
     animation: none;
   }
 
-  .naptap-wheel-item,
-  .naptap-wheel-item > span {
+  .naptap-wheel-item {
     transition: none;
   }
 }
