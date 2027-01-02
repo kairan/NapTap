@@ -37,7 +37,10 @@ export function useDrum(id: string, defaultOpen = false): [boolean, () => void] 
   return [open, toggle];
 }
 
-/** The drum under a row: its wheels sit in a band, and the number in the band is the pick. */
+/**
+ * The wheels of one time or length: they sit in a band, and the number in the band is the pick.
+ * They share the whole width between them, so a thumb anywhere on the hour's side turns the hour.
+ */
 export function Drum({ id, children }: { id: string; children: ReactNode }) {
   return (
     <div className="naptap-drum" id={id}>

@@ -116,8 +116,21 @@ async function renderSky(state: Partial<LogState> = {}, failWrites = false) {
   };
 }
 
+// The wheels are on a sheet over the form, closed before anything under it can be tapped.
+async function closeWheels() {
+  const done = document.querySelector<HTMLElement>('.naptap-pick-sheet [data-action$="-done"]');
+  if (done) await act(async () => done.click());
+}
+
+// jsdom clicks and types through inert; a parent cannot reach what an open sheet covers.
+async function reach(target: Element) {
+  if (target.closest("[inert]")) await closeWheels();
+  assert.ok(target.closest("[inert]") === null, "the target is under an open sheet");
+}
+
 async function click(target: Element | null) {
   assert.ok(target);
+  await reach(target);
   await act(async () => {
     (target as HTMLElement).click();
   });
@@ -150,6 +163,7 @@ function byLabel(container: ParentNode, label: string): Element | null {
 
 async function type(target: Element | null, value: string) {
   assert.ok(target);
+  await reach(target);
   const proto =
     target instanceof dom.window.HTMLTextAreaElement
       ? dom.window.HTMLTextAreaElement.prototype
@@ -162,8 +176,9 @@ async function type(target: Element | null, value: string) {
   });
 }
 
-// The Sky stamp is a date and two 24 hour wheels under the row, not one datetime input.
+// The Sky stamp is a date and two 24 hour wheels on a sheet, not one datetime input.
 async function openDrum(container: ParentNode, chipId: string) {
+  await closeWheels();
   const chip = container.querySelector(`#${chipId}`) as HTMLElement | null;
   assert.ok(chip);
   if (chip.getAttribute("aria-expanded") !== "true") {

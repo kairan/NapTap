@@ -146,6 +146,11 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.locator(".naptap-item-open").first().click();
     await expect(page.locator(".naptap-edit")).toBeVisible();
   },
+  "edit-entry-wheels": async (page) => {
+    await page.locator(".naptap-item-open").first().click();
+    await page.getByRole("button", { name: /, Hora$/ }).first().click();
+    await expect(page.getByRole("spinbutton", { name: "Hora", exact: true })).toBeVisible();
+  },
   day: async (page) => {
     await tab(page, "Dia");
     await expect(page.getByTestId("sky-track")).toBeVisible();

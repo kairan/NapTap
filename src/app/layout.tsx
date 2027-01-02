@@ -8,6 +8,7 @@ import "@/naptap/shell.css";
 import "@/naptap/ui/ui.css";
 import "@/naptap/ui/sleep-kind.css";
 import "@/naptap/ui/add-sheet.css";
+import "@/naptap/ui/picker-sheet.css";
 import "@/naptap/today/day-plan.css";
 import "@/naptap/today/today.css";
 import "@/naptap/day/day.css";

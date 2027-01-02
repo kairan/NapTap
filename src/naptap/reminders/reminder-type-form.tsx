@@ -11,10 +11,11 @@ import {
 } from "@/naptap/domain/reminders.ts";
 import type { EventType, Locale } from "@/naptap/domain/types.ts";
 import { fill, t } from "@/naptap/i18n.ts";
-import { Drum, useDrum, Wheel, WheelSep } from "@/naptap/logger/drum.tsx";
+import { Wheel, WheelSep } from "@/naptap/logger/drum.tsx";
 import { EditFrame } from "@/naptap/logger/edit-frame.tsx";
 import { Card, DurationRow, SwitchRow } from "@/naptap/logger/rows.tsx";
 import { useFormProblem } from "@/naptap/logger/use-form-problem.ts";
+import { WheelSheet } from "@/naptap/logger/wheel-sheet.tsx";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { ActivityGlyph } from "@/naptap/ui/activity-glyph";
 import { colorClass } from "@/naptap/ui/event-color.ts";
@@ -199,19 +200,22 @@ function DailyTimeRow({
   onChange: (value: string) => void;
   onRemove: () => void;
 }) {
-  const [open, toggle] = useDrum(id, defaultOpen);
+  const [open, setOpen] = useState(defaultOpen);
+  // Adicionar hora opens the sheet of a new row, and the fourth one disables that button.
+  const chipRef = useRef<HTMLButtonElement>(null);
   const { hour, minute } = parseClockParts(value);
   return (
     <>
       <div className="naptap-edit-row naptap-reminders-time-row">
         <button
+          ref={chipRef}
           type="button"
           id={id}
           className="naptap-edit-chip naptap-edit-time naptap-tabular naptap-reminders-time-chip"
+          aria-haspopup="dialog"
           aria-expanded={open}
-          aria-controls={`${id}-drum`}
           aria-label={`${t(locale, "pick.time")} ${value}`}
-          onClick={toggle}
+          onClick={() => setOpen(true)}
         >
           <span className="naptap-edit-shown">{value}</span>
         </button>
@@ -226,7 +230,13 @@ function DailyTimeRow({
         </button>
       </div>
       {open ? (
-        <Drum id={`${id}-drum`}>
+        <WheelSheet
+          id={id}
+          title={t(locale, "pick.time")}
+          locale={locale}
+          returnFocus={chipRef}
+          onClose={() => setOpen(false)}
+        >
           <Wheel
             id={`${id}-hour`}
             label={t(locale, "pick.hour")}
@@ -242,7 +252,7 @@ function DailyTimeRow({
             max={59}
             onChange={(next) => onChange(formatClockParts(hour, next))}
           />
-        </Drum>
+        </WheelSheet>
       ) : null}
     </>
   );

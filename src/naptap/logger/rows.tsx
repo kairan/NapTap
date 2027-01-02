@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   formatClock,
   formatDayStamp,
@@ -9,7 +9,8 @@ import {
   fromDatetimeLocal,
   secondsUnit,
 } from "@/naptap/domain/time.ts";
-import { Drum, useDrum, Wheel, WheelSep, pad2 } from "./drum.tsx";
+import { Wheel, WheelSep, pad2 } from "./drum.tsx";
+import { WheelSheet } from "./wheel-sheet.tsx";
 import { t } from "@/naptap/i18n.ts";
 import { NOTE_MAX_LENGTH, noteCounterLabel } from "@/naptap/domain/note-counter.ts";
 import type { Locale } from "@/naptap/domain/types.ts";
@@ -30,7 +31,7 @@ export function Row({ label, children }: { label: string; children: ReactNode })
 /**
  * A date and a time of day. The browser's own datetime picker follows the phone's
  * 12 or 24 hour setting, so the time is picked on two wheels of 24 hour numbers that
- * open under the row. The date stays the phone's own date picker, laid over its chip.
+ * open on a sheet. The date stays the phone's own date picker, laid over its chip.
  */
 export function StampRow({
   id,
@@ -45,7 +46,7 @@ export function StampRow({
   locale: Locale;
   onChange: (value: string) => void;
 }) {
-  const [open, toggle] = useDrum(id);
+  const [open, setOpen] = useState(false);
   const date = fromDatetimeLocal(value);
   const day = value.slice(0, 10);
   const hour = date ? date.getHours() : 0;
@@ -80,18 +81,18 @@ export function StampRow({
             type="button"
             id={`${id}-time`}
             className="naptap-edit-chip naptap-edit-time"
+            aria-haspopup="dialog"
             aria-expanded={open}
-            aria-controls={`${id}-drum`}
             aria-label={`${label}, ${t(locale, "pick.time")}`}
             disabled={!day}
-            onClick={toggle}
+            onClick={() => setOpen(true)}
           >
             <span className="naptap-edit-shown">{date ? formatClock(date) : "—"}</span>
           </button>
         </span>
       </div>
       {open && day ? (
-        <Drum id={`${id}-drum`}>
+        <WheelSheet id={id} title={label} locale={locale} onClose={() => setOpen(false)}>
           <Wheel
             id={`${id}-hour`}
             label={t(locale, "pick.hour")}
@@ -107,7 +108,7 @@ export function StampRow({
             max={59}
             onChange={(next) => onChange(compose(day, hour, next))}
           />
-        </Drum>
+        </WheelSheet>
       ) : null}
     </>
   );
@@ -130,7 +131,7 @@ export function EndRow({ label, at, locale }: { label: string; at: string; local
 
 /**
  * A length of time: hours and minutes (and seconds when `seconds` is true) on wheels that open
- * under the row. The wheels do not stop at what the length sits inside: a form refuses a length
+ * on a sheet. The wheels do not stop at what the length sits inside: a form refuses a length
  * that does not fit, and the row keeps showing what was typed.
  */
 export function DurationRow({
@@ -150,7 +151,7 @@ export function DurationRow({
   maxHours?: number;
   seconds?: boolean;
 }) {
-  const [open, toggle] = useDrum(id);
+  const [open, setOpen] = useState(false);
   const maxSeconds = maxHours * 3600 + 59 * 60 + (withSeconds ? 59 : 0);
   const totalSeconds = Math.min(maxSeconds, Math.max(0, Math.floor(valueMs / 1000)));
   const hours = Math.floor(totalSeconds / 3600);
@@ -167,16 +168,16 @@ export function DurationRow({
             type="button"
             id={id}
             className="naptap-edit-chip naptap-edit-time naptap-tabular"
+            aria-haspopup="dialog"
             aria-expanded={open}
-            aria-controls={`${id}-drum`}
-            onClick={toggle}
+            onClick={() => setOpen(true)}
           >
             <span className="naptap-edit-shown">{shown}</span>
           </button>
         </span>
       </div>
       {open ? (
-        <Drum id={`${id}-drum`}>
+        <WheelSheet id={id} title={label} locale={locale} onClose={() => setOpen(false)}>
           <Wheel
             id={`${id}-hour`}
             label={t(locale, "pick.hour")}
@@ -203,7 +204,7 @@ export function DurationRow({
               onChange={(next) => onChange(compose(hours, minutes, next))}
             />
           ) : null}
-        </Drum>
+        </WheelSheet>
       ) : null}
     </>
   );
