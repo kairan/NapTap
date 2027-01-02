@@ -264,6 +264,7 @@ export type MessageKey =
   | "pick.hour"
   | "pick.minute"
   | "pick.second"
+  | "pick.done"
   | "card.started"
   | "sleep.kind"
   | "sleep.kind.nap"
@@ -716,6 +717,7 @@ const PT: Record<MessageKey, string> = {
   "pick.hour": "Hora",
   "pick.minute": "Minutos",
   "pick.second": "Segundos",
+  "pick.done": "Concluído",
   "card.started": "Começou",
   "sleep.kind": "Tipo",
   "sleep.kind.nap": "Soneca",
@@ -1167,6 +1169,7 @@ const EN: Record<MessageKey, string> = {
   "pick.hour": "Hour",
   "pick.minute": "Minutes",
   "pick.second": "Seconds",
+  "pick.done": "Done",
   "card.started": "Started",
   "sleep.kind": "Kind",
   "sleep.kind.nap": "Nap",

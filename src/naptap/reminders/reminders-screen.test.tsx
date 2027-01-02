@@ -149,8 +149,13 @@ function click(el: Element | null) {
   });
 }
 
-function wheelPick(container: HTMLElement, wheelId: string, value: number) {
-  const wheel = container.querySelector(`#${wheelId}`);
+// The wheels are on a sheet at the root of the sky, outside the page's own container.
+function closeWheels() {
+  return click(document.querySelector('.naptap-pick-sheet [data-action$="-done"]'));
+}
+
+function wheelPick(wheelId: string, value: number) {
+  const wheel = document.querySelector(`#${wheelId}`);
   assert.ok(wheel, `wheel #${wheelId} not found`);
   const item = wheel.querySelector(`[data-value="${value}"]`);
   assert.ok(item, `wheel #${wheelId} value ${value} not found`);
@@ -219,13 +224,13 @@ describe("ReminderTypeForm", () => {
 
     // Open duration wheel: 0-48 hours and minutes, no seconds wheel.
     await click(view.container.querySelector("#reminder-after-duration"));
-    assert.ok(view.container.querySelector("#reminder-after-duration-hour"));
-    assert.ok(view.container.querySelector("#reminder-after-duration-minute"));
-    assert.ok(view.container.querySelector("#reminder-after-duration-second") === null);
+    assert.ok(document.querySelector("#reminder-after-duration-hour"));
+    assert.ok(document.querySelector("#reminder-after-duration-minute"));
+    assert.ok(document.querySelector("#reminder-after-duration-second") === null);
 
     // Pick 0h 10min (below 15min minimum) and submit -> inline refusal under the interval row, page stays open.
-    await wheelPick(view.container, "reminder-after-duration-hour", 0);
-    await wheelPick(view.container, "reminder-after-duration-minute", 10);
+    await wheelPick("reminder-after-duration-hour", 0);
+    await wheelPick("reminder-after-duration-minute", 10);
     await click(view.container.querySelector('button[type="submit"]'));
     assert.match(
       view.container.querySelector(".naptap-reminders-inline-problem")?.textContent ?? "",
@@ -234,15 +239,18 @@ describe("ReminderTypeForm", () => {
     assert.equal(view.getStore().reminders.length, 0);
 
     // Fix to 48h 00min (valid max) and add two daily times.
-    await wheelPick(view.container, "reminder-after-duration-hour", 48);
-    await wheelPick(view.container, "reminder-after-duration-minute", 0);
+    await wheelPick("reminder-after-duration-hour", 48);
+    await wheelPick("reminder-after-duration-minute", 0);
 
+    await closeWheels();
     await click(view.container.querySelector('[data-action="reminder-add-time"]'));
+    await closeWheels();
     await click(view.container.querySelector('[data-action="reminder-add-time"]'));
     assert.equal(view.container.querySelectorAll('[data-action="reminder-remove-time"]').length, 2);
 
     // Spin the second time (default 20:00) to duplicate 08:00 -> refused inline.
-    await wheelPick(view.container, "reminder-time-2-hour", 8);
+    await wheelPick("reminder-time-2-hour", 8);
+    await closeWheels();
     await click(view.container.querySelector('button[type="submit"]'));
     assert.match(
       view.container.querySelector(".naptap-reminders-inline-problem")?.textContent ?? "",
@@ -250,7 +258,9 @@ describe("ReminderTypeForm", () => {
     );
 
     // Change second time back to 20:00 and save -> closes back to Lembretes list with summary.
-    await wheelPick(view.container, "reminder-time-2-hour", 20);
+    await click(view.container.querySelector("#reminder-time-2"));
+    await wheelPick("reminder-time-2-hour", 20);
+    await closeWheels();
     await click(view.container.querySelector('button[type="submit"]'));
     assert.equal(view.getStore().reminders.length, 1);
     assert.deepEqual(view.getStore().reminders[0], {
@@ -278,6 +288,7 @@ describe("ReminderTypeForm", () => {
 
     for (let i = 0; i < 4; i += 1) {
       await click(view.container.querySelector('[data-action="reminder-add-time"]'));
+      await closeWheels();
     }
     const addBtn = view.container.querySelector<HTMLButtonElement>('[data-action="reminder-add-time"]');
     assert.equal(addBtn?.disabled, true);

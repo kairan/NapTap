@@ -187,7 +187,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--naptap-space-4);
   padding: var(--naptap-space-6) 0;
 }
 
@@ -209,15 +208,34 @@
   box-shadow: var(--naptap-edge-field-night);
 }
 
+/* The columns meet in the middle and the wheel fills its own, so a drag anywhere on the hour's
+   side turns the hour and never the page. The number stays where the eye reads it: a pair leans
+   to the middle, and the wheel, its rows and its unit all follow the column's own tracks. */
 .naptap-wheel-col {
-  position: relative;
-  display: flex;
+  --wheel-before: 1fr;
+  --wheel-after: 1fr;
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  grid-template-columns: var(--wheel-before) minmax(44px, 64px) var(--wheel-unit, 0px) var(--wheel-after);
   align-items: center;
-  gap: var(--naptap-space-2);
+}
+
+.naptap-wheel-col:has(.naptap-wheel-unit) {
+  --wheel-unit: 28px;
+}
+
+.naptap-wheel-col:first-of-type:nth-last-of-type(2) {
+  --wheel-after: 10px;
+}
+
+.naptap-wheel-col:last-of-type:nth-of-type(2) {
+  --wheel-before: 10px;
 }
 
 .naptap-wheel {
-  width: 64px;
+  grid-area: 1 / 1 / 2 / -1;
+  grid-template-columns: inherit;
   height: 220px;
   padding: var(--naptap-space-88) 0;
   box-sizing: border-box;
@@ -245,6 +263,7 @@
 .naptap-wheel-item {
   display: grid;
   height: 44px;
+  grid-template-columns: inherit;
   place-items: center;
   scroll-snap-align: center;
   font-size: var(--naptap-fs-heading);
@@ -253,31 +272,44 @@
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    color var(--naptap-duration-140) ease,
-    transform var(--naptap-duration-180) var(--naptap-ease-out-expo);
+  transition: color var(--naptap-duration-140) ease;
+}
+
+.naptap-wheel-item > span {
+  grid-column: 2;
+  transition: transform var(--naptap-duration-180) var(--naptap-ease-out-expo);
 }
 
 .sky.sky-night .naptap-wheel-item {
   color: var(--naptap-indigo-93-a62);
 }
 
-.naptap-wheel-item.is-on {
+/* Under .sky, or the night sky's dimmer numbers above would win over the pick. */
+.sky .naptap-wheel-item.is-on {
   color: var(--naptap-white);
+}
+
+.naptap-wheel-item.is-on > span {
   transform: scale(1.14);
 }
 
+/* The colon and the units lie over the wheels and let the thumb through. */
 .naptap-wheel-sep {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
   font-size: var(--naptap-fs-display-sm);
   color: var(--naptap-white);
   padding-bottom: var(--naptap-space-3);
 }
 
 .naptap-wheel-unit {
+  grid-area: 1 / 3;
+  pointer-events: none;
   font-size: var(--naptap-fs-meta);
   font-weight: var(--naptap-weight-semibold);
   color: var(--naptap-white);
-  min-width: 1.9em;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -285,7 +317,8 @@
     animation: none;
   }
 
-  .naptap-wheel-item {
+  .naptap-wheel-item,
+  .naptap-wheel-item > span {
     transition: none;
   }
 }

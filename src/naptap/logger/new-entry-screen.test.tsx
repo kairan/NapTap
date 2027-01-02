@@ -162,8 +162,11 @@ async function type(target: Element | null, value: string) {
   });
 }
 
-// The Sky stamp is a date and two 24 hour wheels under the row, not one datetime input.
+// The Sky stamp is a date and two 24 hour wheels on a sheet, not one datetime input.
 async function openDrum(container: ParentNode, chipId: string) {
+  // The wheels are on a sheet over the form: the one before is closed first, as a parent must.
+  const done = document.querySelector<HTMLElement>('.naptap-pick-sheet [data-action$="-done"]');
+  if (done) await act(async () => done.click());
   const chip = container.querySelector(`#${chipId}`) as HTMLElement | null;
   assert.ok(chip);
   if (chip.getAttribute("aria-expanded") !== "true") {

@@ -1,0 +1,23 @@
+/* A picker with no choice to tap, such as wheels: its title, and the button that closes it. */
+.naptap-pick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--naptap-space-12);
+  margin-bottom: var(--naptap-space-10);
+}
+
+.naptap-pick-head h2 {
+  margin-bottom: 0;
+}
+
+.naptap-pick-head .naptap-button {
+  flex: none;
+  padding: 0 var(--naptap-space-16);
+}
+
+/* The sheet brings the wheels in, so they do not unfold inside it too. */
+.naptap-pick-sheet .naptap-drum {
+  border-top: 0;
+  animation: none;
+}

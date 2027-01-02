@@ -12,6 +12,7 @@ import { secondsUnit, toDatetimeLocal } from "@/naptap/domain/time.ts";
 import type { CustomEntry } from "@/naptap/domain/types.ts";
 import { useLog } from "@/naptap/storage/store.tsx";
 import { ComponentCard, Phone, State } from "./board-parts.tsx";
+import { SheetMirror } from "./content-sheets.tsx";
 import { DesignLog, useDesign } from "./design-log.tsx";
 import { DESIGN_NOW, DESIGN_NOW_MS } from "./fixtures.ts";
 import { AfterFailedSave } from "./navigation.tsx";
@@ -32,7 +33,7 @@ export function RowsCard() {
   const [note, setNote] = useState("");
   return (
     <ComponentCard id="rows">
-      <State label="Time and length chips" note="Live: tap a chip to open its wheels">
+      <State label="Time and length chips" note="Live: tap a chip to open its wheels on a sheet">
         <div className="naptap-design-fill">
           <Card>
             <StampRow id="design-stamp" label={t(locale, "card.started")} value={at} locale={locale} onChange={setAt} />
@@ -78,6 +79,23 @@ export function WheelsCard() {
   const [longM, setLongM] = useState(30);
   return (
     <ComponentCard id="wheels">
+      <State label="On a sheet" note="What a form's chip opens; each wheel takes its whole side">
+        <Phone>
+          <SheetMirror extra=" naptap-pick-sheet">
+            <header className="naptap-pick-head">
+              <h2>{t(locale, "card.started")}</h2>
+              <button type="button" className="naptap-button naptap-button-primary">
+                {t(locale, "pick.done")}
+              </button>
+            </header>
+            <Drum id="design-drum-sheet">
+              <Wheel id="design-wheel-sheet-hour" label={t(locale, "pick.hour")} value={hour} max={23} onChange={setHour} />
+              <WheelSep>:</WheelSep>
+              <Wheel id="design-wheel-sheet-minute" label={t(locale, "pick.minute")} value={minute} max={59} onChange={setMinute} />
+            </Drum>
+          </SheetMirror>
+        </Phone>
+      </State>
       <State label="Time of day" note="24 hours; wraps round">
         <div className="naptap-glass naptap-edit-card naptap-design-fill">
           <Drum id="design-drum-time">

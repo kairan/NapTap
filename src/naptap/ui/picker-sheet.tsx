@@ -8,15 +8,21 @@ import { useModalFocus } from "./use-modal-focus.ts";
  * A bottom sheet of choices (the icons, the colours of an event type). A tap on a choice is
  * the answer, so the caller closes it there; Escape and a tap on the dimmed page close it
  * with nothing changed. Drawn at the root of the sky, like ConfirmSheet.
+ *
+ * Wheels have no such tap, so their sheet passes `done`, the name of a button that closes it. It
+ * sits beside the title, not at the foot: there a double tap would land on the page's Parar or
+ * Guardar once the sheet is gone.
  */
 export function PickerSheet({
   name,
   title,
+  done,
   onClose,
   children,
 }: {
   name: string;
   title: string;
+  done?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -50,7 +56,16 @@ export function PickerSheet({
         className="naptap-sheet naptap-confirm-sheet naptap-pick-sheet"
       >
         <div className="naptap-grab" />
-        <h2 id={titleId}>{title}</h2>
+        {done ? (
+          <header className="naptap-pick-head">
+            <h2 id={titleId}>{title}</h2>
+            <button type="button" className="naptap-button naptap-button-primary" data-action={`${name}-done`} onClick={onClose}>
+              {done}
+            </button>
+          </header>
+        ) : (
+          <h2 id={titleId}>{title}</h2>
+        )}
         {children}
       </div>
     </>,

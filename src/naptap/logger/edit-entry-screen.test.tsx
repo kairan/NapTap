@@ -150,8 +150,11 @@ async function type(target: Element | null, value: string) {
   });
 }
 
-// The Sky stamp is a date and two 24 hour wheels under the row, not one datetime input.
+// The Sky stamp is a date and two 24 hour wheels on a sheet, not one datetime input.
 async function openDrum(container: ParentNode, chipId: string) {
+  // The wheels are on a sheet over the form: the one before is closed first, as a parent must.
+  const done = document.querySelector<HTMLElement>('.naptap-pick-sheet [data-action$="-done"]');
+  if (done) await act(async () => done.click());
   const chip = container.querySelector(`#${chipId}`) as HTMLElement | null;
   assert.ok(chip);
   if (chip.getAttribute("aria-expanded") !== "true") {
@@ -610,7 +613,7 @@ test("a stamp is picked on 24 hour wheels, whatever the phone's clock setting", 
   assert.equal(container.querySelectorAll('input[type="datetime-local"]').length, 0);
   assert.equal(container.querySelectorAll('input[type="time"]').length, 0);
   assert.equal(container.querySelectorAll("select").length, 0);
-  // The wheels open under the row on a tap, and close on the next.
+  // The wheels open on a sheet on a tap, and Concluído closes it.
   assert.ok(container.querySelector("#sleep-start-hour") === null);
   await openDrum(container, "sleep-start-time");
   // The wheel draws its numbers many times over, so it can wrap round; one turn is 00 to 23.
@@ -628,9 +631,10 @@ test("a stamp is picked on 24 hour wheels, whatever the phone's clock setting", 
   assert.equal(container.querySelector("#sleep-start-time .naptap-edit-shown")?.textContent, "22:30");
   assert.ok(getStore().entries.length === 1);
   await act(async () => {
-    (container.querySelector("#sleep-start-time") as HTMLElement).click();
+    (container.querySelector('[data-action="sleep-start-done"]') as HTMLElement).click();
   });
   assert.ok(container.querySelector("#sleep-start-hour") === null);
+  assert.equal(container.querySelector("#sleep-start-time .naptap-edit-shown")?.textContent, "22:30");
   await act(async () => {
     root.unmount();
   });
@@ -783,13 +787,32 @@ test("a long turn to a tapped value reports none of the numbers it passes, howev
   });
 });
 
-test("opening one set of wheels closes the other", async () => {
+test("the wheels hold the page still under them, and Escape and the dim keep the turn", async () => {
   const { container, root } = await openEntry([sleep("s1", at(11))]);
+  const shown = () => container.querySelector("#sleep-start-time .naptap-edit-shown")?.textContent;
+  const sheet = () => container.querySelector('[role="dialog"]');
+  // jsdom's click moves no focus, as a real tap or Enter on the chip does.
+  (container.querySelector("#sleep-start-time") as HTMLElement).focus();
   await openDrum(container, "sleep-start-time");
-  assert.ok(container.querySelector("#sleep-start-hour"));
-  await openDrum(container, "sleep-end-time");
-  assert.ok(container.querySelector("#sleep-end-hour"));
-  assert.ok(container.querySelector("#sleep-start-hour") === null);
+  assert.equal(sheet()?.querySelector("h2")?.textContent, "Começou");
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]')?.closest("[inert]"));
+  await pickOnWheel(container, "sleep-start-hour", 9);
+  await act(async () => {
+    document.activeElement?.dispatchEvent(
+      new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }) as unknown as Event,
+    );
+  });
+  // Escape answered the sheet only: the page under it did not ask about the edit.
+  assert.ok(sheet() === null);
+  assert.ok(container.querySelector('[role="alertdialog"]') === null);
+  assert.equal(shown(), "09:00");
+  assert.ok(container.querySelector('[data-testid="naptap-edit"]')?.closest("[inert]") === null);
+  assert.equal(document.activeElement?.id, "sleep-start-time");
+  await openDrum(container, "sleep-start-time");
+  await pickOnWheel(container, "sleep-start-minute", 20);
+  await click(container.querySelector("[data-modal-scrim]"));
+  assert.ok(sheet() === null);
+  assert.equal(shown(), "09:20");
   await act(async () => {
     root.unmount();
   });
